@@ -314,3 +314,9 @@ CLM-0703 وتُستخدمُ اليومَ في `services/customers` و`services/d
 | `@types/node` | ^20 | ^26.6.12 | يتبعُ وقتَ التشغيلِ الجديد (61 بياناً) |
 
 **الدليل (Node 26.15.0 محلّيّاً):** `pnpm audit` = لا ثغراتٍ معروفة؛ `validate-dependency-audit.sh` نظيف (7 تثبيتاتٍ قسريّةٍ مبرَّرة)؛ `pnpm -r typecheck` = 0؛ `pnpm -r build` = 0؛ `bash scripts/run-tests.sh` = «الشِّقّانِ نجحا (59 متوازيةً · 16 مُسلسَلةً)». الحكمُ لـCI على الطلب (بما فيه e2e المتصفّحِ وصورةُ الحاوية).
+
+### 5.6 ترقياتُ Dependabot الترقيعيّةُ التطويريّة (سجلّ)
+
+| التاريخ | الطلب | الحزمة | من → إلى | النطاق | الحكم |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-14 | #62 (`CLM-0767`) | `@playwright/test` | 1.65.2 → 1.66.0 | `apps/admin-portal`، `apps/customer-mini-app`، `apps/driver-mini-app` (devDependency) + `pnpm-lock.yaml` | فرقٌ مراجَع؛ تطويريّةٌ فقط، لا تبعيّةَ إنتاجٍ تغيّرت. |
