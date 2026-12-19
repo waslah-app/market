@@ -19,6 +19,7 @@ import {
   resetData,
   seedOutboxEvent,
   T0,
+  runtimeRolePool,
   type PgFixture,
 } from "./pg-harness.js";
 import { PostgresMarketplaceEventSource } from "../infrastructure/marketplace-event-source.js";
@@ -118,5 +119,30 @@ async function seedHappyPath(pool: PgFixture["pool"]): Promise<string[]> {
     expect(outcome.applied).toBe(5);
     const docs = await store.listVisibleIndexDocs();
     expect(docs.length).toBe(1);
+  });
+
+  it("G9: rebuildAll runs under the DML-only runtime role (no TRUNCATE, no DDL privilege)", async () => {
+    await seedHappyPath(pool);
+    const runtime = await runtimeRolePool(pool);
+    try {
+      // The role really is least-privilege: TRUNCATE is refused for it.
+      await expect(runtime.query("TRUNCATE search_store_index")).rejects.toThrow(/permission denied/);
+      const runtimeStore = new PostgresProjectionStore(runtime);
+      const deps = { events: new PostgresMarketplaceEventSource(runtime), catalog, storeCatalog: acmeStoreCatalog(), store: runtimeStore, config: DEFAULT_RELAY_CONFIG };
+      await runRelayBatch(deps);
+      expect((await runtimeStore.listVisibleIndexDocs()).length).toBe(1);
+      await rebuildAll(deps);
+      for (const table of ["search_product_index", "search_store_index", "search_relay_consumed_events", "search_marketplace_product_state", "search_marketplace_store_state", "search_outbox"]) {
+        const r = await pool.query(`SELECT count(*)::int AS n FROM ${table}`);
+        expect({ table, n: r.rows[0].n }).toEqual({ table, n: 0 });
+      }
+      const cp = await pool.query(`SELECT last_commit_sequence::text AS s FROM search_relay_checkpoint`);
+      expect(cp.rows).toEqual([{ s: "0" }]); // checkpoint rewritten to zero by replayFrom(null)
+      const outcome = await runRelayBatch(deps);
+      expect(outcome.applied).toBe(5);
+      expect((await runtimeStore.listVisibleIndexDocs()).length).toBe(1);
+    } finally {
+      await runtime.end();
+    }
   });
 });
