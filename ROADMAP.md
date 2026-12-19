@@ -6,6 +6,8 @@ CLM-0776 (2026-12-15): M0-45 — **CODEOWNERS:** @xuuux-voox المالكُ ال
 
 CLM-0801 (2026-12-19): M8-02 — **ذاكرةُ التحقّقِ من الجلسةِ لا تخدمُ قرارًا يحملُ عضويّة:** `requirePermission` يقرأُ الجلسةَ من CORE في كلِّ نداء، وإصابةُ `verify` من الذاكرةِ بلا `organization_ids`/`roles`/`permissions` (CORE B-42، waslah-app/core#178). الافتراضيُّ `maxCacheMs = 0` بلا تغيير.
 CLM-0815 (2026-12-19): M1-03 — **جدولُ آثارِ رموزِ الخدمةِ تحتَ دورِ التشغيل (مراجعة F-7):** `ensureServiceTokenReplaySchema` يفحصُ قراءةً فقط قبلَ أيِّ DDL، فيُقلِعُ دورُ التشغيلِ DML فقط حينَ يكونُ الجدولُ مُجهَّزًا؛ اختبارُ تكاملٍ على PostgreSQL بدورٍ بلا CREATE.
+CLM-0818 (2026-12-20): M2-04 — قارئُ `DATABASE_URL` في `replay-runtime-role.integration.test.ts` مُعلَنٌ في `packages/config/env-registry.json`، وأُعيدَ توليدُ `registry.generated.ts` و`.env.example`؛ الأساسُ `BASELINE.json` يعدُّ 606 ملفاتِ اختبار.
+
 
 CLM-0814 (2026-12-19): M8-04 — **رفعُ تثبيتِ CORE إلى `f9da69b2`** بعدَ دمجِ CORE #180: تغيّرَ `contracts/registry.json` وحدَه (تثبيتاتُ المستهلكين وإعلانُ مراجعِهم)، وهو ضمنَ سطحِ `pin-fresh.sh`، فسقطَ `core-e2e` على `main` وعلى كلِّ PR في MARKET حتى يُرفَعَ التثبيت. لا عقدَ HTTP ولا هجرةَ تغيّر.
 
