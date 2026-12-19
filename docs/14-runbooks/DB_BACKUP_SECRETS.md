@@ -69,10 +69,10 @@
 
 | Name | Read by | Purpose | Exact format | Least privilege |
 |---|---|---|---|---|
-| `SUPABASE_DB_URL` | `db-backup.yml` (every 6 h, and as `workflow_call` from `risk-0056-apply.yml`, `risk-0056-cutover.yml`, `dr-render-cutover.yml`); also `risk-0056-cutover.yml` guard and `risk-0060-plaintext-probe.yml` (host/ref parsing only) | Source of the logical dump (`pg_dump -Fc` inside one exported `REPEATABLE READ READ ONLY` snapshot, `snapshot-dump.mjs`) | `postgresql://<role>.ppixaauyqoykrogwdxtv:<password>@<region>.pooler.supabase.com:5432/postgres?sslmode=require` — **session pooler, port 5432** (the transaction pooler 6543 is refused by `guard-target.py`, and a snapshot needs one session). The user must keep the Supavisor form `<role>.<project_ref>`: `db-backup.yml` derives the project ref from it and refuses a mismatch when called with `expect_project_ref`. Production ref = `ppixaauyqoykrogwdxtv`; never the retired `snlpxywskyqrjattbpgn` nor the DR `pvyuhjadrygqqdoczmnd`. | A **dedicated read-only backup role** (§2), not `postgres`. Nothing in this repository writes through `SUPABASE_DB_URL`: the URL written to Render by `risk-0056-cutover.yml` is `PRODUCTION_MIGRATION_DB_URL`, not this one. |
+| `SUPABASE_DB_URL` | `db-backup.yml` (every 3 h at :23 since CLM-0772, and as `workflow_call` from `risk-0056-apply.yml`, `risk-0056-cutover.yml`, `dr-render-cutover.yml`); also `risk-0056-cutover.yml` guard and `risk-0060-plaintext-probe.yml` (host/ref parsing only) | Source of the logical dump (`pg_dump -Fc` inside one exported `REPEATABLE READ READ ONLY` snapshot, `snapshot-dump.mjs`) | `postgresql://<role>.ppixaauyqoykrogwdxtv:<password>@<region>.pooler.supabase.com:5432/postgres?sslmode=require` — **session pooler, port 5432** (the transaction pooler 6543 is refused by `guard-target.py`, and a snapshot needs one session). The user must keep the Supavisor form `<role>.<project_ref>`: `db-backup.yml` derives the project ref from it and refuses a mismatch when called with `expect_project_ref`. Production ref = `ppixaauyqoykrogwdxtv`; never the retired `snlpxywskyqrjattbpgn` nor the DR `pvyuhjadrygqqdoczmnd`. | A **dedicated read-only backup role** (§2), not `postgres`. Nothing in this repository writes through `SUPABASE_DB_URL`: the URL written to Render by `risk-0056-cutover.yml` is `PRODUCTION_MIGRATION_DB_URL`, not this one. |
 | `BACKUP_PASSPHRASE` | `db-backup.yml` (encrypt), `dr-restore-drill.yml` (decrypt), `dr-replacement-restore.yml`, `dr-render-cutover.yml`, `risk-0056-apply*.yml`, `risk-0056-cutover.yml` | GPG symmetric key (`--symmetric --cipher-algo AES256`) for the dump `wasla-db-<TS>.dump.gpg` and the integrity file `wasla-db-<TS>.integrity.json.gpg` | One line, **≥ 32 random characters** (e.g. password-manager generator, or `openssl rand -base64 48` run locally and pasted straight into the password manager). No trailing newline matters: the scripts feed it with `printf '%s'`. | Only GitHub Actions holds it in the repo; a **second copy offline** (password manager + sealed paper/vault). **Losing it makes every stored backup permanently unrecoverable** — there is no recovery path. |
 
-### 1.2 Needed later for DR exercises (not for the 6-hourly backup)
+### 1.2 Needed later for DR exercises (not for the scheduled backup)
 
 | Name | Read by | Purpose / format | Note |
 |---|---|---|---|
@@ -111,7 +111,7 @@ Without a password-manager CLI, run `gh secret set SUPABASE_DB_URL -R uxxxug/was
 
 Option B — GitHub UI: repository **Settings → Secrets and variables → Actions → New repository secret**, name exactly as in §1, paste the value.
 
-Environment or repository secret? `db-backup.yml` runs unattended every 6 h, so a required reviewer would block every scheduled backup; it is therefore a **repository** secret (the read-only role in §2 limits the blast radius). Write-capable production credentials (`PRODUCTION_MIGRATION_DB_URL`) belong in Environment `production-migration` with a required reviewer and deployment branch `main` only.
+Environment or repository secret? `db-backup.yml` runs unattended on a schedule (every 3 h at :23 since CLM-0772), so a required reviewer would block every scheduled backup; it is therefore a **repository** secret (the read-only role in §2 limits the blast radius). Write-capable production credentials (`PRODUCTION_MIGRATION_DB_URL`) belong in Environment `production-migration` with a required reviewer and deployment branch `main` only.
 
 ## 3a. Check the shape before the first run (CLM-0737)
 
@@ -165,6 +165,8 @@ SEED_BASE_ROWS=200 \
 
 ## 6. What is proven vs not (updated 2026-12-14)
 
+> **Schedule timezone (D-05, 2026-12-19):** `db-backup.yml` runs `23 */3 * * *` in **UTC**: 00:23, 03:23 … 21:23 UTC, which is 03:23, 06:23 … 00:23 Asia/Riyadh. A successful scheduled run is not, by itself, a backup (see the rows below).
+
 | Claim | Status |
 |---|---|
 | The backup **mechanism** (`backup.sh` → GPG → decrypt-back → `pg_restore --exit-on-error --single-transaction` → per-table row counts **and** content checksums) and the drill (`restore-drill.sh`) work end-to-end on the real Market schema with synthetic data | **Proven in a TEST environment only** — `dr-isolated-restore-proof.yml`; run 47604529991: 124 tables, 2,758,058 synthetic rows, data restore 21.4 s; see [DR_ISOLATED_RESTORE_PROOF.md](../12-testing/DR_ISOLATED_RESTORE_PROOF.md). |
@@ -172,9 +174,9 @@ SEED_BASE_ROWS=200 \
 | A backup of the **production** database exists | **Proven once (manual):** run [49263770115](https://github.com/waslah-app/market/actions/runs/49263770115), 2026-12-14, `public` restored and compared 120/120 in an isolated scratch database (§0.2). One **scheduled** success (run [49424768937](https://github.com/waslah-app/market/actions/runs/49424768937), 2026-12-15T00:00Z); RPO ≤ 6 h is not met (gaps 13.7 h and 10.2 h+, §0.4). (2026-12-06: false — secrets missing.) |
 | A restore of a production backup in < 30 min | **Not proven in this repository.** Historical (old repository): data restore 7.3–7.9 s, CLM-0432 RTO 195.4 s, replacement restore 471.1 s — older data sizes, different repository. |
 | `auth` / `storage` / `vault` schemas restorable | Not proven (dumped, not verified). |
+| RPO 5 min (ADR-052) | Not met (scheduled logical dumps every 3 h against a 6 h target, no PITR). |
 | Structural equality (columns, types, constraints, indexes, sequences, triggers, functions, policies, grants) | Not proven — row counts and content checksums are not structural comparison. |
 | A copy outside GitHub | None (single location: Actions artifacts). Owner decision with cost, §5 storage note. |
-| RPO 5 min (ADR-052) | Not met (6-hourly logical dumps, no PITR). |
 | Key separation (فصل المفاتيح) | **Not met.** `BACKUP_PASSPHRASE` is an Actions secret in `waslah-app/market`, the same repository whose artifacts hold the encrypted dumps: whoever has Actions/admin rights on the repository holds both the backup and its key. Where the key lives is an owner decision. |
 | Immutable storage (WORM) | **Not met.** The dumps are Actions artifacts, which any writer can delete through the UI or API; there is no retention lock. Provider, location, retention and WORM are owner decisions. |
 | Separation of duties (writer vs restorer) | **Not met.** The same workflow and the same identity write the backup, decrypt it and restore it; no separate restorer role or credential exists. |
