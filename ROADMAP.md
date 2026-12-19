@@ -1,4 +1,5 @@
 CLM-0811 (2026-12-19): M8-04 — **core-e2e بلا اعتمادٍ في وسائطِ العمليّة:** `up.sh` يُصدِّرُ `DATABASE_URL` و`TELEGRAM_BOT_TOKEN` في البيئةِ ثمّ `exec node` بدلَ `env -C … DATABASE_URL=…`؛ وحارسُ `validate-no-secret-argv.sh` (6 حالاتٍ في `test-governance.sh`). راجع `docs/16-progress/TASK_LOG.md`.
+CLM-0810 (2026-12-19): M5-12 — **G9 — إعادةُ بناءِ البحثِ بلا `TRUNCATE`:** `clearAll()` صار `DELETE` داخلَ معاملةٍ واحدةٍ (مع `LOCK … IN EXCLUSIVE MODE`)، فيعملُ بدورِ التشغيلِ DML فقط؛ اختبارُ تكاملٍ يُشغِّلُه بذلك الدورِ فعلاً. راجع `docs/16-progress/TASK_LOG.md`.
 CLM-0798 (2026-12-19): M0-45 — **CODEOWNERS:** مالكو الكودِ الأربعة (@skyosv10-art و@reeveero-tech و@uxxxug و@xuuux-voox) لكلِّ مسارٍ بقرارِ المالكِ النهائيّ (§6.1)؛ موافقةُ واحدٍ غيرِ المنشئِ تكفي؛ لم تُغيَّر قواعدُ الحماية. التفاصيلُ في `docs/16-progress/TASK_LOG.md`.
 
 CLM-0776 (2026-12-15): M0-45 — **CODEOWNERS:** @xuuux-voox المالكُ الوحيدُ لكلِّ مسارٍ بتوجيهِ المالك (§3/§11)؛ حُذِفَ @skyosv10-art وأُضيفت القاعدةُ الشاملة `*`؛ لم تُغيَّر قواعدُ الحماية. التفاصيلُ في `docs/16-progress/TASK_LOG.md`.
