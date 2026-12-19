@@ -12,6 +12,19 @@
 - **غيرُ المقيس:** `core-e2e` على مُشغِّلِ GitHub؛ رفعُ `WASLA_CORE_SHA` بعدَ دمجِ core#179.
 - **Deployment:** none — لا نشرَ ولا ترحيل.
 - **Next:** مراجعةُ @xuuux-voox؛ يُدمَجُ قبلَ رفعِ التثبيتِ إلى CORE بعدَ #179.
+# 2026-12-19 — CLM-0810 — G9 — إعادةُ بناءِ فهرسِ البحثِ بلا `TRUNCATE` (تعملُ بدورِ التشغيلِ DML فقط)
+
+- **Work Item(s):** M5-12 (البحث) — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `fix/g9-search-rebuild-no-truncate` (على `main` `221d658f`؛ لا يعتمدُ على #75)
+- **السبب:** G9 من تدقيقِ الأدوار: `PostgresProjectionStore.clearAll()` كان `TRUNCATE … RESTART IDENTITY CASCADE`، وهذا يحتاجُ امتيازَ `TRUNCATE` وملكيّةَ التسلسل، ودورُ التشغيلِ الأدنى صلاحيّةً لا يحملُهما ولا ينبغي.
+- **النطاق:** `services/search/src/infrastructure/projection-store.ts` · `docs/07-security/runtime-db-privileges/G9-search-rebuild.md` (`DELETE` للجداولِ السبعةِ داخلَ `BEGIN`/`COMMIT` مع `LOCK … IN EXCLUSIVE MODE` الذي يكفيه امتيازُ DELETE) · `src/__tests__/pg-harness.ts` (`runtimeRolePool`: دورٌ `NOLOGIN` بـSELECT/INSERT/UPDATE/DELETE وUSAGE/SELECT على التسلسلاتِ فقط، عبرَ `-c role=` بلا كلمةِ مرور) · `src/__tests__/relay.integration.test.ts` (حالةٌ جديدةٌ في ملفٍّ قائم؛ لا ملفَّ اختبارٍ جديد).
+- **الاختبارُ أوّلاً (PostgreSQL 18 محلّيّ):** قبلَ الإصلاح سقطت الحالةُ بـ`permission denied for table search_relay_checkpoint` (1 فشل / 4 نجاح)؛ بعدَه تكاملُ البحثِ كلُّه 96/96 والوحدةُ 187/187 و`tsc` نظيف.
+- **فرقٌ سلوكيٌّ مقصود:** لا يُعادُ تسلسلُ `search_outbox.id` إلى 1 (كان `RESTART IDENTITY`)؛ المعرّفاتُ تبقى متصاعدةً عبرَ إعادةِ البناء. ولا مفاتيحَ أجنبيّةَ بين الجداولِ فـ`CASCADE` لم يكن يبلغُ شيئاً.
+- **Risk(s):** none جديد — لا يمسُّ Render ولا بياناتِ الإنتاجِ ولا الأسرار.
+- **Deployment:** none — لا نشرَ ولا ترحيل.
+- **غيرُ المقيس:** حكمُ CI على الدفعة.
 # 2026-12-19 — CLM-0801 — ذاكرةُ `CoreSessionVerifier` لا تخدمُ قرارًا يحملُ عضويّة
 
 - **Work Item(s):** M8-02 (عميلُ CORE الرسميّ) — والحالةُ لا تتغيّر.
@@ -169,6 +182,20 @@
 - **النطاق:** الملفّاتُ أعلاه · `scripts/checks/test-governance.sh` · `docs/00-rules/PUSH_DOCUMENTATION_RULE.md` · `docs/15-decisions/ADR-076-integration-through-wasla-core-ownership-freeze.md` (تصحيحٌ بالإضافة) · `docs/12-testing/2026-12-16-f07-workflow-core-slug.md` · `docs/16-progress/` · `ROADMAP.md`.
 - **غيرُ المقيس:** لم يُشغَّلْ `core-e2e` محلّيّاً. الحكمُ لـCI على هذا الطلب. الأدلّةُ التاريخيّةُ وملفّاتُ #66/#69/#71 مؤجّلةٌ عمداً (التفاصيلُ في وثيقةِ الدليل).
 - **تحديث (2026-12-18):** بعدَ دمجِ main `ed091807`، تصحيحُ سحبِ CORE في سيرَي العملِ موجودٌ على main عبرَ #87 (CLM-0794)، والسكربتاتُ الثلاثةُ عبرَ #88 (CLM-0795)؛ فالباقي هنا حارسُ البابِ 8 وطفراتُه وسجلُّ الملكيّةِ والوثائق.
+
+# 2026-12-14 — CLM-0767 — `@playwright/test` 1.65.2 → 1.66.0 (Dependabot #62)
+
+- **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **السبب:** طلبُ Dependabot #62 (مجموعةُ `npm-minor-patch`) سقطَ في `doc-gate` و`doc-coverage` لأنّه بلا إعلانِ توثيقٍ ولا سجلّ؛ الفرقُ نفسُه رُوجِع: ثلاثةُ `package.json` تطويريّةٌ و`pnpm-lock.yaml`، ولا تبعيّةَ إنتاجٍ تغيّرت.
+- **الاختبارات:** وظائفُ CI المطلوبةُ على رأسِ الطلب (typecheck وtest وverify وcore-e2e وdb-integration-shared)؛ اختباراتُ المتصفّحِ هي المستهلكُ الوحيدُ لـPlaywright.
+- **النطاق:** الملفّاتُ الأربعةُ أعلاه و`docs/07-security/SUPPLY_CHAIN_HARDENING.md` (§5.6) و`docs/16-progress/` و`ROADMAP.md`.
+- **No-Test-Reason:** لا ملفَّ اختبارٍ يُضاف: الترقيةُ أداةُ تطويرٍ مقيسةٌ بمجموعاتِ المتصفّحِ القائمة (`customer-mini-app-e2e` و`admin-portal-e2e`) على رأسِ الطلب.
+- **الأساس (M0-08):** أُعيدَ توليدُ `docs/12-testing/BASELINE.json` و`BASELINE.txt` بـ`scripts/baseline.sh` لأنّ بصمةَ `pnpm-lock.yaml` تغيّرت، ولا شيءَ غيرُها؛ والعدّاداتُ الحركيّةُ من المصدرِ المُلتزَمِ نفسِه (`baseline-sources/2026-12-09T0400Z-verify.txt`)، فلم يُلفَّق رقم.
+- **Risk(s):** none — لا يمسُّ Render ولا بياناتِ الإنتاج ولا الأسرار.
+- **Deployment:** none — لا نشرَ ولا ترحيل.
+
+---
 
 # 2026-12-14 — CLM-0770 — أوّلُ نسخةٍ احتياطيّةٍ مشفّرةٍ لإنتاجِ `ppixaauyqoykrogwdxtv`
 
@@ -369,6 +396,10 @@
 - **Risk(s):** none — يوسّعُ من يحقُّ له الموافقةُ بحسابٍ عيّنه المالك، ولا يُضعِفُ أيَّ شرطِ دمج.
 - **Deployment:** none.
 - **الخطوةُ التالية:** لا شيء لهذا البند.
+
+---
+
+
 
 ---
 

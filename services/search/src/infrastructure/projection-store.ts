@@ -257,12 +257,36 @@ export class PostgresProjectionStore implements ProjectionStore {
     );
   }
 
+  /**
+   * G9 — full-rebuild clear, runnable by the least-privilege runtime role.
+   *
+   * `TRUNCATE` needs the TRUNCATE privilege (and `RESTART IDENTITY` needs sequence ownership),
+   * which the DML-only runtime role does not and must not hold. So: one transaction of plain
+   * `DELETE`s — all-or-nothing, like the old single statement. `LOCK … IN EXCLUSIVE MODE`
+   * (needs only UPDATE/DELETE privilege, no DDL) keeps what TRUNCATE gave for free: a relay
+   * batch running concurrently cannot write into a half-cleared model; plain reads go on.
+   * There are no foreign keys between these tables, so the old `CASCADE` reached nothing.
+   * Not resetting `search_outbox.id`'s sequence is intentional: ids stay monotonic across a
+   * rebuild, which is what an outbox consumer wants anyway.
+   */
   async clearAll(): Promise<void> {
-    await this.pool.query(
-      `TRUNCATE search_relay_checkpoint, search_relay_consumed_events,
-                 search_product_index, search_marketplace_product_state,
-                 search_marketplace_store_state, search_store_index, search_outbox RESTART IDENTITY CASCADE`,
-    );
+    const tables = [
+      "search_relay_checkpoint", "search_relay_consumed_events",
+      "search_product_index", "search_marketplace_product_state",
+      "search_marketplace_store_state", "search_store_index", "search_outbox",
+    ];
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query(`LOCK TABLE ${tables.join(", ")} IN EXCLUSIVE MODE`);
+      for (const table of tables) await client.query(`DELETE FROM ${table}`);
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {});
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
   /** Test helper: list visible index docs (the query-time visibility filter). */

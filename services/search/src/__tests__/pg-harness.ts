@@ -90,6 +90,29 @@ export async function setupPostgres(): Promise<PgFixture> {
   return { pool, close: () => pool.end() };
 }
 
+/**
+ * G9 — the least-privilege runtime role, for real: DML only (SELECT/INSERT/UPDATE/DELETE on
+ * tables, USAGE/SELECT on sequences), no ownership, no TRUNCATE, no DDL. It mirrors the
+ * runtime grants in `infra/db/roles/least-privilege.sql` (#75) without depending on them, so
+ * the test proves the code path itself. The pool runs every session under that role
+ * (`-c role=…`, set by the superuser test connection), so no password is created or passed.
+ */
+export const RUNTIME_PROBE_ROLE = "wasla_search_runtime_probe";
+
+export async function runtimeRolePool(admin: Pool): Promise<Pool> {
+  await admin.query(`DO $$ BEGIN
+      CREATE ROLE ${RUNTIME_PROBE_ROLE} NOLOGIN;
+    EXCEPTION WHEN duplicate_object THEN NULL; END $$`);
+  await admin.query(`GRANT USAGE ON SCHEMA public TO ${RUNTIME_PROBE_ROLE}`);
+  await admin.query(`REVOKE ALL ON ALL TABLES IN SCHEMA public FROM ${RUNTIME_PROBE_ROLE}`);
+  await admin.query(
+    `GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ${RUNTIME_PROBE_ROLE}`,
+  );
+  await admin.query(`GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO ${RUNTIME_PROBE_ROLE}`);
+  const { default: pg } = await import("pg");
+  return new pg.Pool({ connectionString: DATABASE_URL!, max: 2, options: `-c role=${RUNTIME_PROBE_ROLE}` });
+}
+
 /** Seed an outbox row and return its outbox_id + created_at. */
 export async function seedOutboxEvent(
   pool: Pool,
