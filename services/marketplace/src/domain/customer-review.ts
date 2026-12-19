@@ -45,22 +45,22 @@ import { toEpochMillis } from "./time.js";
 export const REVIEW_REVISION_WINDOW_ENV = "MARKETPLACE_REVIEW_REVISION_WINDOW_HOURS";
 
 /**
- * قرارُ مالكٍ مؤجَّل (CLM-0765 · ADR-078 «Owner decisions isolated»): هل يُقيَّمُ طلبٌ مُستردٌّ
- * **جزئيّاً**؟ الافتراضيُّ الآمنُ **الرفض** (`CUSTOMER_REVIEW_PURCHASE_REFUNDED`) — وهو سلوكُ
- * الطلبِ قبلَ العزل. `1` وحدَه يُجيزُه؛ والغيابُ والفارغُ و`0` رفضٌ (كلُّها الجانبُ الآمن، والفارغُ
- * هو ما في `.env.example`)؛ وأيُّ قيمةٍ أخرى تُسقِطُ الإقلاعَ ولا تُخمَّن.
- * و`refunding`/`refunded` مرفوضانِ دائماً: لا رايةَ تفتحُهما.
+ * قرارُ المالك D-04(ج) (2026-12-19، ADR-078 «Owner decisions D-04»): الاستردادُ الجزئيُّ **مسموح**،
+ * فطلبٌ مُسلَّمٌ مُستردٌّ جزئيّاً يُقيَّم افتراضيّاً. `0` وحدَه يرفضُه (`CUSTOMER_REVIEW_PURCHASE_REFUNDED`)
+ * ردّاً تشغيليّاً صريحاً؛ والغيابُ والفارغُ و`1` سماح؛ وأيُّ قيمةٍ أخرى تُسقِطُ الإقلاعَ ولا تُخمَّن.
+ * و`refunding`/`refunded` مرفوضانِ دائماً: لا رايةَ تفتحُهما. هذه الخدمةُ لا تُجري استرداداً ولا
+ * تحسبُ المبلغَ المتبقّي؛ ذلك في مسارِ المال.
  */
 export const REVIEW_PARTIAL_REFUND_ENV = "MARKETPLACE_REVIEW_ALLOW_PARTIAL_REFUND";
 
 export type PartialRefundPolicy = "refuse" | "allow";
 
 export function parseReviewPartialRefundPolicy(raw: string | undefined): PartialRefundPolicy {
-  if (raw === undefined) return "refuse";
+  if (raw === undefined) return "allow";
   const text = raw.trim();
-  if (text === "1") return "allow";
-  if (text === "0" || text === "") return "refuse";
-  throw new RangeError(`${REVIEW_PARTIAL_REFUND_ENV} must be 1 (allow) or 0 / unset (refuse, the default)`);
+  if (text === "1" || text === "") return "allow";
+  if (text === "0") return "refuse";
+  throw new RangeError(`${REVIEW_PARTIAL_REFUND_ENV} must be 1 / unset (allow, the default; owner decision D-04) or 0 (refuse)`);
 }
 
 export interface CustomerReviewRecord {

@@ -2,6 +2,8 @@
 
 - **Work Item(s):** M5-16 — والحالةُ لا تتغيّر.
 - **Status:** In Progress — ضمنَ حجزِ CLM-0765 نفسِه (الفرعُ `fix/market-review-verified-purchase`).
+- **تحديث (2026-12-19، قرارُ المالك D-04 وملاحظاتُ الجولة 27):** الاستردادُ الجزئيُّ مسموحٌ افتراضيًّا (`MARKETPLACE_REVIEW_ALLOW_PARTIAL_REFUND`، `0` يرفض) · `search_path` لدالّةِ المحوِ مثبّتٌ على `<المخطّط>, pg_temp` · `EXECUTE` لدورٍ ضيّقٍ واحدٍ `wasla_review_eraser` (NOLOGIN NOINHERIT) واختبارُ رفضِ دورِ التشغيل · ADR-078: أقسامُ D-04 (a–f) والنسخُ الاحتياطيّةُ وأدلّةُ التدقيقِ المستقلِّ لـ F1. **F1 غيرُ مقبولٍ نهائيًّا**: ينتظرُ تدقيقًا مستقلًّا وCI. (e) مفتوحٌ للمالك. (d) متابعةٌ منفصلة.
+- **الأدلّة (Local):** تكاملٌ 222/222 · وحدةٌ 452/452 · `tsc` نظيف · Postgres 18.
 - **Owner:** @uxxxug (agent:perplexity)
 - **النطاق:** `services/marketplace/drizzle/0007_customer_review_audit_chain{,.down}.sql` · `contracts/schema.sql` (المرآة) · `src/db/schema.ts` · `src/db/customer-reviews.ts` · `src/__tests__/customer-reviews.integration.test.ts` · `docs/15-decisions/ADR-078-customer-store-reviews.md` · `docs/16-progress/` · `ROADMAP.md`.
 - **السبب:** ملاحظةُ المراجعةِ F1 (HIGH، الجولة 26): السلسلةُ كانت تُبصِمُ هويّةَ المُقيِّمِ ومرجعَ الطلبِ والنصوصَ مباشرةً والمُطلِقاتُ تمنعُ تغييرَها، فلا محوَ دونَ كسرِ الدليل.

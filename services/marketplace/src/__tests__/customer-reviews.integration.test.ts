@@ -637,7 +637,7 @@ describe.skipIf(!PG_ENABLED)("ADR-078 · تقييماتُ العملاءِ فو�
       expect(res.statusCode, JSON.stringify(state)).toBe(422);
       expect(res.json().error.code, JSON.stringify(state)).toBe("CUSTOMER_REVIEW_PURCHASE_NOT_COMPLETED");
     }
-    for (const paymentState of ["refunding", "partially_refunded", "refunded"]) {
+    for (const paymentState of ["refunding", "refunded"]) {
       const order = orders.place({ customerPublicId: CUSTOMER, paymentState });
       const res = await submit(CUSTOMER, { order_public_id: order, rating: 5 });
       expect(res.statusCode, paymentState).toBe(422);
@@ -731,8 +731,8 @@ describe.skipIf(!PG_ENABLED)("ADR-078 · تقييماتُ العملاءِ فو�
 
   // --- CLM-0765: قرارُ الاستردادِ الجزئيِّ المعزول -------------------------------
 
-  it("CLM-0765: الاستردادُ الجزئيُّ مرفوضٌ افتراضيّاً؛ ورايةُ المالكِ وحدَها تُجيزُه لطلبٍ مُسلَّم — والكلّيُّ يبقى مرفوضاً", async () => {
-    await build({ windowHours: 72 });
+  it("CLM-0765 D-04ج: الاستردادُ الجزئيُّ مسموحٌ افتراضيّاً لطلبٍ مُسلَّم؛ و`0` يرفضُه — والكلّيُّ يبقى مرفوضاً", async () => {
+    await build({ windowHours: 72, partialRefund: "refuse" });
     await approvedStore();
     const partial = orders.place({ customerPublicId: CUSTOMER, paymentState: "partially_refunded" });
     const refused = await submit(CUSTOMER, { order_public_id: partial, rating: 3 });
@@ -741,7 +741,7 @@ describe.skipIf(!PG_ENABLED)("ADR-078 · تقييماتُ العملاءِ فو�
     expect(await reviewCount()).toBe(0);
 
     await app.close();
-    await build({ windowHours: 72, partialRefund: "allow" });
+    await build({ windowHours: 72 });
     await approvedStore();
     const full = orders.place({ customerPublicId: CUSTOMER, paymentState: "refunded" });
     expect((await submit(CUSTOMER, { order_public_id: full, rating: 3 })).json().error.code).toBe("CUSTOMER_REVIEW_PURCHASE_REFUNDED");
@@ -947,6 +947,70 @@ describe.skipIf(!PG_ENABLED)("ADR-078 · تقييماتُ العملاءِ فو�
         [review.review_id],
       ),
     ).toBe("42501");
+    expect(await auditProblems()).toEqual([]);
+  });
+
+  it("CLM-0765 F1 (مراجعة الجولة 27): دورُ المحوِ wasla_review_eraser وحدَه ينفّذُ الدالّة، ودورُ التشغيلِ يُرفَض، وsearch_path مُثبَّت", async () => {
+    await build({ windowHours: 72 });
+    await approvedStore();
+    await submit(CUSTOMER, { rating: 4, body: "نصّ" });
+    const schemaIdent = await currentSchema();
+    const schema = JSON.parse(schemaIdent) as string;
+
+    // search_path مُثبَّتٌ على المخطّطِ ثمّ pg_temp أخيراً — لا FROM CURRENT.
+    const { rows: cfg } = await pg.pool.query(
+      `SELECT p.proconfig FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+        WHERE p.proname = 'customer_review_erase_reviewer' AND n.nspname = $1`,
+      [schema],
+    );
+    expect(cfg).toHaveLength(1);
+    expect(cfg[0].proconfig).toEqual([`search_path=${schema}, pg_temp`]);
+
+    // صلاحيّةُ التنفيذ: الدورُ الضيّقُ نعم، وPUBLIC لا.
+    const { rows: acl } = await pg.pool.query(
+      `SELECT has_function_privilege('wasla_review_eraser', p.oid, 'EXECUTE') AS eraser,
+              has_function_privilege('public', p.oid, 'EXECUTE') AS anyone
+         FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+        WHERE p.proname = 'customer_review_erase_reviewer' AND n.nspname = $1`,
+      [schema],
+    );
+    expect(acl[0]).toEqual({ eraser: true, anyone: false });
+    const { rows: role } = await pg.pool.query(
+      `SELECT rolcanlogin, rolsuper, rolinherit, rolcreaterole, rolcreatedb, rolbypassrls FROM pg_roles WHERE rolname = 'wasla_review_eraser'`,
+    );
+    expect(role[0]).toEqual({ rolcanlogin: false, rolsuper: false, rolinherit: false, rolcreaterole: false, rolcreatedb: false, rolbypassrls: false });
+
+    // دورُ تشغيلٍ بـDML ليس عضواً في دورِ المحو ⇒ 42501.
+    await pg.pool.query(`DO $r$ BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'wasla_review_erasure_probe') THEN
+          CREATE ROLE wasla_review_erasure_probe NOLOGIN;
+        END IF;
+      END $r$`);
+    await pg.pool.query(`GRANT USAGE ON SCHEMA ${schemaIdent} TO wasla_review_erasure_probe`);
+    const client = await pg.pool.connect();
+    const as = async (role: string): Promise<{ code?: string; n?: number }> => {
+      await client.query("BEGIN");
+      try {
+        await client.query(`SET LOCAL ROLE ${role}`);
+        const r = await client.query(`SELECT customer_review_erase_reviewer($1) AS n`, [CUSTOMER]);
+        await client.query("COMMIT");
+        return { n: r.rows[0].n };
+      } catch (error) {
+        await client.query("ROLLBACK");
+        return { code: (error as { code?: string }).code };
+      }
+    };
+    try {
+      expect(await as("wasla_review_erasure_probe")).toEqual({ code: "42501" });
+      // الدورُ الضيّقُ لا يملكُ جدولاً ولا منحاً عليه، والدالّةُ تعملُ بصلاحيّةِ مالكِها.
+      expect(await as("wasla_review_eraser")).toEqual({ n: 1 });
+      expect(await as("wasla_review_eraser")).toEqual({ n: 0 });
+    } finally {
+      client.release();
+      await pg.pool.query(`REVOKE ALL ON SCHEMA ${schemaIdent} FROM wasla_review_erasure_probe`);
+    }
+    const { rows: left } = await pg.pool.query(`SELECT reviewer_public_id, commit_salt, erased_at IS NOT NULL AS erased FROM customer_reviews`);
+    expect(left).toEqual([{ reviewer_public_id: null, commit_salt: null, erased: true }]);
     expect(await auditProblems()).toEqual([]);
   });
 

@@ -9,8 +9,8 @@
 --    (retraction is a status). Revisions are append-only for every role.
 --  * customer_review_erase_reviewer(public_id): the single erasure path. It nulls the personal
 --    values and the salt, and sets erased_at. The chain stays verifiable over the commitments, and
---    without the salt a commitment cannot be tested against a guessed value. Owner-only
---    (SECURITY DEFINER, EXECUTE revoked from PUBLIC). Idempotent.
+--    without the salt a commitment cannot be tested against a guessed value. EXECUTE only for
+--    wasla_review_eraser (SECURITY DEFINER, search_path pinned, revoked from PUBLIC). Idempotent.
 --  * customer_review_audit_problems(): recomputes everything and returns one row per broken link,
 --    gap, discontinuity, current-state mismatch, commitment mismatch, missing salt or erasure residue
 --    (empty = intact).
@@ -333,7 +333,6 @@ $fn$;
 CREATE OR REPLACE FUNCTION customer_review_erase_reviewer(p_reviewer TEXT) RETURNS INTEGER
     LANGUAGE plpgsql
     SECURITY DEFINER
-    SET search_path FROM CURRENT
     AS $fn$
 DECLARE
     v_ids UUID[];
@@ -366,6 +365,27 @@ END;
 $fn$;
 --> statement-breakpoint
 REVOKE ALL ON FUNCTION customer_review_erase_reviewer(TEXT) FROM PUBLIC;
+--> statement-breakpoint
+-- Review round 27 (CLM-0765 F1): the search_path is pinned to the schema the function is created in,
+-- then pg_temp last, so no temporary object can shadow a table or function the definer resolves.
+-- The erasure role wasla_review_eraser (NOLOGIN, owns nothing, no table grant) is the only holder of
+-- EXECUTE: a narrow job role, granted to a login role by the owner. The runtime role is not a member,
+-- so it cannot erase. CREATE ROLE needs CREATEROLE on the migrator; the role is cluster-wide, created
+-- once and kept on rollback (the down migration revokes its schema usage).
+DO $eraser$
+BEGIN
+    EXECUTE format('ALTER FUNCTION customer_review_erase_reviewer(TEXT) SET search_path = %I, pg_temp', current_schema());
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'wasla_review_eraser') THEN
+        BEGIN
+            CREATE ROLE wasla_review_eraser NOLOGIN NOINHERIT;
+        EXCEPTION WHEN duplicate_object OR unique_violation THEN
+            NULL;
+        END;
+    END IF;
+    EXECUTE format('GRANT USAGE ON SCHEMA %I TO wasla_review_eraser', current_schema());
+    GRANT EXECUTE ON FUNCTION customer_review_erase_reviewer(TEXT) TO wasla_review_eraser;
+END
+$eraser$;
 --> statement-breakpoint
 DO $backfill$
 DECLARE

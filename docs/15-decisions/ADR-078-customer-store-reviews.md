@@ -127,3 +127,36 @@ Review finding F1 (HIGH): the chain hashed `reviewer_public_id`, `order_public_i
   - A runtime-like role with DML grants cannot execute the function and cannot erase manually, even with the flag set.
   - Tampering after erasure is detected (`entry_hash`, `current_state`, `erasure_residue`). A swapped body before erasure is detected through its commitment.
 - **Not decided here (owner):** which Core event triggers erasure (Market consumes none yet), the SLA, and whether a documented retention basis replaces erasure for some reviews. This builds the mechanism; it does not call it.
+
+### Owner decisions D-04 (2026-12-19) and review round 27 (under CLM-0765)
+
+The owner's D-04 states principles. It does **not** approve F1 or the merge.
+
+- **(a) Grant.** `marketplace → delivery:store-order:read` is the smallest scope that works. Delivery checks ownership: the buyer, the store and the order state. No change is made here.
+- **(b) Moderation.** Market owns the moderation policy. Admin retraction uses its own specific, audited permission and a reason code. No change is made here.
+- **(c) Partial refund. Applied.** `MARKETPLACE_REVIEW_ALLOW_PARTIAL_REFUND` now defaults to **allow**: unset, `""` and `"1"` allow, and `"0"` refuses. A partial refund leaves an amount still due, so the purchase stays verified. A full refund is still refused. Refunds are never executed here, so a review cannot repeat a financial effect. Each refund is recorded by delivery.
+- **(d) Audience.** Delivery is added to `aud` only if it is an intended, authorized consumer, with a test that rejects tokens for the wrong audience. The channel edge currently exchanges tokens with audience `[entry.service]` only, and the review route is not in the edge allowlist. This is a **separate follow-up** (its own claim and PR) and is not done here.
+- **(e) Open (owner):** the erasure trigger event, the SLA and the retention basis.
+- **(f) F1 stays open.** Final approval waits for an independent audit and for CI.
+
+**Round 27 fixes.**
+
+- `customer_review_erase_reviewer` pins `search_path = <migration schema>, pg_temp`. The old `FROM CURRENT` captured whatever path the migrator session had.
+- `EXECUTE` is granted to one narrow role only: `wasla_review_eraser`, which is `NOLOGIN NOINHERIT`. That role also gets `USAGE` on the schema. Operations assign it to a person or job explicitly. The runtime role stays refused, and an integration test checks both sides.
+- The down migration revokes schema usage and keeps the role, because roles are cluster-wide.
+
+**Backups.** Erasure does not reach backups taken before it. They keep the raw values and the salt until their retention ends. A restore from such a backup must re-run erasure for every reviewer erased since that backup. The erasure ledger and the retention period are still owner decisions (see (e) and #69).
+
+**Evidence for the independent F1 audit (D-04(f)).** This is Local, code-level evidence. It is not an audit and does not claim approval.
+
+| Point | What the code does | Remaining risk |
+|---|---|---|
+| Salt randomness | The salt is `sha256(gen_random_uuid() ‖ gen_random_uuid() ‖ clock_timestamp())`. The two v4 UUIDs come from `pg_strong_random`, which gives about 244 random bits. | A 256-bit draw (`gen_random_bytes(32)`) would be simpler to audit, but needs pgcrypto. |
+| Salt uniqueness | There is one salt per review. A collision is negligible at 244 bits. There is no unique constraint. | None material. |
+| Salt storage | The salt lives only in `customer_reviews.commit_salt` and is nulled by erasure. It is not in events, signals, logs or the API. | Backups keep the salt (see above). |
+| Low-entropy guessing | `WS-##########` ids, order ids, ratings and short bodies are low-entropy. Once the salt is gone, a commitment cannot be tested against guesses. | Before erasure, anyone who can read the table can already read the raw values, so commitments add no extra exposure. |
+| Idempotency | Cached responses become tombstones with a random request hash. | None material. |
+| Signals and outbox | `market.review.rated` / `retracted` carry `review_reference`, the store owner's Core identity, the rating and timestamps. They carry no reviewer id and no body. | Core keeps the signal. It cannot be linked to the reviewer after erasure. |
+| Logs | Fastify's default request log has method, URL and remote address. It has no bodies and no headers, so it has no OBO token. Review URLs contain store and review ids only. | Proxy or edge logs outside this service are out of scope here. |
+| Chain verifiable after erasure | `customer_review_audit_problems()` checks the commitment chain and reports `erasure_residue`. Tests: intact chain after erasure; tampering detected. | Tamper-evident, not tamper-proof (owner or superuser). |
+| No practical recovery | Raw values and salt are nulled in the same transaction. Commitments are SHA-256 over the salt plus the value. | Only backups and copies held outside the database. |

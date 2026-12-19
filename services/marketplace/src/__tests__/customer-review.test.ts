@@ -287,9 +287,9 @@ describe("أهليّةُ الشراءِ للتقييم — يحكم بها ال�
     }
     expect(codeOf(() => assertPurchaseReviewable({ ...partial, customerPublicId: "WS-2000000099" }, expected, { partialRefund: "allow" }))).toBe("CUSTOMER_REVIEW_PURCHASE_NOT_FOUND");
   });
-  it("قراءةُ الراية: الغيابُ والفارغُ و`0` رفض · `1` إجازة · غيرُ ذلك يُسقِطُ الإقلاع", () => {
-    expect(parseReviewPartialRefundPolicy(undefined)).toBe("refuse");
-    expect(parseReviewPartialRefundPolicy("")).toBe("refuse");
+  it("قراءةُ الراية (D-04ج): الغيابُ والفارغُ و`1` إجازة · `0` رفض · غيرُ ذلك يُسقِطُ الإقلاع", () => {
+    expect(parseReviewPartialRefundPolicy(undefined)).toBe("allow");
+    expect(parseReviewPartialRefundPolicy("")).toBe("allow");
     expect(parseReviewPartialRefundPolicy("0")).toBe("refuse");
     expect(parseReviewPartialRefundPolicy(" 1 ")).toBe("allow");
     for (const raw of ["true", "yes", "2", "allow"]) {
