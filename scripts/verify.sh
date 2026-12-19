@@ -68,6 +68,10 @@ run_step "كتالوجُ البيئاتِ (M2-02C)" \
 run_step "إعدادُ Render (M2-02D · ADR-039)" \
   bash scripts/checks/validate-render-config.sh
 
+# ── 1-د0) حزمةُ الاستضافةِ المحلّيّة (CLM-0791 · ADR-079) ─────────────────
+run_step "حزمةُ الاستضافةِ المحلّيّة infra/local (CLM-0791 · ADR-079)" \
+  bash scripts/checks/validate-local-stack.sh
+
 # ── 1-د1) أهدافُ المراقبةِ لكلِّ بيئة (M6-18B · CLM-0499 · ADR-068) ─────────
 run_step "أهدافُ المراقبةِ لكلِّ بيئة (CLM-0499 · ADR-068)" \
   bash scripts/checks/validate-observability-targets.sh
