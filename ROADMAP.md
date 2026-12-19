@@ -4,6 +4,7 @@ CLM-0776 (2026-12-15): M0-45 — **CODEOWNERS:** @xuuux-voox المالكُ ال
 
 # WASLA MARKET — Roadmap
 
+CLM-0800 (2026-12-19): M8-02 — **عميلُ CORE بلا جسرِ الهويّةِ القديم:** `resolveIdentity` لا يُرسلُ `legacy_id` ولا `source_system` (قرارُ المالك §6.2، waslah-app/core#179)؛ `core.integration.test.ts` 17/17 أمامَ CORE `5832df4` والتثبيتِ الحاليّ `27b6d0a0`. تحديث: اختبارُ `client.test.ts` يتحقّقُ من مجموعةِ مفاتيحِ جسمِ الطلبِ بالضبط بدلَ تسميةِ الحقولِ المُتقاعِدة، وتعليقُ `client.ts` لا يُسمّيها (فحصُ R-7 في سجلِّ العقود لدى CORE)؛ `client.test.ts` 32/32.
 CLM-0801 (2026-12-19): M8-02 — **ذاكرةُ التحقّقِ من الجلسةِ لا تخدمُ قرارًا يحملُ عضويّة:** `requirePermission` يقرأُ الجلسةَ من CORE في كلِّ نداء، وإصابةُ `verify` من الذاكرةِ بلا `organization_ids`/`roles`/`permissions` (CORE B-42، waslah-app/core#178). الافتراضيُّ `maxCacheMs = 0` بلا تغيير.
 CLM-0814 (2026-12-19): M8-04 — **رفعُ تثبيتِ CORE إلى `f9da69b2`** بعدَ دمجِ CORE #180: تغيّرَ `contracts/registry.json` وحدَه (تثبيتاتُ المستهلكين وإعلانُ مراجعِهم)، وهو ضمنَ سطحِ `pin-fresh.sh`، فسقطَ `core-e2e` على `main` وعلى كلِّ PR في MARKET حتى يُرفَعَ التثبيت. لا عقدَ HTTP ولا هجرةَ تغيّر.
 
