@@ -274,24 +274,21 @@ describe("أهليّةُ الشراءِ للتقييم — يحكم بها ال�
       expect(codeOf(() => assertPurchaseReviewable({ ...order, paymentState: state }, expected)), state).toBe("CUSTOMER_REVIEW_PURCHASE_REFUNDED");
     }
   });
-  it("قرارُ المالكِ المؤجَّل: الاستردادُ الجزئيُّ مرفوضٌ افتراضيّاً، ورايةُ `1` وحدَها تُجيزُه لمُسلَّمٍ فقط", () => {
+  it("قرارُ المالك 2026-12-20: الاستردادُ الجزئيُّ مرفوضٌ دائماً، ولا تُجيزُه رايةٌ ولا مسارٌ داخليّ", () => {
     const partial = { ...order, paymentState: "partially_refunded" };
-    // بلا سياسة = الرفض (الافتراضيُّ الآمن)، وبسياسةِ الرفضِ صراحةً كذلك.
     expect(codeOf(() => assertPurchaseReviewable(partial, expected))).toBe("CUSTOMER_REVIEW_PURCHASE_REFUNDED");
-    expect(codeOf(() => assertPurchaseReviewable(partial, expected, { partialRefund: "refuse" }))).toBe("CUSTOMER_REVIEW_PURCHASE_REFUNDED");
-    expect(codeOf(() => assertPurchaseReviewable(partial, expected, { partialRefund: "allow" }))).toBeUndefined();
-    // الرايةُ لا تفتحُ غيرَ المُسلَّم، ولا الاستردادَ الكلّيَّ أو الجاري، ولا طلبَ الغير.
-    expect(codeOf(() => assertPurchaseReviewable({ ...partial, fulfillmentState: "dispatched" }, expected, { partialRefund: "allow" }))).toBe("CUSTOMER_REVIEW_PURCHASE_NOT_COMPLETED");
+    // حتّى لو كان الطلبُ غيرَ مُسلَّمٍ أو لعميلٍ آخر، الرفضُ لا يتحوّلُ إلى قبول.
+    expect(codeOf(() => assertPurchaseReviewable({ ...partial, fulfillmentState: "dispatched" }, expected))).toBe("CUSTOMER_REVIEW_PURCHASE_REFUNDED");
+    expect(codeOf(() => assertPurchaseReviewable({ ...partial, customerPublicId: "WS-2000000099" }, expected))).toBe("CUSTOMER_REVIEW_PURCHASE_NOT_FOUND");
     for (const state of ["refunding", "refunded"]) {
-      expect(codeOf(() => assertPurchaseReviewable({ ...order, paymentState: state }, expected, { partialRefund: "allow" })), state).toBe("CUSTOMER_REVIEW_PURCHASE_REFUNDED");
+      expect(codeOf(() => assertPurchaseReviewable({ ...order, paymentState: state }, expected)), state).toBe("CUSTOMER_REVIEW_PURCHASE_REFUNDED");
     }
-    expect(codeOf(() => assertPurchaseReviewable({ ...partial, customerPublicId: "WS-2000000099" }, expected, { partialRefund: "allow" }))).toBe("CUSTOMER_REVIEW_PURCHASE_NOT_FOUND");
   });
-  it("قراءةُ الراية (D-04ج): الغيابُ والفارغُ و`1` إجازة · `0` رفض · غيرُ ذلك يُسقِطُ الإقلاع", () => {
-    expect(parseReviewPartialRefundPolicy(undefined)).toBe("allow");
-    expect(parseReviewPartialRefundPolicy("")).toBe("allow");
+  it("الرايةُ المهجورة: كلُّ قيمةٍ مقبولةٍ تُعيدُ الرفض، وغيرُ المعروفةِ تُسقِطُ الإقلاع", () => {
+    expect(parseReviewPartialRefundPolicy(undefined)).toBe("refuse");
+    expect(parseReviewPartialRefundPolicy("")).toBe("refuse");
     expect(parseReviewPartialRefundPolicy("0")).toBe("refuse");
-    expect(parseReviewPartialRefundPolicy(" 1 ")).toBe("allow");
+    expect(parseReviewPartialRefundPolicy(" 1 ")).toBe("refuse");
     for (const raw of ["true", "yes", "2", "allow"]) {
       expect(() => parseReviewPartialRefundPolicy(raw), raw).toThrow(RangeError);
     }

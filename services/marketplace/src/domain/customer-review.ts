@@ -45,22 +45,22 @@ import { toEpochMillis } from "./time.js";
 export const REVIEW_REVISION_WINDOW_ENV = "MARKETPLACE_REVIEW_REVISION_WINDOW_HOURS";
 
 /**
- * قرارُ المالك D-04(ج) (2026-12-19، ADR-078 «Owner decisions D-04»): الاستردادُ الجزئيُّ **مسموح**،
- * فطلبٌ مُسلَّمٌ مُستردٌّ جزئيّاً يُقيَّم افتراضيّاً. `0` وحدَه يرفضُه (`CUSTOMER_REVIEW_PURCHASE_REFUNDED`)
- * ردّاً تشغيليّاً صريحاً؛ والغيابُ والفارغُ و`1` سماح؛ وأيُّ قيمةٍ أخرى تُسقِطُ الإقلاعَ ولا تُخمَّن.
- * و`refunding`/`refunded` مرفوضانِ دائماً: لا رايةَ تفتحُهما. هذه الخدمةُ لا تُجري استرداداً ولا
- * تحسبُ المبلغَ المتبقّي؛ ذلك في مسارِ المال.
+ * قرارُ المالك 2026-12-20 (التوجيه §3.1) يَنسخُ قرارَ D-04(ج) السابق: لا استردادَ جزئيَّ يُقبلُ حتّى
+ * يتوفّرَ قياسٌ موثوقٌ للمبلغِ المتبقّي من مصدرٍ ماليٍّ معتمد. لا رايةَ إعداداتٍ تُعيدُ السماح؛ القيمةُ
+ * `1` تبقى مقبولةً للتوافقِ لكنّها **لا تُغيّرُ الرفض**. `partially_refunded` و`refunding` و`refunded`
+ * مرفوضةٌ دائماً (`CUSTOMER_REVIEW_PURCHASE_REFUNDED`). هذه الخدمةُ لا تُجري استرداداً ولا تحسبُ
+ * المبلغَ المتبقّي؛ ذلك في مسارِ المال.
  */
 export const REVIEW_PARTIAL_REFUND_ENV = "MARKETPLACE_REVIEW_ALLOW_PARTIAL_REFUND";
 
-export type PartialRefundPolicy = "refuse" | "allow";
+/** الرفضُ وحدَه مسموحٌ الآن؛ أُبقيَ النوعُ حتّى تُزالَ القيمةُ القديمةُ من إعداداتِ النشرِ بأمان. */
+export type PartialRefundPolicy = "refuse";
 
 export function parseReviewPartialRefundPolicy(raw: string | undefined): PartialRefundPolicy {
-  if (raw === undefined) return "allow";
+  if (raw === undefined) return "refuse";
   const text = raw.trim();
-  if (text === "1" || text === "") return "allow";
-  if (text === "0") return "refuse";
-  throw new RangeError(`${REVIEW_PARTIAL_REFUND_ENV} must be 1 / unset (allow, the default; owner decision D-04) or 0 (refuse)`);
+  if (text === "" || text === "0" || text === "1") return "refuse";
+  throw new RangeError(`${REVIEW_PARTIAL_REFUND_ENV} is retired by owner decision 2026-12-20: partial refunds are always refused until a reliable remaining-amount measurement exists`);
 }
 
 export interface CustomerReviewRecord {
@@ -323,7 +323,6 @@ export interface VerifiedStoreOrder {
 export function assertPurchaseReviewable(
   order: VerifiedStoreOrder | undefined,
   expected: { readonly orderPublicId: string; readonly reviewerPublicId: string; readonly storeSlug: string },
-  policy: { readonly partialRefund: PartialRefundPolicy } = { partialRefund: "refuse" },
 ): void {
   if (
     order === undefined ||
@@ -333,15 +332,15 @@ export function assertPurchaseReviewable(
   ) {
     throw customerReviewPurchaseNotFound();
   }
-  // الاستردادُ الجزئيُّ يُجازُ برايةِ المالكِ وحدَها؛ وحتّى حينئذٍ يلزمُ التسليمُ أدناه.
-  const partialAllowed = policy.partialRefund === "allow" && order.paymentState === "partially_refunded";
-  if (!partialAllowed && (CUSTOMER_REVIEW_REFUND_PAYMENT_STATES as readonly string[]).includes(order.paymentState)) {
+  // قرارُ المالك 2026-12-20: كلُّ حالةِ استردادٍ مرفوضة، جزئيّاً كانت أو كاملاً أو قيدَه. لا قياسَ
+  // موثوقاً للمبلغِ المتبقّي بعد، فلا مسارَ يسمحُ بتقييمِ طلبٍ مُستردٍّ جزئيّاً.
+  if ((CUSTOMER_REVIEW_REFUND_PAYMENT_STATES as readonly string[]).includes(order.paymentState)) {
     throw customerReviewPurchaseRefunded(order.paymentState);
   }
   if (!(CUSTOMER_REVIEW_REVIEWABLE_FULFILLMENT_STATES as readonly string[]).includes(order.fulfillmentState)) {
     throw customerReviewPurchaseNotCompleted(order.fulfillmentState);
   }
-  if (!partialAllowed && !(CUSTOMER_REVIEW_REVIEWABLE_PAYMENT_STATES as readonly string[]).includes(order.paymentState)) {
+  if (!(CUSTOMER_REVIEW_REVIEWABLE_PAYMENT_STATES as readonly string[]).includes(order.paymentState)) {
     throw customerReviewPurchaseNotCompleted(order.paymentState);
   }
 }

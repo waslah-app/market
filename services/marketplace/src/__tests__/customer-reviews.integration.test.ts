@@ -106,7 +106,7 @@ describe.skipIf(!PG_ENABLED)("ADR-078 · تقييماتُ العملاءِ فو�
   });
 
   async function build(
-    config: { windowHours?: number; organization?: string; noVerifier?: boolean; partialRefund?: "refuse" | "allow" } = {},
+    config: { windowHours?: number; organization?: string; noVerifier?: boolean } = {},
   ): Promise<void> {
     await resetData(pg.pool);
     await seedLeafCategory(pg.stores, CATEGORY);
@@ -126,7 +126,6 @@ describe.skipIf(!PG_ENABLED)("ADR-078 · تقييماتُ العملاءِ فو�
           ...(config.windowHours === undefined ? {} : { reviewRevisionWindowHours: config.windowHours }),
           ...(config.organization === undefined ? {} : { coreOrganizationId: config.organization }),
           ...(config.noVerifier === true ? {} : { storeOrders: orders }),
-          ...(config.partialRefund === undefined ? {} : { reviewPartialRefundPolicy: config.partialRefund }),
         }),
       },
       serviceIdentity: { keys, replayGuard: new InMemoryServiceTokenReplayGuard() },
@@ -731,8 +730,8 @@ describe.skipIf(!PG_ENABLED)("ADR-078 · تقييماتُ العملاءِ فو�
 
   // --- CLM-0765: قرارُ الاستردادِ الجزئيِّ المعزول -------------------------------
 
-  it("CLM-0765 D-04ج: الاستردادُ الجزئيُّ مسموحٌ افتراضيّاً لطلبٍ مُسلَّم؛ و`0` يرفضُه — والكلّيُّ يبقى مرفوضاً", async () => {
-    await build({ windowHours: 72, partialRefund: "refuse" });
+  it("CLM-0765 قرارُ المالك 2026-12-20: كلُّ استردادٍ جزئيٍّ مرفوض، ولا يفتحُه أيُّ إعداد", async () => {
+    await build({ windowHours: 72 });
     await approvedStore();
     const partial = orders.place({ customerPublicId: CUSTOMER, paymentState: "partially_refunded" });
     const refused = await submit(CUSTOMER, { order_public_id: partial, rating: 3 });
@@ -740,16 +739,11 @@ describe.skipIf(!PG_ENABLED)("ADR-078 · تقييماتُ العملاءِ فو�
     expect(refused.json().error.code).toBe("CUSTOMER_REVIEW_PURCHASE_REFUNDED");
     expect(await reviewCount()).toBe(0);
 
-    await app.close();
-    await build({ windowHours: 72 });
-    await approvedStore();
     const full = orders.place({ customerPublicId: CUSTOMER, paymentState: "refunded" });
     expect((await submit(CUSTOMER, { order_public_id: full, rating: 3 })).json().error.code).toBe("CUSTOMER_REVIEW_PURCHASE_REFUNDED");
     const undelivered = orders.place({ customerPublicId: CUSTOMER, paymentState: "partially_refunded", fulfillmentState: "dispatched" });
-    expect((await submit(CUSTOMER, { order_public_id: undelivered, rating: 3 })).json().error.code).toBe("CUSTOMER_REVIEW_PURCHASE_NOT_COMPLETED");
-    const allowed = orders.place({ customerPublicId: CUSTOMER, paymentState: "partially_refunded" });
-    const ok = await submit(CUSTOMER, { order_public_id: allowed, rating: 3 });
-    expect(ok.statusCode, ok.body).toBe(201);
+    expect((await submit(CUSTOMER, { order_public_id: undelivered, rating: 3 })).json().error.code).toBe("CUSTOMER_REVIEW_PURCHASE_REFUNDED");
+    expect(await reviewCount()).toBe(0);
   });
 
   // --- CLM-0765: سجلُّ تدقيقٍ يكشفُ العبث ----------------------------------------

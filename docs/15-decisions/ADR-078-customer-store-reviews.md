@@ -87,6 +87,8 @@ Directive §5.2 (owner, 2026-12-13) settles Open decisions 1 and 3. Named by cla
 - **Not decided here (owner):** whether a partial refund should still allow a review (default: refused; isolated behind a flag — see below); whether delivery should expose `store_id` to services (would allow id comparison instead of slug); who holds `marketplace:customer-review:moderate` (still no production role).
 - Error codes 32→35. Tests: `customer-review.test.ts` 32 · `customer-reviews.integration.test.ts` 24 · whole marketplace integration suite 207 passed / 2 skipped (real-CORE file) on local PostgreSQL 18.
 
+> **Superseded on partial refunds (2026-12-20):** owner directive §3.1 replaces D-04(c). Partial refunds are **always refused** until a reliable remaining-amount measurement exists; no flag can re-enable them. Row 3 below records the earlier position and is no longer the current rule. See "Owner decision 2026-12-20" below.
+
 ### Owner decisions isolated (2026-12-19, CLM-0765 update)
 
 The four owner decisions named in review are each isolated so that the engineering part can be reviewed on its own, and each defaults to the safe outcome:
@@ -127,6 +129,15 @@ Review finding F1 (HIGH): the chain hashed `reviewer_public_id`, `order_public_i
   - A runtime-like role with DML grants cannot execute the function and cannot erase manually, even with the flag set.
   - Tampering after erasure is detected (`entry_hash`, `current_state`, `erasure_residue`). A swapped body before erasure is detected through its commitment.
 - **Not decided here (owner):** which Core event triggers erasure (Market consumes none yet), the SLA, and whether a documented retention basis replaces erasure for some reviews. This builds the mechanism; it does not call it.
+
+### Owner decision 2026-12-20: partial refunds refused (supersedes D-04(c))
+
+Owner directive §3.1 (2026-12-20) adopts the third option: **refuse by default until a reliable measurement of the remaining refundable amount exists**. This supersedes D-04(c) and every earlier statement that partial refunds are allowed.
+
+- `partially_refunded` is refused exactly like `refunding` and `refunded` (`422 CUSTOMER_REVIEW_PURCHASE_REFUNDED`). `captured` or `partially_refunded` alone never authorises a review.
+- No settings flag or internal policy can re-enable partial refunds while the reliable measurement is absent. `MARKETPLACE_REVIEW_ALLOW_PARTIAL_REFUND` is retired and inert: unset, `"0"` and `"1"` all refuse; an unknown value still stops startup. The reader stays only for configuration compatibility.
+- The Delivery contract is not changed here. A reliable financial measurement and any new contract belong to separate, later work.
+- Tests pin the refusal on the default path, on the legacy `"1"` value, on `refunding`/`refunded`, and on an undelivered partial refund. No financial operation or production data is touched.
 
 ### Owner decisions D-04 (2026-12-19) and review round 27 (under CLM-0765)
 

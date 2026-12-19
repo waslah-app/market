@@ -131,7 +131,7 @@ export interface CustomerReviewServiceDeps extends MarketplaceServiceDeps {
    * `undefined` هنا لا يبلغه إلّا تركيبٌ يدويٌّ بلا إعداد، فيبقى التعديلُ الذاتيُّ مُعطَّلاً (fail closed).
    */
   readonly reviewRevisionWindowHours?: number;
-  /** الاستردادُ الجزئيّ (قرارُ المالك D-04ج)؛ غيابُه = السماح. */
+  /** مهجورٌ بقرارِ المالك 2026-12-20: يُقبلُ للتوافقِ ولا يسمحُ بالاستردادِ الجزئيِّ أبداً. */
   readonly reviewPartialRefundPolicy?: PartialRefundPolicy;
   /** مُتحقِّقُ الشراء؛ غيابُه = لا تقييمَ جديد (`MARKETPLACE_UNAVAILABLE`) — لا تجاوزَ للتحقّق. */
   readonly storeOrders?: StoreOrderVerifier;
@@ -170,11 +170,11 @@ export class MarketplaceCustomerReviewService {
 
     // (ب) الطلبُ من مالكِه، والحكمُ هنا — لا شيءَ من العميلِ سوى المرجع.
     const order = await this.verifyPurchase(input.orderPublicId, reviewerPublicId, forwardedAssertion);
-    assertPurchaseReviewable(
-      order,
-      { orderPublicId: input.orderPublicId, reviewerPublicId, storeSlug: target.slug },
-      { partialRefund: this.deps.reviewPartialRefundPolicy ?? "allow" },
-    );
+    assertPurchaseReviewable(order, {
+      orderPublicId: input.orderPublicId,
+      reviewerPublicId,
+      storeSlug: target.slug,
+    });
 
     // (ج) الكتابة.
     const { value } = await this.deps.uow.write(async ({ stores }) => {
