@@ -1,3 +1,16 @@
+# 2026-12-19 — CLM-0812 — الهويّة: تسلسلُ `wasla_public_id_seq` ملكُ الترحيلِ، والتشغيلُ يفحصُه للقراءةِ فقط
+
+- **Work Item(s):** M1-01 (الهويّة) — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `fix/identity-public-id-seq-migration` (على `main` `221d658f`؛ لا يعتمدُ على #75)
+- **السبب:** `server.ts` كان يُنفِّذُ `ensurePublicIdSequence` = `CREATE SEQUENCE IF NOT EXISTS` في كلِّ إقلاع؛ يحتاجُ CREATE على المخطَّطِ (يُفحَصُ قبلَ الوجود)، ودورُ التشغيلِ DML فقط فلا تُقلِعُ الهويّةُ به. والتسلسلُ لم يكن في `schema.sql` ولا في أيِّ ترحيل.
+- **النطاق:** `services/identity/contracts/schema.sql` · `drizzle/0004_public_id_sequence{,.down}.sql` + `_journal.json` · `src/infrastructure/drizzle/db.ts` (`assertPublicIdSequence` + `PublicIdSequenceUnavailableError`؛ حُذِفَ `ensurePublicIdSequence`) · `src/http/server.ts` · الاختبارات: `postgres-repository.integration.test.ts` (كتلةٌ جديدةٌ بأربعِ حالاتٍ في ملفٍّ قائم) ومُنادو الدالّةِ القديمةِ في `exit-gate.e2e` و`packages/channel-e2e` (ملفّان) و`services/geography` `phase02-exit-gate.e2e` · `infra/migrations/migration-owners.json` (3→4) · `docs/08-infrastructure/MIGRATION_OWNERS.md` · `docs/07-security/runtime-db-privileges/IDENTITY-public-id-sequence.md` · `docs/04-api/SERVICE_STARTUP_PERSISTENCE.md` (شرطُ الإقلاع).
+- **الاختبارُ أوّلاً (PostgreSQL 18 محلّيّ):** بالفحصِ الجديدِ وقبلَ تعديلِ العقد: حالةُ «الترحيلُ يُنشئُ التسلسلَ ودورُ التشغيلِ يسحبُ منه» تسقطُ (التسلسلُ غائب) وإعدادُ الحزمةِ الرئيسيّةِ كذلك (2 فشل / 2 نجاح / 3 تخطٍّ). بعدَه: تكاملُ الهويّةِ 23/23 (ومنه تكافؤُ الترحيلاتِ والعقدِ في بُعدِ المتتابعات) · الوحدةُ 88/88 · `packages/channel-e2e` 52/52 · `geography` phase02 3/3 · `tsc` نظيفٌ في الثلاث.
+- **Risk(s):** none جديد — الترحيلُ إضافيٌّ بـ`IF NOT EXISTS` فقاعدةٌ أنشأَ فيها الإقلاعُ القديمُ التسلسلَ تحتفظُ به وبقيمتِه؛ والترجعُ يُحذِّرُ من إعادةِ العدّاد (القيدُ الفريدُ يُسقِطُ أيَّ إعادةِ إصدار).
+- **Deployment:** none — لا نشرَ ولا ترحيلَ على أيِّ بيئةٍ مشتركة. التغييرُ في `infra/migrations` تصحيحُ عدٍّ في سجلِّ الملكيّة.
+- **Evidence:** تشغيلاتٌ محلّيّةٌ فقط (لا نشرَ): `vitest run --config vitest.integration.config.ts` في `services/identity` على PostgreSQL 18.7 (23/23) و`vitest run` (88/88)، و`packages/channel-e2e` (52/52)، و`services/geography` phase02 (3/3)؛ وحكمُ CI في طلبِ الدمج. التغييرُ في `infra/migrations` تصحيحُ عدٍّ في سجلِّ الملكيّةِ لا تشغيلُ ترحيل.
+- **غيرُ المقيس:** حكمُ CI على الدفعة؛ ومنحُ USAGE على التسلسلِ لدورِ التشغيلِ في الإنتاجِ يأتي من `least-privilege.sql` في #75 (`ON ALL SEQUENCES`).
 # 2026-12-19 — CLM-0801 — ذاكرةُ `CoreSessionVerifier` لا تخدمُ قرارًا يحملُ عضويّة
 
 - **Work Item(s):** M8-02 (عميلُ CORE الرسميّ) — والحالةُ لا تتغيّر.

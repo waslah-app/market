@@ -33,7 +33,7 @@ import {
   PostgresPublicIdSequence,
   PostgresSessionRepository,
   createDb,
-  ensurePublicIdSequence,
+  assertPublicIdSequence,
   issueSessionFromTelegram,
   resolveTelegramIdentity,
   revokeSession,
@@ -316,7 +316,7 @@ describe.skipIf(!DATABASE_URL)("تهيئةُ Postgres لبوابةِ M1-02", () 
       "utf-8",
     );
     await pool.query(ddl);
-    await ensurePublicIdSequence(db);
+    await assertPublicIdSequence(db);
   });
 
   afterAll(async () => {
