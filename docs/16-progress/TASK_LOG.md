@@ -122,6 +122,19 @@
 - **غيرُ المقيس:** إقلاعُ الصورةِ المبنيّةِ نفسِها، و`NODE_ENV=staging` (غيرُ محروسٍ عمدًا).
 - **Deployment:** none — لا نشرَ إنتاجيَّ لـMARKET قائم (`infra/render/deploy-target.json` بنمطِ `frozen`)؛ والأثرُ عندَ أوّلِ نشرٍ أنّ خدمةً بلا عنوانِ قاعدتِها لا تُقلِعُ بدلَ أن تُقلِعَ في الذاكرة. لا سرَّ ولا ترحيل.
 - **Next:** مراجعةُ @xuuux-voox؛ الدمجُ بعدَ رفعِ تجميدِ MARKET.
+# 2026-12-16 — CLM-0782 — Merge Queue، الخطوة 2 من 2: `doc-gate` والفاحصُ على `merge_group`
+
+- **Work Item(s):** M8-05 (البوّاباتُ والـRuleset) — والحالاتُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **السبب:** `doc-gate.yml` و`tools/doc-gate/integrity.mjs` مثبَّتانِ ببصمة؛ اعتمدَت الخطوة 1 (CLM-0781) بصماتِ البايتاتِ الجديدة، وهذه الخطوةُ تُبدِّلُ البايتاتِ إليها. لا تمرُّ إلا بعدَ دمجِ الخطوة 1 (الفاحصُ يعملُ من الفرعِ الافتراضيّ).
+- **التغيير:** `doc-gate.yml` يستمعُ إلى `merge_group` ويقرأُ عنوانَ الطلبِ المصطفِّ ووصفَه من المنصّة (رقمُه من مرجعِ الطابور، إخفاقٌ مغلق) ويحكمُ `merge_group.base_sha..head_sha`؛ `integrity.mjs` 1.3.0 يقبلُ تشغيلَ `merge_group` ويتحقّقُ من رأسِ الطابورِ وطلبِه؛ `integrity.test.mjs` طفراتُه؛ `INTEGRITY.sha256`. البايتاتُ مطابِقةٌ لـCore #156.
+- **النطاق:** `.github/workflows/doc-gate.yml` · `tools/doc-gate/integrity.mjs` · `tools/doc-gate/integrity.test.mjs` · `tools/doc-gate/INTEGRITY.sha256` · `tools/doc-gate/README.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **Evidence:** `sha256sum` يطابقُ البصماتِ المعتمَدةَ في CLM-0781؛ `node --test tools/doc-gate/` (الأرقامُ في وصفِ الطلب).
+- **غيرُ المقيس:** لا تشغيلَ `merge_group` حقيقيًّا قبلَ تفعيلِ القاعدة. الطابورُ لا يُعدُّ جاهزًا إلا بعدَ دمجِ طلبٍ حقيقيٍّ عبرَه برقمِ تشغيلٍ مسجَّل.
+- **Next:** مراجعةُ @xuuux-voox بعدَ دمجِ الخطوة 1؛ ثمّ تفعيلُ قاعدةِ الطابورِ (عملُ المالك).
+
+---
+
 # 2026-12-16 — CLM-0781 — Merge Queue، الخطوة 1 من 2: `merge_group` بلا إضعافِ الحماية
 
 - **Work Item(s):** M8-05 (البوّاباتُ والـRuleset) — والحالاتُ لا تتغيّر.
