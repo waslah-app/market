@@ -1,3 +1,20 @@
+# 2026-12-19 — CLM-0815 — جدولُ آثارِ رموزِ الخدمةِ تحتَ دورِ التشغيل (مراجعة F-7)
+
+- **Work Item(s):** M1-03 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `fix/replay-schema-runtime-role`
+- **النطاق:** `packages/service-auth/src/replay-postgres.ts` (`SERVICE_TOKEN_REPLAY_PROBE`) · `src/index.ts` · الاختبارات: `replay-postgres.test.ts` و`replay-store.test.ts` و`replay-runtime-role.integration.test.ts` (جديد) · `docs/07-security/runtime-db-privileges/SERVICE-AUTH-replay-table.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** مراجعةُ الجولة 26 (F-7، MEDIUM كفرضيّة): `ensureServiceTokenReplaySchema` كان يُنفِّذُ `CREATE TABLE IF NOT EXISTS` في كلِّ إقلاع، وPostgreSQL يفحصُ صلاحيةَ CREATE على المخطَّطِ قبلَ الوجود، فلا يُقلِعُ دورُ تشغيلٍ DML فقط.
+- **الإصلاح:** فحصٌ قراءةً فقط (`to_regclass` + `has_table_privilege`) قبلَ أيِّ DDL؛ الجدولُ المُجهَّزُ ⇒ لا DDL؛ الغائبُ ⇒ DDL كما كان (يُرفَضُ تحتَ دورِ التشغيلِ فيسقطُ الإقلاعُ مُسمّيًا السبب).
+- **المقيس:** محليًّا `vitest` لـ `@wasla/service-auth` 220/220 و`tsc` نظيف. اختبارُ التكاملِ الجديدُ على PostgreSQL في `db-integration`.
+- **Risk(s):** none — لا يمسُّ بياناتِ الإنتاج ولا الأسرار.
+- **Deployment:** none — لا نشرَ ولا ترحيل.
+- **غيرُ المقيس:** لا ترحيلَ يُجهِّزُ الجدولَ في كلِّ قاعدةٍ بعد (بندٌ مفتوحٌ في الوثيقة).
+- **Next:** مراجعةُ مالكٍ آخرَ من مالكي الشيفرة.
+
+---
+
 # 2026-12-19 — CLM-0801 — ذاكرةُ `CoreSessionVerifier` لا تخدمُ قرارًا يحملُ عضويّة
 
 - **Work Item(s):** M8-02 (عميلُ CORE الرسميّ) — والحالةُ لا تتغيّر.

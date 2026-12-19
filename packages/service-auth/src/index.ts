@@ -103,6 +103,7 @@ export {
   ensureServiceTokenReplaySchema,
   PostgresServiceTokenReplayGuard,
   SERVICE_TOKEN_REPLAY_DDL,
+  SERVICE_TOKEN_REPLAY_PROBE,
   SERVICE_TOKEN_REPLAY_TABLE,
 } from "./replay-postgres.js";
 
