@@ -95,6 +95,8 @@ jobs:
         run: bash scripts/checks/validate-launch-board.sh
       - name: validate-work-claims
         run: bash scripts/checks/validate-work-claims.sh
+      - name: validate-db-backup-schedule (D-05)
+        run: python3 scripts/checks/validate-db-backup-schedule.py && python3 scripts/checks/validate-db-backup-schedule.py --self-test
       - name: scan-secrets
         run: bash scripts/checks/scan-secrets.sh
       - name: validate-terraform-scaffold
