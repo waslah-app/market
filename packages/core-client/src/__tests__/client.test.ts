@@ -63,14 +63,25 @@ describe("CoreHttp configuration", () => {
 });
 
 describe("requests", () => {
-  it("sends bearer + correlation id and source_system on identity resolution", async () => {
+  it("sends bearer + correlation id and only the channel account on identity resolution", async () => {
     const f = fakeFetch([json(201, { identity_id: PRINCIPAL, principal_id: PRINCIPAL, status: "active", created: true })]);
     const r = await client(f.fetch).resolveIdentity({ channel_type: "telegram", external_id: "42" }, { correlationId: "corr-1" });
     expect(r.created).toBe(true);
     const h = f.calls[0]!.init.headers as Record<string, string>;
     expect(h["x-correlation-id"]).toBe("corr-1");
     expect(h.authorization).toBe("Bearer svc-token-123456");
-    expect(JSON.parse(String(f.calls[0]!.init.body))).toMatchObject({ source_system: "wasla-market", external_id: "42" });
+    // CLM-0800 (owner decision 6.2): no legacy-identity bridge fields on the wire.
+    expect(JSON.parse(String(f.calls[0]!.init.body))).toEqual({ channel_type: "telegram", external_id: "42" });
+  });
+  it("CLM-0800: identity resolution sends only the channel account, even if a caller passes more", async () => {
+    const f = fakeFetch([json(200, { identity_id: PRINCIPAL, principal_id: PRINCIPAL, status: "active", created: false })]);
+    const smuggled = { channel_type: "telegram", external_id: "43", display_name: "N", bridge_key: "WS-1", producer: "wasla-market" } as unknown as Parameters<CoreClient["resolveIdentity"]>[0];
+    await client(f.fetch).resolveIdentity(smuggled);
+    const body = JSON.parse(String(f.calls[0]!.init.body)) as Record<string, unknown>;
+    // Exact key set: no field beyond the channel account reaches Core, whatever its name
+    // (the retired bridge fields of Core ADR 0037 included).
+    expect(Object.keys(body).sort()).toEqual(["channel_type", "display_name", "external_id"]);
+    expect(body).toEqual({ channel_type: "telegram", external_id: "43", display_name: "N" });
   });
   it("retries idempotent calls on 503/timeout and then succeeds", async () => {
     const f = fakeFetch([json(503, { code: "unavailable" }), new Error("ECONNREFUSED"), json(200, principal)]);
