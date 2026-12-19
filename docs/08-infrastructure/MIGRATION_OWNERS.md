@@ -71,3 +71,28 @@ Both are additive, with tested down migrations (`migration-upgrade-with-data.int
 
 - `packages/channel-postgres/package.json` gains only a `"wasla-runtime": "./dist/index.js"` export condition. The production image now runs every migration runner from compiled `dist/` (`node --conditions=wasla-runtime …`) instead of `tsx`.
 - Migration files, schemas, the `pg` driver and drizzle-kit are unchanged. Measured locally on PostgreSQL 18.7: the compiled `migrate.js` resolves its schema paths. CI `db-integration` still re-applies every migration against real PostgreSQL.
+
+## Runtime migrations from the image (CLM-0779, follow-up to #71)
+
+- Every service with `db:migrate` now also has `db:migrate:runtime`: `node --conditions=wasla-runtime [--import @wasla/ownership/gate] dist/db/migrate-cli.js`, with the gate exactly when the package depends on `@wasla/ownership`. Run it with `WASLA_START_SCRIPT=db:migrate:runtime` through the image entrypoint (see `CONTAINER_IMAGES.md` §3.2).
+- `services/partners/contracts/schema.sql`: `idx_credentials_tenant` and `idx_webhooks_tenant` gained `IF NOT EXISTS`. Before this, a second application failed (`relation "idx_credentials_tenant" already exists`), contradicting the idempotency promise in `db/migrate.ts`. No column, constraint or data change.
+- `services/billing` has `src/db/migrate-cli.ts` but no `db:migrate` script, so it has no image migration path; unchanged here and recorded as a gap.
+- Any migration against a production database still requires owner approval.
+
+### Migrator role vs runtime role (CLM-0779, review of #75)
+
+- **Two connections, two roles.** `db:migrate` / `db:migrate:runtime` connect with `MIGRATION_DATABASE_URL` (the migrator/owner role, DDL). The running service connects with `DATABASE_URL` (the least-privilege runtime role, DML only). Every `services/*/src/db/migrate-cli.ts` (16 packages) resolves its URL through `migrationConnectionString` in `packages/resilience/src/migration-connection.ts`:
+  - `MIGRATION_DATABASE_URL` set ⇒ used.
+  - `NODE_ENV=production` (the image's runtime layer) without it ⇒ refused, `MIGRATION_DATABASE_URL_REQUIRED`. `DATABASE_URL` is never used for DDL there.
+  - `NODE_ENV=production` and the migrator URL names the same database user as `DATABASE_URL` ⇒ refused, `MIGRATION_ROLE_NOT_SEPARATE`.
+  - Outside production, `DATABASE_URL` stays the fallback, so local development and the CI jobs that migrate a throwaway database as its owner (`core-e2e`, `dr-isolated-restore-proof`, `risk-0067-l1-isolated-load`) are unchanged.
+  - Errors never contain a connection string. Unit tests: `packages/resilience/src/__tests__/migration-connection.test.ts`.
+- **Role design:** [`infra/db/roles/least-privilege.sql`](../../infra/db/roles/least-privilege.sql) (idempotent, no password, run once per database as a superuser). `wasla_migrator` owns schema `public` and may `CREATE` on the database (drizzle's bookkeeping schema, trusted extensions such as `pg_trgm`). `wasla_runtime` has `CONNECT`, `USAGE` on `public`, and through default privileges `SELECT/INSERT/UPDATE/DELETE` on tables and `USAGE/SELECT/UPDATE` on sequences the migrator creates — no `TRUNCATE`, `TRIGGER`, `REFERENCES`, ownership, `TEMP`, `BYPASSRLS` or superuser. `PUBLIC` loses `CREATE` on `public` and every database privilege.
+- **Proven in CI, not only described:** job `image-supply-chain` runs `scripts/container/verify-image-migrations.sh` on the image it just built, against a `postgres:17` service pinned by digest. It creates both roles with random passwords (bind parameter, never printed or in argv), applies the SQL, migrates every active/partially-frozen package twice as `wasla_migrator` under `NODE_ENV=production`, checks both refusals above, then `scripts/container/pg-probe.mjs probe-runtime` connects as `wasla_runtime` and requires SQLSTATE 42501 for `CREATE TABLE`, `CREATE TABLE IF NOT EXISTS` on an existing table, `CREATE INDEX`, `ALTER TABLE ADD COLUMN`, `DROP TABLE`, `TRUNCATE`, `DISABLE TRIGGER ALL`, `DISABLE ROW LEVEL SECURITY`, `CREATE SCHEMA`, `CREATE FUNCTION`, `CREATE TEMP TABLE`, `SET session_replication_role`, `CREATE ROLE`, and DML on every migrated table. Each attempt is rolled back.
+- **Negative control:** `scripts/container/verify-image-migrations-mutation.sh` (same job, every head) builds two derived images — `tsx` in marketplace's `db:migrate:runtime`, and a `tsx` executable back in the image — and requires the migration check to fail on each for its stated reason.
+- **Known gaps (not fixed here, recorded for follow-up):**
+  - Runtime DDL at service boot: `ensureServiceTokenReplaySchema` (`packages/service-auth/src/replay-postgres.ts`, `CREATE TABLE IF NOT EXISTS wasla_service_token_replay` when the replay store is Postgres) and `ensurePublicIdSequence` (`services/identity/src/http/server.ts`). Measured on PostgreSQL 18: `CREATE TABLE IF NOT EXISTS` on an existing table is still `permission denied for schema public` for a role without `CREATE`, so such a service fails closed at boot under `wasla_runtime` until the migrator creates those objects.
+  - `services/search` `rebuildAll` → `clearAll` issues `TRUNCATE`, which `wasla_runtime` is refused; a full search rebuild needs the migrator role or a `DELETE`-based path.
+  - No startup self-check yet that refuses to boot a service whose `DATABASE_URL` role holds `CREATE` on its schema.
+  - `services/billing` reads `BILLING_DATABASE_URL` for both migration and runtime and has no `db:migrate`; unchanged.
+  - Applying this role design to any real database (including production) is an owner decision and a separate change.

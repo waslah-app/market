@@ -20,6 +20,7 @@
     "start": "node --import tsx src/http/server.ts",
     "start:runtime": "node --conditions=wasla-runtime dist/http/server.js",
     "db:migrate": "tsx src/db/migrate-cli.ts",
+    "db:migrate:runtime": "node --conditions=wasla-runtime dist/db/migrate-cli.js",
     "sweep:idempotency": "tsx src/ops/idempotency-sweep-cli.ts",
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",

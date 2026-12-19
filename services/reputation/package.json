@@ -32,7 +32,8 @@
     "db:generate": "drizzle-kit generate",
     "db:push": "node --import @wasla/ownership/gate -e 0 && drizzle-kit push",
     "db:studio": "drizzle-kit studio",
-    "db:migrate": "node --import @wasla/ownership/gate -e 0 && tsx src/db/migrate-cli.ts"
+    "db:migrate": "node --import @wasla/ownership/gate -e 0 && tsx src/db/migrate-cli.ts",
+    "db:migrate:runtime": "node --conditions=wasla-runtime --import @wasla/ownership/gate dist/db/migrate-cli.js"
   },
   "dependencies": {
     "@wasla/auth-sdk": "workspace:*",

@@ -399,10 +399,6 @@
           "mode": "direct"
         },
         {
-          "file": "services/delivery/src/db/migrate-cli.ts",
-          "mode": "direct"
-        },
-        {
           "file": "services/delivery/src/http/server.ts",
           "mode": "direct"
         },
@@ -495,10 +491,6 @@
           "mode": "direct"
         },
         {
-          "file": "services/marketplace/src/db/migrate-cli.ts",
-          "mode": "direct"
-        },
-        {
           "file": "services/marketplace/src/http/server.ts",
           "mode": "direct"
         },
@@ -579,10 +571,6 @@
           "mode": "direct"
         },
         {
-          "file": "services/search/src/db/migrate-cli.ts",
-          "mode": "direct"
-        },
-        {
           "file": "services/search/src/http/server.ts",
           "mode": "direct"
         },
@@ -599,47 +587,7 @@
           "mode": "direct"
         },
         {
-          "file": "services/subscriptions/src/db/migrate-cli.ts",
-          "mode": "direct"
-        },
-        {
           "file": "services/subscriptions/src/http/server.ts",
-          "mode": "direct"
-        },
-        {
-          "file": "services/customers/src/db/migrate-cli.ts",
-          "mode": "direct"
-        },
-        {
-          "file": "services/dispatch/src/db/migrate-cli.ts",
-          "mode": "direct"
-        },
-        {
-          "file": "services/drivers/src/db/migrate-cli.ts",
-          "mode": "direct"
-        },
-        {
-          "file": "services/geography/src/db/migrate-cli.ts",
-          "mode": "direct"
-        },
-        {
-          "file": "services/identity/src/db/migrate-cli.ts",
-          "mode": "direct"
-        },
-        {
-          "file": "services/matching/src/db/migrate-cli.ts",
-          "mode": "direct"
-        },
-        {
-          "file": "services/negotiations/src/db/migrate-cli.ts",
-          "mode": "direct"
-        },
-        {
-          "file": "services/orders/src/db/migrate-cli.ts",
-          "mode": "direct"
-        },
-        {
-          "file": "services/reputation/src/db/migrate-cli.ts",
           "mode": "direct"
         },
         {
@@ -667,10 +615,6 @@
           "mode": "direct"
         },
         {
-          "file": "services/audit/src/db/migrate-cli.ts",
-          "mode": "direct"
-        },
-        {
           "file": "services/audit/src/http/server.ts",
           "mode": "direct"
         },
@@ -683,15 +627,7 @@
           "mode": "direct"
         },
         {
-          "file": "services/partners/src/db/migrate-cli.ts",
-          "mode": "direct"
-        },
-        {
           "file": "packages/partners-e2e/src/__tests__/phase14-exit-gate.e2e.test.ts",
-          "mode": "direct"
-        },
-        {
-          "file": "services/support/src/db/migrate-cli.ts",
           "mode": "direct"
         },
         {
@@ -713,6 +649,10 @@
         {
           "file": "services/marketplace/src/http/review-relay-cli.ts",
           "mode": "direct"
+        },
+        {
+          "file": "packages/resilience/src/migration-connection.ts",
+          "mode": "bag"
         }
       ],
       "note_ar": "غيابُها ليسَ إخفاقاً بقصدٍ: الخدمةُ تُقلِعُ بمخازنِ الذاكرةِ وتُعلِنُ `persistence: memory` في صحّتِها. الصيغةُ: postgresql://USER:PASSWORD@HOST:5432/DB"
@@ -1479,6 +1419,25 @@
       ]
     },
     {
+      "name": "MIGRATION_DATABASE_URL",
+      "type": "postgres_url",
+      "required": "conditional",
+      "default": null,
+      "secret": true,
+      "scopes": [
+        "tooling"
+      ],
+      "description_ar": "وصلةُ دورِ الهجرةِ (المالكِ/DDL) لـ`db:migrate` و`db:migrate:runtime` — منفصلةٌ عن `DATABASE_URL` الذي هوَ دورُ التشغيلِ الأقلُّ صلاحيّةً (CLM-0779).",
+      "owner_item": "M2-01",
+      "readers": [
+        {
+          "file": "packages/resilience/src/migration-connection.ts",
+          "mode": "bag"
+        }
+      ],
+      "note_ar": "إلزاميّةٌ تحتَ `NODE_ENV=production` (طبقةُ تشغيلِ الصورة): الهجرةُ ترفضُ بدونِها، وترفضُ إن سمّت مستخدمَ `DATABASE_URL` نفسَهُ. خارجَ الإنتاجِ يبقى `DATABASE_URL` بديلاً للتطويرِ المحلّيِّ. تصميمُ الأدوارِ: `infra/db/roles/least-privilege.sql`. الصيغةُ: postgresql://USER:PASSWORD@HOST:5432/DB"
+    },
+    {
       "name": "NEGOTIATIONS_SERVICE_URL",
       "type": "http_url",
       "required": "optional",
@@ -1552,6 +1511,10 @@
         },
         {
           "file": "packages/resilience/src/durable-persistence.ts",
+          "mode": "bag"
+        },
+        {
+          "file": "packages/resilience/src/migration-connection.ts",
           "mode": "bag"
         }
       ],
@@ -3107,5 +3070,5 @@
     }
   ],
   "numeric_parse_exceptions": [],
-  "total": 126
+  "total": 127
 }

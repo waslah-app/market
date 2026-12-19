@@ -1049,6 +1049,22 @@ jobs:
       contents: read
       id-token: write
       attestations: write
+    # CLM-0779 (review of #75): a throwaway PostgreSQL for the image-migration gate below.
+    # Only this job's own containers reach it; it holds no real data and no secret.
+    services:
+      postgres:
+        image: "postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9"  # CLM-0414: production (Supabase) is PostgreSQL 17 — CI measures the same major
+        env:
+          POSTGRES_DB: wasla_image_migrations
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1061,6 +1077,20 @@ jobs:
         run: bash scripts/container/build-image.sh wasla:ci-pass1
       - name: "عقدُ الصورةِ — غيرُ جِذرٍ · عقدةٌ مُثبَّتةٌ · كلُّ حزمةٍ لها مدخلٌ"
         run: bash scripts/container/verify-image-contract.sh wasla:ci-pass1
+      # CLM-0779 (review of #75): migrations run FROM THIS IMAGE as a separate migrator role
+      # (MIGRATION_DATABASE_URL), and the least-privilege runtime role (DATABASE_URL) is refused
+      # CREATE TABLE / TRUNCATE / DDL on real PostgreSQL. The URL is read from the environment and
+      # passed to containers as `-e NAME` without a value, so no password reaches a process argument.
+      - name: "الهجراتُ من الصورةِ — دورُ هجرةٍ منفصلٌ، ودورُ التشغيلِ بلا DDL (CLM-0779)"
+        env:
+          ADMIN_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/wasla_image_migrations
+        run: bash scripts/container/verify-image-migrations.sh wasla:ci-pass1
+      # Negative control on every head: tsx back in one db:migrate:runtime, or back in the image,
+      # must make the step above fail. A gate never seen failing is not a gate.
+      - name: "طفرتا tsx تُسقِطانِ فحصَ الهجرات (CLM-0779)"
+        env:
+          ADMIN_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/wasla_image_migrations
+        run: bash scripts/container/verify-image-migrations-mutation.sh wasla:ci-pass1
       - name: "قائمةُ الموادِ (1)"
         run: bash scripts/container/generate-sbom.sh wasla:ci-pass1 artifacts/sbom/pass1.cdx.json
       - name: "بناءٌ (2) بلا ذاكرةٍ مؤقّتةٍ"
