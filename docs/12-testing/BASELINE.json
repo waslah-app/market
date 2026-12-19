@@ -1,17 +1,17 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2026-12-16T15:40:02Z",
+  "generated_at": "2026-12-19T02:58:33Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "77a52513ca009463ac354640cde9a29bb6494904",
-    "branch": "fix/prod-refuses-memory-persistence",
+    "commit": "34d48621932594873aba7811fe57245359808e4f",
+    "branch": "upd62",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",
-    "tracked_files": 3951
+    "tracked_files": 3946
   },
   "env": {
-    "node": "v26.15.0",
+    "node": "v20.20.2",
     "pnpm": "9.15.9",
     "os": "Linux",
     "arch": "x86_64",
@@ -19,7 +19,7 @@
   },
   "lock": {
     "path": "pnpm-lock.yaml",
-    "sha256": "1b83d3f8bc468a3e5761ca38fd7a542b2a901864b5e74558c8d9c01593cd177f",
+    "sha256": "ff359c596ec7f42221c8e0587f2dbeab34cb64745ed981165a481269562a040d",
     "lines": 4552
   },
   "static": {
@@ -41,6 +41,6 @@
     "governance_suite_failed": 16,
     "verify_overall": "failed"
   },
-  "fingerprint": "sha256:cf080576f25d6ba123b8887e10e71d5434192aba342a07ee2f5ff251df065794",
+  "fingerprint": "sha256:3f11c2944d6a3279e8ab08c2f34df444abd456199c3040a7bda5b906ebf939d8",
   "reference": "docs/12-testing/BASELINE_FORMAT.md"
 }
