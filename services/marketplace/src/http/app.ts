@@ -30,6 +30,7 @@
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 
 import { ownerPublicIdOf } from "@wasla/auth-sdk";
+import { userAssertionFromHeaders } from "@wasla/service-auth";
 import { endUserOwnershipDenied } from "@wasla/service-auth/fastify";
 
 import {
@@ -564,6 +565,8 @@ export function createMarketplaceApp(options: MarketplaceAppOptions): FastifyIns
         responseStatus: 201,
         responseBody: toCustomerReviewResource(outcome),
       })),
+      // يُمرَّر تأكيدُ المستخدمِ الواردُ إلى التسليمِ كما هو (ADR-060 §2.4) — لا يدخل البصمة.
+      userAssertionFromHeaders(request.headers),
     );
     return reply.status(201).send(toCustomerReviewResource(review));
   });

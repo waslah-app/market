@@ -1,14 +1,14 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2026-12-16T15:40:02Z",
+  "generated_at": "2026-12-19T09:01:23Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "77a52513ca009463ac354640cde9a29bb6494904",
-    "branch": "fix/prod-refuses-memory-persistence",
+    "commit": "6fc1b0454ee3e3665271f02622b0bfacba0a3c4c",
+    "branch": "fix/market-review-verified-purchase",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",
-    "tracked_files": 3951
+    "tracked_files": 3957
   },
   "env": {
     "node": "v26.15.0",
@@ -26,7 +26,7 @@
     "packages": 76,
     "packages_with_typecheck": 72,
     "packages_with_test": 76,
-    "test_files_tracked": 605,
+    "test_files_tracked": 607,
     "ci_jobs": 14,
     "ci_allow_failure": 0,
     "governance_checks": 30,
@@ -41,6 +41,6 @@
     "governance_suite_failed": 16,
     "verify_overall": "failed"
   },
-  "fingerprint": "sha256:cf080576f25d6ba123b8887e10e71d5434192aba342a07ee2f5ff251df065794",
+  "fingerprint": "sha256:14acfdfeedef3198444d90dd2716a1a688a00c9eaadf17e1671b10893a99245b",
   "reference": "docs/12-testing/BASELINE_FORMAT.md"
 }

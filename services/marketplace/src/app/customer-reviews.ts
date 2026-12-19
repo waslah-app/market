@@ -7,6 +7,17 @@
  * والسمعةُ المشتقّةُ ملكُ CORE (ADR-076): Market تُرسل إليها **إشارةً** فقط —
  * `market.review.rated` بالنجومِ وحدَها، و`market.review.retracted` حين يُسحب أو يُستبدل.
  *
+ * ## لا تقييمَ بلا معاملةٍ مكتملة (التوجيه §5.2 · CLM-0765)
+ *
+ * التقديمُ ثلاثُ مراحل لأنّ التحقّقَ نداءُ شبكةٍ لا يجوز داخلَ معاملة:
+ *  أ) قراءةٌ: حرسُ التكرار (فإعادةُ المحاولةِ تُجاب بالمحفوظِ ولو تعطّل التسليم)، والمتجرُ من
+ *     الخادمِ بمُعرّفِه، وحكمُ «لا مالكَ ولا طاقم»؛
+ *  ب) قراءةُ الطلبِ من خدمةِ التسليمِ (`StoreOrderVerifier`) والحكمُ عليه هنا: صاحبُه المُقيِّمُ
+ *     (من الرمز)، ومتجرُه هو المتجرُ المحفوظُ هنا (الـslug القانونيُّ من صفِّ المتجر، لا ما في
+ *     المسار)، ومُسلَّمٌ ومُحصَّلٌ بلا استرداد.
+ *     وغيابُ المُتحقِّقِ أو تعذُّرُه يُغلق الباب (`MARKETPLACE_UNAVAILABLE`) ولا يفتحه؛
+ *  ج) الكتابةُ بالترتيبِ أدناه، مع إعادةِ قراءةِ المتجرِ والتحقّقِ أنّه هو، ووراثةِ بدايةِ المدّة.
+ *
  * ## ترتيبُ كلِّ كتابة
  *
  * 1. حرسُ منعِ التكرار — أوّلُ جملة.
@@ -31,6 +42,7 @@ import { decodeCompositeCursor, encodeCompositeCursor } from "./cursor.js";
 import { replayGuard, rememberOutcome, type IdempotencyEnvelope } from "./idempotency.js";
 import type { OpaquePage } from "./stores.js";
 import type { MarketplaceStores } from "../db/index.js";
+import { isMarketplaceError, marketplaceUnavailable } from "../domain/errors.js";
 import type {
   CustomerReviewActorType,
   CustomerReviewAdminReasonCode,
@@ -47,13 +59,20 @@ import {
   assertStoreReviewable,
   coreRetractionReason,
   coreReviewReference,
+  assertPurchaseReviewable,
+  type PartialRefundPolicy,
+  assertResubmissionWindow,
+  customerReviewAlreadyExists,
   customerReviewNotFound,
   customerReviewRevisionStale,
+  type VerifiedStoreOrder,
   type CustomerReviewRecord,
   type CustomerReviewRevisionRecord,
 } from "../domain/customer-review.js";
 
 export interface SubmitCustomerReviewInput {
+  /** مرجعُ طلبِ المتجرِ — يُقرأ من خدمةِ التسليمِ ولا يُصدَّق (CLM-0765). */
+  readonly orderPublicId: string;
   readonly rating: number;
   readonly body?: string;
 }
@@ -88,10 +107,34 @@ export interface ListCustomerReviewsQuery {
   readonly limit?: number;
 }
 
-/** ما تحتاجه الخدمةُ فوق الحاجاتِ المشتركة — إعدادان يقرؤهما حدُّ التشغيلِ وحدَه. */
+/**
+ * منفذُ قراءةِ طلبِ المتجرِ من مالكِه (خدمةُ التسليم · CLM-0765). `undefined` = لا طلبَ بهذا
+ * المرجع؛ وأيُّ تعذُّرٍ آخر (شبكةٌ · مهلةٌ · 5xx · ردٌّ لا يطابق العقد) **يُلقى** ولا يُفهَم «غيرَ موجود»
+ * — فتقييمٌ لا يُتحقَّق منه لا يُكتب.
+ */
+export interface StoreOrderVerifier {
+  /**
+   * `onBehalfOf` = المُقيِّمُ نفسُه (من `obo` المُتحقَّقِ منه) وتأكيدُه الواردُ كما هو إن وُجد:
+   * التسليمُ يفرضُ على `GET /store-orders/{id}` أن يكونَ القارئُ صاحبَ الطلب (ADR-060 D2)،
+   * فالسوقُ يقرأ **باسمِ المُقيِّمِ** لا باسمِه هو — ولا يصنعُ تأكيداً.
+   */
+  findStoreOrder(
+    orderPublicId: string,
+    onBehalfOf: { readonly publicId: string; readonly assertion?: string },
+  ): Promise<VerifiedStoreOrder | undefined>;
+}
+
+/** ما تحتاجه الخدمةُ فوق الحاجاتِ المشتركة — إعداداتٌ يقرؤها حدُّ التشغيلِ وحدَه. */
 export interface CustomerReviewServiceDeps extends MarketplaceServiceDeps {
-  /** مدّةُ التعديلِ الذاتيِّ بالساعات؛ `undefined` = قرارُ المالكِ لم يصدر، فالتعديلُ الذاتيُّ مُعطَّل. */
+  /**
+   * مدّةُ التعديلِ الذاتيِّ بالساعات؛ حدُّ التشغيلِ يضع افتراضيَّ المالكِ (72) حين يغيب المتغيّر.
+   * `undefined` هنا لا يبلغه إلّا تركيبٌ يدويٌّ بلا إعداد، فيبقى التعديلُ الذاتيُّ مُعطَّلاً (fail closed).
+   */
   readonly reviewRevisionWindowHours?: number;
+  /** الاستردادُ الجزئيّ (قرارُ المالك D-04ج)؛ غيابُه = السماح. */
+  readonly reviewPartialRefundPolicy?: PartialRefundPolicy;
+  /** مُتحقِّقُ الشراء؛ غيابُه = لا تقييمَ جديد (`MARKETPLACE_UNAVAILABLE`) — لا تجاوزَ للتحقّق. */
+  readonly storeOrders?: StoreOrderVerifier;
   /** مستأجرُ CORE الذي تُرسَل فيه الإشارات؛ غيابُه = لا إشارات جديدة. */
   readonly coreOrganizationId?: string;
 }
@@ -114,18 +157,47 @@ export class MarketplaceCustomerReviewService {
     reviewerPublicId: string,
     input: SubmitCustomerReviewInput,
     envelope: IdempotencyEnvelope<CustomerReviewRecord>,
+    forwardedAssertion?: string,
   ): Promise<CustomerReviewRecord> {
-    const { value } = await this.deps.uow.write(async ({ stores }) => {
+    // (أ) قراءة: التكرارُ أوّلاً، ثمّ المتجرُ من الخادم، ثمّ «لا مالكَ ولا طاقم».
+    const target = await this.deps.uow.read(async ({ stores }) => {
       await replayGuard(stores.idempotency, envelope);
       const store = await loadStoreBySlug(stores, storeSlug);
       assertStoreReviewable(store.state);
-      const staff = await stores.staff.listStaff(store.storeId);
-      assertNotSelfReview({
-        reviewerPublicId,
-        storeOwnerPublicId: store.ownerPublicId,
-        activeStaffPublicIds: staff.filter((member) => member.removedAt === undefined).map((member) => member.memberPublicId),
-      });
+      await this.assertOutsider(stores, store, reviewerPublicId);
+      return { storeId: store.storeId, slug: store.slug };
+    });
+
+    // (ب) الطلبُ من مالكِه، والحكمُ هنا — لا شيءَ من العميلِ سوى المرجع.
+    const order = await this.verifyPurchase(input.orderPublicId, reviewerPublicId, forwardedAssertion);
+    assertPurchaseReviewable(
+      order,
+      { orderPublicId: input.orderPublicId, reviewerPublicId, storeSlug: target.slug },
+      { partialRefund: this.deps.reviewPartialRefundPolicy ?? "allow" },
+    );
+
+    // (ج) الكتابة.
+    const { value } = await this.deps.uow.write(async ({ stores }) => {
+      await replayGuard(stores.idempotency, envelope);
+      const store = await loadStoreBySlug(stores, storeSlug);
+      // المتجرُ الذي تُحقِّق الطلبُ له هو الذي يُكتب له التقييم — لا تبديلَ بين المرحلتين.
+      if (store.storeId !== target.storeId) {
+        assertPurchaseReviewable(undefined, { orderPublicId: input.orderPublicId, reviewerPublicId, storeSlug: store.slug });
+      }
+      assertStoreReviewable(store.state);
+      await this.assertOutsider(stores, store, reviewerPublicId);
+      // تقييمٌ نشطٌ قائمٌ جوابُه «موجود» قبل أيِّ حكمٍ على المدّة — والقيدُ الفريدُ حارسُه الثاني في السباق.
+      if ((await stores.customerReviews.findActiveByReviewer(store.storeId, reviewerPublicId)) !== undefined) {
+        throw customerReviewAlreadyExists();
+      }
       const now = this.deps.clock.now();
+      // سحبٌ ثمّ تقديمٌ لا يفتح المدّة: أقدمُ بدايةٍ للعميلِ في المتجرِ تُورَث، وانقضاؤها يمنع.
+      const inherited = await stores.customerReviews.earliestWindowStart(store.storeId, reviewerPublicId);
+      assertResubmissionWindow({
+        windowHours: this.deps.reviewRevisionWindowHours,
+        inheritedWindowStartedAt: inherited,
+        now,
+      });
       const review = await stores.customerReviews.insertReview({
         storeId: store.storeId,
         reviewerPublicId,
@@ -133,11 +205,46 @@ export class MarketplaceCustomerReviewService {
         body: input.body,
         coreSubjectIdentityId: store.coreOwnerIdentityId,
         submittedAt: now,
+        orderPublicId: input.orderPublicId,
+        revisionWindowStartedAt: inherited ?? now,
       });
       await this.appendRated(stores, review, now);
       return await rememberOutcome(stores.idempotency, envelope, review);
     });
     return value;
+  }
+
+  /** لا يقيّم المتجرَ مالكُه ولا عضوٌ نشطٌ في طاقمِه. */
+  private async assertOutsider(
+    stores: MarketplaceStores,
+    store: { readonly storeId: string; readonly ownerPublicId: string },
+    reviewerPublicId: string,
+  ): Promise<void> {
+    const staff = await stores.staff.listStaff(store.storeId);
+    assertNotSelfReview({
+      reviewerPublicId,
+      storeOwnerPublicId: store.ownerPublicId,
+      activeStaffPublicIds: staff.filter((member) => member.removedAt === undefined).map((member) => member.memberPublicId),
+    });
+  }
+
+  /** قراءةُ الطلبِ من مالكِه؛ غيابُ المُتحقِّقِ أو تعذُّرُه = `MARKETPLACE_UNAVAILABLE` (fail closed). */
+  private async verifyPurchase(
+    orderPublicId: string,
+    reviewerPublicId: string,
+    forwardedAssertion: string | undefined,
+  ): Promise<VerifiedStoreOrder | undefined> {
+    const verifier = this.deps.storeOrders;
+    if (verifier === undefined) throw marketplaceUnavailable("store-order verification is not configured");
+    try {
+      return await verifier.findStoreOrder(orderPublicId, {
+        publicId: reviewerPublicId,
+        ...(forwardedAssertion === undefined ? {} : { assertion: forwardedAssertion }),
+      });
+    } catch (error) {
+      if (isMarketplaceError(error)) throw error;
+      throw marketplaceUnavailable("store-order verification failed");
+    }
   }
 
   async amendReview(
@@ -239,7 +346,7 @@ export class MarketplaceCustomerReviewService {
       if (plan.actorType === "reviewer") {
         assertSelfServiceWindow({
           windowHours: this.deps.reviewRevisionWindowHours,
-          submittedAt: review.submittedAt,
+          submittedAt: review.revisionWindowStartedAt,
           now,
         });
       }

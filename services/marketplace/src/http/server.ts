@@ -18,6 +18,7 @@
  */
 
 import {
+  createServiceRequestSigner,
   keyRegistryFromEnv,
   userAssertionConfigFromEnv,
   type ServiceTokenReplayGuard,
@@ -29,11 +30,17 @@ import { createServiceTokenReplayGuardFromEnv } from "@wasla/service-auth/replay
 import { MARKETPLACE_SERVICE_PORT } from "../domain/contract-sets.js";
 import { MarketplaceCatalogService } from "../app/catalog.js";
 import { MarketplaceCustomerReviewService } from "../app/customer-reviews.js";
-import { parseReviewRevisionWindowHours } from "../domain/customer-review.js";
+import {
+  parseReviewPartialRefundPolicy,
+  parseReviewRevisionWindowHours,
+  type PartialRefundPolicy,
+} from "../domain/customer-review.js";
 import { MarketplaceProductService } from "../app/products.js";
 import { systemClock } from "../app/runtime.js";
 import { MarketplaceStoreService } from "../app/stores.js";
 import { CoreHttpIdentityDirectory } from "./core-identity-directory.js";
+import { DeliveryStoreOrderVerifier, MARKETPLACE_DELIVERY_STORE_ORDER_SCOPES } from "./delivery-store-order-verifier.js";
+import type { StoreOrderVerifier } from "../app/customer-reviews.js";
 import { coreClientFromEnv } from "@wasla/core-client";
 import type { MarketplaceServiceDeps } from "../app/context.js";
 import { createMarketplaceDb } from "../db/client.js";
@@ -88,13 +95,19 @@ function serviceIdentityFromEnv(): {
 const UUID_TEXT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * إعدادا تقييماتِ العملاء (ADR-078) — كلاهما اختياريٌّ وكلاهما **يُسقط الإقلاعَ** إن حضر فاسداً:
- * مدّةٌ مكتوبةٌ خطأً كانت ستُفهَم «معطّلة» بصمت، ومستأجرٌ مكتوبٌ خطأً كان سيُميت كلَّ إشارة.
- * - `MARKETPLACE_REVIEW_REVISION_WINDOW_HOURS`: غيابُه = التعديلُ الذاتيُّ معطّلٌ حتى يقرّر المالك.
+ * إعداداتُ تقييماتِ العملاء (ADR-078 · CLM-0765) — كلُّها **يُسقط الإقلاعَ** إن حضر فاسداً:
+ * مدّةٌ مكتوبةٌ خطأً كانت ستُفهَم شيئاً آخرَ بصمت، ومستأجرٌ مكتوبٌ خطأً كان سيُميت كلَّ إشارة.
+ * - `MARKETPLACE_REVIEW_REVISION_WINDOW_HOURS`: غيابُه = 72 (قرارُ المالك، التوجيه §5.2).
+ * - `MARKETPLACE_REVIEW_ALLOW_PARTIAL_REFUND`: غيابُه = السماحُ بتقييمِ الطلبِ المُسلَّمِ المُستردِّ جزئيّاً (قرارُ المالك D-04ج)، و`0` رفض.
  * - `WASLA_CORE_ORGANIZATION_ID`: غيابُه = لا إشاراتِ سمعةٍ جديدةً إلى CORE.
  */
-function customerReviewConfigFromEnv(): { reviewRevisionWindowHours?: number; coreOrganizationId?: string } {
+function customerReviewConfigFromEnv(): {
+  reviewRevisionWindowHours: number;
+  reviewPartialRefundPolicy: PartialRefundPolicy;
+  coreOrganizationId?: string;
+} {
   const windowHours = parseReviewRevisionWindowHours(process.env.MARKETPLACE_REVIEW_REVISION_WINDOW_HOURS);
+  const partialRefund = parseReviewPartialRefundPolicy(process.env.MARKETPLACE_REVIEW_ALLOW_PARTIAL_REFUND);
   const rawOrganization = process.env.WASLA_CORE_ORGANIZATION_ID;
   let coreOrganizationId: string | undefined;
   if (rawOrganization !== undefined && rawOrganization.trim() !== "") {
@@ -102,9 +115,31 @@ function customerReviewConfigFromEnv(): { reviewRevisionWindowHours?: number; co
     coreOrganizationId = rawOrganization.trim().toLowerCase();
   }
   return {
-    ...(windowHours === undefined ? {} : { reviewRevisionWindowHours: windowHours }),
+    reviewRevisionWindowHours: windowHours,
+    reviewPartialRefundPolicy: partialRefund,
     ...(coreOrganizationId === undefined ? {} : { coreOrganizationId }),
   };
+}
+
+/**
+ * مُتحقِّقُ الشراءِ (CLM-0765): يُبنى حين يُضبط `DELIVERY_SERVICE_URL`. وغيابُه لا يُسقط الإقلاع —
+ * الخدمةُ تخدم المتاجرَ والكتالوجَ والتعديلَ والسحب — لكنّ كلَّ تقييمٍ **جديدٍ** يُجاب
+ * `503 MARKETPLACE_UNAVAILABLE`: لا تقييمَ بلا شراءٍ مُتحقَّقٍ منه، ولا تخمين.
+ */
+function storeOrderVerifierFromEnv(): StoreOrderVerifier | undefined {
+  const raw = process.env.DELIVERY_SERVICE_URL;
+  if (raw === undefined || raw.trim() === "") return undefined;
+  const baseUrl = raw.trim();
+  if (!/^https?:\/\/[^\s]+$/u.test(baseUrl)) throw new Error("DELIVERY_SERVICE_URL must be an http(s) URL");
+  return new DeliveryStoreOrderVerifier({
+    baseUrl,
+    signRequest: createServiceRequestSigner({
+      serviceName: "marketplace",
+      audience: "delivery",
+      keys: keyRegistryFromEnv(process.env),
+      scopes: MARKETPLACE_DELIVERY_STORE_ORDER_SCOPES,
+    }),
+  });
 }
 
 export async function startMarketplaceServer(): Promise<void> {
@@ -152,6 +187,7 @@ export async function startMarketplaceServer(): Promise<void> {
     databaseUrl && process.env.WASLA_CORE_URL && process.env.WASLA_CORE_SERVICE_TOKEN
       ? new CoreHttpIdentityDirectory(coreClientFromEnv())
       : undefined;
+  const storeOrders = storeOrderVerifierFromEnv();
   const baseDeps = { uow, clock: systemClock };
   const deps: MarketplaceServiceDeps =
     identityDirectory === undefined ? baseDeps : { ...baseDeps, coreIdentities: identityDirectory };
@@ -159,7 +195,11 @@ export async function startMarketplaceServer(): Promise<void> {
     stores: new MarketplaceStoreService(deps),
     products: new MarketplaceProductService(deps),
     catalog: new MarketplaceCatalogService(deps),
-    customerReviews: new MarketplaceCustomerReviewService({ ...deps, ...customerReviewConfig }),
+    customerReviews: new MarketplaceCustomerReviewService({
+      ...deps,
+      ...customerReviewConfig,
+      ...(storeOrders === undefined ? {} : { storeOrders }),
+    }),
   };
   const app = createMarketplaceApp({
     services,

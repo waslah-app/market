@@ -991,6 +991,12 @@ paths:
         المُقيِّمُ من الرمزِ (`obo`) لا من الجسم. تقييمٌ نشطٌ واحدٌ لكلِّ عميلٍ في كلِّ متجر
         (`CUSTOMER_REVIEW_ALREADY_EXISTS`)، ولا يقيّم المتجرَ مالكُه ولا طاقمُه النشط
         (`CUSTOMER_REVIEW_SELF_REVIEW`)، ولا تقييمَ لمتجرٍ غيرِ معتمَد (`STORE_NOT_APPROVED`).
+        ولا تقييمَ بلا معاملةٍ مكتملةٍ يتحقّق منها الخادم (التوجيه §5.2 · CLM-0765): `order_public_id`
+        يُقرأ من خدمةِ التسليم، وطلبٌ غيرُ موجودٍ أو لعميلٍ آخر أو لمتجرٍ آخر جوابُه واحد
+        (`CUSTOMER_REVIEW_PURCHASE_NOT_FOUND`) كي لا يُكشف وجودُ طلبِ غيرِه، وطلبٌ غيرُ مُسلَّمٍ أو غيرُ
+        مدفوع (`CUSTOMER_REVIEW_PURCHASE_NOT_COMPLETED`)، ومُستردٌّ أو قيدَ الاسترداد
+        (`CUSTOMER_REVIEW_PURCHASE_REFUNDED`)، وتعذُّرُ التحقّقِ يُغلق الباب (`MARKETPLACE_UNAVAILABLE`).
+        والتقييمُ بعد سحبٍ يرث بدايةَ مدّةِ التعديلِ الأولى ولا يفتحها من جديد.
         وإن كان للمتجرِ مالكٌ مربوطٌ في CORE وضُبط مستأجرُ CORE كُتبت إشارةُ
         `market.review.rated` في صندوقِ الصادرِ في المعاملةِ نفسِها.
       security:
@@ -1032,8 +1038,8 @@ paths:
       summary: تعديلُ المُقيِّمِ تقييمَه داخلَ المدّة
       operationId: amendCustomerReview
       description: |
-        داخلَ `MARKETPLACE_REVIEW_REVISION_WINDOW_HOURS` من `submitted_at` وحدَها؛ وغيابُ الإعدادِ
-        يُعطّل المسارَ (`CUSTOMER_REVIEW_REVISION_DISABLED`) وانقضاؤه يُحيل إلى المسارِ الإداريّ
+        داخلَ `MARKETPLACE_REVIEW_REVISION_WINDOW_HOURS` (افتراضيّاً 72) من بدايةِ المدّة —
+        `submitted_at` لأوّلِ تقييمٍ للعميلِ في المتجر، ولا يفتحها سحبٌ ثمّ تقديمٌ جديد — وانقضاؤه يُحيل إلى المسارِ الإداريّ
         (`CUSTOMER_REVIEW_REVISION_WINDOW_CLOSED`). مشروطٌ بـ`expected_revision`
         (`CUSTOMER_REVIEW_REVISION_STALE`)، وتعديلٌ لا يُغيّر شيئاً مرفوض.
       security:
@@ -1475,9 +1481,17 @@ components:
 
     SubmitCustomerReviewRequest:
       type: object
-      required: [rating]
+      required: [order_public_id, rating]
       additionalProperties: false
       properties:
+        order_public_id:
+          allOf:
+            - $ref: '#/components/schemas/WaslaPublicId'
+          description: |
+            مرجعُ طلبِ المتجرِ المكتملِ الذي يُبنى عليه التقييم (التوجيه §5.2 · CLM-0765). **مرجعٌ لا
+            دليل**: السوقُ يقرأ الطلبَ من خدمةِ التسليمِ بنفسِه ويتحقّق من أنّ العميلَ صاحبُه وأنّه لهذا
+            المتجرِ وأنّه مُسلَّمٌ ومدفوعٌ بلا استرداد؛ ولا يُقبل من العميلِ أيُّ حقلٍ عن حالِه.
+            ولا يُعرض في `CustomerReviewResource`.
         rating: {type: integer, minimum: 1, maximum: 5}
         body: {type: string, minLength: 1, maxLength: 2000}
 
@@ -1778,6 +1792,9 @@ components:
                 - CUSTOMER_REVIEW_REVISION_DISABLED
                 - CUSTOMER_REVIEW_REVISION_WINDOW_CLOSED
                 - CUSTOMER_REVIEW_SELF_REVIEW
+                - CUSTOMER_REVIEW_PURCHASE_NOT_FOUND
+                - CUSTOMER_REVIEW_PURCHASE_NOT_COMPLETED
+                - CUSTOMER_REVIEW_PURCHASE_REFUNDED
                 - MARKETPLACE_UNAVAILABLE
             message: {type: string}
             details:
@@ -1800,6 +1817,7 @@ components:
                 current_revision: {type: integer, minimum: 1, description: المراجعةُ الحاضرةُ عند رفضِ `expected_revision`.}
                 window_hours: {type: integer, minimum: 1, maximum: 8760, description: مدّةُ التعديلِ الذاتيِّ المضبوطة.}
                 window_closed_at: {type: string, format: date-time, description: لحظةُ انقضاءِ مدّةِ التعديلِ الذاتيّ.}
+                order_public_id: {$ref: '#/components/schemas/WaslaPublicId'}
                 constraint:
                   type: string
                   description: اسم القيد الذي يحمي الحقيقة نفسها عند تزامن الكتابة.

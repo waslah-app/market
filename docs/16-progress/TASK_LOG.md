@@ -1,3 +1,21 @@
+# 2026-12-19 — CLM-0765 (F1) — مسارُ محوِ بياناتِ المُقيِّمِ مع بقاءِ سلسلةِ التدقيقِ قابلةً للتحقّق
+
+- **Work Item(s):** M5-16 — والحالةُ لا تتغيّر.
+- **Status:** In Progress — ضمنَ حجزِ CLM-0765 نفسِه (الفرعُ `fix/market-review-verified-purchase`).
+- **تحديث (2026-12-19، قرارُ المالك D-04 وملاحظاتُ الجولة 27):** الاستردادُ الجزئيُّ مسموحٌ افتراضيًّا (`MARKETPLACE_REVIEW_ALLOW_PARTIAL_REFUND`، `0` يرفض) · `search_path` لدالّةِ المحوِ مثبّتٌ على `<المخطّط>, pg_temp` · `EXECUTE` لدورٍ ضيّقٍ واحدٍ `wasla_review_eraser` (NOLOGIN NOINHERIT) واختبارُ رفضِ دورِ التشغيل · ADR-078: أقسامُ D-04 (a–f) والنسخُ الاحتياطيّةُ وأدلّةُ التدقيقِ المستقلِّ لـ F1. **F1 غيرُ مقبولٍ نهائيًّا**: ينتظرُ تدقيقًا مستقلًّا وCI. (e) مفتوحٌ للمالك. (d) متابعةٌ منفصلة.
+- **الأدلّة (Local):** تكاملٌ 222/222 · وحدةٌ 452/452 · `tsc` نظيف · Postgres 18.
+- **Owner:** @uxxxug (agent:perplexity)
+- **النطاق:** `services/marketplace/drizzle/0007_customer_review_audit_chain{,.down}.sql` · `contracts/schema.sql` (المرآة) · `src/db/schema.ts` · `src/db/customer-reviews.ts` · `src/__tests__/customer-reviews.integration.test.ts` · `docs/15-decisions/ADR-078-customer-store-reviews.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** ملاحظةُ المراجعةِ F1 (HIGH، الجولة 26): السلسلةُ كانت تُبصِمُ هويّةَ المُقيِّمِ ومرجعَ الطلبِ والنصوصَ مباشرةً والمُطلِقاتُ تمنعُ تغييرَها، فلا محوَ دونَ كسرِ الدليل.
+- **الإصلاح:** ملحٌ عشوائيٌّ لكلِّ تقييمٍ والتزامٌ `sha256(salt || value)` لكلِّ قيمةٍ شخصيّة؛ البصماتُ (v2) على الالتزاماتِ؛ دالّةُ `customer_review_erase_reviewer` (SECURITY DEFINER، بلا EXECUTE لـPUBLIC) تُفرغُ القيمَ والملحَ وتحوِّلُ ذاكرةَ منعِ التكرارِ إلى شاهدٍ بلا بيانات، والسلسلةُ تبقى سليمة.
+- **المقيس:** محليًّا على PostgreSQL 18.7: تكاملُ marketplace 221/221 (منها ثلاثةُ اختباراتِ محوٍ جديدة)، والوحدةُ 452/452، و`tsc` نظيف.
+- **Risk(s):** none — لا يمسُّ بياناتِ الإنتاج ولا الأسرار، والترحيلُ لم يُطبَّق على أيِّ قاعدةٍ حيّة.
+- **Deployment:** none.
+- **غيرُ المقيس / قرارُ المالك:** أيُّ حدثٍ من CORE يُطلِقُ المحوَ، والمهلة، وهل يحلُّ أساسُ احتفاظٍ مكتوبٌ محلَّه لبعضِ التقييمات. والطلبُ #60 ما زالَ ينتظرُ قراراتِ المالكِ الأربعة.
+- **Next:** مراجعةُ مالكٍ آخرَ من مالكي الشيفرة.
+
+---
+
 # 2026-12-19 — CLM-0801 — ذاكرةُ `CoreSessionVerifier` لا تخدمُ قرارًا يحملُ عضويّة
 
 - **Work Item(s):** M8-02 (عميلُ CORE الرسميّ) — والحالةُ لا تتغيّر.
@@ -326,6 +344,22 @@
 - **التحقّقُ من التوافق:** `git diff effbaa5e 1e817af5 -- src contracts migrations` يمسُّ `src/modules/identity-access/{http,service}.ts` (مسارُ `POST /v1/tools/access/check` الجديد) و`contracts/openapi/core-v1.yaml` و`contracts/registry.json` — إضافيٌّ؛ لا هجرةَ ولا عقدَ يستهلكُه MARKET تغيّر.
 - **النطاق:** `.github/workflows/ci.yml` (`WASLA_CORE_SHA` وحدَه) · `docs/12-testing/CROSS_SYSTEM_E2E.md` · `docs/16-progress/` · `ROADMAP.md`.
 - **غيرُ المقيس:** لم تُشغَّل الأجنحةُ الثلاثةُ محلّيًّا أمامَ `1e817af5`؛ الحكمُ لوظيفةِ `core-e2e` في CI على هذا الطلب.
+
+---
+
+# 2026-12-13 — CLM-0765 — تقييمُ المتجرِ يشترطُ شراءً مكتملاً مُتحقَّقاً منه في الخادم · مدّةُ 72 ساعةً افتراضيّاً · السحبُ لا يفتحُ المدّة
+
+- **Work Item(s):** M5-16 (تقييماتُ العملاء · ADR-078) — والحالةُ لا تتغيّر (سلطةُ المالك).
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **السبب:** التوجيه §5.2: «لا تقييمَ إلّا بعدَ معاملةٍ مكتملةٍ مُتحقَّقٍ منها»، و«السحبُ ثمّ إعادةُ التقديمِ لا يفتحانِ المدّة»، والمدّةُ 72 ساعةً قابلةٌ للضبطِ مركزيّاً. وكانَ `submitReview()` يقبلُ أيَّ عميلٍ موثَّقٍ على أيِّ متجرٍ معتمدٍ بلا طلب، والمدّةُ بلا افتراضٍ، والسحبُ يُنشئُ مراجعةً جديدةً بمدّةٍ جديدة.
+- **النطاق:** `packages/contracts/marketplace/` (3 رموزِ خطأٍ · ثوابتُ الحالاتِ والافتراض) · `services/marketplace/` (المجالُ والتطبيقُ وطبقةُ HTTP · مُحوِّلُ `DeliveryStoreOrderVerifier` · الهجرةُ `0006_customer_review_verified_purchase` ومرآتُها في `schema.sql` و`schema.ts` · العقدُ وerrors.md) · `packages/authz-policy/src/grants.ts` (دورُ `marketplace` ← `delivery:store-order:read`) · `packages/config/env-registry.json` (افتراضُ `72` · `DELIVERY_SERVICE_URL`) و`.env.example` والمُولَّد · `infra/migrations/migration-owners.json` (عددُ مدخلاتِ دفترِ marketplace 6→7) · الوثائق: ADR-078 (تعديلٌ CLM-0765) · `MARKETPLACE_HTTP.md` · `SERVICE_AUTH_ENFORCEMENT.md` · `MIGRATION_OWNERS.md`.
+- **المقيسُ محلّيًّا (PostgreSQL 18):** وحدةُ marketplace 450/450 · تكاملُ marketplace 207 نجحَ / 2 تخطٍّ (ملفُّ CORE الحقيقيِّ يحتاجُ `core-e2e`) منها `customer-reviews.integration.test.ts` 24/24 والهجراتُ وتطابقُ المخطّطِ · `validate-authz-policy.sh` · `validate-service-auth-coverage.sh` · `render-config-artifacts.py --check` · `tsc` نظيف. ملفُّ `customer-reviews-core.e2e.test.ts` حُدِّثَ ليحملَ `order_public_id` عبرَ بديلِ delivery على HTTP محلّيٍّ، والحكمُ عليه لوظيفةِ `core-e2e` في CI.
+- **ما لا يُدّعى:** لم يُشغَّلْ أمامَ delivery حقيقيٍّ عبرَ HTTP، وفي وضعِ `enforce` يلزمُ أن يحملَ تأكيدُ المستخدمِ `delivery` في `aud` (إعدادُ حدِّ القناة) وإلّا يُجابُ التقديمُ `503`؛ ولا يُثبِتُ أنَّ أيَّ دورٍ في الإنتاجِ يحملُ `marketplace:customer-review:moderate` (لا يحملُه أحد). منحةُ `marketplace → delivery:store-order:read` تغييرُ سياسةِ تفويضٍ **تنتظرُ موافقةَ المالك** قبلَ الدمج.
+- **ملحق D6 (نفسُ الفرع):** `db:migrate` يُنفّذُ `contracts/schema.sql` حرفاً؛ على قاعدةٍ أقدمَ من CLM-0731 (ترحيلات 0000–0003) كان يسقطُ بـ`column "core_owner_identity_id" does not exist` لأنّ العمودَ كان داخلَ إنشاءِ الجدولِ الشرطيِّ فقط — قِيسَ على main محلّيًّا. الإصلاح: `ALTER TABLE stores ADD COLUMN IF NOT EXISTS core_owner_identity_id UUID` قبلَ الفهرس (مطابقٌ لـdrizzle/0004، غيرُ مُدمِّر). الاختبار: `schema-contract-upgrade.integration.test.ts` يبني حالةَ 0000–0003 ثمّ يطبّقُ العقد — يفشلُ 2/2 بدونِ الإصلاحِ ويمرُّ 2/2 معه؛ التكاملُ الكاملُ 209 نجحَ / 2 تخطٍّ، الوحدةُ 450/450.
+- **تحديث 2026-12-19 (نفسُ الفرع، بعدَ دمجِ main `221d658f`):** مراجعةُ xuuux-voox (BLOCKED_BY_OWNER) سمّت أربعةَ قراراتٍ للمالك؛ عُزلَ كلٌّ منها بافتراضٍ آمن (ADR-078 «Owner decisions isolated»): (1) منحةُ `marketplace → delivery:store-order:read` حُزمةٌ واحدةٌ في `grants.ts` لا تعملُ بلا `DELIVERY_SERVICE_URL` (غيابُه ⇒ `503`)؛ (2) دورُ الاعتدالِ لم يُمسّ (لا أحدَ يحملُه ⇒ `403`)؛ (3) الاستردادُ الجزئيُّ خلفَ رايةِ `MARKETPLACE_REVIEW_ALLOW_PARTIAL_REFUND` (`packages/config/env-registry.json` · `.env.example` · المُولَّد) افتراضُها الرفض وقيمةٌ غيرُ صالحةٍ تمنعُ الإقلاع؛ (4) `aud` لحدِّ القناةِ إعدادُ منصّةٍ (غيابُه ⇒ `503`). وسلسلةُ تدقيقٍ تكشفُ العبث: الهجرة `0007_customer_review_audit_chain` (+ مرآتُها في `schema.sql` و`schema.ts`) تحسبُ `genesis_hash` و`prev_hash`/`entry_hash` بـSHA-256 في مُطلِقاتٍ تمنعُ تحديثَ المراجعاتِ وحذفَها وحذفَ التقييمِ وتغييرَ هويّتِه، و`customer_review_audit_problems()` يكشفُ العبث؛ `infra/migrations/migration-owners.json` و`MIGRATION_OWNERS.md`: 7→8 مدخلات. المقيسُ محلّيّاً (PostgreSQL 18): وحدة 452/452 · تكاملٌ 216 نجحَ/2 تخطٍّ (منها 4 اختباراتٍ جديدةٍ في `customer-reviews.integration.test.ts` و3 في `customer-review-audit-chain-backfill.integration.test.ts`). حدودٌ: السلسلةُ تكشفُ ولا تمنعُ عبثَ المالكِ/المُرحِّل؛ لا مرساةَ خارجيّة.
+- **Risk(s):** none جديدٌ مُسجَّل — المنحةُ وبقيّةُ القراراتِ الأربعة للمالك؛ سلسلةُ التدقيقِ بلا مرساةٍ خارجيّةٍ (موثَّقٌ في ADR-078).
+- **Deployment:** none — لا نشرَ ولا ترحيلَ على أيِّ بيئةٍ مشتركة؛ Render مجمَّد.
+- **Evidence:** تشغيلاتٌ محلّيّةٌ فقط (لا نشرَ): `pnpm exec vitest run` في `services/marketplace` (450/450) و`vitest run --config vitest.integration.config.ts` على PostgreSQL 18 محلّيٍّ (207 نجحَ / 2 تخطٍّ)؛ وحكمُ CI في طلبِ الدمج. التغييرُ في `infra/migrations` تصحيحُ عدٍّ في سجلِّ الملكيّةِ لا تشغيلُ ترحيل.
 
 ---
 

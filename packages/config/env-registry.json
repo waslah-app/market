@@ -718,6 +718,25 @@
       "note_ar": "غيابُها ليسَ إخفاقاً بقصدٍ: الخدمةُ تُقلِعُ بمخازنِ الذاكرةِ وتُعلِنُ `persistence: memory` في صحّتِها. الصيغةُ: postgresql://USER:PASSWORD@HOST:5432/DB"
     },
     {
+      "name": "DELIVERY_SERVICE_URL",
+      "type": "http_url",
+      "required": "optional",
+      "default": null,
+      "secret": false,
+      "scopes": [
+        "runtime"
+      ],
+      "description_ar": "عنوانُ خدمةِ التسليمِ كما يُناديها السوقُ للتحقّقِ من طلبِ المتجرِ المكتملِ قبل قبولِ تقييمِ العميل (التوجيه §5.2 · CLM-0765).",
+      "owner_item": "M5-16",
+      "readers": [
+        {
+          "file": "services/marketplace/src/http/server.ts",
+          "mode": "bag"
+        }
+      ],
+      "note_ar": "غيابُه لا يُسقط الإقلاع؛ لكنّ كلَّ تقييمٍ جديدٍ يُجاب `503 MARKETPLACE_UNAVAILABLE` (fail closed) — لا تقييمَ بلا شراءٍ مُتحقَّقٍ منه. والتعديلُ والسحبُ لتقييمٍ قائمٍ لا يحتاجانه."
+    },
+    {
       "name": "DISPATCH_DATABASE_URL",
       "type": "postgres_url",
       "required": "conditional",
@@ -1347,15 +1366,15 @@
       ]
     },
     {
-      "name": "MARKETPLACE_REVIEW_REVISION_WINDOW_HOURS",
-      "type": "positive_int",
+      "name": "MARKETPLACE_REVIEW_ALLOW_PARTIAL_REFUND",
+      "type": "flag",
       "required": "optional",
       "default": null,
       "secret": false,
       "scopes": [
         "runtime"
       ],
-      "description_ar": "مدّةُ تعديلِ العميلِ تقييمَ المتجرِ أو سحبِه بالساعات من أوّلِ تقديم (1..8760). غيابُه = التعديلُ الذاتيُّ معطَّلٌ والمسارُ الإداريُّ وحدَه.",
+      "description_ar": "قرارُ المالك D-04ج (2026-12-19): الاستردادُ الجزئيُّ مسموح؛ غيابُه أو `1` = يُقيَّمُ الطلبُ المُسلَّمُ المُستردُّ جزئيّاً؛ `0` = الرفضُ (`CUSTOMER_REVIEW_PURCHASE_REFUNDED`).",
       "owner_item": "M5-16",
       "readers": [
         {
@@ -1363,7 +1382,26 @@
           "mode": "bag"
         }
       ],
-      "note_ar": "لا قيمةَ افتراضيّةَ في الشفرةِ عمداً (ADR-078): القيمةُ قرارُ المالك (خيارات 24/72/168). قيمةٌ مشوّهةٌ تُسقِطُ الإقلاع."
+      "note_ar": "الافتراضيُّ السماحُ بقرارِ المالك D-04ج. الفارغُ و`1` سماح، و`0` رفض؛ وأيُّ قيمةٍ أخرى تُسقِطُ الإقلاع. `refunding` و`refunded` مرفوضانِ دائماً. الخدمةُ لا تُجري استرداداً ولا تحسبُ المبلغَ المتبقّي."
+    },
+    {
+      "name": "MARKETPLACE_REVIEW_REVISION_WINDOW_HOURS",
+      "type": "positive_int",
+      "required": "optional",
+      "default": "72",
+      "secret": false,
+      "scopes": [
+        "runtime"
+      ],
+      "description_ar": "مدّةُ تعديلِ العميلِ تقييمَ المتجرِ أو سحبِه بالساعات (1..8760) من بدايةِ المدّة: أوّلُ تقديمٍ للعميلِ في المتجر، ولا يفتحها سحبٌ ثمّ تقديمٌ جديد (CLM-0765). غيابُه = 72.",
+      "owner_item": "M5-16",
+      "readers": [
+        {
+          "file": "services/marketplace/src/http/server.ts",
+          "mode": "bag"
+        }
+      ],
+      "note_ar": "الافتراضيُّ 72 قرارُ المالك (التوجيه §5.2 · CLM-0765) ومُعلَنٌ في الشفرةِ ثابتاً `CUSTOMER_REVIEW_REVISION_WINDOW_HOURS_DEFAULT`. قيمةٌ حاضرةٌ مشوّهةٌ — ومنها النصُّ الفارغ — تُسقِطُ الإقلاعَ ولا تُفهَمُ افتراضيّة. وتغييرُ المدّةِ قرارُ مالكٍ لا تعديلٌ هندسيّ."
     },
     {
       "name": "MARKETPLACE_SERVICE_HOST",
@@ -3107,5 +3145,5 @@
     }
   ],
   "numeric_parse_exceptions": [],
-  "total": 126
+  "total": 127
 }
