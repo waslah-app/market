@@ -110,20 +110,23 @@ export class CoreClient {
   /**
    * Resolve (or create) the Core identity for a channel account.
    * Idempotent by (channel_type, external_id); Core never merges here.
+   *
+   * CLM-0800 (owner decision 6.2): the body carries only the channel account.
+   * No legacy-identity bridge fields: Core retired them (Core ADR 0037,
+   * waslah-app/core#179) and answers 400 to any undeclared body field.
    */
   async resolveIdentity(
     input: {
       channel_type: ChannelType;
       external_id: string;
       display_name?: string | null;
-      legacy_id?: string | null;
     },
     ctx: CallContext = {},
   ): Promise<IdentityResolved> {
     const res = await this.http.request<IdentityResolved>({
       method: "POST",
       path: "/v1/identities",
-      body: { ...input, source_system: "wasla-market" },
+      body: { channel_type: input.channel_type, external_id: input.external_id, ...(input.display_name !== undefined ? { display_name: input.display_name } : {}) },
       token: this.serviceToken,
       correlationId: ctx.correlationId,
       idempotent: true,
