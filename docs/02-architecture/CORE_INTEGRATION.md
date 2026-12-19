@@ -16,7 +16,7 @@
 
 | الوظيفة | مسارُ Core | الاعتماد | ملاحظات |
 |---|---|---|---|
-| `resolveIdentity` | `POST /v1/identities` | اعتمادُ خدمةِ Market | متساوي القوّة بـ(channel_type, external_id)؛ Core لا يدمجُ هويّتين هنا أبدًا |
+| `resolveIdentity` | `POST /v1/identities` | اعتمادُ خدمةِ Market | متساوي القوّة بـ(channel_type, external_id)؛ Core لا يدمجُ هويّتين هنا أبدًا. الجسمُ `channel_type` و`external_id` و`display_name` فقط: لا `legacy_id` ولا `source_system` منذ CLM-0800 (قرارُ المالك §6.2، waslah-app/core#179) |
 | `issueSession` | `POST /v1/sessions` | اعتمادُ الخدمة (`session.issue`) | بعدَ أن يتحقّقَ Market من المستخدمِ على قناتِه (مثل Telegram) |
 | `currentSession` | `GET /v1/sessions/current` | رمزُ المستخدمِ نفسُه | التحقّقُ من الجلسةِ في كلِّ طلب |
 | `revokeSession` | `POST /v1/sessions/revoke` | رمزُ المستخدم | تسجيلُ الخروج |
@@ -102,7 +102,7 @@ Market: CoreWebhookReceiver ─► inbox (dedupe بـevent_id في معاملة�
 
 ## 7. الأدلّة
 
-- `packages/core-client/src/__tests__/client.test.ts` — 31 اختبارًا (منها 3 لتبليغِ إعادةِ المحاولة، CLM-0785) (نقل، مهلة، إعادة، قاطع، مصادقة، تفويض، webhook، outbox).
+- `packages/core-client/src/__tests__/client.test.ts` — 32 اختبارًا (منها 3 لتبليغِ إعادةِ المحاولة، CLM-0785، و1 لغيابِ حقولِ الهويّةِ القديمة، CLM-0800) (نقل، مهلة، إعادة، قاطع، مصادقة، تفويض، webhook، outbox).
 - `packages/core-client/src/__tests__/core.integration.test.ts` — 13 سيناريو ضدّ **Core حقيقيّ** على قاعدةِ بياناتٍ منفصلة (`core_it`)، تُشغَّلُ بـ`WASLA_CORE_IT_*` وتُتخطّى بدونِها. شُغِّلت محلّيًّا 2026-12-04 على Core `73f14672`: 13/13، و2026-12-06 على `be5c8e0`: 13/13.
 - `services/delivery/src/__tests__/core-bridge.integration.test.ts` — 8 (صادرٌ وواردٌ وسباقُ مُرحِّلَين وفشلُ المستهلِك؛ واحدٌ أمامَ Core حقيقيّ).
 - `services/delivery/src/__tests__/core-notification.integration.test.ts` — 7 على PostgreSQL حقيقيّ (رفضٌ قبلَ الصندوق، تساوي الأثرِ والمعاملة، الحقولُ السبعةُ بالضبط، تراجعٌ وإعادةٌ بالمعرّفِ نفسِه، رسائلُ ميّتةٌ وإعادة، سباقُ مُرحِّلَين، سجلٌّ بلا بياناتٍ شخصيّة) — CLM-0741.

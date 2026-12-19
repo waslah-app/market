@@ -11,6 +11,20 @@
 - **Deployment:** none — لا نشرَ ولا ترحيلَ على أيِّ بيئةٍ مشتركة. التغييرُ في `infra/migrations` تصحيحُ عدٍّ في سجلِّ الملكيّة.
 - **Evidence:** تشغيلاتٌ محلّيّةٌ فقط (لا نشرَ): `vitest run --config vitest.integration.config.ts` في `services/identity` على PostgreSQL 18.7 (23/23) و`vitest run` (88/88)، و`packages/channel-e2e` (52/52)، و`services/geography` phase02 (3/3)؛ وحكمُ CI في طلبِ الدمج. التغييرُ في `infra/migrations` تصحيحُ عدٍّ في سجلِّ الملكيّةِ لا تشغيلُ ترحيل.
 - **غيرُ المقيس:** حكمُ CI على الدفعة؛ ومنحُ USAGE على التسلسلِ لدورِ التشغيلِ في الإنتاجِ يأتي من `least-privilege.sql` في #75 (`ON ALL SEQUENCES`).
+# 2026-12-19 — CLM-0800 — عميلُ CORE لا يُرسلُ حقولَ جسرِ الهويّةِ القديم
+
+- **Work Item(s):** M8-02 (عميلُ CORE الرسميّ) — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `fix/clm-0800-core-client-retire-legacy-identity`
+- **السبب:** قرارُ المالكِ §6.2: لا جسرَ للهويّةِ القديمة. waslah-app/core#179 يُجيبُ بـ400 على `legacy_id` و`source_system` في `POST /v1/identities`، و`resolveIdentity` كانَ يُرسلُ `source_system: "wasla-market"`.
+- **النطاق:** `packages/core-client/src/client.ts` · `packages/core-client/src/__tests__/{client,core.integration}.test.ts` · `docs/02-architecture/CORE_INTEGRATION.md` · `docs/12-testing/2026-12-19-clm-0800-core-client-retire-legacy-identity.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **Risk(s):** none — حقلانِ اختياريّانِ لا يُرسَلان؛ CORE المثبَّتُ (`27b6d0a0`) يقبلُ الطلبَ بدونِهما.
+- **Evidence (محلّيّ، Node 26.15.1، PostgreSQL 18):** `client.test.ts` 30/32 بلا الإصلاح ⇒ 32/32 معه؛ `core.integration.test.ts` أمامَ CORE `5832df4`: 8/17 بشيفرةِ `main` ⇒ 17/17 على الفرع؛ وأمامَ `27b6d0a0`: 17/17.
+- **متابعة (R2 في سجلِّ عقودِ CORE):** تعليقُ `resolveIdentity` واختبارُ CLM-0800 لا يُسمّيانِ الحقلَين المُزالَين بعدُ؛ الاختبارُ يتحقّقُ من مجموعةِ المفاتيحِ كاملةً. `client.test.ts` 32/32.
+- **غيرُ المقيس:** `core-e2e` على مُشغِّلِ GitHub؛ رفعُ `WASLA_CORE_SHA` بعدَ دمجِ core#179.
+- **Deployment:** none — لا نشرَ ولا ترحيل.
+- **Next:** مراجعةُ @xuuux-voox؛ يُدمَجُ قبلَ رفعِ التثبيتِ إلى CORE بعدَ #179.
 # 2026-12-19 — CLM-0810 — G9 — إعادةُ بناءِ فهرسِ البحثِ بلا `TRUNCATE` (تعملُ بدورِ التشغيلِ DML فقط)
 
 - **Work Item(s):** M5-12 (البحث) — والحالةُ لا تتغيّر.
