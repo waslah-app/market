@@ -84,13 +84,33 @@ export const SERVICE_TOKEN_REPLAY_DDL = [
 ] as const;
 
 /**
+ * Read-only probe, run before any DDL. It returns one row exactly when the table
+ * already exists and the current role holds the DML it needs.
+ *
+ * Why: `CREATE TABLE IF NOT EXISTS` checks CREATE on the schema **before** checking
+ * whether the table exists. A least-privilege runtime role (DML only, no CREATE)
+ * would therefore fail to boot even when the table is already provisioned. The same
+ * limit removed `ensurePublicIdSequence` from identity. Review F-7, round 26.
+ */
+export const SERVICE_TOKEN_REPLAY_PROBE = `SELECT 1 FROM pg_catalog.pg_class
+  WHERE oid = to_regclass('${SERVICE_TOKEN_REPLAY_TABLE}')
+    AND has_table_privilege(oid, 'SELECT, INSERT, UPDATE, DELETE')`;
+
+/**
  * يُنشئُ الجدولَ إن لم يكنْ موجوداً. **يُلقي عندَ الإخفاقِ ولا يتجاوزُهُ**: خدمةٌ
  * تُقلِعُ بلا مخزنِ آثارٍ هيَ خدمةٌ بلا حارسِ إعادةٍ، وسقوطُها عندَ الإقلاعِ برسالةٍ
  * تُسمّي السببَ أرخصُ من حدٍّ مفتوحٍ لا أحدَ يراهُ.
+ *
+ * If the table is already provisioned (by the migration/owner role) and the
+ * current role can use it, no DDL runs. That lets a DML-only runtime role boot.
+ * Otherwise the DDL runs as before. Under a role without CREATE it fails, and the
+ * service refuses to boot (fail closed).
  */
 export async function ensureServiceTokenReplaySchema(
   executor: ReplaySqlExecutor,
 ): Promise<void> {
+  const probe = await executor.query(SERVICE_TOKEN_REPLAY_PROBE, []);
+  if (probe.rowCount === 1) return;
   for (const statement of SERVICE_TOKEN_REPLAY_DDL) {
     await executor.query(statement, []);
   }

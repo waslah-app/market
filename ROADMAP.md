@@ -5,6 +5,8 @@ CLM-0776 (2026-12-15): M0-45 — **CODEOWNERS:** @xuuux-voox المالكُ ال
 # WASLA MARKET — Roadmap
 
 CLM-0801 (2026-12-19): M8-02 — **ذاكرةُ التحقّقِ من الجلسةِ لا تخدمُ قرارًا يحملُ عضويّة:** `requirePermission` يقرأُ الجلسةَ من CORE في كلِّ نداء، وإصابةُ `verify` من الذاكرةِ بلا `organization_ids`/`roles`/`permissions` (CORE B-42، waslah-app/core#178). الافتراضيُّ `maxCacheMs = 0` بلا تغيير.
+CLM-0815 (2026-12-19): M1-03 — **جدولُ آثارِ رموزِ الخدمةِ تحتَ دورِ التشغيل (مراجعة F-7):** `ensureServiceTokenReplaySchema` يفحصُ قراءةً فقط قبلَ أيِّ DDL، فيُقلِعُ دورُ التشغيلِ DML فقط حينَ يكونُ الجدولُ مُجهَّزًا؛ اختبارُ تكاملٍ على PostgreSQL بدورٍ بلا CREATE.
+
 CLM-0814 (2026-12-19): M8-04 — **رفعُ تثبيتِ CORE إلى `f9da69b2`** بعدَ دمجِ CORE #180: تغيّرَ `contracts/registry.json` وحدَه (تثبيتاتُ المستهلكين وإعلانُ مراجعِهم)، وهو ضمنَ سطحِ `pin-fresh.sh`، فسقطَ `core-e2e` على `main` وعلى كلِّ PR في MARKET حتى يُرفَعَ التثبيت. لا عقدَ HTTP ولا هجرةَ تغيّر.
 
 CLM-0813 (2026-12-19): M8-04 — **رفعُ تثبيتِ CORE إلى `a1cedb65`** بعدَ دمجِ CORE #178 (B-42): سطحُ `pin-fresh.sh` تغيّرَ (`contracts/openapi/core-v1.yaml`، `db/migrations/0036_membership_lifecycle`، `src/modules/identity-access/http.ts`، `src/app.ts`)، فيسقطُ `core-e2e` على كلِّ PR في MARKET بعدَ #93 حتى يُرفَعَ التثبيت.
