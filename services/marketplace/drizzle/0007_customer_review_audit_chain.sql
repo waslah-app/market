@@ -378,8 +378,16 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'wasla_review_eraser') THEN
         BEGIN
             CREATE ROLE wasla_review_eraser NOLOGIN NOINHERIT;
-        EXCEPTION WHEN duplicate_object OR unique_violation THEN
-            NULL;
+        EXCEPTION
+            WHEN duplicate_object OR unique_violation THEN
+                NULL;
+            WHEN insufficient_privilege THEN
+                -- Fail loud, never skip: without the role nobody can erase, and the grant below would fail
+                -- with a less useful message. The operator either grants CREATEROLE to the migrator or
+                -- pre-creates the role (NOLOGIN NOINHERIT) as a superuser, then re-runs the migration.
+                RAISE EXCEPTION 'migration 0007: the migrator role % lacks CREATEROLE and wasla_review_eraser does not exist', current_user
+                    USING ERRCODE = 'insufficient_privilege',
+                          HINT = 'Pre-create it: CREATE ROLE wasla_review_eraser NOLOGIN NOINHERIT; or grant CREATEROLE to the migrator, then re-run.';
         END;
     END IF;
     EXECUTE format('GRANT USAGE ON SCHEMA %I TO wasla_review_eraser', current_schema());

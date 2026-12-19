@@ -145,6 +145,11 @@ The owner's D-04 states principles. It does **not** approve F1 or the merge.
 - `EXECUTE` is granted to one narrow role only: `wasla_review_eraser`, which is `NOLOGIN NOINHERIT`. That role also gets `USAGE` on the schema. Operations assign it to a person or job explicitly. The runtime role stays refused, and an integration test checks both sides.
 - The down migration revokes schema usage and keeps the role, because roles are cluster-wide.
 
+**Round 29 answers.**
+
+- **Migrator privilege (was NOT VERIFIED).** Creating `wasla_review_eraser` needs `CREATEROLE` on the migrator. If the role already exists the migration skips creation and needs no `CREATEROLE`. If it does not exist and the migrator lacks the privilege, the migration now **fails loudly** (`insufficient_privilege`, with a hint) instead of continuing. The operator either pre-creates the role (`NOLOGIN NOINHERIT`) or grants `CREATEROLE`. Whether the hosted migrator has the privilege is NOT VERIFIED: no hosted database is touched.
+- **Partial refund and the remaining amount (D-04(c)).** Market cannot measure the remaining amount. Delivery's store-order contract is a payment mirror with **no financial field** (ADR-026 §3.2), so no refunded amount reaches Market. What the state machine guarantees: `partially_refunded` is reachable only from `captured` (`PARTIAL_REFUND_COMPLETED`), and any refund of the remainder passes through `refunding` → `refunded`, which are always refused. So `partially_refunded` means "a partial refund has completed and no full refund has started". It is not a measured `remaining > 0`. Proving the amount itself needs delivery to expose refunded and total minor units. That is a delivery contract change, outside CLM-0765, and stays an open follow-up. Until then, the owner can set `MARKETPLACE_REVIEW_ALLOW_PARTIAL_REFUND=0` to refuse.
+
 **Backups.** Erasure does not reach backups taken before it. They keep the raw values and the salt until their retention ends. A restore from such a backup must re-run erasure for every reviewer erased since that backup. The erasure ledger and the retention period are still owner decisions (see (e) and #69).
 
 **Evidence for the independent F1 audit (D-04(f)).** This is Local, code-level evidence. It is not an audit and does not claim approval.
