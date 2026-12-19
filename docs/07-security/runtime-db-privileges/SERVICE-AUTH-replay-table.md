@@ -1,6 +1,6 @@
 # Service-token replay table under the runtime role
 
-**Claim:** CLM-0815 · **Work item:** M1-03 · **Status:** fixed on branch `fix/replay-schema-runtime-role` · **Review:** F-7 (round 26, MEDIUM, raised as a hypothesis)
+**Claim:** CLM-0815 · **Work item:** M1-03 · **Status:** fixed on branch `fix/replay-schema-runtime-role` · **Review:** F-7 (round 26, MEDIUM; raised as a hypothesis, measured as a FACT)
 
 ## Rule
 
@@ -25,6 +25,8 @@ PostgreSQL checks CREATE on the schema before it checks whether the object exist
 1. FACT: the raw `CREATE TABLE IF NOT EXISTS` is refused for that role even though the table exists.
 2. With the table provisioned by the owner role, `ensureServiceTokenReplaySchema` runs no DDL, and the guard returns `accepted` and then `replayed`.
 3. With no table, boot fails with `permission denied`.
+
+Measured locally on PostgreSQL 18.7: 3/3 with the fix, plus the existing `replay-postgres.integration.test.ts` 7/7. With the probe short-circuit removed, case 2 fails, which confirms F-7 as a FACT rather than a hypothesis.
 
 Unit tests (`replay-postgres.test.ts`, `replay-store.test.ts`) assert the probe-then-DDL order and the no-DDL path: 220/220 locally.
 
