@@ -1,6 +1,6 @@
 # 2026-12-19 — CLM-0815 · CLM-0818 — جدولُ آثارِ رموزِ الخدمةِ تحتَ دورِ التشغيل (مراجعة F-7)
 
-- **Work Item(s):** M1-03 — والحالةُ لا تتغيّر.
+- **Work Item(s):** M1-03 · M2-04 — والحالاتُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
 - **Owner:** @uxxxug (agent:perplexity)
 - **Branch:** `fix/replay-schema-runtime-role`
