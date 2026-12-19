@@ -33,6 +33,33 @@
 - **الوحداتُ المُعدَّلةُ في التحديث:** `.github/workflows/ci.yml` (خدمةُ PostgreSQL وخطوتا الهجرةِ في `image-supply-chain`) · `.env.example` و`packages/config` (`MIGRATION_DATABASE_URL` في السجلِّ والمولَّدات) · `infra/secrets` (`MIGRATION_DATABASE_URL` غيرُ مُجهَّزٍ بعد) · `infra/db/roles/least-privilege.sql` · `packages/resilience` (`migration-connection.ts` واختبارُه) · `docs/07-security/ACCESS_SECRET_AUDIT_REVIEW.md` (بندُ فصلِ الدورَين في مراجعةِ وصولِ القاعدة) · `scripts/checks/lib/container_image_gates.py` (السكربتانِ إلزاميّان) · `scripts/checks/lib/gov-cases-container-image.sh` · `scripts/container/pg-probe.mjs` · `scripts/container/verify-image-migrations-mutation.sh` · 16 `services/*/src/db/migrate-cli.ts`.
 - **Risk(s):** none — يُضيِّقُ صلاحيّاتِ دورِ التشغيلِ في CI ولا يمسُّ Render ولا بياناتِ الإنتاجِ ولا قيمةَ سرٍّ؛ `MIGRATION_DATABASE_URL` اسمٌ في الجردِ بلا قيمة.
 - **Next:** مراجعةُ @xuuux-voox على الرأسِ الجديد؛ وقرارُ المالكِ بالدمج.
+# 2026-12-19 — CLM-0800 — عميلُ CORE لا يُرسلُ حقولَ جسرِ الهويّةِ القديم
+
+- **Work Item(s):** M8-02 (عميلُ CORE الرسميّ) — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `fix/clm-0800-core-client-retire-legacy-identity`
+- **السبب:** قرارُ المالكِ §6.2: لا جسرَ للهويّةِ القديمة. waslah-app/core#179 يُجيبُ بـ400 على `legacy_id` و`source_system` في `POST /v1/identities`، و`resolveIdentity` كانَ يُرسلُ `source_system: "wasla-market"`.
+- **النطاق:** `packages/core-client/src/client.ts` · `packages/core-client/src/__tests__/{client,core.integration}.test.ts` · `docs/02-architecture/CORE_INTEGRATION.md` · `docs/12-testing/2026-12-19-clm-0800-core-client-retire-legacy-identity.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **Risk(s):** none — حقلانِ اختياريّانِ لا يُرسَلان؛ CORE المثبَّتُ (`27b6d0a0`) يقبلُ الطلبَ بدونِهما.
+- **Evidence (محلّيّ، Node 26.15.1، PostgreSQL 18):** `client.test.ts` 30/32 بلا الإصلاح ⇒ 32/32 معه؛ `core.integration.test.ts` أمامَ CORE `5832df4`: 8/17 بشيفرةِ `main` ⇒ 17/17 على الفرع؛ وأمامَ `27b6d0a0`: 17/17.
+- **متابعة (R2 في سجلِّ عقودِ CORE):** تعليقُ `resolveIdentity` واختبارُ CLM-0800 لا يُسمّيانِ الحقلَين المُزالَين بعدُ؛ الاختبارُ يتحقّقُ من مجموعةِ المفاتيحِ كاملةً. `client.test.ts` 32/32.
+- **غيرُ المقيس:** `core-e2e` على مُشغِّلِ GitHub؛ رفعُ `WASLA_CORE_SHA` بعدَ دمجِ core#179.
+- **Deployment:** none — لا نشرَ ولا ترحيل.
+- **Next:** مراجعةُ @xuuux-voox؛ يُدمَجُ قبلَ رفعِ التثبيتِ إلى CORE بعدَ #179.
+# 2026-12-19 — CLM-0810 — G9 — إعادةُ بناءِ فهرسِ البحثِ بلا `TRUNCATE` (تعملُ بدورِ التشغيلِ DML فقط)
+
+- **Work Item(s):** M5-12 (البحث) — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `fix/g9-search-rebuild-no-truncate` (على `main` `221d658f`؛ لا يعتمدُ على #75)
+- **السبب:** G9 من تدقيقِ الأدوار: `PostgresProjectionStore.clearAll()` كان `TRUNCATE … RESTART IDENTITY CASCADE`، وهذا يحتاجُ امتيازَ `TRUNCATE` وملكيّةَ التسلسل، ودورُ التشغيلِ الأدنى صلاحيّةً لا يحملُهما ولا ينبغي.
+- **النطاق:** `services/search/src/infrastructure/projection-store.ts` · `docs/07-security/runtime-db-privileges/G9-search-rebuild.md` (`DELETE` للجداولِ السبعةِ داخلَ `BEGIN`/`COMMIT` مع `LOCK … IN EXCLUSIVE MODE` الذي يكفيه امتيازُ DELETE) · `src/__tests__/pg-harness.ts` (`runtimeRolePool`: دورٌ `NOLOGIN` بـSELECT/INSERT/UPDATE/DELETE وUSAGE/SELECT على التسلسلاتِ فقط، عبرَ `-c role=` بلا كلمةِ مرور) · `src/__tests__/relay.integration.test.ts` (حالةٌ جديدةٌ في ملفٍّ قائم؛ لا ملفَّ اختبارٍ جديد).
+- **الاختبارُ أوّلاً (PostgreSQL 18 محلّيّ):** قبلَ الإصلاح سقطت الحالةُ بـ`permission denied for table search_relay_checkpoint` (1 فشل / 4 نجاح)؛ بعدَه تكاملُ البحثِ كلُّه 96/96 والوحدةُ 187/187 و`tsc` نظيف.
+- **فرقٌ سلوكيٌّ مقصود:** لا يُعادُ تسلسلُ `search_outbox.id` إلى 1 (كان `RESTART IDENTITY`)؛ المعرّفاتُ تبقى متصاعدةً عبرَ إعادةِ البناء. ولا مفاتيحَ أجنبيّةَ بين الجداولِ فـ`CASCADE` لم يكن يبلغُ شيئاً.
+- **Risk(s):** none جديد — لا يمسُّ Render ولا بياناتِ الإنتاجِ ولا الأسرار.
+- **Deployment:** none — لا نشرَ ولا ترحيل.
+- **غيرُ المقيس:** حكمُ CI على الدفعة.
 # 2026-12-19 — CLM-0801 — ذاكرةُ `CoreSessionVerifier` لا تخدمُ قرارًا يحملُ عضويّة
 
 - **Work Item(s):** M8-02 (عميلُ CORE الرسميّ) — والحالةُ لا تتغيّر.
@@ -157,6 +184,19 @@
 - **غيرُ المقيس:** إقلاعُ الصورةِ المبنيّةِ نفسِها، و`NODE_ENV=staging` (غيرُ محروسٍ عمدًا).
 - **Deployment:** none — لا نشرَ إنتاجيَّ لـMARKET قائم (`infra/render/deploy-target.json` بنمطِ `frozen`)؛ والأثرُ عندَ أوّلِ نشرٍ أنّ خدمةً بلا عنوانِ قاعدتِها لا تُقلِعُ بدلَ أن تُقلِعَ في الذاكرة. لا سرَّ ولا ترحيل.
 - **Next:** مراجعةُ @xuuux-voox؛ الدمجُ بعدَ رفعِ تجميدِ MARKET.
+# 2026-12-16 — CLM-0782 — Merge Queue، الخطوة 2 من 2: `doc-gate` والفاحصُ على `merge_group`
+
+- **Work Item(s):** M8-05 (البوّاباتُ والـRuleset) — والحالاتُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **السبب:** `doc-gate.yml` و`tools/doc-gate/integrity.mjs` مثبَّتانِ ببصمة؛ اعتمدَت الخطوة 1 (CLM-0781) بصماتِ البايتاتِ الجديدة، وهذه الخطوةُ تُبدِّلُ البايتاتِ إليها. لا تمرُّ إلا بعدَ دمجِ الخطوة 1 (الفاحصُ يعملُ من الفرعِ الافتراضيّ).
+- **التغيير:** `doc-gate.yml` يستمعُ إلى `merge_group` ويقرأُ عنوانَ الطلبِ المصطفِّ ووصفَه من المنصّة (رقمُه من مرجعِ الطابور، إخفاقٌ مغلق) ويحكمُ `merge_group.base_sha..head_sha`؛ `integrity.mjs` 1.3.0 يقبلُ تشغيلَ `merge_group` ويتحقّقُ من رأسِ الطابورِ وطلبِه؛ `integrity.test.mjs` طفراتُه؛ `INTEGRITY.sha256`. البايتاتُ مطابِقةٌ لـCore #156.
+- **النطاق:** `.github/workflows/doc-gate.yml` · `tools/doc-gate/integrity.mjs` · `tools/doc-gate/integrity.test.mjs` · `tools/doc-gate/INTEGRITY.sha256` · `tools/doc-gate/README.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **Evidence:** `sha256sum` يطابقُ البصماتِ المعتمَدةَ في CLM-0781؛ `node --test tools/doc-gate/` (الأرقامُ في وصفِ الطلب).
+- **غيرُ المقيس:** لا تشغيلَ `merge_group` حقيقيًّا قبلَ تفعيلِ القاعدة. الطابورُ لا يُعدُّ جاهزًا إلا بعدَ دمجِ طلبٍ حقيقيٍّ عبرَه برقمِ تشغيلٍ مسجَّل.
+- **Next:** مراجعةُ @xuuux-voox بعدَ دمجِ الخطوة 1؛ ثمّ تفعيلُ قاعدةِ الطابورِ (عملُ المالك).
+
+---
+
 # 2026-12-16 — CLM-0781 — Merge Queue، الخطوة 1 من 2: `merge_group` بلا إضعافِ الحماية
 
 - **Work Item(s):** M8-05 (البوّاباتُ والـRuleset) — والحالاتُ لا تتغيّر.
@@ -177,6 +217,20 @@
 - **النطاق:** الملفّاتُ أعلاه · `scripts/checks/test-governance.sh` · `docs/00-rules/PUSH_DOCUMENTATION_RULE.md` · `docs/15-decisions/ADR-076-integration-through-wasla-core-ownership-freeze.md` (تصحيحٌ بالإضافة) · `docs/12-testing/2026-12-16-f07-workflow-core-slug.md` · `docs/16-progress/` · `ROADMAP.md`.
 - **غيرُ المقيس:** لم يُشغَّلْ `core-e2e` محلّيّاً. الحكمُ لـCI على هذا الطلب. الأدلّةُ التاريخيّةُ وملفّاتُ #66/#69/#71 مؤجّلةٌ عمداً (التفاصيلُ في وثيقةِ الدليل).
 - **تحديث (2026-12-18):** بعدَ دمجِ main `ed091807`، تصحيحُ سحبِ CORE في سيرَي العملِ موجودٌ على main عبرَ #87 (CLM-0794)، والسكربتاتُ الثلاثةُ عبرَ #88 (CLM-0795)؛ فالباقي هنا حارسُ البابِ 8 وطفراتُه وسجلُّ الملكيّةِ والوثائق.
+
+# 2026-12-14 — CLM-0767 — `@playwright/test` 1.65.2 → 1.66.0 (Dependabot #62)
+
+- **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **السبب:** طلبُ Dependabot #62 (مجموعةُ `npm-minor-patch`) سقطَ في `doc-gate` و`doc-coverage` لأنّه بلا إعلانِ توثيقٍ ولا سجلّ؛ الفرقُ نفسُه رُوجِع: ثلاثةُ `package.json` تطويريّةٌ و`pnpm-lock.yaml`، ولا تبعيّةَ إنتاجٍ تغيّرت.
+- **الاختبارات:** وظائفُ CI المطلوبةُ على رأسِ الطلب (typecheck وtest وverify وcore-e2e وdb-integration-shared)؛ اختباراتُ المتصفّحِ هي المستهلكُ الوحيدُ لـPlaywright.
+- **النطاق:** الملفّاتُ الأربعةُ أعلاه و`docs/07-security/SUPPLY_CHAIN_HARDENING.md` (§5.6) و`docs/16-progress/` و`ROADMAP.md`.
+- **No-Test-Reason:** لا ملفَّ اختبارٍ يُضاف: الترقيةُ أداةُ تطويرٍ مقيسةٌ بمجموعاتِ المتصفّحِ القائمة (`customer-mini-app-e2e` و`admin-portal-e2e`) على رأسِ الطلب.
+- **الأساس (M0-08):** أُعيدَ توليدُ `docs/12-testing/BASELINE.json` و`BASELINE.txt` بـ`scripts/baseline.sh` لأنّ بصمةَ `pnpm-lock.yaml` تغيّرت، ولا شيءَ غيرُها؛ والعدّاداتُ الحركيّةُ من المصدرِ المُلتزَمِ نفسِه (`baseline-sources/2026-12-09T0400Z-verify.txt`)، فلم يُلفَّق رقم.
+- **Risk(s):** none — لا يمسُّ Render ولا بياناتِ الإنتاج ولا الأسرار.
+- **Deployment:** none — لا نشرَ ولا ترحيل.
+
+---
 
 # 2026-12-14 — CLM-0770 — أوّلُ نسخةٍ احتياطيّةٍ مشفّرةٍ لإنتاجِ `ppixaauyqoykrogwdxtv`
 
@@ -377,6 +431,10 @@
 - **Risk(s):** none — يوسّعُ من يحقُّ له الموافقةُ بحسابٍ عيّنه المالك، ولا يُضعِفُ أيَّ شرطِ دمج.
 - **Deployment:** none.
 - **الخطوةُ التالية:** لا شيء لهذا البند.
+
+---
+
+
 
 ---
 
