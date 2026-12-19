@@ -43,6 +43,14 @@ name: Database backup (RISK-0055 mitigation)
 
 on:
   schedule:
+    # Timezone (owner decision D-05, 2026-12-19) — TZ: UTC. GitHub evaluates `cron` in UTC
+    # and this workflow sets no `timezone:` key. Expected runs, every day:
+    #   UTC:         00:23 03:23 06:23 09:23 12:23 15:23 18:23 21:23
+    #   Asia/Riyadh: 03:23 06:23 09:23 12:23 15:23 18:23 21:23 00:23 (UTC+3, no DST)
+    # schedule success is not backup success: a backup counts only when the dump,
+    # encryption, integrity file and restore test of that run all pass and the artifact
+    # exists. Provider, location, retention, cost, WORM, keys and RPO/RTO stay owner-open.
+    # Pinned by scripts/checks/validate-db-backup-schedule.py (ci.yml).
     # CLM-0772: every 3 hours at :23 — 00:23, 03:23, … 21:23 UTC. GitHub delays and can
     # drop `schedule` runs at the start of every hour under load (GitHub Docs, "schedule"
     # event). Measured 2026-12-06…14 on '0 0/6 * * *': ~1.5 runs/day of 4, gaps up to ~13 h,

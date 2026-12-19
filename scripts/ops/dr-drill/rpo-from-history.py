@@ -48,6 +48,7 @@ res = {
     "runs_completed": len(runs), "runs_success": len(ok),
     "runs_failed": [{"id": r["id"], "at": r["started"].isoformat()} for r in runs if r["conclusion"] != "success"],
     "cron_nominal_interval_hours": CRON_EVERY_H,
+    "cron_timezone": "UTC",
     "scheduled_start_delay_hours": {"min": h(min(delays)) if delays else None, "max": h(max(delays)) if delays else None},
     "rpo_worst_gap_hours": h(max(gaps)), "rpo_median_gap_hours": h(sorted(gaps)[len(gaps) // 2]),
     "rpo_current_open_gap_hours": h(gaps[-1]),

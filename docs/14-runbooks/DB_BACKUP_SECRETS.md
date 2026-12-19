@@ -165,6 +165,8 @@ SEED_BASE_ROWS=200 \
 
 ## 6. What is proven vs not (updated 2026-12-14)
 
+> **Schedule timezone (D-05, 2026-12-19):** `db-backup.yml` runs `23 */3 * * *` in **UTC**: 00:23, 03:23 … 21:23 UTC, which is 03:23, 06:23 … 00:23 Asia/Riyadh. A successful scheduled run is not, by itself, a backup (see the rows below).
+
 | Claim | Status |
 |---|---|
 | The backup **mechanism** (`backup.sh` → GPG → decrypt-back → `pg_restore --exit-on-error --single-transaction` → per-table row counts **and** content checksums) and the drill (`restore-drill.sh`) work end-to-end on the real Market schema with synthetic data | **Proven in a TEST environment only** — `dr-isolated-restore-proof.yml`; run 47604529991: 124 tables, 2,758,058 synthetic rows, data restore 21.4 s; see [DR_ISOLATED_RESTORE_PROOF.md](../12-testing/DR_ISOLATED_RESTORE_PROOF.md). |
