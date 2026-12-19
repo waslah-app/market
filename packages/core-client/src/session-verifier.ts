@@ -7,6 +7,13 @@
  * - Revocation is honoured: by default nothing is cached, so the next request
  *   after a revoke is refused. A short positive cache can be enabled, bounded
  *   by `maxCacheMs` (≤ 30 s) and by the session's own expiry.
+ * - CLM-0801 (Core B-42): the positive cache never serves a membership-bearing
+ *   decision. `requirePermission` always re-reads the session from Core, and a
+ *   cached `verify` hit carries no membership claims (`organization_ids`,
+ *   `roles` and `permissions` are empty), so a revoked or changed membership
+ *   can never be read from Market's cache. With `maxCacheMs > 0` a revoked
+ *   session may still pass plain `verify` for up to `maxCacheMs`; callers that
+ *   need revocation to be immediate keep the default 0.
  * - Authorization is Core's: `requirePermission` asks /v1/access/check with the
  *   user's own token; Market keeps no parallel role table.
  *
@@ -58,12 +65,18 @@ export class CoreSessionVerifier {
   }
 
   async verify(authorization: string | string[] | undefined | null, correlationId?: string): Promise<VerifyOutcome> {
+    return this.verifyWith(authorization, correlationId, true);
+  }
+
+  private async verifyWith(authorization: string | string[] | undefined | null, correlationId: string | undefined, allowCache: boolean): Promise<VerifyOutcome> {
     const bearer = extractBearer(authorization);
     if ("reason" in bearer) return { ok: false, reason: bearer.reason };
     const token = bearer.token;
-    if (this.maxCacheMs > 0) {
+    if (allowCache && this.maxCacheMs > 0) {
       const hit = this.cache.get(token);
-      if (hit && hit.until > this.now()) return { ok: true, principal: hit.principal, token };
+      // A cached hit proves only "this token was a user session a moment ago";
+      // it never carries membership claims (CLM-0801).
+      if (hit && hit.until > this.now()) return { ok: true, principal: withoutMembership(hit.principal), token };
       this.cache.delete(token);
     }
     try {
@@ -91,7 +104,8 @@ export class CoreSessionVerifier {
     organizationId?: string,
     correlationId?: string,
   ): Promise<VerifyOutcome> {
-    const v = await this.verify(authorization, correlationId);
+    // Membership-bearing decision: never from the cache (CLM-0801).
+    const v = await this.verifyWith(authorization, correlationId, false);
     if (!v.ok) return v;
     try {
       const decision = await this.core.checkAccess(v.token, permission, organizationId, { correlationId });
@@ -104,6 +118,10 @@ export class CoreSessionVerifier {
       return { ok: false, reason: classify(err) };
     }
   }
+}
+
+function withoutMembership(principal: AuthenticatedPrincipal): AuthenticatedPrincipal {
+  return { ...principal, organization_ids: [], roles: [], permissions: [] };
 }
 
 function classify(err: unknown): "unauthenticated" | "unavailable" | "forbidden" {

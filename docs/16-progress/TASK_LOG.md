@@ -32,6 +32,35 @@
 - **الوحداتُ المُعدَّلةُ في التحديث:** `.github/workflows/ci.yml` (خدمةُ PostgreSQL وخطوتا الهجرةِ في `image-supply-chain`) · `.env.example` و`packages/config` (`MIGRATION_DATABASE_URL` في السجلِّ والمولَّدات) · `infra/secrets` (`MIGRATION_DATABASE_URL` غيرُ مُجهَّزٍ بعد) · `infra/db/roles/least-privilege.sql` · `packages/resilience` (`migration-connection.ts` واختبارُه) · `docs/07-security/ACCESS_SECRET_AUDIT_REVIEW.md` (بندُ فصلِ الدورَين في مراجعةِ وصولِ القاعدة) · `scripts/checks/lib/container_image_gates.py` (السكربتانِ إلزاميّان) · `scripts/checks/lib/gov-cases-container-image.sh` · `scripts/container/pg-probe.mjs` · `scripts/container/verify-image-migrations-mutation.sh` · 16 `services/*/src/db/migrate-cli.ts`.
 - **Risk(s):** none — يُضيِّقُ صلاحيّاتِ دورِ التشغيلِ في CI ولا يمسُّ Render ولا بياناتِ الإنتاجِ ولا قيمةَ سرٍّ؛ `MIGRATION_DATABASE_URL` اسمٌ في الجردِ بلا قيمة.
 - **Next:** مراجعةُ @xuuux-voox على الرأسِ الجديد؛ وقرارُ المالكِ بالدمج.
+# 2026-12-19 — CLM-0801 — ذاكرةُ `CoreSessionVerifier` لا تخدمُ قرارًا يحملُ عضويّة
+
+- **Work Item(s):** M8-02 (عميلُ CORE الرسميّ) — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `fix/clm-0801-session-verifier-membership-cache`
+- **السبب:** CORE B-42 (waslah-app/core#178): إبطالُ العضويّةِ أو تغييرُها نافذٌ فورًا في CORE، والذاكرةُ الموجبةُ الاختياريّةُ (`maxCacheMs` ≤ 30 ث) كانت تُعيدُ ادّعاءاتِ العضويّةِ من الذاكرةِ و`requirePermission` يمرُّ بها.
+- **النطاق:** `packages/core-client/src/session-verifier.ts` · `packages/core-client/src/__tests__/client.test.ts` · `docs/02-architecture/CORE_INTEGRATION.md` · `docs/12-testing/2026-12-19-clm-0801-session-verifier-membership-cache.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **Risk(s):** none — الافتراضيُّ `maxCacheMs = 0` بلا تغيير، ولا مستدعيَ إنتاجيًّا يضبطُه.
+- **Evidence (محلّيّ، Node 26.15.1، PostgreSQL 18):** `client.test.ts` 31/33 بلا الإصلاح ⇒ 33/33 معه؛ `core.integration.test.ts` 17/17 أمامَ CORE `27b6d0a0` و`350d0b2`.
+- **غيرُ المقيس:** `core-e2e` على مُشغِّلِ GitHub.
+- **Deployment:** none — لا نشرَ ولا ترحيل.
+- **Next:** مراجعةُ @xuuux-voox.
+# 2026-12-19 — CLM-0814 — رفعُ تثبيتِ CORE إلى `f9da69b2` (CORE #180)
+
+- **Work Item(s):** M8-04 (وظيفةُ `core-e2e`) — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `ci/clm-0814-core-pin-f9da69b`
+- **النطاق:** `.github/workflows/ci.yml` (`WASLA_CORE_SHA`) · `docs/12-testing/CROSS_SYSTEM_E2E.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** دُمِجَ CORE #180 في `f9da69b2e6b295f0508ef044d6e61946c79ded78`، فتغيّرَ سطحُ `pin-fresh.sh` بعدَ التثبيتِ `a1cedb65` (CLM-0813)، وسقطَ `core-e2e` على `main` وعلى كلِّ PR.
+- **المقيس:** `git diff --stat a1cedb65 f9da69b2 -- contracts db src/modules/*/http.ts src/app.ts` في CORE: `contracts/registry.json` وحدَه (60+/17−): تثبيتاتُ المستهلكين الأربعة وإعلانُ مراجعِهم. لا عقدَ HTTP ولا حدثَ ولا هجرة.
+- **Risk(s):** none — لا يمسُّ بياناتِ الإنتاج ولا الأسرار.
+- **Deployment:** none — لا نشرَ ولا ترحيل.
+- **غيرُ المقيس:** `core-e2e` أمامَ `f9da69b2` على مُشغِّلِ GitHub، وهو القياسُ الحاسم.
+- **Next:** مراجعةُ مالكٍ آخرَ من مالكي الشيفرة. بعدَ دمجِ CORE #179 يلزمُ رفعٌ آخر.
+
+---
+
 # 2026-12-19 — CLM-0813 — رفعُ تثبيتِ CORE إلى `a1cedb65` (CORE #178، B-42)
 
 - **Work Item(s):** M8-04 (وظيفةُ `core-e2e`) — والحالةُ لا تتغيّر.
@@ -147,6 +176,16 @@
 - **النطاق:** الملفّاتُ أعلاه · `scripts/checks/test-governance.sh` · `docs/00-rules/PUSH_DOCUMENTATION_RULE.md` · `docs/15-decisions/ADR-076-integration-through-wasla-core-ownership-freeze.md` (تصحيحٌ بالإضافة) · `docs/12-testing/2026-12-16-f07-workflow-core-slug.md` · `docs/16-progress/` · `ROADMAP.md`.
 - **غيرُ المقيس:** لم يُشغَّلْ `core-e2e` محلّيّاً. الحكمُ لـCI على هذا الطلب. الأدلّةُ التاريخيّةُ وملفّاتُ #66/#69/#71 مؤجّلةٌ عمداً (التفاصيلُ في وثيقةِ الدليل).
 - **تحديث (2026-12-18):** بعدَ دمجِ main `ed091807`، تصحيحُ سحبِ CORE في سيرَي العملِ موجودٌ على main عبرَ #87 (CLM-0794)، والسكربتاتُ الثلاثةُ عبرَ #88 (CLM-0795)؛ فالباقي هنا حارسُ البابِ 8 وطفراتُه وسجلُّ الملكيّةِ والوثائق.
+
+# 2026-12-14 — CLM-0770 — أوّلُ نسخةٍ احتياطيّةٍ مشفّرةٍ لإنتاجِ `ppixaauyqoykrogwdxtv`
+
+- **Work Item(s):** M6-18B · RISK-0055 — والحالاتُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **الدليل:** التشغيل [49263770115](https://github.com/waslah-app/market/actions/runs/49263770115) على main `35168d05`: فحصُ الشكل (`supavisor · 5432 · ppixaauyqoykrogwdxtv`) · التفريغ (120 جدولًا في public، ssl=require) · `gpg` · الاستعادةُ في `postgres:17` مؤقّت · المقارنة 120/120 (صفوفٌ وبصمات) · `artifact-decrypt`. الأثرُ `db-backup-20261214T102037Z` (781775 بايت، ينتهي 2027-01-13)، وبصمتا الملفّين المحمَّلين تطابقان البيان.
+- **غيرُ المُثبَت:** مخطّطاتُ auth وstorage وvault، ومقارنةُ الفهارسِ والقيودِ واحدًا واحدًا، وتعدّدُ المناطق، وRTO الإنتاج، والتشغيلُ المجدول. وفكُّ التشفيرِ داخلَ التشغيلِ فقط.
+- **مراجعةٌ قبلَ الدمج (2026-12-14):** خلاصةُ الدليلِ العربيّةُ و§6 كانتا تقولان «لا أسرارَ ولا نسخةَ إنتاجيّة» خلافًا لـ§0.2؛ صُحِّحتا إلى الحالةِ النافذة، وعُلِّمَ §0 و§0.1 تاريخيَّين مؤرَّخَين، وأُضيفَ §0.3 (الجدولةُ: لا تشغيلَ `schedule` بعدَ 10:19Z حتّى 18:17Z — غيرُ مثبتة) وصفّا المقارنةِ البنيويّةِ والنسخةِ خارجَ GitHub في §6.
+- **إعادةُ قياسِ الجدولة (2026-12-15T10:13Z، §0.4):** أوّلُ نجاحٍ مجدولٍ [49424768937](https://github.com/waslah-app/market/actions/runs/49424768937) (أُنشئ 2026-12-14T23:59:34Z، القطعة `db-backup-20261215T000022Z`)؛ الفجواتُ 13.7 س ثمّ 10.2 س مفتوحة — RPO 6 س غيرُ متحقّق.
+- **النطاق:** `docs/14-runbooks/DB_BACKUP_SECRETS.md` §0.2 · `docs/16-progress/` · `ROADMAP.md`.
 
 ---
 

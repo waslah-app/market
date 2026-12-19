@@ -262,6 +262,39 @@ describe("CoreSessionVerifier", () => {
     now = 31_000;
     expect((await v.verify("Bearer user-token-123")).ok).toBe(false);
   });
+  it("CLM-0801: with the cache on, requirePermission re-reads the session, so a revoke is refused at once", async () => {
+    let now = 0;
+    const f = fakeFetch([
+      json(200, principal),
+      json(200, principal),
+      json(200, { allowed: true, principal_id: PRINCIPAL }),
+      json(401, { code: "unauthenticated" }),
+    ]);
+    const v = new CoreSessionVerifier(client(f.fetch), { maxCacheMs: 30_000, now: () => now });
+    expect((await v.verify("Bearer user-token-123")).ok).toBe(true);
+    now = 1_000;
+    expect((await v.requirePermission("Bearer user-token-123", "organization.read", ORG)).ok).toBe(true);
+    // Core revokes the session (or the membership); the cache still holds the token.
+    now = 2_000;
+    expect(await v.requirePermission("Bearer user-token-123", "organization.read", ORG)).toEqual({ ok: false, reason: "unauthenticated" });
+    expect(f.calls.map((c) => new URL(c.url).pathname)).toEqual(["/v1/sessions/current", "/v1/sessions/current", "/v1/access/check", "/v1/sessions/current"]);
+  });
+  it("CLM-0801: a cached verify hit carries no membership claims", async () => {
+    let now = 0;
+    const f = fakeFetch([json(200, principal)]);
+    const v = new CoreSessionVerifier(client(f.fetch), { maxCacheMs: 30_000, now: () => now });
+    const fresh = await v.verify("Bearer user-token-123");
+    expect(fresh.ok && fresh.principal.organization_ids).toEqual([ORG]);
+    now = 1_000;
+    const cached = await v.verify("Bearer user-token-123");
+    expect(cached.ok).toBe(true);
+    if (!cached.ok) return;
+    expect(cached.principal.principal_id).toBe(PRINCIPAL);
+    expect(cached.principal.organization_ids).toEqual([]);
+    expect(cached.principal.roles).toEqual([]);
+    expect(cached.principal.permissions).toEqual([]);
+    expect(f.calls).toHaveLength(1);
+  });
   it("asks Core for permissions with the user's own token and denies on allowed=false", async () => {
     const f = fakeFetch([json(200, principal), json(200, { allowed: false, principal_id: PRINCIPAL })]);
     const v = new CoreSessionVerifier(client(f.fetch));
