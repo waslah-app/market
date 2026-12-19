@@ -12,7 +12,7 @@
  * نافذاً بعده، فيبقى في المتوسّطِ ما سحبه صاحبُه.
  */
 
-import { and, asc, desc, eq, lt, lte, notExists, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, lt, lte, notExists, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import type { DbOrTx } from "./client.js";
@@ -62,11 +62,17 @@ function narrow<T extends string>(value: string, allowed: readonly T[], field: s
   return value as T;
 }
 
+/** لا يُعاد صفٌّ ممحوٌّ (CLM-0765 F1): كلُّ قراءةٍ تستثني `erased_at`، فبلوغُ هذا خطأٌ في الاستعلام. */
+function present(value: string | null, field: string): string {
+  if (value === null) throw new Error(`customer review ${field} is erased; erased rows are never returned`);
+  return value;
+}
+
 function toReview(row: ReviewRow): CustomerReviewRecord {
   return {
     reviewId: row.reviewId,
     storeId: row.storeId,
-    reviewerPublicId: row.reviewerPublicId,
+    reviewerPublicId: present(row.reviewerPublicId, "reviewer_public_id"),
     rating: row.rating,
     ...(row.body === null ? {} : { body: row.body }),
     status: narrow(row.status, CUSTOMER_REVIEW_STATUSES, "status"),
@@ -88,7 +94,7 @@ function toRevision(row: RevisionRow): CustomerReviewRevisionRecord {
     revision: row.revision,
     action: narrow(row.action, CUSTOMER_REVIEW_REVISION_ACTIONS, "action"),
     actorType: narrow(row.actorType, CUSTOMER_REVIEW_ACTOR_TYPES, "actor_type"),
-    actorPublicId: row.actorPublicId,
+    actorPublicId: present(row.actorPublicId, "actor_public_id"),
     ...(row.adminReasonCode === null
       ? {}
       : { adminReasonCode: narrow(row.adminReasonCode, CUSTOMER_REVIEW_ADMIN_REASON_CODES, "admin_reason_code") }),
@@ -170,7 +176,7 @@ export class PostgresCustomerReviewStore {
     const rows = await this.db
       .select()
       .from(customerReviews)
-      .where(and(eq(customerReviews.storeId, storeId), eq(customerReviews.reviewId, reviewId)))
+      .where(and(eq(customerReviews.storeId, storeId), eq(customerReviews.reviewId, reviewId), isNull(customerReviews.erasedAt)))
       .limit(1);
     const row = rows[0];
     return row === undefined ? undefined : toReview(row);
@@ -213,7 +219,7 @@ export class PostgresCustomerReviewStore {
     readonly after?: CustomerReviewPageCursor;
   }): Promise<Page<CustomerReviewRecord, CustomerReviewPageCursor>> {
     const limit = boundedPageLimit(filter.limit);
-    const conditions: SQL[] = [eq(customerReviews.storeId, filter.storeId)];
+    const conditions: SQL[] = [eq(customerReviews.storeId, filter.storeId), isNull(customerReviews.erasedAt)];
     if (filter.status !== undefined) conditions.push(eq(customerReviews.status, filter.status));
     if (filter.after !== undefined) {
       const boundary = new Date(filter.after.submittedAt);
@@ -260,6 +266,7 @@ export class PostgresCustomerReviewStore {
       .where(
         and(
           eq(customerReviews.reviewId, input.reviewId),
+          isNull(customerReviews.erasedAt),
           eq(customerReviews.revision, input.expectedRevision),
           eq(customerReviews.status, "active"),
         ),

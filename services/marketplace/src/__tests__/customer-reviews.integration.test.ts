@@ -862,4 +862,171 @@ describe.skipIf(!PG_ENABLED)("ADR-078 · تقييماتُ العملاءِ فو�
     expect(afterDelete).toContain("current_state");
   });
 
+  // --- CLM-0765 F1: مسارُ المحوِ مع بقاءِ السلسلةِ قابلةً للتحقّق (ملاحظةُ المراجعةِ F1) -------------
+
+  async function currentSchema(): Promise<string> {
+    const { rows } = await pg.pool.query(`SELECT current_schema() AS s`);
+    return JSON.stringify(rows[0].s as string);
+  }
+
+  /** الجداولُ العامّةُ التي يظهرُ فيها النصُّ في أيِّ عمود (بقراءةِ الصفِّ نصّاً). */
+  async function tablesContaining(needle: string): Promise<string[]> {
+    const { rows: tables } = await pg.pool.query(
+      `SELECT tablename FROM pg_tables WHERE schemaname = current_schema() ORDER BY tablename`,
+    );
+    const hits: string[] = [];
+    for (const { tablename } of tables as Array<{ tablename: string }>) {
+      const { rows } = await pg.pool.query(
+        `SELECT count(*)::int AS n FROM ${JSON.stringify(tablename)} t WHERE strpos(t::text, $1) > 0`,
+        [needle],
+      );
+      if (rows[0].n > 0) hits.push(tablename);
+    }
+    return hits;
+  }
+
+  it("CLM-0765 F1: المحوُ يُفرغ هويّةَ المُقيِّمِ وطلبَه وكلَّ نصٍّ وملحَه، والسلسلةُ تبقى سليمة، والإعادةُ لا أثرَ لها", async () => {
+    await build({ windowHours: 72 });
+    await approvedStore();
+    const order = orders.place({ customerPublicId: CUSTOMER });
+    const review = (await submit(CUSTOMER, { order_public_id: order, rating: 4, body: "نصٌّ-أوّلُ-للمحو" })).json();
+    const other = (await submit(CUSTOMER_2, { rating: 5, body: "نصُّ-عميلٍ-آخر" })).json();
+    const amend = (rev: number, rating: number, body: string) =>
+      call("POST", `/stores/${SLUG}/customer-reviews/${review.review_id}/amend`, { obo: CUSTOMER, body: { expected_revision: rev, rating, body } });
+    expect((await amend(1, 3, "نصٌّ-ثانٍ-للمحو")).statusCode).toBe(200);
+    expect((await amend(2, 2, "نصٌّ-ثالثٌ-للمحو")).statusCode).toBe(200);
+    expect(await auditProblems()).toEqual([]);
+
+    const chainBefore = await pg.pool.query(
+      `SELECT revision, prev_hash, entry_hash FROM customer_review_revisions WHERE review_id = $1 ORDER BY revision`,
+      [review.review_id],
+    );
+    const { rows: [genesisBefore] } = await pg.pool.query(`SELECT genesis_hash FROM customer_reviews WHERE review_id = $1`, [review.review_id]);
+
+    const { rows: [erased] } = await pg.pool.query(`SELECT customer_review_erase_reviewer($1) AS n`, [CUSTOMER]);
+    expect(erased.n).toBe(1);
+
+    const { rows: [row] } = await pg.pool.query(
+      `SELECT reviewer_public_id, order_public_id, body, commit_salt, erased_at, rating, revision, genesis_hash
+         FROM customer_reviews WHERE review_id = $1`,
+      [review.review_id],
+    );
+    expect(row).toMatchObject({ reviewer_public_id: null, order_public_id: null, body: null, commit_salt: null, rating: 2, revision: 3 });
+    expect(row.erased_at).not.toBeNull();
+    expect(row.genesis_hash).toBe(genesisBefore.genesis_hash);
+    const chainAfter = await pg.pool.query(
+      `SELECT revision, prev_hash, entry_hash FROM customer_review_revisions WHERE review_id = $1 ORDER BY revision`,
+      [review.review_id],
+    );
+    expect(chainAfter.rows).toEqual(chainBefore.rows);
+    const { rows: revisions } = await pg.pool.query(
+      `SELECT actor_public_id, previous_body, new_body FROM customer_review_revisions WHERE review_id = $1`,
+      [review.review_id],
+    );
+    expect(revisions.every((r) => r.actor_public_id === null && r.previous_body === null && r.new_body === null)).toBe(true);
+    // لا يبقى في أيِّ جدولٍ نصٌّ أصليٌّ ولا مرجعُ الطلب؛ والعميلُ الآخرُ لم يُمسّ.
+    for (const needle of ["نصٌّ-أوّلُ-للمحو", "نصٌّ-ثانٍ-للمحو", "نصٌّ-ثالثٌ-للمحو", order]) {
+      expect(await tablesContaining(needle), needle).toEqual([]);
+    }
+    expect(await tablesContaining("نصُّ-عميلٍ-آخر")).toContain("customer_reviews");
+    expect(await auditProblems()).toEqual([]);
+
+    // مخفيٌّ عن الواجهة: قراءتُه `404` ولا يظهرُ في القائمة.
+    expect((await call("GET", `/stores/${SLUG}/customer-reviews/${review.review_id}/revisions`)).statusCode).toBe(404);
+    const listed = (await call("GET", `/stores/${SLUG}/customer-reviews`)).json();
+    expect(listed.reviews.map((i: { review_id: string }) => i.review_id)).toEqual([other.review_id]);
+
+    // إعادةُ المحوِ بلا أثر، والتقييمُ الممحوُّ مُجمَّدٌ.
+    expect((await pg.pool.query(`SELECT customer_review_erase_reviewer($1) AS n`, [CUSTOMER])).rows[0].n).toBe(0);
+    expect(await sqlStateOf(`UPDATE customer_reviews SET erased_at = NULL WHERE review_id = $1`, [review.review_id])).toBe("42501");
+    expect(await sqlStateOf(`UPDATE customer_reviews SET rating = 5 WHERE review_id = $1`, [review.review_id])).toBe("42501");
+    expect(
+      await sqlStateOf(
+        `INSERT INTO customer_review_revisions (revision_id, review_id, revision, action, actor_type, actor_public_id, admin_reason_code, previous_rating, revised_at)
+         VALUES (gen_random_uuid(), $1, 4, 'retracted', 'admin', 'WS-9000000009', 'policy_violation', 2, now())`,
+        [review.review_id],
+      ),
+    ).toBe("42501");
+    expect(await auditProblems()).toEqual([]);
+  });
+
+  it("CLM-0765 F1: لا محوَ إلّا عبرَ الدالّة: الدورُ التشغيليُّ لا ينفّذها، ورفعُ الرايةِ يدويّاً لا يكفي، والعبثُ بعدَ المحوِ يُكشَف", async () => {
+    await build({ windowHours: 72 });
+    await approvedStore();
+    const review = (await submit(CUSTOMER, { rating: 4, body: "نصّ" })).json();
+    expect((await call("POST", `/stores/${SLUG}/customer-reviews/${review.review_id}/amend`, { obo: CUSTOMER, body: { expected_revision: 1, rating: 5, body: "نصٌّ آخر" } })).statusCode).toBe(200);
+
+    // المالكُ بلا الدالّة: الرايةُ غيرُ مرفوعةٍ فالمحوُ اليدويُّ مرفوض.
+    expect(
+      await sqlStateOf(
+        `UPDATE customer_reviews SET reviewer_public_id = NULL, order_public_id = NULL, body = NULL, commit_salt = NULL, erased_at = now() WHERE review_id = $1`,
+        [review.review_id],
+      ),
+    ).toBe("42501");
+
+    // دورٌ تشغيليٌّ بصلاحيّاتِ DML (كدورِ التشغيلِ في CLM-0779) ليس مالكاً للجداول.
+    await pg.pool.query(`DO $r$ BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'wasla_review_erasure_probe') THEN
+          CREATE ROLE wasla_review_erasure_probe NOLOGIN;
+        END IF;
+      END $r$`);
+    await pg.pool.query(`GRANT USAGE ON SCHEMA ${await currentSchema()} TO wasla_review_erasure_probe`);
+    await pg.pool.query(
+      `GRANT SELECT, INSERT, UPDATE, DELETE ON customer_reviews, customer_review_revisions TO wasla_review_erasure_probe`,
+    );
+    const client = await pg.pool.connect();
+    const asRuntime = async (statement: string, params: unknown[] = []): Promise<string | undefined> => {
+      await client.query("BEGIN");
+      try {
+        await client.query("SET LOCAL ROLE wasla_review_erasure_probe");
+        await client.query("SELECT set_config('wasla.customer_review_erasure', 'on', true)");
+        await client.query(statement, params);
+        return undefined;
+      } catch (error) {
+        return (error as { code?: string }).code;
+      } finally {
+        await client.query("ROLLBACK");
+      }
+    };
+    try {
+      expect(await asRuntime(`SELECT customer_review_erase_reviewer($1)`, [CUSTOMER])).toBe("42501");
+      expect(
+        await asRuntime(
+          `UPDATE customer_reviews SET reviewer_public_id = NULL, order_public_id = NULL, body = NULL, commit_salt = NULL, erased_at = now() WHERE review_id = $1`,
+          [review.review_id],
+        ),
+      ).toBe("42501");
+      expect(await asRuntime(`UPDATE customer_review_revisions SET previous_body = NULL, new_body = NULL WHERE review_id = $1`, [review.review_id])).toBe("42501");
+      expect(await asRuntime(`DELETE FROM customer_review_revisions WHERE review_id = $1`, [review.review_id])).toBe("42501");
+    } finally {
+      client.release();
+      await pg.pool.query(`REVOKE ALL ON customer_reviews, customer_review_revisions FROM wasla_review_erasure_probe`);
+      await pg.pool.query(`REVOKE ALL ON SCHEMA ${await currentSchema()} FROM wasla_review_erasure_probe`);
+    }
+    expect(await auditProblems()).toEqual([]);
+
+    // بعدَ المحوِ: تغييرُ نجومِ مراجعةٍ أو التزامٍ يُكشَف، وبقايا نصٍّ تُكشَف.
+    expect((await pg.pool.query(`SELECT customer_review_erase_reviewer($1) AS n`, [CUSTOMER])).rows[0].n).toBe(1);
+    expect(await auditProblems()).toEqual([]);
+    await tamper(`UPDATE customer_review_revisions SET new_rating = 1 WHERE review_id = $1 AND revision = 2`, [review.review_id]);
+    expect((await auditProblems()).map((p) => `${p.revision}:${p.problem}`)).toEqual(["2:entry_hash", "2:current_state"]);
+    await tamper(`UPDATE customer_review_revisions SET new_rating = 5 WHERE review_id = $1 AND revision = 2`, [review.review_id]);
+    await tamper(`UPDATE customer_review_revisions SET new_body = 'بقيّة' WHERE review_id = $1 AND revision = 2`, [review.review_id]);
+    expect((await auditProblems()).map((p) => `${p.revision}:${p.problem}`)).toEqual(["1:erasure_residue"]);
+    await tamper(`UPDATE customer_review_revisions SET new_body = NULL WHERE review_id = $1 AND revision = 2`, [review.review_id]);
+    expect(await auditProblems()).toEqual([]);
+  });
+
+  it("CLM-0765 F1: الالتزامُ مربوطٌ بالقيمة: نصٌّ مُبدَّلٌ قبلَ المحوِ يُكشَف ولو بقيت البصماتُ، وملحٌ مفقودٌ يُكشَف", async () => {
+    await build({ windowHours: 72 });
+    await approvedStore();
+    const review = (await submit(CUSTOMER, { rating: 4, body: "أصل" })).json();
+    expect(await auditProblems()).toEqual([]);
+    await tamper(`UPDATE customer_reviews SET body = 'مُبدَّل' WHERE review_id = $1`, [review.review_id]);
+    expect((await auditProblems()).map((p) => p.problem)).toEqual(["genesis_hash"]);
+    await tamper(`UPDATE customer_reviews SET body = 'أصل' WHERE review_id = $1`, [review.review_id]);
+    await tamper(`UPDATE customer_reviews SET commit_salt = NULL WHERE review_id = $1`, [review.review_id]);
+    expect((await auditProblems()).map((p) => p.problem)).toEqual(["salt_missing"]);
+  });
+
 });

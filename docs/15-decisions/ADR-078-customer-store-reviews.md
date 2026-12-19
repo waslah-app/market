@@ -107,3 +107,23 @@ Also still open, not decided here: whether a refund after publication changes a 
 - `customer_review_audit_problems()` recomputes the chain and reports `genesis_hash`, `prev_hash`, `entry_hash`, `missing_revision`, `discontinuity`, `revision_count` and `current_state` problems. Existing rows are backfilled by the migration. The down migration refuses while any review exists, so hashes are never dropped silently.
 - Tests: `customer-reviews.integration.test.ts` (chain intact after amend/amend/admin retract; UPDATE/DELETE refused; tampering with triggers bypassed via `session_replication_role = replica` is detected) and `customer-review-audit-chain-backfill.integration.test.ts` (0006 database with reviews ⇒ upgrade ⇒ no problems; rollback refused).
 - **Limits.** This is tamper-evident, not tamper-proof. A superuser or the owner/migrator role can bypass the triggers and recompute the whole chain consistently; detecting that needs an external anchor (for example, periodically exporting the latest `entry_hash` values to WORM storage), which is not built. `TRUNCATE` is not a row event; after PR #75 the runtime role has no `TRUNCATE` privilege.
+
+### Erasure path that keeps the chain verifiable (review F1, round 26; under CLM-0765)
+
+Review finding F1 (HIGH): the chain hashed `reviewer_public_id`, `order_public_id` and every body directly, and the triggers refused any change to them. So the reviewer's data could never be erased without breaking the evidence. The fix is commitment-based:
+
+- Each review gets a random 32-byte `commit_salt` (hex), set by the insert trigger. Each personal value is stored next to its commitment `sha256(salt || value)`: `reviewer_commit`, `order_commit` and `initial_body_commit` on the review, and `actor_commit`, `previous_body_commit` and `new_body_commit` on every revision. The genesis and revision digests (now `v2`) hash the commitments, not the raw values. All of these are computed by triggers; values sent by a caller are overwritten.
+- `customer_review_erase_reviewer(public_id) RETURNS INTEGER` is the single erasure path. It is `SECURITY DEFINER` with `EXECUTE` revoked from `PUBLIC`, so the runtime role cannot call it. It runs in one transaction and:
+  - nulls `reviewer_public_id`, `order_public_id`, `body` and `commit_salt`, and sets `erased_at`;
+  - nulls every `previous_body` / `new_body`, and `actor_public_id` where `actor_type = 'reviewer'` (admin actors stay);
+  - turns the review's idempotency-cache rows into tombstones (`{review_id, erased: true}`, random request hash), so the key stays consumed and a replay never returns the erased data.
+
+  It returns the number of reviews erased; a second call returns `0`. Nothing is hard-deleted.
+- The triggers allow these updates only when the transaction-local flag `wasla.customer_review_erasure` is `on` **and** `current_user` is the table owner, which is true only inside the function. A runtime role that sets the flag itself is still refused (`42501`). An erased review is frozen: no un-erase, no rating or status change, no new revision.
+- `customer_review_audit_problems()` verifies the chain over the commitments for every row. For rows that are not erased, it also checks each commitment against the raw value (`genesis_hash` / `entry_hash`) and reports a missing salt (`salt_missing`). For erased rows, it reports any leftover personal value (`erasure_residue`). Once the salt is gone, a commitment cannot be tested against a guessed value.
+- Reads hide erased reviews: `findReview` and the list exclude `erased_at IS NOT NULL`, so the API contract is unchanged (an erased review is `404` and is not listed).
+- Tests (`customer-reviews.integration.test.ts`, CLM-0765 F1):
+  - Erasing a review with two amendments leaves no original body or order reference in any table, the chain hashes are unchanged, `audit_problems()` is empty, a rerun returns `0`, and the erased review is frozen and hidden.
+  - A runtime-like role with DML grants cannot execute the function and cannot erase manually, even with the flag set.
+  - Tampering after erasure is detected (`entry_hash`, `current_state`, `erasure_residue`). A swapped body before erasure is detected through its commitment.
+- **Not decided here (owner):** which Core event triggers erasure (Market consumes none yet), the SLA, and whether a documented retention basis replaces erasure for some reviews. This builds the mechanism; it does not call it.
