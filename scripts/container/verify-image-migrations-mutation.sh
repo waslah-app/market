@@ -228,7 +228,7 @@ replace "$TMP/m11/infra/db/roles/least-privilege.sql" < <(
   sed '/^-- 7\. Assertion:/i GRANT EXECUTE ON FUNCTION public.role_probe_secdef_direct() TO wasla_runtime;' \
     "$ROOT/infra/db/roles/least-privilege.sql"
 )
-expect_fail_run "M11 an unauthorized function EXECUTE is re-granted after the revoke" "effective EXECUTE on function public.role_probe_secdef_direct()" \
+expect_fail_run "M11 an unauthorized function EXECUTE is re-granted after the revoke" "effective EXECUTE on SECURITY DEFINER function public.role_probe_secdef_direct()" \
   env WASLA_IMAGE="$BASE" bash "$TMP/m11/scripts/container/verify-runtime-role-hardening.sh"
 
 # ── M12: التأكيدُ يتوقّفُ عن قصرِهِ على SECURITY DEFINER ─────────────────────
