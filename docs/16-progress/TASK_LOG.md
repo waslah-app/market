@@ -1,4 +1,4 @@
-# 2026-12-20 — CLM-0819 — M6-18B — Scenario 2 يهيّئ هجرة identity قبل تشغيل الأسطول
+# 2026-12-20 — CLM-0819 · CLM-0820 — M6-18B — Scenario 2 يهيّئ هجرة identity قبل تشغيل الأسطول
 
 - **Work Item(s):** M6-18B
 - **Status:** Released — يُقرأ الإفراج مع الدمج.
