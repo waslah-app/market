@@ -15,6 +15,23 @@
 
 ---
 
+# 2026-12-20 — CLM-0779 — تغطيةُ مسارِ `PUBLIC` على التسلسلات وطفرة M7 معزولة (مراجعةُ #75 على `4a9aec78`)
+
+- **Work Item(s):** M2-02 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `feat/m2-02-runtime-migrations`
+- **النطاق:** `infra/db/roles/least-privilege.sql` · `scripts/container/pg-probe.mjs` · `scripts/container/verify-runtime-role-hardening.sh` · `scripts/container/verify-image-migrations-mutation.sh` · `scripts/container/fixtures/dirty-runtime-role.sql` · `docs/08-infrastructure/CONTAINER_IMAGES.md` · `docs/08-infrastructure/MIGRATION_OWNERS.md` · `docs/12-testing/2026-12-16-m2-02-runtime-migrations.md` · `ROADMAP.md` · `docs/16-progress/`.
+- **السبب:** مراجعةُ #75 على `4a9aec78`: لا تغطيةَ سلبيّةَ لمسارِ `PUBLIC` على تسلسلٍ قائمٍ ولا لـdefault privilege لـ`PUBLIC` على التسلسلات، والمسبارُ يقيسُ `USAGE`/`SELECT` فقط، وM6 تثبتُ المسارَ العامَّ عبر الجدولِ ولا تعزلُ التسلسلات. والمراجعةُ لم تدّعِ صلاحيةً زائدةً بل نقصَ تغطيةٍ ودليل.
+- **الإصلاح:** التأكيدُ يرفضُ أيَّ مُدخلِ `PUBLIC` (`grantee = 0`) في `relacl` للتسلسلاتِ برسالةِ «sequence … still grants … to PUBLIC»، لأنَّ صلاحياتِ التسلسلِ كلَّها (`USAGE`/`SELECT`/`UPDATE`) مباحةٌ للدورِ فالقياسُ الفعليُّ لا يفصلُ منحَ `PUBLIC` عن المقصود. والمسبارُ يبلّغُ عن منحِ `PUBLIC` على التسلسلِ قبلَ الإعداد. والحالةُ الملوّثةُ تحقنُ `GRANT ALL ON SEQUENCE public.role_probe_seq TO PUBLIC` و`GRANT UPDATE ON SEQUENCES TO PUBLIC` افتراضيًّا، والبوّابةُ تشترطُ العلامةَ «to PUBLIC». وطفرةُ M7 تُبدّلُ عبارةَ السحبِ من `PUBLIC` على التسلسلاتِ القائمةِ وحدَها، فيبقى منحُ `PUBLIC` على التسلسلِ قائمًا ويجبُ أن تفشلَ البوّابةُ بنصِّ «still grants».
+- **Risk(s):** none جديد — لا بياناتِ إنتاجٍ ولا أسرار، وقاعدةُ الاختبارِ مؤقّتةٌ وتُسقَطُ في نهايةِ الفحص.
+- **Deployment:** none — لا نشرَ ولا ترحيلَ على أيِّ قاعدةٍ حقيقيّة، وتطبيقُ تصميمِ الأدوارِ على الإنتاجِ قرارُ مالكٍ منفصل.
+- **Evidence:** PostgreSQL 19.0 محلّيّاً: المسبارُ على الحالةِ الملوّثةِ الموسَّعةِ خرجَ 1 بـ29 مخالفةً منها «grants … to PUBLIC» على التسلسلِ؛ وبعدَ الإعدادِ خرجَ 0؛ والتكرارُ ناجحٌ؛ وM7 فشلتْ مغلقةً بـ«sequence public.role_probe_seq still grants SELECT to PUBLIC; … UPDATE …; … USAGE …». وحكمُ الصورةِ في CI على الرأسِ الجديد.
+- **غيرُ المقيس:** M7 عبرَ `verify-image-migrations.sh` كاملاً محلّيّاً (لا Docker في بيئةِ التنفيذ)؛ ولا يُطلبُ رفضُ `UPDATE` على التسلسلاتِ لأنَّ الملفَ يمنحُهُ صراحةً، وهو قرارُ تصميمٍ منفصل.
+- **Next:** مراجعةٌ مستقلّةٌ جديدةٌ من `@xuuux-voox` على الرأسِ الجديد، وقرارُ المالكِ المنفصل.
+
+---
+
 # 2026-12-20 — CLM-0779 — مسارُ `PUBLIC` في تحصينِ دورِ التشغيل: سحبٌ وقياسٌ فعليٌّ وفشلٌ مغلق (مراجعةُ #75 على `8578e264`)
 
 - **Work Item(s):** M2-02 — والحالةُ لا تتغيّر.

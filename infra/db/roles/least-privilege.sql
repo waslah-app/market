@@ -378,6 +378,25 @@ BEGIN
                                    x.nspname, x.relname, x.attname);
   END LOOP;
 
+  -- Sequences carry no privilege that would be excess for the role — USAGE, SELECT
+  -- and UPDATE are all intended — so effective privilege cannot separate a PUBLIC
+  -- grant from the intended one. The catalog can: any ACL entry for PUBLIC on a
+  -- sequence is configuration this file meant to remove, and it is exactly what a
+  -- probe reading only the role's own entries would miss.
+  FOR x IN
+    SELECT n.nspname, c.relname, p.privilege_type
+      FROM pg_class c
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+      CROSS JOIN LATERAL aclexplode(c.relacl) p
+     WHERE c.relkind = 'S'
+       AND p.grantee = 0
+       AND n.nspname NOT LIKE 'pg\_%'
+       AND n.nspname <> 'information_schema'
+  LOOP
+    problems := problems || format('sequence %s.%s still grants %s to PUBLIC',
+                                   x.nspname, x.relname, x.privilege_type);
+  END LOOP;
+
   FOR x IN
     SELECT d.defaclobjtype, p.privilege_type
       FROM pg_default_acl d

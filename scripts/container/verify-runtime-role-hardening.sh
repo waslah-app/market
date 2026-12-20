@@ -100,7 +100,9 @@ dirty_out="$(probe "$RUNTIME_DIRTY_URL" probe-runtime)"; dirty_code=$?
 missing=()
 # "PUBLIC" is required too: the fixture grants TRUNCATE/TRIGGER/REFERENCES through
 # PUBLIC, and a probe that only reads grant entries naming the role would miss it.
-for needle in "is a member of" "is owned by the runtime role" "TRUNCATE/TRIGGER/REFERENCES" "PUBLIC"; do
+# "to PUBLIC" is the sequence wording: a PUBLIC grant on a sequence cannot be told
+# apart by effective privilege, so the probe must name the catalog entry itself.
+for needle in "is a member of" "is owned by the runtime role" "TRUNCATE/TRIGGER/REFERENCES" "PUBLIC" "to PUBLIC"; do
   grep -qF -- "$needle" <<<"$dirty_out" || missing+=("$needle")
 done
 if (( dirty_code == 0 )) || ((${#missing[@]} > 0)); then

@@ -151,3 +151,27 @@
 - M3 وM6 عبر `verify-image-migrations.sh` كاملاً محلّياً لا Docker؛ قيستا بأثرهما الداخلي على سكربت التحصين، والحكم لـ`image-supply-chain` في CI على الرأس الجديد.
 - ملكية الدوالّ في المسبار تُقاس على قاعدة CI التي تُنشئ دوالّ قليلة؛ لا أدّعي تغطيةً لكل حالة دالٍّ مملوكة.
 - لم تُطبَّق صلاحيات الأدوار على أي قاعدة حقيقيّة أو إنتاجيّة.
+
+## تحديث 2026-12-20 (ثالث) — تغطية `PUBLIC` على التسلسلات (مراجعة #75 على `4a9aec78`)
+
+### الفجوة كما وُصفت
+لم تكن هناك تغطية سلبيّة لمسار `PUBLIC` على تسلسل قائم، ولا لـdefault privilege لـ`PUBLIC` على التسلسلات؛ والمسبار كان يقيس `USAGE`/`SELECT` على التسلسلات فقط، وطفرة M6 تثبت مسار `PUBLIC` العام عبر حالة الجدول ولا تعزل التسلسلات. والمراجعة لم تدّعِ صلاحية زائدة — أوامر السحب من التسلسلات موجودة — بل نقص تغطية ودليل.
+
+### ما تغيّر
+- **`infra/db/roles/least-privilege.sql`:** كتلة التحقّق تفحص `relacl` للتسلسلات وترفض أي مُدخل لـ`PUBLIC` (`grantee = 0`) برسالة «sequence … still grants … to PUBLIC». السبب مكتوب في الملف: كل صلاحيات التسلسل (`USAGE`/`SELECT`/`UPDATE`) مباحة للدور، فالقياس الفعلي لا يفصل منح `PUBLIC` عن المنح المقصود، والفهرس يفصل.
+- **`scripts/container/pg-probe.mjs`:** المسبار يبلّغ عن أي منح `PUBLIC` على تسلسل («grants … to PUBLIC (every role is a member of PUBLIC)»)، فيُكشف التلوّث قبل الإعداد ويُقاس زواله بعده. وحدود القياس معلنة: `USAGE`/`SELECT` مطلوبان، ولا يُطلب رفض `UPDATE` لأن الملف يمنحه صراحةً (قرار تصميم منفصل).
+- **`scripts/container/fixtures/dirty-runtime-role.sql`:** الفئة التاسعة تحقن `GRANT ALL ON SEQUENCE public.role_probe_seq TO PUBLIC` و`GRANT UPDATE ON SEQUENCES TO PUBLIC` كـdefault privilege، إضافةً إلى منح الجدول والعمود والافتراضي القائمة.
+- **`scripts/container/verify-runtime-role-hardening.sh`:** يشترط الآن العلامة «to PUBLIC» في تقرير المسبار قبل الإعداد، أي أن مسار التسلسل مقيس لا مفترض.
+- **`scripts/container/verify-image-migrations-mutation.sh`:** طفرة M7 معزولة: تُستبدل عبارة `REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC;` وحدها، فيبقى منح `PUBLIC` على التسلسل قائمًا بينما كل مسار آخر نظيف، ويجب أن تفشل البوّابة بنصّ «still grants».
+
+### الأدلة المحلية (PostgreSQL 19.0)
+| الأمر | النتيجة |
+|---|---|
+| المسبار على الحالة الملوّثة (بالفئة التاسعة الموسّعة) | خروج 1 بـ29 مخالفة، منها منح `PUBLIC` على التسلسل بصيغة «grants … to PUBLIC» |
+| `least-privilege.sql` ثم المسبار | خروج 0؛ ومُدخلات `PUBLIC` على التسلسل والجدول والعمود والافتراضي زالت |
+| تطبيق الإعداد مرّتين | ناجح، والمسبار نظيف بعدهما |
+| M7 (السحب من `PUBLIC` على التسلسلات فقط) | فشل مغلق: «sequence public.role_probe_seq still grants SELECT to PUBLIC; … UPDATE …; … USAGE …» |
+
+### غير مُثبت
+- M7 لم تُشغَّل عبر `verify-image-migrations.sh` كاملًا محلّيًا (لا Docker)، بل بأثرها الداخلي على سكربت التحصين؛ الحكم لـ`image-supply-chain` في CI.
+- لا يُقاس على التسلسلات سوى ما وُصف: `USAGE`/`SELECT` مطلوبان، ومنح `PUBLIC` مرفوض؛ ورفض `UPDATE` ليس مطلوبًا لأن الملف يمنحه.

@@ -21,6 +21,9 @@
 #       fails, because its negative control no longer names those defects. Removing
 #       a check from the probe must cost the gate, not quietly weaken it.
 #   M6  `least-privilege.sql` stops revoking from PUBLIC (the gap the review of #75
+#   M7  `least-privilege.sql` stops revoking from PUBLIC on sequences only — the
+#       isolated path the sixth review asked for: a PUBLIC grant on an existing
+#       sequence survives, and the assertion must name it.
 #       named on 8578e264) ⇒ the contaminated-role gate fails, because TRUNCATE/
 #       TRIGGER/REFERENCES granted to PUBLIC are still held by the runtime role. The
 #       assertion measures that with has_table_privilege, not by grantee name.
@@ -159,10 +162,21 @@ sed 's/FROM PUBLIC;/FROM wasla_runtime;/g' "$ROOT/infra/db/roles/least-privilege
 expect_fail_run "M6 least-privilege.sql stops revoking from PUBLIC" "survived for PUBLIC" \
   env WASLA_IMAGE="$BASE" bash "$TMP/m6/scripts/container/verify-runtime-role-hardening.sh"
 
+# ── M7: السحبُ من PUBLIC يتوقّفُ على التسلسلاتِ وحدَها ─────────────────────
+# لا تُستبدَلُ كلُّ `FROM PUBLIC;` بل عبارةُ التسلسلاتِ القائمةِ وحدَها، فيبقى منحُ
+# PUBLIC على التسلسلِ قائماً بينما كلُّ مسارٍ آخرَ نظيف. ولأنَّ صلاحياتِ التسلسلِ
+# كلَّها مباحةٌ للدورِ (USAGE/SELECT/UPDATE) لا يفصلُها القياسُ الفعليّ، فالمطلوبُ
+# أن تسمّي كتلةُ التأكيدِ مُدخلَ PUBLIC في الفهرسِ نفسِه.
+farm "$TMP/m7"
+sed 's/^REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC;$/REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM wasla_runtime;/' \
+  "$ROOT/infra/db/roles/least-privilege.sql" | replace "$TMP/m7/infra/db/roles/least-privilege.sql"
+expect_fail_run "M7 least-privilege.sql stops revoking PUBLIC on sequences" "still grants" \
+  env WASLA_IMAGE="$BASE" bash "$TMP/m7/scripts/container/verify-runtime-role-hardening.sh"
+
 "${DOCKER[@]}" image rm -f "$BASE-mut-tsx-script" "$BASE-mut-tsx-binary" >/dev/null 2>&1 || true
 
 if ((FAILED)); then
   printf '%s✗ a mutation survived a gate — the gate is not measuring what it claims%s\n' "$RED" "$RST"
   exit 1
 fi
-printf '%s✓ all six mutations fail the gate they must fail (tsx ×2, GRANT-only setup, no contaminant, weakened probe, no PUBLIC revoke)%s\n' "$GRN" "$RST"
+printf '%s✓ all seven mutations fail the gate they must fail (tsx ×2, GRANT-only setup, no contaminant, weakened probe, no PUBLIC revoke, no PUBLIC revoke on sequences)%s\n' "$GRN" "$RST"

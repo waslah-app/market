@@ -74,5 +74,8 @@ ALTER DEFAULT PRIVILEGES FOR ROLE wasla_migrator IN SCHEMA public
 --    here; a PUBLIC default privilege would also hand them to every future table.
 GRANT TRUNCATE, TRIGGER, REFERENCES ON public.role_probe_table TO PUBLIC;
 GRANT REFERENCES (note) ON public.role_probe_table TO PUBLIC;
+GRANT ALL ON SEQUENCE public.role_probe_seq TO PUBLIC;
 ALTER DEFAULT PRIVILEGES FOR ROLE wasla_migrator IN SCHEMA public
   GRANT TRUNCATE ON TABLES TO PUBLIC;
+ALTER DEFAULT PRIVILEGES FOR ROLE wasla_migrator IN SCHEMA public
+  GRANT UPDATE ON SEQUENCES TO PUBLIC;

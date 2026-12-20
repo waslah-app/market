@@ -190,6 +190,18 @@ async function probeRuntime() {
       )
     ).rows[0];
     if (!(p.u && p.s)) failures.push(`sequence ${s}: runtime role lacks USAGE/SELECT (u=${p.u} s=${p.s})`);
+    // A sequence has no privilege that is excess for the role (USAGE, SELECT and
+    // UPDATE are all intended), so an effective-privilege reading cannot separate a
+    // PUBLIC grant from the intended one. The catalog can: a PUBLIC entry on the
+    // sequence's ACL is configuration the setup is supposed to remove.
+    const pub = (
+      await client.query(
+        `select p.privilege_type from pg_class c cross join lateral aclexplode(c.relacl) p
+          where c.oid = $1::regclass and p.grantee = 0 order by 1`,
+        [s],
+      )
+    ).rows.map((r) => r.privilege_type);
+    if (pub.length) failures.push(`sequence ${s}: grants ${pub.join("/")} to PUBLIC (every role is a member of PUBLIC)`);
   }
 
   const tables = (
