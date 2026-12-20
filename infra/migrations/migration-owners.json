@@ -106,12 +106,12 @@
       "schema_owner": "@wasla/identity",
       "migration_owner": "@wasla/identity",
       "has_journal": true,
-      "journal_entries": 3,
+      "journal_entries": 4,
       "has_migrate_runner": true,
       "has_migrate_cli": true,
       "migration_approach": "drizzle-kit generate + manual schema.sql application",
       "status": "OWNER_ASSIGNED — MIGRATION_RUNNER_PRESENT",
-      "notes": "3 journal entries. Has migrate.ts + migrate-cli.ts."
+      "notes": "4 journal entries. Has migrate.ts + migrate-cli.ts."
     },
     {
       "service": "marketplace",

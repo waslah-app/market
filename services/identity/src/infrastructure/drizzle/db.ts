@@ -2,9 +2,8 @@
  * Postgres connection setup for the Identity service.
  *
  * Uses node-postgres (`pg`) + drizzle-orm/node-postgres. The canonical DDL
- * (schema.sql) creates the tables; this module only wires the connection and
- * the wasla_public_id sequence (an implementation detail that schema.sql
- * leaves to the implementation).
+ * (schema.sql) creates the tables and the wasla_public_id sequence; this module
+ * wires the connection and checks (read-only) that the sequence is usable.
  */
 
 import pg, { type Pool } from "pg";
@@ -39,13 +38,41 @@ export function createDb(config: DbConfig): { pool: Pool; db: Db } {
   return { pool, db };
 }
 
+/** Raised at boot when `wasla_public_id_seq` is missing or not usable by the connecting role. */
+export class PublicIdSequenceUnavailableError extends Error {
+  override readonly name = "PublicIdSequenceUnavailableError";
+}
+
 /**
- * Ensure the wasla_public_id sequence exists. Per schema.sql, the Public ID
- * format is `WS-[0-9]{10}` and generation is left to the implementation; this
- * sequence backs PostgresPublicIdSequence. Idempotent.
+ * Read-only boot check for the `wasla_public_id_seq` sequence (fail closed).
+ *
+ * The sequence is created by the MIGRATION (`contracts/schema.sql` and
+ * `drizzle/0004_public_id_sequence.sql`, applied by `db:migrate` as the migrator role).
+ * It used to be created here at runtime with `CREATE SEQUENCE IF NOT EXISTS`, which needs
+ * CREATE on the schema. The least-privilege runtime role does not and must not hold that
+ * privilege, so runtime only checks:
+ *   · the sequence exists (resolved through the session `search_path`, like `nextval`);
+ *   · the connecting role can use it (`USAGE`, which `nextval` needs).
+ * Either failing throws {@link PublicIdSequenceUnavailableError} and the service does not
+ * boot. A service without its sequence would answer every new user with a 500.
  */
-export async function ensurePublicIdSequence(db: Db): Promise<void> {
-  await db.execute(
-    sql`CREATE SEQUENCE IF NOT EXISTS wasla_public_id_seq START 1`,
-  );
+export async function assertPublicIdSequence(db: Db): Promise<void> {
+  const result = await db.execute(sql`
+    SELECT to_regclass('wasla_public_id_seq') IS NOT NULL AS present,
+           CASE WHEN to_regclass('wasla_public_id_seq') IS NULL THEN false
+                ELSE has_sequence_privilege(to_regclass('wasla_public_id_seq'), 'USAGE')
+           END AS usable`);
+  const row = (result.rows ?? [])[0] as { present?: boolean; usable?: boolean } | undefined;
+  if (!row?.present) {
+    throw new PublicIdSequenceUnavailableError(
+      "identity: sequence wasla_public_id_seq does not exist. It is created by the migration, " +
+        "not at runtime: run `pnpm --filter @wasla/identity-service db:migrate` as the migrator role.",
+    );
+  }
+  if (!row.usable) {
+    throw new PublicIdSequenceUnavailableError(
+      "identity: the connecting role lacks USAGE on sequence wasla_public_id_seq; " +
+        "grant it to the runtime role (GRANT USAGE, SELECT ON SEQUENCE wasla_public_id_seq).",
+    );
+  }
 }

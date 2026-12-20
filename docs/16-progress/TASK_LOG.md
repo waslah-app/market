@@ -1,3 +1,34 @@
+# 2026-12-20 — CLM-0815 — رفعُ تثبيتِ CORE إلى `52f296a4` (CORE #181)
+
+- **Work Item(s):** M8-04 (وظيفةُ `core-e2e`) — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `ci/clm-0815-core-pin-52f296a4`
+- **النطاق:** `.github/workflows/ci.yml` (`WASLA_CORE_SHA`) · `docs/12-testing/CROSS_SYSTEM_E2E.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** دُمِجَ CORE #181 في `52f296a4ab8a52e8c288a287f574d925238d13f5`، وتغيّرَ سطحُ عقدِ CORE بعدَ التثبيتِ `f9da69b2`؛ فسقطَ `core-e2e` على #60 عندَ `6e2fd033` رغم أن فرقَ #60 لا يمسُّ `.github`. التثبيتُ المستقلُّ يفصلُ اعتمادَ السطحِ عن طلبِ مراجعةِ المتجرِ.
+- **Risk(s):** none — لا يمسُّ بياناتِ الإنتاجِ ولا الأسرارَ ولا النشر.
+- **Deployment:** none — لا نشرَ ولا ترحيل.
+- **غيرُ المقيس:** `core-e2e` أمامَ `52f296a4` على مُشغِّلِ GitHub، وهو القياسُ الحاسم.
+- **Next:** مراجعةُ مالكٍ آخرَ من مالكي الشيفرة.
+
+---
+
+# 2026-12-19 — CLM-0812 — الهويّة: تسلسلُ `wasla_public_id_seq` ملكُ الترحيلِ، والتشغيلُ يفحصُه للقراءةِ فقط
+
+- **Work Item(s):** M1-01 (الهويّة) — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `fix/identity-public-id-seq-migration` (على `main` `221d658f`؛ لا يعتمدُ على #75)
+- **السبب:** `server.ts` كان يُنفِّذُ `ensurePublicIdSequence` = `CREATE SEQUENCE IF NOT EXISTS` في كلِّ إقلاع؛ يحتاجُ CREATE على المخطَّطِ (يُفحَصُ قبلَ الوجود)، ودورُ التشغيلِ DML فقط فلا تُقلِعُ الهويّةُ به. والتسلسلُ لم يكن في `schema.sql` ولا في أيِّ ترحيل.
+- **النطاق:** `services/identity/contracts/schema.sql` · `drizzle/0004_public_id_sequence{,.down}.sql` + `_journal.json` · `src/infrastructure/drizzle/db.ts` (`assertPublicIdSequence` + `PublicIdSequenceUnavailableError`؛ حُذِفَ `ensurePublicIdSequence`) · `src/http/server.ts` · الاختبارات: `postgres-repository.integration.test.ts` (كتلةٌ جديدةٌ بأربعِ حالاتٍ في ملفٍّ قائم) ومُنادو الدالّةِ القديمةِ في `exit-gate.e2e` و`packages/channel-e2e` (ملفّان) و`services/geography` `phase02-exit-gate.e2e` · `infra/migrations/migration-owners.json` (3→4) · `docs/08-infrastructure/MIGRATION_OWNERS.md` · `docs/07-security/runtime-db-privileges/IDENTITY-public-id-sequence.md` · `docs/04-api/SERVICE_STARTUP_PERSISTENCE.md` (شرطُ الإقلاع).
+- **الاختبارُ أوّلاً (PostgreSQL 18 محلّيّ):** بالفحصِ الجديدِ وقبلَ تعديلِ العقد: حالةُ «الترحيلُ يُنشئُ التسلسلَ ودورُ التشغيلِ يسحبُ منه» تسقطُ (التسلسلُ غائب) وإعدادُ الحزمةِ الرئيسيّةِ كذلك (2 فشل / 2 نجاح / 3 تخطٍّ). بعدَه: تكاملُ الهويّةِ 23/23 (ومنه تكافؤُ الترحيلاتِ والعقدِ في بُعدِ المتتابعات) · الوحدةُ 88/88 · `packages/channel-e2e` 52/52 · `geography` phase02 3/3 · `tsc` نظيفٌ في الثلاث.
+- **Risk(s):** none جديد — الترحيلُ إضافيٌّ بـ`IF NOT EXISTS` فقاعدةٌ أنشأَ فيها الإقلاعُ القديمُ التسلسلَ تحتفظُ به وبقيمتِه؛ والترجعُ يُحذِّرُ من إعادةِ العدّاد (القيدُ الفريدُ يُسقِطُ أيَّ إعادةِ إصدار).
+- **Deployment:** none — لا نشرَ ولا ترحيلَ على أيِّ بيئةٍ مشتركة. التغييرُ في `infra/migrations` تصحيحُ عدٍّ في سجلِّ الملكيّة.
+- **Evidence:** تشغيلاتٌ محلّيّةٌ فقط (لا نشرَ): `vitest run --config vitest.integration.config.ts` في `services/identity` على PostgreSQL 18.7 (23/23) و`vitest run` (88/88)، و`packages/channel-e2e` (52/52)، و`services/geography` phase02 (3/3)؛ وحكمُ CI في طلبِ الدمج. التغييرُ في `infra/migrations` تصحيحُ عدٍّ في سجلِّ الملكيّةِ لا تشغيلُ ترحيل.
+- **غيرُ المقيس:** حكمُ CI على الدفعة؛ ومنحُ USAGE على التسلسلِ لدورِ التشغيلِ في الإنتاجِ يأتي من `least-privilege.sql` في #75 (`ON ALL SEQUENCES`).
+
+---
+
 # 2026-12-19 — CLM-0815 · CLM-0818 — جدولُ آثارِ رموزِ الخدمةِ تحتَ دورِ التشغيل (مراجعة F-7)
 
 - **Work Item(s):** M1-03 · M2-04 — والحالاتُ لا تتغيّر.
@@ -224,6 +255,24 @@
 - **مراجعةٌ قبلَ الدمج (2026-12-14):** خلاصةُ الدليلِ العربيّةُ و§6 كانتا تقولان «لا أسرارَ ولا نسخةَ إنتاجيّة» خلافًا لـ§0.2؛ صُحِّحتا إلى الحالةِ النافذة، وعُلِّمَ §0 و§0.1 تاريخيَّين مؤرَّخَين، وأُضيفَ §0.3 (الجدولةُ: لا تشغيلَ `schedule` بعدَ 10:19Z حتّى 18:17Z — غيرُ مثبتة) وصفّا المقارنةِ البنيويّةِ والنسخةِ خارجَ GitHub في §6.
 - **إعادةُ قياسِ الجدولة (2026-12-15T10:13Z، §0.4):** أوّلُ نجاحٍ مجدولٍ [49424768937](https://github.com/waslah-app/market/actions/runs/49424768937) (أُنشئ 2026-12-14T23:59:34Z، القطعة `db-backup-20261215T000022Z`)؛ الفجواتُ 13.7 س ثمّ 10.2 س مفتوحة — RPO 6 س غيرُ متحقّق.
 - **النطاق:** `docs/14-runbooks/DB_BACKUP_SECRETS.md` §0.2 · `docs/16-progress/` · `ROADMAP.md`.
+
+---
+
+# 2026-12-14 — CLM-0772 · CLM-0816 — جدولةُ النسخِ الاحتياطيِّ خارجَ رأسِ الساعة
+
+- **Work Item(s):** M6-18B · RISK-0055 — والحالاتُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **تحديث (2026-12-19، قرارُ المالك D-05 · CLM-0816):** المنطقةُ الزمنيّةُ مثبّتةٌ على UTC في تعليقِ `db-backup.yml` (الأوقاتُ بتوقيتَي UTC وAsia/Riyadh) وفي `rpo-from-history.py` (`cron_timezone`) وفي فحصِ `ci.yml` الجديدِ `scripts/checks/validate-db-backup-schedule.py` (مع اختبارٍ ذاتيٍّ يرفضُ 5 تحويرات). نجاحُ الجدولةِ ليس نجاحَ نسخٍ احتياطيٍّ. المزوّدُ والموقعُ والاحتفاظُ والتكلفةُ وWORM والمفاتيحُ وRPO/RTO مفتوحةٌ للمالك.
+- **السبب (مقيس):** على `0 0/6 * * *` بدأت 12 تشغيلةً مجدولةً فقط بينَ 2026-12-06T23:46Z و2026-12-14T02:59Z (≈1.5 يوميًّا من 4) بفجواتٍ حتّى ≈13 س، ولا تشغيلةَ `schedule` بعدَ النجاحِ اليدويِّ 49263770115 (10:19Z) حتّى 18:33Z. وثائقُ GitHub: حدثُ `schedule` يتأخّرُ عندَ الحِملِ العالي و«بدايةُ كلِّ ساعةٍ» من أوقاتِه، وقد تُسقَطُ مهامُّ مصطفّة.
+- **الإصلاح:** `23 */3 * * *` في `.github/workflows/db-backup.yml`؛ `rpo-from-history.py` يحسبُ الفتحةَ الاسميّةَ على 3 س عندَ :23؛ `rpo_note` في `backup.sh`؛ سطرُ الجدولِ في الدليل.
+- **Evidence:** التشغيلات 49263770115 (يدويّ، نجح) · 49202137011 · 49101057981 · 49027769105 (مجدولة، فشلت قبلَ وجودِ السرَّين)؛ `gh run list --workflow db-backup.yml` في 2026-12-14T18:33Z؛ [GitHub Docs — schedule](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
+- **إعادةُ قياس (2026-12-15T10:13Z):** أوّلُ نجاحٍ مجدولٍ [49424768937](https://github.com/waslah-app/market/actions/runs/49424768937) أُنشئ 23:59:34Z لفتحةِ 00:00Z (قبلَها فجوةُ 13.7 س بلا تشغيلٍ لفتحتَي 12:00 و18:00)، ثمّ لا تشغيلَ لفتحةِ 06:00Z — فجوةٌ مفتوحةٌ 10.2 س. المسارُ المجدولُ يعملُ بالسرَّين؛ التكرارُ هو العائق.
+- **Deployment:** none — تغييرُ جدولةِ سيرِ عملٍ على `main` فقط؛ لا خدمةَ ولا قاعدةَ بياناتٍ تتغيّر، وأوّلُ أثرٍ حيٍّ هو أوّلُ فتحةٍ :23 بعدَ الدمج.
+- **الكلفة:** المستودعُ عامّ — مشغّلاتُ GitHub القياسيّةُ مجّانيّة؛ ≈8 قطعٍ يوميًّا × ≈0.78 MB × 30 يومًا.
+- **غيرُ المُثبَت:** أنّ الجدولةَ الجديدةَ تُحقّقُ RPO ≤ 6 س — يُقاسُ بعدَ الدمجِ من تاريخِ التشغيلات (`rpo-from-history.py`)؛ لا تغييرَ على هدفِ ADR-066 ولا على قاعدةِ الإنتاج.
+- **النطاق:** `.github/workflows/db-backup.yml` · `docs/15-decisions/ADR-066-permanent-rpo-amendment.md` (ملحق جدولة) · `scripts/ops/dr-drill/rpo-from-history.py` · `scripts/ops/db-backup/backup.sh` · `docs/14-runbooks/DB_BACKUP_SECRETS.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **تحديث (2026-12-19):** دُمِجَ main `221d658f` (دمجٌ لا إعادةُ كتابة؛ تعارضُ السجلّاتِ وحدَه). ونُصَّ في ملحقِ ADR-066 على أنَّ هذا **تغييرُ جدولةٍ فقط وليسَ برهاناً على نسخٍ احتياطيٍّ أو تعافٍ كامل**: لا يُثبتُ وجودَ نسخةِ إنتاجٍ ناجحة، ولا استعادةَ `auth`/`storage`/`vault`، ولا نسخةً خارجيّةً ثابتة، ولا RTO الإنتاج، ولا RPO 6 س. مسارُ النسخِ نفسُه (التفريغ · التشفير · اختبارُ الاستعادة · الاحتفاظ) لم يتغيّر.
+- **Risk(s):** none — جدولةُ سيرِ عملٍ ونصٌّ توثيقيّ؛ لا سرَّ ولا قاعدةَ بيانات.
 
 ---
 

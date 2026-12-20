@@ -29,7 +29,7 @@ import {
   PostgresPublicIdSequence,
   PostgresSessionRepository,
   createDb,
-  ensurePublicIdSequence,
+  assertPublicIdSequence,
 } from "../index.js";
 import type { SessionUseCaseDeps } from "../use-cases/session.js";
 import type { UseCaseDeps } from "../use-cases/resolve-telegram-identity.js";
@@ -47,7 +47,8 @@ async function buildDeps(): Promise<{
     const { db } = createDb({
       connectionString: process.env.DATABASE_URL,
     });
-    await ensurePublicIdSequence(db);
+    // Read-only and fail closed: the migration owns the DDL (no CREATE privilege at runtime).
+    await assertPublicIdSequence(db);
     return {
       deps: {
         repo: new PostgresIdentityRepository(db),

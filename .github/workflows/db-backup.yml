@@ -7,7 +7,7 @@ name: Database backup (RISK-0055 mitigation)
 # scheduled, encrypted, restore-tested logical backup as a mitigation layer
 # without upgrading the Supabase plan.
 #
-# RPO: ~6 hours (cron every 6h). RTO: measured per restore test.
+# RPO: ~6 hours target (cron every 3h at :23, CLM-0772). RTO: measured per restore test.
 # This does NOT close RISK-0055 — it moves it from "no mechanism" to
 # "scheduled logical backup with restore proof".
 #
@@ -43,8 +43,21 @@ name: Database backup (RISK-0055 mitigation)
 
 on:
   schedule:
-    # Every 6 hours at :00 — 00:00, 06:00, 12:00, 18:00 UTC
-    - cron: '0 0/6 * * *'
+    # Timezone (owner decision D-05, 2026-12-19) — TZ: UTC. GitHub evaluates `cron` in UTC
+    # and this workflow sets no `timezone:` key. Expected runs, every day:
+    #   UTC:         00:23 03:23 06:23 09:23 12:23 15:23 18:23 21:23
+    #   Asia/Riyadh: 03:23 06:23 09:23 12:23 15:23 18:23 21:23 00:23 (UTC+3, no DST)
+    # schedule success is not backup success: a backup counts only when the dump,
+    # encryption, integrity file and restore test of that run all pass and the artifact
+    # exists. Provider, location, retention, cost, WORM, keys and RPO/RTO stay owner-open.
+    # Pinned by scripts/checks/validate-db-backup-schedule.py (ci.yml).
+    # CLM-0772: every 3 hours at :23 — 00:23, 03:23, … 21:23 UTC. GitHub delays and can
+    # drop `schedule` runs at the start of every hour under load (GitHub Docs, "schedule"
+    # event). Measured 2026-12-06…14 on '0 0/6 * * *': ~1.5 runs/day of 4, gaps up to ~13 h,
+    # and no scheduled run after the 10:19Z manual success through 18:33Z. Off the hour and
+    # twice as often, one dropped slot still leaves a run inside the 6 h target. The RPO
+    # target itself does not change (ADR-066); only the schedule's chance of meeting it.
+    - cron: '23 */3 * * *'
   # CLM-0415: the `skip_restore_test` switch is removed (defect g) and never returns.
   # The only input selects RETENTION, never a check (§24-F): a pre-migration backup
   # is kept 90 days (the GitHub maximum, free) instead of 30.

@@ -27,7 +27,7 @@ import type { InjectOptions, LightMyRequestResponse } from "fastify";
 
 import {
   createDb as createIdentityDb,
-  ensurePublicIdSequence,
+  assertPublicIdSequence,
   PostgresIdentityRepository,
   PostgresOutbox as PostgresIdentityOutbox,
   PostgresPublicIdSequence,
@@ -144,7 +144,7 @@ describe.skipIf(!ENABLED)("Phase 02 Exit Gate E2E (identity + geography)", () =>
       `DROP TABLE IF EXISTS ${IDENTITY_TABLES} CASCADE`,
     );
     await identityPool.query(await readFile(IDENTITY_SCHEMA_SQL, "utf-8"));
-    await ensurePublicIdSequence(identityCreated.db);
+    await assertPublicIdSequence(identityCreated.db);
 
     // M1-04 (الموجةُ 3): حدُّ الهويّةِ يفرضُ هويّةَ الخدمةِ، فالبوّابةُ تُشغِّلُه
     // **مفروضاً** وتوقِّعُ عميلَه بالمفاتيحِ نفسِها — لا تُعطِّلُ الفرضَ لتمرَّ.
