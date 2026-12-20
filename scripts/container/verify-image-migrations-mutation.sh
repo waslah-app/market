@@ -20,6 +20,10 @@
 #   M5  the probe stops reporting role memberships and object ownership ⇒ the gate
 #       fails, because its negative control no longer names those defects. Removing
 #       a check from the probe must cost the gate, not quietly weaken it.
+#   M6  `least-privilege.sql` stops revoking from PUBLIC (the gap the review of #75
+#       named on 8578e264) ⇒ the contaminated-role gate fails, because TRUNCATE/
+#       TRIGGER/REFERENCES granted to PUBLIC are still held by the runtime role. The
+#       assertion measures that with has_table_privilege, not by grantee name.
 #
 # Each expected failure is matched by a specific marker, never by "it exited
 # non-zero": M1–M3 run the whole gate, M4–M5 run the contaminated-role gate it
@@ -144,10 +148,21 @@ replace "$TMP/m5/scripts/container/pg-probe.mjs" < "$TMP/probe-mutated.mjs"
 expect_fail_run "M5 probe stops reporting membership and ownership" "[role-hardening:dirty-not-detected]" \
   env WASLA_IMAGE="$BASE" bash "$TMP/m5/scripts/container/verify-runtime-role-hardening.sh"
 
+# ── M6: الإعدادُ يتوقّفُ عن السحبِ من PUBLIC ────────────────────────────────
+# `FROM PUBLIC;` تُستبدَلُ بـ`FROM wasla_runtime;` فتبقى العبارةُ صحيحةً ويختفي
+# التنظيفُ وحدَهُ — والمطلوبُ أن تمسكَ كتلةُ التأكيدِ منحَ PUBLIC عبر
+# has_table_privilege، لا أن يسقطَ الملفُّ بخطأِ صياغة. والعلامةُ المقيسةُ هي نصُّ
+# التأكيدِ نفسُه («survived for PUBLIC») لا مجرّدُ فشلِ الإعداد.
+farm "$TMP/m6"
+sed 's/FROM PUBLIC;/FROM wasla_runtime;/g' "$ROOT/infra/db/roles/least-privilege.sql" \
+  | replace "$TMP/m6/infra/db/roles/least-privilege.sql"
+expect_fail_run "M6 least-privilege.sql stops revoking from PUBLIC" "survived for PUBLIC" \
+  env WASLA_IMAGE="$BASE" bash "$TMP/m6/scripts/container/verify-runtime-role-hardening.sh"
+
 "${DOCKER[@]}" image rm -f "$BASE-mut-tsx-script" "$BASE-mut-tsx-binary" >/dev/null 2>&1 || true
 
 if ((FAILED)); then
   printf '%s✗ a mutation survived a gate — the gate is not measuring what it claims%s\n' "$RED" "$RST"
   exit 1
 fi
-printf '%s✓ all five mutations fail the gate they must fail (tsx ×2, GRANT-only setup, no contaminant, weakened probe)%s\n' "$GRN" "$RST"
+printf '%s✓ all six mutations fail the gate they must fail (tsx ×2, GRANT-only setup, no contaminant, weakened probe, no PUBLIC revoke)%s\n' "$GRN" "$RST"

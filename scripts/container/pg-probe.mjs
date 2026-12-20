@@ -21,7 +21,8 @@
 //   * it cannot CREATE in any user schema, and can USAGE `public`;
 //   * it owns no table, view, sequence, schema or function;
 //   * every table in `public` keeps SELECT/INSERT/UPDATE/DELETE and holds none of
-//     TRUNCATE/TRIGGER/REFERENCES, and no column-level REFERENCES either;
+//     TRUNCATE/TRIGGER/REFERENCES, measured with has_table_privilege so a grant to
+//     PUBLIC counts, and no effective column-level REFERENCES either;
 //   * every sequence in `public` keeps USAGE and SELECT, is not owned by it, and
 //     is not alterable or droppable by it;
 //   * each DDL / owner-only statement below is refused with SQLSTATE 42501
@@ -211,24 +212,62 @@ async function probeRuntime() {
       )
     ).rows[0];
     if (!(p.s && p.i && p.u && p.d)) failures.push(`${t}: runtime role lacks DML (s=${p.s} i=${p.i} u=${p.u} d=${p.d})`);
-    if (p.tr || p.tg || p.rf) failures.push(`${t}: runtime role holds TRUNCATE/TRIGGER/REFERENCES (${p.tr}/${p.tg}/${p.rf})`);
+    if (p.tr || p.tg || p.rf) {
+      // has_table_privilege answers for the role as it can really act, so a grant to
+      // PUBLIC is counted. Say where the privilege comes from: naming the role's own
+      // grant entries only would report a privilege that no such entry explains.
+      const direct = new Set(
+        (
+          await client.query(
+            `select p.privilege_type from pg_class c cross join lateral aclexplode(c.relacl) p
+              where c.oid = $1::regclass and p.grantee = (select oid from pg_roles where rolname = current_user)`,
+            [t],
+          )
+        ).rows.map((r) => r.privilege_type),
+      );
+      const held = [["TRUNCATE", p.tr], ["TRIGGER", p.tg], ["REFERENCES", p.rf]].filter(([, v]) => v);
+      const indirect = held.filter(([name]) => !direct.has(name)).map(([name]) => name);
+      const via = indirect.length ? ` — ${indirect.join("/")} held through PUBLIC or another indirect grant, not a direct grant to the role` : "";
+      failures.push(`${t}: runtime role holds TRUNCATE/TRIGGER/REFERENCES (${p.tr}/${p.tg}/${p.rf})${via}`);
+    }
   }
 
-  // Column-level grants survive a table-level REVOKE; REFERENCES there is excess.
-  const columnGrants = (
+  // Schema and function ownership: both are DDL (ALTER/DROP), so both are checked.
+  const ownedSchemas = (
     await client.query(
-      `select c.relname, a.attname, p.privilege_type
-         from pg_attribute a
-         join pg_class c on c.oid = a.attrelid
-         join pg_namespace n on n.oid = c.relnamespace
-         cross join lateral aclexplode(a.attacl) p
-         join pg_roles g on g.oid = p.grantee
-        where a.attacl is not null and g.rolname = current_user and p.privilege_type = 'REFERENCES'
+      `select nspname from pg_namespace where nspowner = (select oid from pg_roles where rolname = current_user) order by 1`,
+    )
+  ).rows;
+  for (const { nspname } of ownedSchemas) failures.push(`schema ${nspname} is owned by the runtime role`);
+  const ownedFunctions = (
+    await client.query(
+      `select n.nspname, p.proname
+         from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where p.proowner = (select oid from pg_roles where rolname = current_user)
         order by 1, 2`,
     )
   ).rows;
-  for (const { relname, attname } of columnGrants) {
-    failures.push(`public.${relname}(${attname}): column-level REFERENCES held by the runtime role`);
+  for (const { nspname, proname } of ownedFunctions) {
+    failures.push(`function ${nspname}.${proname} is owned by the runtime role`);
+  }
+
+  // Column-level grants survive a table-level REVOKE, and a grant to PUBLIC is
+  // effective for every role. has_column_privilege measures both, so the check is
+  // not limited to grants that name the runtime role.
+  const columnRefs = (
+    await client.query(
+      `select c.relname, a.attname
+         from pg_attribute a
+         join pg_class c on c.oid = a.attrelid
+         join pg_namespace n on n.oid = c.relnamespace
+        where c.relkind in ('r','p') and a.attnum > 0 and not a.attisdropped
+          and n.nspname = 'public'
+          and has_column_privilege(current_user, a.attrelid, a.attnum, 'REFERENCES')
+        order by 1, 2`,
+    )
+  ).rows;
+  for (const { relname, attname } of columnRefs) {
+    failures.push(`public.${relname}(${attname}): effective column-level REFERENCES held by the runtime role`);
   }
 
   const target = tables[0]?.t ?? "public.wasla_missing";

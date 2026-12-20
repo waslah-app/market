@@ -15,6 +15,23 @@
 
 ---
 
+# 2026-12-20 — CLM-0779 — مسارُ `PUBLIC` في تحصينِ دورِ التشغيل: سحبٌ وقياسٌ فعليٌّ وفشلٌ مغلق (مراجعةُ #75 على `8578e264`)
+
+- **Work Item(s):** M2-02 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `feat/m2-02-runtime-migrations`
+- **النطاق:** `infra/db/roles/least-privilege.sql` · `scripts/container/pg-probe.mjs` · `scripts/container/verify-runtime-role-hardening.sh` · `scripts/container/verify-image-migrations-mutation.sh` · `scripts/container/fixtures/dirty-runtime-role.sql` · `docs/08-infrastructure/CONTAINER_IMAGES.md` · `docs/08-infrastructure/MIGRATION_OWNERS.md` · `docs/12-testing/2026-12-16-m2-02-runtime-migrations.md` · `ROADMAP.md` · `docs/16-progress/`.
+- **السبب:** مراجعةُ #75 على `8578e264`: `REVOKE` على الجداولِ كانَ يستهدفُ `wasla_runtime` وحدَها ولا يسحبُ من `PUBLIC`، وكلُّ دورٍ عضوٌ في `PUBLIC`، فمنحُ `TRUNCATE`/`TRIGGER`/`REFERENCES` لـ`PUBLIC` يبقى صلاحيةً فعليّةً لدورِ التشغيلِ بعدَ الإعداد. وكتلةُ التحقّقِ كانتْ تقرأُ `relacl` حيثُ `p.grantee = rt` فقط، والاختبارُ السلبيُّ لا يحقنُ منحًا لـ`PUBLIC`، وتكرارُ الإعدادِ لم يُقَسْ مرّتين.
+- **الإصلاح:** الإعدادُ يسحبُ من `PUBLIC` على الجداولِ والتسلسلاتِ والأعمدةِ وفي default privileges للجداولِ والتسلسلاتِ والدوالِّ والأنواع؛ والتأكيدُ يقيسُ الصلاحيةَ الفعليّةَ بـ`has_table_privilege`/`has_column_privilege` فيُجهضُ الإعدادَ إن بقيَ مسارُ `PUBLIC`. والمسبارُ يقيسُ كلَّ جدولٍ بالصلاحيةِ الفعليّةِ ويسمّي المصدرَ غيرَ المباشر، ويقيسُ `REFERENCES` على الأعمدةِ بـ`has_column_privilege`، ويضيفُ فحصَ ملكيّةِ المخطّطاتِ والدوالِّ ليطابقَ تعليقَهُ ما يقيسُه. والحالةُ السلبيّةُ في `scripts/container/fixtures/dirty-runtime-role.sql` تحقنُ `TRUNCATE`/`TRIGGER`/`REFERENCES` و`REFERENCES (note)` لـ`PUBLIC` ومنحًا افتراضيًّا لـ`PUBLIC`. والبوّابةُ تُطبّقُ `least-privilege.sql` مرّتينِ (تكرارٌ آمنٌ مقيس، ولا تكرارَ بعدَ فشل)، وطفرةُ M6 تُوقِفُ السحبَ من `PUBLIC` فيجبُ أن تُسقِطَ البوّابةَ بنصِّ التأكيدِ نفسِه.
+- **Risk(s):** none جديد — لا بياناتِ إنتاجٍ ولا أسرار، وقاعدةُ الاختبارِ مؤقّتةٌ وتُسقَطُ في نهايةِ الفحص.
+- **Deployment:** none — لا نشرَ ولا ترحيلَ على أيِّ قاعدةٍ حقيقيّة، وتطبيقُ تصميمِ الأدوارِ على الإنتاجِ قرارُ مالكٍ منفصل.
+- **Evidence:** PostgreSQL 19.0 محلّيّاً: المسبارُ على الدورِ الملوّثِ (بالفئةِ التاسعةِ) سمّى مسارَ `PUBLIC` وخرجَ 1؛ وبعدَ الإعدادِ خرجَ 0؛ وتطبيقُ الإعدادِ مرّتينِ نجحَ والمسبارُ نظيف؛ ومنحُ `TRUNCATE` افتراضيًّا لـ`PUBLIC` من دورٍ آخرَ ⇒ فشلٌ مغلقٌ: `default privilege TRUNCATE on object type r survived for PUBLIC`؛ وM6 تُسقِطُ بنصِّ «survived for PUBLIC». وحكمُ الصورةِ في CI على الرأسِ الجديد.
+- **غيرُ المقيس:** تشغيلُ البوّابةِ على الصورةِ المبنيّةِ نفسِها محلّيّاً (لا Docker في بيئةِ التنفيذ)؛ وM3 وM6 عبرَ `verify-image-migrations.sh` كاملاً محلّيّاً — يُقاسانِ في `image-supply-chain`. وملكيّةُ الدوالِّ تُقاسُ على ما تُنشئُهُ قاعدةُ CI، لا على كلِّ حالةِ دالٍّ مملوكة.
+- **Next:** مراجعةٌ مستقلّةٌ جديدةٌ من `@xuuux-voox` على الرأسِ الجديد، وقرارُ المالكِ المنفصل.
+
+---
+
 # 2026-12-20 — CLM-0815 — رفعُ تثبيتِ CORE إلى `52f296a4` (CORE #181)
 
 - **Work Item(s):** M8-04 (وظيفةُ `core-e2e`) — والحالةُ لا تتغيّر.

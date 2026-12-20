@@ -98,7 +98,9 @@ fi
 # ── 2) الضبطُ السلبيُّ: المسبارُ قبلَ الإعدادِ يجبُ أن يرى التلوّثَ ويسمّي عيوبَه ─
 dirty_out="$(probe "$RUNTIME_DIRTY_URL" probe-runtime)"; dirty_code=$?
 missing=()
-for needle in "is a member of" "is owned by the runtime role" "TRUNCATE/TRIGGER/REFERENCES"; do
+# "PUBLIC" is required too: the fixture grants TRUNCATE/TRIGGER/REFERENCES through
+# PUBLIC, and a probe that only reads grant entries naming the role would miss it.
+for needle in "is a member of" "is owned by the runtime role" "TRUNCATE/TRIGGER/REFERENCES" "PUBLIC"; do
   grep -qF -- "$needle" <<<"$dirty_out" || missing+=("$needle")
 done
 if (( dirty_code == 0 )) || ((${#missing[@]} > 0)); then
@@ -109,11 +111,21 @@ else
     "$GRN" "$RST" "$(grep -c '^✗' <<<"$dirty_out")"
 fi
 
-# ── 3) الإعدادُ على الدورِ الملوّث ─────────────────────────────────────────
+# ── 3) الإعدادُ على الدورِ الملوّث، مرّتين: التنظيفُ ثمَّ إثباتُ التكرارِ الآمن ──
 if probe "$ADMIN_DIRTY_URL" sql-file /wasla-roles/least-privilege.sql; then
   printf '%s✓%s least-privilege.sql اكتملَ على دورٍ ملوّثٍ موجودٍ مسبقاً\n' "$GRN" "$RST"
 else
   fail "[role-hardening:setup-failed] least-privilege.sql لم يكتملْ على الدورِ الملوّث"
+fi
+# الملفُّ يدّعي أنَّ تكرارَهُ آمن؛ والادّعاءُ لا يُقاسُ بتعليق. التطبيقُ الثاني يجبُ أن
+# ينجحَ أيضاً، وأن يتركَ الحالةَ نظيفةً كما تركها الأوّل (يقيسُها المقطعُ 4 بعدَه).
+# ولا يُطبَّقُ ثانيةً إن سقطَ الأوّلُ أصلاً: تكرارُ إعدادٍ فاشلٍ لا يقيسُ التكرارَ الآمن.
+if ((${#FAILURES[@]} == 0)); then
+  if probe "$ADMIN_DIRTY_URL" sql-file /wasla-roles/least-privilege.sql; then
+    printf '%s✓%s least-privilege.sql مرَّ مرّةً ثانيةً على الحالةِ نفسِها (تكرارٌ آمن)\n' "$GRN" "$RST"
+  else
+    fail "[role-hardening:not-idempotent] least-privilege.sql فشلَ في تطبيقِهِ الثاني على الحالةِ نفسِها"
+  fi
 fi
 
 # ── 4) القياسُ بعدَ الإعداد: لا ملكيّة، ولا عضويّة، ولا DDL، وDML باقٍ ───────

@@ -67,3 +67,12 @@ GRANT CREATE ON SCHEMA public TO wasla_role_probe_admin;
 --    creates later — the same defect one step into the future.
 ALTER DEFAULT PRIVILEGES FOR ROLE wasla_migrator IN SCHEMA public
   GRANT TRUNCATE ON TABLES TO wasla_runtime;
+
+-- 9. The PUBLIC path. Every role is a member of PUBLIC, so these grants are held by
+--    the runtime role too, even though no grant names it. Revoking from the role
+--    alone would leave TRUNCATE, TRIGGER and REFERENCES reachable right through
+--    here; a PUBLIC default privilege would also hand them to every future table.
+GRANT TRUNCATE, TRIGGER, REFERENCES ON public.role_probe_table TO PUBLIC;
+GRANT REFERENCES (note) ON public.role_probe_table TO PUBLIC;
+ALTER DEFAULT PRIVILEGES FOR ROLE wasla_migrator IN SCHEMA public
+  GRANT TRUNCATE ON TABLES TO PUBLIC;

@@ -29,13 +29,26 @@
 --                     (including column-level grants in pg_attribute.attacl),
 --                     on sequences and the migrator's default privileges are
 --                     revoked first and re-granted at the minimum afterwards.
+--   4. PUBLIC       — every role is a member of PUBLIC, so a privilege granted to
+--                     PUBLIC is one the runtime role really holds. Tables, views,
+--                     sequences, column grants in other schemas and the migrator's
+--                     default privileges are revoked from PUBLIC too, and the
+--                     assertion measures effective privilege with has_*_privilege,
+--                     which sees a PUBLIC path a grantee-oid scan would miss.
 --
 -- Step 4 is an assertion, not a comment: after the repairs, the file re-reads the
 -- catalogs as `wasla_runtime` and raises an exception naming every surviving
 -- problem. If some grant path this file cannot safely undo remains, the setup
 -- fails closed instead of reporting success over a privileged role.
 --
--- It is idempotent: running it again changes nothing.
+-- It is idempotent: running it again changes nothing. That is measured, not
+-- asserted: the gate applies this file twice in a row and requires both runs and
+-- the probe after them to pass.
+--
+-- Atomicity belongs to the caller: sent as one statement string (as
+-- scripts/container/pg-probe.mjs sql-file does) PostgreSQL applies it in a single
+-- transaction. A client that splits the file and submits statements one by one
+-- gets no such guarantee, and this file does not claim one.
 --
 -- Proven on real PostgreSQL in CI by scripts/container/verify-image-migrations.sh
 -- (job image-supply-chain) in two states: (a) a clean role — migrations run from
@@ -132,8 +145,14 @@ $$;
 -- back the minimum. Order matters — a later GRANT cannot remove TRUNCATE,
 -- TRIGGER or REFERENCES that were already there. Ownership stays with the
 -- migrator, so ALTER/DROP/DISABLE TRIGGER/DISABLE RLS stay impossible.
+-- PUBLIC is revoked as well, and not merely for tidiness: every role is a member of
+-- PUBLIC, so a privilege granted to PUBLIC is a privilege the runtime role really
+-- holds. Revoking the role alone would leave TRUNCATE or TRIGGER reachable through
+-- the PUBLIC path.
 REVOKE ALL ON ALL TABLES    IN SCHEMA public FROM wasla_runtime;
+REVOKE ALL ON ALL TABLES    IN SCHEMA public FROM PUBLIC;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM wasla_runtime;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES    IN SCHEMA public TO wasla_runtime;
 GRANT USAGE, SELECT, UPDATE          ON ALL SEQUENCES IN SCHEMA public TO wasla_runtime;
 
@@ -145,19 +164,22 @@ DECLARE
   c record;
 BEGIN
   FOR c IN
-    SELECT n.nspname, cl.relname, a.attname, p.privilege_type
+    SELECT n.nspname, cl.relname, a.attname, p.privilege_type,
+           (p.grantee = 0) AS is_public
       FROM pg_attribute a
       JOIN pg_class cl ON cl.oid = a.attrelid
       JOIN pg_namespace n ON n.oid = cl.relnamespace
       CROSS JOIN LATERAL aclexplode(a.attacl) p
-      JOIN pg_roles g ON g.oid = p.grantee
+      LEFT JOIN pg_roles g ON g.oid = p.grantee
      WHERE a.attacl IS NOT NULL
-       AND g.rolname = 'wasla_runtime'
+       AND (g.rolname = 'wasla_runtime' OR p.grantee = 0)
        AND n.nspname NOT LIKE 'pg\_%'
        AND n.nspname <> 'information_schema'
   LOOP
-    EXECUTE format('REVOKE %s (%I) ON TABLE %I.%I FROM wasla_runtime',
-                   c.privilege_type, c.attname, c.nspname, c.relname);
+    -- grantee 0 is PUBLIC; every role holds what PUBLIC holds, the runtime role included.
+    EXECUTE format('REVOKE %s (%I) ON TABLE %I.%I FROM %s',
+                   c.privilege_type, c.attname, c.nspname, c.relname,
+                   CASE WHEN c.is_public THEN 'PUBLIC' ELSE 'wasla_runtime' END);
   END LOOP;
 END
 $$;
@@ -179,8 +201,10 @@ BEGIN
   LOOP
     IF t.relkind = 'S' THEN
       EXECUTE format('REVOKE ALL ON SEQUENCE %I.%I FROM wasla_runtime', t.nspname, t.relname);
+      EXECUTE format('REVOKE ALL ON SEQUENCE %I.%I FROM PUBLIC', t.nspname, t.relname);
     ELSE
       EXECUTE format('REVOKE ALL ON TABLE %I.%I FROM wasla_runtime', t.nspname, t.relname);
+      EXECUTE format('REVOKE ALL ON TABLE %I.%I FROM PUBLIC', t.nspname, t.relname);
     END IF;
   END LOOP;
 END
@@ -198,6 +222,16 @@ ALTER DEFAULT PRIVILEGES FOR ROLE wasla_migrator IN SCHEMA public
   REVOKE ALL ON FUNCTIONS FROM wasla_runtime;
 ALTER DEFAULT PRIVILEGES FOR ROLE wasla_migrator IN SCHEMA public
   REVOKE ALL ON TYPES FROM wasla_runtime;
+-- Same reason as the table revokes above: a default privilege for PUBLIC hands the
+-- runtime role the privilege on every table the migrator creates from now on.
+ALTER DEFAULT PRIVILEGES FOR ROLE wasla_migrator IN SCHEMA public
+  REVOKE ALL ON TABLES FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES FOR ROLE wasla_migrator IN SCHEMA public
+  REVOKE ALL ON SEQUENCES FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES FOR ROLE wasla_migrator IN SCHEMA public
+  REVOKE ALL ON FUNCTIONS FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES FOR ROLE wasla_migrator IN SCHEMA public
+  REVOKE ALL ON TYPES FROM PUBLIC;
 ALTER DEFAULT PRIVILEGES FOR ROLE wasla_migrator IN SCHEMA public
   GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO wasla_runtime;
 ALTER DEFAULT PRIVILEGES FOR ROLE wasla_migrator IN SCHEMA public
@@ -308,6 +342,50 @@ BEGIN
   LOOP
     problems := problems || format('%s.%s(%s): column grant %s survived',
                                    x.nspname, x.relname, x.attname, x.privilege_type);
+  END LOOP;
+
+  -- Effective, not catalog-entry: has_table_privilege answers for the role as it can
+  -- really act, so it catches a PUBLIC grant (every role is a member of PUBLIC) and
+  -- any other indirect path a grantee-oid scan alone would miss.
+  FOR x IN
+    SELECT n.nspname, c.relname, v.priv
+      FROM pg_class c
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+      CROSS JOIN (VALUES ('TRUNCATE'), ('TRIGGER'), ('REFERENCES')) AS v(priv)
+     WHERE c.relkind IN ('r', 'p')
+       AND n.nspname NOT LIKE 'pg\_%'
+       AND n.nspname <> 'information_schema'
+       AND has_table_privilege(rt, c.oid, v.priv)
+  LOOP
+    problems := problems || format('effective %s on %s.%s survived (granted to PUBLIC or through another role)',
+                                   x.priv, x.nspname, x.relname);
+  END LOOP;
+
+  -- Column privileges are separate from the table's ACL; a PUBLIC column grant is
+  -- equally effective, and REFERENCES there is excess in any case.
+  FOR x IN
+    SELECT n.nspname, c.relname, a.attname
+      FROM pg_attribute a
+      JOIN pg_class c ON c.oid = a.attrelid
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+     WHERE c.relkind IN ('r', 'p')
+       AND a.attnum > 0
+       AND NOT a.attisdropped
+       AND n.nspname = 'public'
+       AND has_column_privilege(rt, a.attrelid, a.attnum, 'REFERENCES')
+  LOOP
+    problems := problems || format('effective column REFERENCES on %s.%s(%s) survived',
+                                   x.nspname, x.relname, x.attname);
+  END LOOP;
+
+  FOR x IN
+    SELECT d.defaclobjtype, p.privilege_type
+      FROM pg_default_acl d
+      CROSS JOIN LATERAL aclexplode(d.defaclacl) p
+     WHERE p.grantee = 0
+  LOOP
+    problems := problems || format('default privilege %s on object type %s survived for PUBLIC',
+                                   x.privilege_type, x.defaclobjtype);
   END LOOP;
 
   FOR x IN

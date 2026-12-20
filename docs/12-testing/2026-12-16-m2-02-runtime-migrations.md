@@ -124,3 +124,30 @@
   النهائي لـ`image-supply-chain` في CI على الرأس الجديد.
 - الطفرات M1/M2 لم تُعَد قياسها محليًا هنا؛ تبقى كما هي في CI.
 - لم تُطبَّق صلاحيات الأدوار على أي قاعدة حقيقيّة، ولا على الإنتاج — ذلك قرار مالكٍ وتغييرٌ منفصل.
+
+## تحديث 2026-12-20 (ثانٍ) — مسار `PUBLIC` وتكرار الإعداد (مراجعة #75 على `8578e264`)
+
+### العيب كما وُصف في المراجعة
+`REVOKE` على الجداول والتسلسلات كان يستهدف `wasla_runtime` وحدها، ولا يسحب من `PUBLIC`. وكل دور عضو في `PUBLIC`، فمنح `TRUNCATE` أو `TRIGGER` أو `REFERENCES` لـ`PUBLIC` يبقى صلاحيةً فعليةً لدور التشغيل بعد الإعداد. وكتلة التحقق كانت تقرأ `relacl` حيث `p.grantee = rt` فقط، فلا ترى هذا المسار؛ وفحص default privileges كذلك.
+
+### ما تغيّر
+- **`infra/db/roles/least-privilege.sql`:** سحب `ALL` من `PUBLIC` على جداول `public` وتسلسلاتها، وعلى الجداول والتسلسلات في المخطّطات الأخرى، وعلى منح الأعمدة (grantee 0)، وعلى default privileges للجداول والتسلسلات والدوالّ والأنواع. وكتلة التحقق تقيس الصلاحية الفعلية بـ`has_table_privilege` و`has_column_privilege`، فتمسك مسار `PUBLIC` وغيرَه من المسارات غير المباشرة، وتُسقط أي default privilege لـ`PUBLIC` باقٍ. وأُضيف في الرأس توضيح أن الذرّية للطالب: إرسال الملف كعبارة واحدة يجعله في معاملة واحدة، وتقسيمه سطراً سطراً لا يضمن ذلك.
+- **`scripts/container/pg-probe.mjs`:** كل جدول يُقاس بـ`has_table_privilege`، والرسالة تسمّي المصدر غير المباشر عند غياب منحٍ مباشر للدور («held through PUBLIC or another indirect grant»). وفحص `REFERENCES` على الأعمدة صار بـ`has_column_privilege` بدل قراءة `attacl` لمنح الدور وحده. وأُضيف فحص ملكية المخطّطات والدوالّ ليطابق تعليق المسبار ما يقيسه.
+- **`scripts/container/fixtures/dirty-runtime-role.sql`:** الحالة السلبيّة تحقن الآن `TRUNCATE/TRIGGER/REFERENCES` و`REFERENCES (note)` لـ`PUBLIC` على الجدول، ومنح `TRUNCATE` افتراضي لـ`PUBLIC` — الفئة التاسعة.
+- **`scripts/container/verify-runtime-role-hardening.sh`:** يشترط أن يسمّي المسبار مسار `PUBLIC` قبل الإعداد، ويطبّق `least-privilege.sql` مرّتين (تكرار آمن مقيس، وبعد فشل الإعداد لا يُعاد تطبيقه).
+- **`scripts/container/verify-image-migrations-mutation.sh`:** طفرة M6 تستبدل `FROM PUBLIC;` بـ`FROM wasla_runtime;` فيبقى الملف صحيح الصياغة ويختفي تنظيف `PUBLIC`؛ والعلامة المقيسة نصّ التأكيد نفسه «survived for PUBLIC».
+
+### الأدلة المحلية (PostgreSQL 19.0 حقيقي، بلا Docker)
+| الأمر | النتيجة |
+|---|---|
+| المسبار على الدور الملوّث (بالفئة التاسعة) | خروج 1، ويسمّي المسار: «TRUNCATE/TRIGGER/REFERENCES held through PUBLIC or another indirect grant, not a direct grant to the role» |
+| `least-privilege.sql` ثم المسبار | خروج 0: نُظِّف منح `PUBLIC` على الجدول والعمود والافتراضي |
+| تطبيق الإعداد مرّتين في البوّابة | المرّتان ناجحتان، والمسبار بعدَهما نظيف |
+| منح `TRUNCATE` افتراضي لـ`PUBLIC` من دورٍ آخر (`postgres`) ثم إعادة الإعداد | فشل مغلق: `least-privilege: wasla_runtime is not clean after setup: default privilege TRUNCATE on object type r survived for PUBLIC` |
+| M6 (إعداد يتوقّف عن السحب من `PUBLIC`) | فشل بنصّ «survived for PUBLIC» كما يُشترط |
+| M3/M4/M5 بعد التغيير | ما زالت تُسقط بوّاباتها (M3 عبر أثرها الداخلي محلياً) |
+
+### غير مُثبت محليًا
+- M3 وM6 عبر `verify-image-migrations.sh` كاملاً محلّياً لا Docker؛ قيستا بأثرهما الداخلي على سكربت التحصين، والحكم لـ`image-supply-chain` في CI على الرأس الجديد.
+- ملكية الدوالّ في المسبار تُقاس على قاعدة CI التي تُنشئ دوالّ قليلة؛ لا أدّعي تغطيةً لكل حالة دالٍّ مملوكة.
+- لم تُطبَّق صلاحيات الأدوار على أي قاعدة حقيقيّة أو إنتاجيّة.
