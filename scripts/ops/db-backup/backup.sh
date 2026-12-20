@@ -108,7 +108,7 @@ m = {
     "encrypt_seconds": round((t2 - t1) / 1000, 1),
     "verify_restore_seconds": round((t4 - t3) / 1000, 1),
     "not_verified": "non-public schemas (Supabase auth/storage/vault) are in the dump but not restore-tested",
-    "rpo_note": "Scheduled every 6 h — holds only if every scheduled run succeeds. Not PITR.",
+    "rpo_note": "Scheduled every 3 h at :23 against a 6 h target — holds only if scheduled runs succeed. Not PITR.",
     "rto_note": "verify_restore_seconds is a runner-local restore of schema public; production RTO is not measured here.",
 }
 json.dump(m, open(out, "w"), indent=2)

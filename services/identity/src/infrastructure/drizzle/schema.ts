@@ -7,8 +7,9 @@
  * types, CHECK constraints, UNIQUE constraints and FKs match schema.sql.
  *
  * The wasla_public_id sequence + the updated_at trigger are implementation
- * details (schema.sql notes generation is left to the implementation); they
- * are created by the db setup (db.ts), not modeled here.
+ * details; both are created by schema.sql (the sequence also by migration
+ * 0004_public_id_sequence), not modeled here. Runtime only checks the
+ * sequence (db.ts assertPublicIdSequence).
  */
 
 import { sql } from "drizzle-orm";
