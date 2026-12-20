@@ -175,3 +175,24 @@
 ### غير مُثبت
 - M7 لم تُشغَّل عبر `verify-image-migrations.sh` كاملًا محلّيًا (لا Docker)، بل بأثرها الداخلي على سكربت التحصين؛ الحكم لـ`image-supply-chain` في CI.
 - لا يُقاس على التسلسلات سوى ما وُصف: `USAGE`/`SELECT` مطلوبان، ومنح `PUBLIC` مرفوض؛ ورفض `UPDATE` ليس مطلوبًا لأن الملف يمنحه.
+
+## تحديث 2026-12-20 (رابع) — default privileges على التسلسلات وكائنات ما بعد الإعداد (مراجعة #75 على `8d845aa1`)
+
+### الفجوتان كما وُصفتا
+لا طفرة معزولة تحذف `ALTER DEFAULT PRIVILEGES … REVOKE ALL ON SEQUENCES FROM PUBLIC`؛ ووجود منح افتراضي في الحالة الملوّثة لا يعزل ذلك المسار. ولا يوجد إنشاء تسلسل جديد بعد الإعداد وقياس صلاحيات Runtime عليه — الحالة تنشئ `role_probe_seq` قبل الإعداد فقط.
+
+### ما تغيّر
+- **`scripts/container/fixtures/future-objects.sql`** (جديد): بعد نجاح الإعداد (وتكراره) يُنشَأ جدول وتسلسل بدور الهجرة عبر `SET ROLE wasla_migrator` — لا بكلمة مرور المهاجر، فالسكربت لا يحملها — ثم يُقاس عليهما دور التشغيل في المقطع نفسه كأي كائن مُهاجَر. فمنح افتراضي فاسد يظهر صلاحية فعلية على كائن جديد، لا صفًّا في فهرس.
+- **`scripts/container/verify-runtime-role-hardening.sh`**: خطوة 3ب تطبّق `future-objects.sql` وتُسقط البوّابة بـ`[role-hardening:no-future-objects]` إن فشل إنشاؤه؛ والقياس بعدها هو المسبار النظيف نفسه، فلا مسار قياس منفصل يمكن أن ينجح بلا فحص.
+- **`scripts/container/verify-image-migrations-mutation.sh`**: طفرة M8 تحذف عبارة `ALTER DEFAULT PRIVILEGES … REVOKE ALL ON SEQUENCES FROM PUBLIC` كاملةً (سطرين، لأن حذف السطر الثاني وحده يترك `ALTER` بلا ذيل فيسقط الملف بخطأ صياغة لا بتأكيد)، ويجب أن تفشل بنصّ `default privilege UPDATE on object type S survived for PUBLIC`.
+
+### الأدلة المحلية (PostgreSQL 19.0)
+| الأمر | النتيجة |
+|---|---|
+| البوّابة كاملةً على الحالة الملوّثة | خروج 0: كشف (29 مخالفة) ثم تنظيف ثم تكرار آمن ثم إنشاء كائنات ما بعد الإعداد ثم مسبار نظيف |
+| M8 (حذف السحب الافتراضي من `PUBLIC` على التسلسلات) | فشل مغلق: `default privilege UPDATE on object type S survived for PUBLIC` |
+| حذف منح التسلسلات الافتراضي لدور التشغيل (قياس مضادّ للتأكد أن الخطوة غير فارغة) | فشل: `sequence public.role_probe_future_seq: runtime role lacks USAGE/SELECT (u=false s=false)` — أي أن الكائن الجديد مقيس فعلًا |
+
+### غير مُثبت
+- M8 لم تُشغَّل عبر `verify-image-migrations.sh` كاملًا محلّيًا (لا Docker)، بل بأثرها الداخلي على سكربت التحصين؛ الحكم لـ`image-supply-chain` في CI.
+- القياس على الكائنات الجديدة يغطّي جدولًا وتسلسلًا فقط؛ لا يدّعي تغطية كل نوع كائن تدعمه default privileges (الدوالّ والأنواع تُقاس كصفوف فهرس في التأكيد فقط).

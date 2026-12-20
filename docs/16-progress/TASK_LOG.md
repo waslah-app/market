@@ -15,6 +15,23 @@
 
 ---
 
+# 2026-12-20 — CLM-0779 — default privileges على التسلسلات وكائنات ما بعد الإعداد وطفرة M8 (مراجعةُ #75 على `8d845aa1`)
+
+- **Work Item(s):** M2-02 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `feat/m2-02-runtime-migrations`
+- **النطاق:** `scripts/container/fixtures/future-objects.sql` (جديد) · `scripts/container/verify-runtime-role-hardening.sh` · `scripts/container/verify-image-migrations-mutation.sh` · `docs/08-infrastructure/CONTAINER_IMAGES.md` · `docs/08-infrastructure/MIGRATION_OWNERS.md` · `docs/12-testing/2026-12-16-m2-02-runtime-migrations.md` · `ROADMAP.md` · `docs/16-progress/`.
+- **السبب:** مراجعةُ #75 على `8d845aa1`: لا طفرةَ معزولةً تحذفُ `ALTER DEFAULT PRIVILEGES … REVOKE ALL ON SEQUENCES FROM PUBLIC`، ولا إنشاءَ تسلسلٍ جديدٍ بعدَ الإعدادِ وقياسَ صلاحياتِ Runtime عليه. والمراجعةُ سجّلتْ أنها بقايا تغطيةٍ ودليلٍ لا دليلَ صلاحيةٍ زائدة.
+- **الإصلاح:** `scripts/container/fixtures/future-objects.sql` يُنشِئُ بعدَ الإعدادِ جدولًا وتسلسلًا بدورِ الهجرةِ عبر `SET ROLE wasla_migrator` (فلا تُحمَلُ كلمةُ مرورِ المهاجر)، ويقيسُ عليهما المسبارُ النظيفُ دورَ التشغيلِ كأيِّ كائنٍ مُهاجَر — فمنحٌ افتراضيٌّ فاسدٌ يظهرُ صلاحيةً فعليّةً لا صفًّا في فهرس. والسكربتُ يُسقِطُ البوّابةَ بـ`[role-hardening:no-future-objects]` إن فشلَ الإنشاء. وطفرةُ M8 تحذفُ عبارةَ السحبِ الافتراضيِّ من `PUBLIC` على التسلسلاتِ كاملةً (سطرَين؛ حذفُ الثاني وحدَهُ يتركُ `ALTER` بلا ذيلٍ فيسقطُ الملفُّ بخطأِ صياغةٍ لا بتأكيد) ويجبُ أن تفشلَ بنصِّ `default privilege UPDATE on object type S survived for PUBLIC`.
+- **Risk(s):** none جديد — لا بياناتِ إنتاجٍ ولا أسرار، وقاعدةُ الاختبارِ مؤقّتةٌ وتُسقَطُ في نهايةِ الفحص.
+- **Deployment:** none — لا نشرَ ولا ترحيلَ على أيِّ قاعدةٍ حقيقيّة، وتطبيقُ تصميمِ الأدوارِ على الإنتاجِ قرارُ مالكٍ منفصل.
+- **Evidence:** PostgreSQL 19.0 محلّيّاً: البوّابةُ كاملةً خرجتْ 0 (كشفٌ 29 مخالفةً، تنظيف، تكرارٌ آمن، إنشاءُ كائناتِ ما بعدَ الإعداد، مسبارٌ نظيف)؛ وM8 فشلتْ مغلقةً بنصِّ `default privilege UPDATE on object type S survived for PUBLIC`؛ وقياسٌ مضادٌّ بحذفِ منحِ التسلسلاتِ الافتراضيِّ لدورِ التشغيلِ أسقطَ المسبارَ بـ`sequence public.role_probe_future_seq: runtime role lacks USAGE/SELECT (u=false s=false)`، أي أنَّ الكائنَ الجديدَ مقيسٌ فعلًا لا خطوةٌ فارغة.
+- **غيرُ المقيس:** M8 عبرَ `verify-image-migrations.sh` كاملاً محلّيّاً (لا Docker في بيئةِ التنفيذ)؛ والقياسُ على الكائناتِ الجديدةِ يغطّي جدولًا وتسلسلًا لا كلَّ نوعِ كائنٍ تدعمُهُ default privileges.
+- **Next:** مراجعةٌ مستقلّةٌ جديدةٌ من `@xuuux-voox` على الرأسِ الجديد، وقرارُ المالكِ المنفصل.
+
+---
+
 # 2026-12-20 — CLM-0779 — تغطيةُ مسارِ `PUBLIC` على التسلسلات وطفرة M7 معزولة (مراجعةُ #75 على `4a9aec78`)
 
 - **Work Item(s):** M2-02 — والحالةُ لا تتغيّر.

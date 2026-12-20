@@ -130,6 +130,19 @@ if ((${#FAILURES[@]} == 0)); then
   fi
 fi
 
+# ── 3ب) كائناتٌ تُنشَأُ بعدَ الإعداد: قياسُ default privileges لا الفهرسُ وحدَهُ ──
+# الفحصُ في الملفِّ يقرأُ صفوفَ pg_default_acl. وهذا يضيفُ ما لا يقرأُهُ: جدولٌ
+# وتسلسلٌ يُنشَآنِ بعدَ الإعدادِ بدورِ الهجرة، ثمَّ يُقاسُ عليهما دورُ التشغيلِ في
+# المقطعِ 4 كأيِّ كائنٍ مُهاجَر — فمنحٌ افتراضيٌّ فاسدٌ يظهرُ هنا صلاحيةً فعليّةً،
+# لا صفًّا في فهرس.
+if ((${#FAILURES[@]} == 0)); then
+  if probe "$ADMIN_DIRTY_URL" sql-file /wasla-probe/fixtures/future-objects.sql; then
+    printf '%s✓%s أُنشِئَ جدولٌ وتسلسلٌ بعدَ الإعدادِ لقياسِ default privileges عليهما\n' "$GRN" "$RST"
+  else
+    fail "[role-hardening:no-future-objects] تعذّرَ إنشاءُ كائناتٍ بعدَ الإعدادِ — لا قياسَ للمنحِ الافتراضيّ"
+  fi
+fi
+
 # ── 4) القياسُ بعدَ الإعداد: لا ملكيّة، ولا عضويّة، ولا DDL، وDML باقٍ ───────
 if ((${#FAILURES[@]} == 0)); then
   clean_out="$(probe "$RUNTIME_DIRTY_URL" probe-runtime)"; clean_code=$?
