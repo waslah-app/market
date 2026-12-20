@@ -229,6 +229,126 @@ describe("Delivery ADR-060 · CLM-0823: declared forwarder on store-order read",
     await h.app.close();
   });
 
+  it("enforce: the declaration is route-scoped — the same forwarder is refused on another asserted route", async () => {
+    // `POST /store-orders/:id/cancellation` is `asserted(...)` with no `forwarders`
+    // entry. A route-scoped permission means the marketplace name buys nothing here:
+    // this is also the proof that removing the declaration yields 403, not a pass.
+    const h = buildApp("enforce");
+    const orderPublicId = await placeOrder(h);
+
+    const res = await h.app.fastify.inject(
+      signedRequest(h, "marketplace", "POST", `/store-orders/${orderPublicId}/cancellation`, {
+        obo: CUSTOMER_REF,
+        assertion: mintEdgeAssertion(h, CUSTOMER_REF),
+        body: {},
+        idempotencyKey: idempotencyKey(),
+      }),
+    );
+
+    expect(res.statusCode).toBe(403);
+    expect(res.json().error.code).toBe("AUTHZ_USER_ASSERTION_MISMATCH");
+    await h.app.close();
+  });
+
+  it("enforce: a forwarder cannot swap the subject — an assertion for another user is 403", async () => {
+    // The caller can present an assertion, not edit one: `obo` and `sub` must agree,
+    // and a mismatch is a 403 before any order is read.
+    const h = buildApp("enforce");
+    const orderPublicId = await placeOrder(h);
+
+    const res = await h.app.fastify.inject(
+      signedRequest(h, "marketplace", "GET", `/store-orders/${orderPublicId}`, {
+        obo: CUSTOMER_REF,
+        assertion: mintEdgeAssertion(h, OTHER_CUSTOMER),
+      }),
+    );
+
+    expect(res.statusCode).toBe(403);
+    expect(res.json().error.code).toBe("AUTHZ_USER_ASSERTION_MISMATCH");
+    await h.app.close();
+  });
+
+  it("enforce: a forwarder cannot swap the audience — an assertion for another service is 403", async () => {
+    // `via` may be a bot, but `aud` must name delivery. Retargeting the audience to
+    // reach a different service is refused here, so the forwarded token cannot be
+    // replayed across boundaries.
+    const h = buildApp("enforce");
+    const orderPublicId = await placeOrder(h);
+    const retargeted = mintUserAssertion({
+      key: h.signingKey,
+      sub: CUSTOMER_REF,
+      act: "customer",
+      chn: "telegram",
+      via: "customer-bot",
+      aud: ["orders"],
+      now: new Date(),
+    }).assertion;
+
+    const res = await h.app.fastify.inject(
+      signedRequest(h, "marketplace", "GET", `/store-orders/${orderPublicId}`, {
+        obo: CUSTOMER_REF,
+        assertion: retargeted,
+      }),
+    );
+
+    expect(res.statusCode).toBe(403);
+    expect(res.json().error.code).toBe("AUTHZ_USER_ASSERTION_MISMATCH");
+    await h.app.close();
+  });
+
+  it("enforce: a forwarder cannot swap the actor — a non-customer actor is 403", async () => {
+    const h = buildApp("enforce");
+    const orderPublicId = await placeOrder(h);
+    const wrongActor = mintUserAssertion({
+      key: h.signingKey,
+      sub: CUSTOMER_REF,
+      act: "driver",
+      chn: "telegram",
+      via: "customer-bot",
+      aud: ["delivery"],
+      now: new Date(),
+    }).assertion;
+
+    const res = await h.app.fastify.inject(
+      signedRequest(h, "marketplace", "GET", `/store-orders/${orderPublicId}`, {
+        obo: CUSTOMER_REF,
+        assertion: wrongActor,
+      }),
+    );
+
+    expect(res.statusCode).toBe(403);
+    expect(res.json().error.code).toBe("AUTHZ_USER_ASSERTION_MISMATCH");
+    await h.app.close();
+  });
+
+  it("enforce: a forwarder cannot forge the signature — a foreign key is 401", async () => {
+    // The forwarder holds no signing key. An assertion signed by another key fails
+    // verification before any claim is read, so forwarding cannot mint identity.
+    const h = buildApp("enforce");
+    const orderPublicId = await placeOrder(h);
+    const foreign = generateTestKeys().signingKey;
+    const forged = mintUserAssertion({
+      key: foreign,
+      sub: CUSTOMER_REF,
+      act: "customer",
+      chn: "telegram",
+      via: "customer-bot",
+      aud: ["delivery"],
+      now: new Date(),
+    }).assertion;
+
+    const res = await h.app.fastify.inject(
+      signedRequest(h, "marketplace", "GET", `/store-orders/${orderPublicId}`, {
+        obo: CUSTOMER_REF,
+        assertion: forged,
+      }),
+    );
+
+    expect(res.statusCode).toBe(401);
+    expect(res.json().error.code).toBe("AUTHN_USER_ASSERTION_INVALID");
+    await h.app.close();
+  });
+
   it("off: the route still answers without an assertion (compatibility unchanged)", async () => {
     const h = buildApp("off");
     const orderPublicId = await placeOrder(h);
