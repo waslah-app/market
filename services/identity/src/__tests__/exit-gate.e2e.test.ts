@@ -15,7 +15,7 @@ import { resolve } from "node:path";
 
 import {
   createDb,
-  ensurePublicIdSequence,
+  assertPublicIdSequence,
   PostgresIdentityRepository,
   PostgresOutbox,
   PostgresPublicIdSequence,
@@ -46,7 +46,7 @@ describe.skipIf(!ENABLED)("Phase 01 Exit Gate E2E (HTTP → Postgres)", () => {
       "DROP TABLE IF EXISTS identity_sessions, identity_outbox, identity_recovery_requests, identity_history, identity_links, identity_users CASCADE",
     );
     await pool.query(await readFile(SCHEMA_SQL_PATH, "utf-8"));
-    await ensurePublicIdSequence(db);
+    await assertPublicIdSequence(db);
 
     const deps = {
       repo: new PostgresIdentityRepository(db),

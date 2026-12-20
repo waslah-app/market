@@ -29,7 +29,7 @@ import {
   PostgresPublicIdSequence,
   PostgresSessionRepository,
   createDb,
-  ensurePublicIdSequence,
+  assertPublicIdSequence,
   resolveTelegramIdentity,
   type Db,
   type IdentityRepository,
@@ -760,7 +760,7 @@ describe.skipIf(!DATABASE_URL)("تهيئةُ Postgres لبوابةِ CLM-0519", 
       "utf-8",
     );
     await pool.query(ddl);
-    await ensurePublicIdSequence(db);
+    await assertPublicIdSequence(db);
   });
 
   afterAll(async () => {

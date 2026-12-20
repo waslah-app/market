@@ -141,6 +141,15 @@ CREATE INDEX IF NOT EXISTS ix_identity_sessions_user
     ON identity_sessions (user_internal_uuid, issued_at DESC);
 
 -- ─────────────────────────────────────────────────────────────────────
+-- wasla_public_id sequence (backs PostgresPublicIdSequence: WS- + 10 digits)
+-- Owned by the MIGRATION (drizzle/0004_public_id_sequence). It used to be
+-- created at runtime (CREATE SEQUENCE IF NOT EXISTS in db.ts), which needs
+-- CREATE on the schema, and the least-privilege runtime role has none.
+-- Runtime now only checks it (assertPublicIdSequence) and fails closed.
+-- ─────────────────────────────────────────────────────────────────────
+CREATE SEQUENCE IF NOT EXISTS wasla_public_id_seq START 1;
+
+-- ─────────────────────────────────────────────────────────────────────
 -- updated_at trigger
 -- ─────────────────────────────────────────────────────────────────────
 CREATE OR REPLACE FUNCTION identity_set_updated_at() RETURNS TRIGGER AS $$
@@ -166,3 +175,4 @@ COMMIT;
 -- DROP TABLE IF EXISTS identity_links;
 -- DROP TABLE IF EXISTS identity_users;
 -- DROP FUNCTION IF EXISTS identity_set_updated_at();
+-- DROP SEQUENCE IF EXISTS wasla_public_id_seq;

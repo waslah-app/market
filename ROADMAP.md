@@ -1,3 +1,4 @@
+CLM-0812 (2026-12-19): M1-01 — **الهويّة: `wasla_public_id_seq` ملكُ الترحيل:** الهجرةُ `0004_public_id_sequence` و`schema.sql` تُنشئانِه، والإقلاعُ يفحصُه للقراءةِ فقط (`assertPublicIdSequence`، يُغلِقُ عندَ الغيابِ أو غيابِ USAGE)؛ اختبارٌ بدورِ تشغيلٍ DML فقط. راجع `docs/16-progress/TASK_LOG.md`.
 CLM-0810 (2026-12-19): M5-12 — **G9 — إعادةُ بناءِ البحثِ بلا `TRUNCATE`:** `clearAll()` صار `DELETE` داخلَ معاملةٍ واحدةٍ (مع `LOCK … IN EXCLUSIVE MODE`)، فيعملُ بدورِ التشغيلِ DML فقط؛ اختبارُ تكاملٍ يُشغِّلُه بذلك الدورِ فعلاً. راجع `docs/16-progress/TASK_LOG.md`.
 CLM-0798 (2026-12-19): M0-45 — **CODEOWNERS:** مالكو الكودِ الأربعة (@skyosv10-art و@reeveero-tech و@uxxxug و@xuuux-voox) لكلِّ مسارٍ بقرارِ المالكِ النهائيّ (§6.1)؛ موافقةُ واحدٍ غيرِ المنشئِ تكفي؛ لم تُغيَّر قواعدُ الحماية. التفاصيلُ في `docs/16-progress/TASK_LOG.md`.
 
