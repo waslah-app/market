@@ -209,3 +209,11 @@ The harness now fails closed on the §3 / ADR-059 criteria. Local result: **PASS
 
 The CI verdict is recorded in the evidence README. **M6-18B stays `Blocked`:** the RPO is excepted only by ADR-058, and the failover RTO including Render is unmeasured.
 
+## 9. Scenario 2 harness prerequisite after CLM-0812 (CLM-0819, 2026-12-20)
+
+Market #102 recorded `E4.started` at 16/17 after identity began requiring the migration-owned `wasla_public_id_seq` at boot. The scenario harness had prepared only the billing schema, so identity failed closed before the fleet could start.
+
+The workflow now applies the identity migration on the same throwaway postgres before starting the fleet. Run [50632753669](https://github.com/waslah-app/market/actions/runs/50632753669/job/156235111323) measured `E4.started` 17/17 with no exclusions and `VERDICT: PASS` for E1–E4.
+
+This is a Scenario 2 harness result only: it does not execute the replacement-project restore, close #102 prematurely, or change the M6-18B `Blocked` status.
+
