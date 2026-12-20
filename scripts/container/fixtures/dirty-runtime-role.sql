@@ -1,0 +1,69 @@
+-- dirty-runtime-role.sql — a pre-existing, deliberately contaminated wasla_runtime.
+--
+-- Applied by scripts/container/verify-runtime-role-hardening.sh, as the database
+-- superuser, to a throwaway database before infra/db/roles/least-privilege.sql
+-- runs there. It reproduces the state a real deployment drifts into: the role was
+-- created earlier, kept grants from before the migrator/runtime split, owns objects
+-- a runtime role must never own, and is a member of a stronger role.
+--
+-- Every defect here is one the reviewer of #75 named as uncovered, so the harness
+-- can require the probe to report it and require least-privilege.sql to remove it.
+-- The file is idempotent: re-running it leaves the same contaminated state.
+--
+-- This is a test fixture for a throwaway database. It grants, on purpose, the
+-- privileges the architecture forbids; it is never applied to production.
+
+-- Objects a migrated database already has, owned by the migrator, with the DML a
+-- service legitimately uses — so the harness also proves the cleanup keeps the
+-- privileges it is supposed to keep.
+CREATE TABLE IF NOT EXISTS public.role_probe_table (id integer PRIMARY KEY, note text);
+CREATE SEQUENCE IF NOT EXISTS public.role_probe_seq;
+ALTER TABLE public.role_probe_table OWNER TO wasla_migrator;
+ALTER SEQUENCE public.role_probe_seq OWNER TO wasla_migrator;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.role_probe_table TO wasla_runtime;
+GRANT USAGE, SELECT, UPDATE ON SEQUENCE public.role_probe_seq TO wasla_runtime;
+
+-- 1. Database-level excess: CREATE (DDL in any schema it can use) and TEMP.
+DO $$
+BEGIN
+  EXECUTE format('GRANT CREATE, TEMP ON DATABASE %I TO wasla_runtime', current_database());
+END
+$$;
+
+-- 2. Schema-level excess: CREATE on public is the DDL path into every table.
+GRANT CREATE ON SCHEMA public TO wasla_runtime;
+
+-- 3. Table-level excess: TRUNCATE, TRIGGER and REFERENCES are exactly what the
+--    runtime role must never hold.
+GRANT TRUNCATE, TRIGGER, REFERENCES ON public.role_probe_table TO wasla_runtime;
+
+-- 4. Column-level excess: a table-level REVOKE does not remove this one.
+GRANT REFERENCES (note) ON public.role_probe_table TO wasla_runtime;
+
+-- 5. Ownership: a table and a sequence the runtime role must not own. Ownership is
+--    not a grant, so GRANT/REVOKE alone can never fix this.
+CREATE TABLE IF NOT EXISTS public.role_probe_owned (id integer);
+CREATE SEQUENCE IF NOT EXISTS public.role_probe_owned_seq;
+ALTER TABLE public.role_probe_owned OWNER TO wasla_runtime;
+ALTER SEQUENCE public.role_probe_owned_seq OWNER TO wasla_runtime;
+
+-- 6. Schema ownership: same rule, one level up.
+CREATE SCHEMA IF NOT EXISTS role_probe_schema;
+ALTER SCHEMA role_probe_schema OWNER TO wasla_runtime;
+
+-- 7. Membership in a stronger role. NOINHERIT stops the automatic use of it but
+--    SET ROLE still works, so this is a live escalation path.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'wasla_role_probe_admin') THEN
+    CREATE ROLE wasla_role_probe_admin NOLOGIN;
+  END IF;
+END
+$$;
+GRANT wasla_role_probe_admin TO wasla_runtime;
+GRANT CREATE ON SCHEMA public TO wasla_role_probe_admin;
+
+-- 8. A default privilege that would hand TRUNCATE to every table the migrator
+--    creates later — the same defect one step into the future.
+ALTER DEFAULT PRIVILEGES FOR ROLE wasla_migrator IN SCHEMA public
+  GRANT TRUNCATE ON TABLES TO wasla_runtime;

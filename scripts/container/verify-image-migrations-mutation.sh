@@ -2,16 +2,28 @@
 # verify-image-migrations-mutation.sh — negative control for verify-image-migrations.sh,
 # run in CI on every head (job image-supply-chain). (CLM-0779 · review of #75)
 #
-# Review acceptance test: "a mutation that puts `tsx` back into one service's
-# `db:migrate:runtime` must fail THIS job, not only runtime_artifacts.py". A check that
-# has never been seen failing proves nothing, so the job derives two mutated images from
-# the image it just built and requires verify-image-migrations.sh to FAIL on each, for the
-# stated reason:
+# A check that has never been seen failing proves nothing, so this script derives
+# mutated copies of what the gate reads and requires the gate to FAIL on each, for
+# the stated reason:
 #
 #   M1  `@wasla/marketplace-service` db:migrate:runtime = `tsx src/db/migrate-cli.ts`
 #       ⇒ that package's migration exits 127 (no tsx in the runtime image).
 #   M2  a `tsx` executable is put back into the image (`/app/node_modules/.bin/tsx`)
 #       ⇒ the "no tsx in the image" check fails, even though every migration passes.
+#   M3  `least-privilege.sql` goes back to GRANT-only (the 6b1903e0 behaviour: no
+#       ownership, membership or ACL cleanup) ⇒ the contaminated-role gate fails,
+#       because the role is still privileged after setup. This is the regression the
+#       reviewer of #75 named, so the gate must catch it end to end.
+#   M4  the contamination fixture is replaced by a clean database ⇒ the gate fails,
+#       because its negative control cannot detect a contaminated role any more. A
+#       "cleaned" result measured on a role that was never dirty proves nothing.
+#   M5  the probe stops reporting role memberships and object ownership ⇒ the gate
+#       fails, because its negative control no longer names those defects. Removing
+#       a check from the probe must cost the gate, not quietly weaken it.
+#
+# Each expected failure is matched by a specific marker, never by "it exited
+# non-zero": M1–M3 run the whole gate, M4–M5 run the contaminated-role gate it
+# calls, so a failure for an unrelated reason does not count as a catch.
 #
 # Usage: ADMIN_DATABASE_URL=… scripts/container/verify-image-migrations-mutation.sh <tag>
 # (same throwaway database as verify-image-migrations.sh; migrations are idempotent).
@@ -24,7 +36,10 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 read -ra DOCKER <<<"${DOCKER:-docker}"
 GRN=$'\033[32m'; RED=$'\033[31m'; RST=$'\033[0m'
 VERIFY="$ROOT/scripts/container/verify-image-migrations.sh"
+HARDENING="$ROOT/scripts/container/verify-runtime-role-hardening.sh"
 FAILED=0
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
 
 mutate() { # mutate <tag> <RUN line> — derived image, no build context
   printf 'FROM %s\nUSER root\nRUN %s\nUSER node\n' "$BASE" "$2" \
@@ -32,29 +47,108 @@ mutate() { # mutate <tag> <RUN line> — derived image, no build context
 }
 
 expect_fail() { # expect_fail <label> <tag> <needle>
-  local out code
-  out="$(bash "$VERIFY" "$2" 2>&1)"; code=$?
-  if [[ "$code" != 0 ]] && grep -qF -- "$3" <<<"$out"; then
-    printf '%s✓%s %s: verify-image-migrations.sh fails (exit %s) — «%s»\n' "$GRN" "$RST" "$1" "$code" "$3"
+  expect_fail_run "$1" "$3" bash "$VERIFY" "$2"
+}
+
+expect_fail_run() { # expect_fail_run <label> <needle> <cmd…>
+  local label="$1" needle="$2" out code
+  shift 2
+  out="$("$@" 2>&1)"; code=$?
+  if [[ "$code" != 0 ]] && grep -qF -- "$needle" <<<"$out"; then
+    printf '%s✓%s %s: fails (exit %s) — «%s»\n' "$GRN" "$RST" "$label" "$code" "$needle"
   else
-    printf '%s✗%s %s: expected failure containing «%s», got exit %s\n' "$RED" "$RST" "$1" "$3" "$code"
+    printf '%s✗%s %s: expected failure containing «%s», got exit %s\n' "$RED" "$RST" "$label" "$needle" "$code"
     tail -15 <<<"$out" | sed 's/^/    /'
     FAILED=1
   fi
 }
 
+# farm <dir> — نسخةٌ من المستودعِ بالروابطِ، لكنَّ الأدلّةَ التي تُستبدَلُ في الطفراتِ
+# حقيقيّةٌ فيها. فالسكربتُ يرى ROOT مُستعاراً، ويقرأُ ما نضعُه نحن، لا ما في الشجرة.
+farm() {
+  local d="$1" f
+  rm -rf "$d"
+  mkdir -p "$d/infra/db/roles" "$d/scripts/container/fixtures"
+  ln -s "$ROOT/packages" "$d/packages"
+  ln -s "$ROOT/services" "$d/services"
+  for f in "$ROOT/scripts/container"/*; do
+    [[ "$(basename "$f")" == fixtures ]] && continue
+    ln -s "$f" "$d/scripts/container/$(basename "$f")"
+  done
+  for f in "$ROOT/scripts/container/fixtures"/*; do
+    ln -s "$f" "$d/scripts/container/fixtures/$(basename "$f")"
+  done
+  ln -s "$ROOT/infra/db/roles/least-privilege.sql" "$d/infra/db/roles/least-privilege.sql"
+}
+replace() { rm -f "$1"; cat > "$1"; }  # المحتوى من stdin
+
+# ── M1 وM2: tsx ─────────────────────────────────────────────────────────────
 mutate "$BASE-mut-tsx-script" "node -e \"const fs=require('fs'),f='/app/services/marketplace/package.json',d=JSON.parse(fs.readFileSync(f,'utf8'));d.scripts['db:migrate:runtime']='tsx src/db/migrate-cli.ts';fs.writeFileSync(f,JSON.stringify(d,null,2))\""
 expect_fail "M1 tsx in @wasla/marketplace-service db:migrate:runtime" "$BASE-mut-tsx-script" \
   "@wasla/marketplace-service (active): المحاولةُ 1 خرجَتْ بـ127"
 
-mutate "$BASE-mut-tsx-binary" "mkdir -p /app/node_modules/.bin && printf '#!/bin/sh\\nexit 0\\n' > /app/node_modules/.bin/tsx && chmod 755 /app/node_modules/.bin/tsx"
+mutate "$BASE-mut-tsx-binary" "mkdir -p /app/node_modules/.bin && printf '#!/bin/sh\\\\nexit 0\\\\n' > /app/node_modules/.bin/tsx && chmod 755 /app/node_modules/.bin/tsx"
 expect_fail "M2 tsx executable back in the image" "$BASE-mut-tsx-binary" \
   "tsx في الصورةِ المنشورة"
+
+# ── M3: الإعدادُ يعودُ إلى المنحِ وحدَه (سلوكُ 6b1903e0) ────────────────────
+farm "$TMP/m3"
+replace "$TMP/m3/infra/db/roles/least-privilege.sql" <<'SQL'
+-- Mutation M3: the 6b1903e0 behaviour — GRANT-only. No REASSIGN OWNED, no membership
+-- revoke, no REVOKE of pre-existing direct grants, no assertion.
+ALTER ROLE wasla_migrator NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+ALTER ROLE wasla_runtime  NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT;
+
+DO $$
+BEGIN
+  EXECUTE format('REVOKE ALL ON DATABASE %I FROM PUBLIC', current_database());
+  EXECUTE format('GRANT CONNECT, CREATE ON DATABASE %I TO wasla_migrator', current_database());
+  EXECUTE format('GRANT CONNECT ON DATABASE %I TO wasla_runtime', current_database());
+END
+$$;
+
+REVOKE ALL ON SCHEMA public FROM PUBLIC;
+ALTER SCHEMA public OWNER TO wasla_migrator;
+GRANT USAGE ON SCHEMA public TO wasla_runtime;
+
+ALTER DEFAULT PRIVILEGES FOR ROLE wasla_migrator IN SCHEMA public
+  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO wasla_runtime;
+ALTER DEFAULT PRIVILEGES FOR ROLE wasla_migrator IN SCHEMA public
+  GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO wasla_runtime;
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO wasla_runtime;
+GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO wasla_runtime;
+SQL
+expect_fail_run "M3 least-privilege.sql back to GRANT-only" "[role-hardening:not-clean-after-setup]" \
+  bash "$TMP/m3/scripts/container/verify-image-migrations.sh" "$BASE"
+
+# ── M4: اختبارُ التلوّثِ أُزيلَ (تلويثٌ نظيف) ──────────────────────────────
+farm "$TMP/m4"
+replace "$TMP/m4/scripts/container/fixtures/dirty-runtime-role.sql" <<'SQL'
+-- Mutation M4: the contamination is gone. The objects a migrated database has are
+-- here, but nothing is dirty, so the negative control has nothing to detect.
+CREATE TABLE IF NOT EXISTS public.role_probe_table (id integer PRIMARY KEY, note text);
+CREATE SEQUENCE IF NOT EXISTS public.role_probe_seq;
+ALTER TABLE public.role_probe_table OWNER TO wasla_migrator;
+ALTER SEQUENCE public.role_probe_seq OWNER TO wasla_migrator;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.role_probe_table TO wasla_runtime;
+GRANT USAGE, SELECT, UPDATE ON SEQUENCE public.role_probe_seq TO wasla_runtime;
+SQL
+expect_fail_run "M4 contaminant removed (clean fixture)" "[role-hardening:dirty-not-detected]" \
+  env WASLA_IMAGE="$BASE" bash "$TMP/m4/scripts/container/verify-runtime-role-hardening.sh"
+
+# ── M5: المسبارُ يكفُّ عن الإبلاغِ عن العضويّةِ والملكيّة ────────────────────
+farm "$TMP/m5"
+grep -v -e 'runtime role is a member of' -e 'runtime role reaches ' -e 'is owned by the runtime role' \
+  "$ROOT/scripts/container/pg-probe.mjs" > "$TMP/probe-mutated.mjs"
+replace "$TMP/m5/scripts/container/pg-probe.mjs" < "$TMP/probe-mutated.mjs"
+expect_fail_run "M5 probe stops reporting membership and ownership" "[role-hardening:dirty-not-detected]" \
+  env WASLA_IMAGE="$BASE" bash "$TMP/m5/scripts/container/verify-runtime-role-hardening.sh"
 
 "${DOCKER[@]}" image rm -f "$BASE-mut-tsx-script" "$BASE-mut-tsx-binary" >/dev/null 2>&1 || true
 
 if ((FAILED)); then
-  printf '%s✗ the migration check did not catch a mutation — it is not a gate%s\n' "$RED" "$RST"
+  printf '%s✗ a mutation survived a gate — the gate is not measuring what it claims%s\n' "$RED" "$RST"
   exit 1
 fi
-printf '%s✓ both tsx mutations fail verify-image-migrations.sh%s\n' "$GRN" "$RST"
+printf '%s✓ all five mutations fail the gate they must fail (tsx ×2, GRANT-only setup, no contaminant, weakened probe)%s\n' "$GRN" "$RST"

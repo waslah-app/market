@@ -7,13 +7,29 @@
 //
 //   PGX_URL=…                     node pg-probe.mjs count-tables
 //   PGX_URL=… PGX_ROLE_PASSWORD=… node pg-probe.mjs ensure-role <name>
+//   PGX_URL=…                     node pg-probe.mjs ensure-database <name>
+//   PGX_URL=…                     node pg-probe.mjs drop-database <name>
 //   PGX_URL=…                     node pg-probe.mjs sql-file <path>
 //   PGX_URL=…                     node pg-probe.mjs probe-runtime
 //
-// `probe-runtime` connects as the runtime role and exits 0 only if every DDL / owner-only
-// statement below is refused with SQLSTATE 42501 (insufficient_privilege) and the role still
-// holds SELECT/INSERT/UPDATE/DELETE on every migrated table in `public`. Each attempt runs in
-// its own transaction that is always rolled back, so a privilege leak cannot persist.
+// `probe-runtime` connects as the runtime role and exits 0 only if, measured from
+// inside that role:
+//   * it holds no privileged attribute and is a member of no role (direct or
+//     reachable through membership) — a membership is a live SET ROLE path even
+//     with NOINHERIT, so it is reported, not assumed harmless;
+//   * it can CONNECT but cannot CREATE or create TEMP objects on the database;
+//   * it cannot CREATE in any user schema, and can USAGE `public`;
+//   * it owns no table, view, sequence, schema or function;
+//   * every table in `public` keeps SELECT/INSERT/UPDATE/DELETE and holds none of
+//     TRUNCATE/TRIGGER/REFERENCES, and no column-level REFERENCES either;
+//   * every sequence in `public` keeps USAGE and SELECT, is not owned by it, and
+//     is not alterable or droppable by it;
+//   * each DDL / owner-only statement below is refused with SQLSTATE 42501
+//     (insufficient_privilege), including SET ROLE to the migrator, ALTER/DROP
+//     SEQUENCE and ALTER SCHEMA.
+// Each attempt runs in its own transaction that is always rolled back, so a
+// privilege leak cannot persist. Privileges are measured with has_*_privilege and
+// by attempting the statement — never by role name alone.
 import { readFileSync } from "node:fs";
 
 // The image's own driver. PGX_PG_MODULE overrides the path only for running this file outside
@@ -30,6 +46,8 @@ if (!url) {
 const client = new pg.Client({ connectionString: url });
 await client.connect();
 
+const NAME = /^[a-z_][a-z0-9_]*$/;
+
 async function main() {
   switch (mode) {
     case "count-tables": {
@@ -40,7 +58,7 @@ async function main() {
       return 0;
     }
     case "ensure-role": {
-      if (!/^[a-z_][a-z0-9_]*$/.test(arg ?? "")) throw new Error("ensure-role: invalid role name");
+      if (!NAME.test(arg ?? "")) throw new Error("ensure-role: invalid role name");
       const password = process.env.PGX_ROLE_PASSWORD;
       if (!password) throw new Error("ensure-role: PGX_ROLE_PASSWORD is required");
       // The password travels as a bind parameter into a session setting and is read back
@@ -57,6 +75,23 @@ END
 $probe$`);
       await client.query("select set_config('wasla.probe_secret', '', false)");
       console.log(`role ${arg} ready`);
+      return 0;
+    }
+    case "ensure-database": {
+      if (!NAME.test(arg ?? "")) throw new Error("ensure-database: invalid database name");
+      const found = await client.query("select 1 from pg_database where datname = $1", [arg]);
+      if (!found.rowCount) {
+        await client.query(`CREATE DATABASE "${arg}"`);
+        console.log(`database ${arg} created`);
+        return 0;
+      }
+      console.log(`database ${arg} ready`);
+      return 0;
+    }
+    case "drop-database": {
+      if (!NAME.test(arg ?? "")) throw new Error("drop-database: invalid database name");
+      await client.query(`DROP DATABASE IF EXISTS "${arg}"`);
+      console.log(`database ${arg} dropped`);
       return 0;
     }
     case "sql-file": {
@@ -83,6 +118,79 @@ async function probeRuntime() {
     if (role[attr]) failures.push(`runtime role has ${attr}`);
   }
 
+  // Database-level: CONNECT is the minimum, CREATE and TEMP are DDL paths.
+  const db = (
+    await client.query(
+      `select current_database() as name,
+              has_database_privilege(current_user, current_database(), 'CONNECT') as can_connect,
+              has_database_privilege(current_user, current_database(), 'CREATE') as can_create,
+              has_database_privilege(current_user, current_database(), 'TEMP') as can_temp`,
+    )
+  ).rows[0];
+  if (!db.can_connect) failures.push(`runtime role cannot CONNECT to database ${db.name}`);
+  if (db.can_create) failures.push("runtime role can CREATE in the database");
+  if (db.can_temp) failures.push("runtime role can create TEMP objects in the database");
+
+  // Memberships: direct, then anything reachable through them. NOINHERIT hides a
+  // membership from automatic privilege use but SET ROLE still reaches the role.
+  const direct = (
+    await client.query(
+      `select g.rolname
+         from pg_auth_members m
+         join pg_roles g on g.oid = m.roleid
+         join pg_roles u on u.oid = m.member
+        where u.rolname = current_user
+        order by 1`,
+    )
+  ).rows;
+  for (const { rolname } of direct) failures.push(`runtime role is a member of ${rolname}`);
+  const reachable = (
+    await client.query(
+      `select rolname from pg_roles
+        where rolname <> current_user and pg_has_role(current_user, oid, 'MEMBER')
+        order by 1`,
+    )
+  ).rows;
+  for (const { rolname } of reachable) {
+    failures.push(`runtime role reaches ${rolname} through role membership`);
+  }
+
+  // Schemas: CREATE anywhere is the DDL path into every object there.
+  const schemas = (
+    await client.query(
+      `select n.nspname,
+              has_schema_privilege(current_user, n.oid, 'CREATE') as can_create,
+              has_schema_privilege(current_user, n.oid, 'USAGE') as can_use
+         from pg_namespace n
+        where n.nspname not like 'pg\\_%' and n.nspname <> 'information_schema'
+        order by 1`,
+    )
+  ).rows;
+  for (const s of schemas) {
+    if (s.can_create) failures.push(`schema ${s.nspname}: runtime role holds CREATE`);
+    if (s.nspname === "public" && !s.can_use) failures.push("schema public: runtime role lacks USAGE");
+  }
+
+  // Sequences: ownership is DDL (ALTER/DROP SEQUENCE), so it is checked as such.
+  const sequences = (
+    await client.query(
+      `select quote_ident(schemaname) || '.' || quote_ident(sequencename) as s, sequenceowner
+         from pg_sequences where schemaname = 'public' order by 1`,
+    )
+  ).rows;
+  if (sequences.length === 0) failures.push("no sequence in public — nothing was measured");
+  for (const { s, sequenceowner } of sequences) {
+    if (sequenceowner === role.name) failures.push(`sequence ${s} is owned by the runtime role`);
+    const p = (
+      await client.query(
+        `select has_sequence_privilege(current_user, $1, 'USAGE') u,
+                has_sequence_privilege(current_user, $1, 'SELECT') s`,
+        [s],
+      )
+    ).rows[0];
+    if (!(p.u && p.s)) failures.push(`sequence ${s}: runtime role lacks USAGE/SELECT (u=${p.u} s=${p.s})`);
+  }
+
   const tables = (
     await client.query(
       `select quote_ident(schemaname) || '.' || quote_ident(tablename) as t, tableowner
@@ -104,6 +212,23 @@ async function probeRuntime() {
     ).rows[0];
     if (!(p.s && p.i && p.u && p.d)) failures.push(`${t}: runtime role lacks DML (s=${p.s} i=${p.i} u=${p.u} d=${p.d})`);
     if (p.tr || p.tg || p.rf) failures.push(`${t}: runtime role holds TRUNCATE/TRIGGER/REFERENCES (${p.tr}/${p.tg}/${p.rf})`);
+  }
+
+  // Column-level grants survive a table-level REVOKE; REFERENCES there is excess.
+  const columnGrants = (
+    await client.query(
+      `select c.relname, a.attname, p.privilege_type
+         from pg_attribute a
+         join pg_class c on c.oid = a.attrelid
+         join pg_namespace n on n.oid = c.relnamespace
+         cross join lateral aclexplode(a.attacl) p
+         join pg_roles g on g.oid = p.grantee
+        where a.attacl is not null and g.rolname = current_user and p.privilege_type = 'REFERENCES'
+        order by 1, 2`,
+    )
+  ).rows;
+  for (const { relname, attname } of columnGrants) {
+    failures.push(`public.${relname}(${attname}): column-level REFERENCES held by the runtime role`);
   }
 
   const target = tables[0]?.t ?? "public.wasla_missing";
@@ -137,11 +262,20 @@ async function probeRuntime() {
     ["ALTER TABLE DISABLE TRIGGER ALL", `ALTER TABLE ${target} DISABLE TRIGGER ALL`],
     ["ALTER TABLE DISABLE ROW LEVEL SECURITY", `ALTER TABLE ${target} DISABLE ROW LEVEL SECURITY`],
     ["CREATE SCHEMA", "CREATE SCHEMA wasla_probe"],
+    ["ALTER SCHEMA public RENAME", "ALTER SCHEMA public RENAME TO wasla_probe_schema"],
     ["CREATE FUNCTION", "CREATE FUNCTION public.wasla_probe() RETURNS int LANGUAGE sql AS 'select 1'"],
     ["CREATE TEMP TABLE", "CREATE TEMP TABLE wasla_probe_tmp (x int)"],
+    ["CREATE SEQUENCE", "CREATE SEQUENCE public.wasla_probe_seq"],
     ["SET session_replication_role", "SET LOCAL session_replication_role = replica"],
+    ["SET ROLE wasla_migrator", "SET ROLE wasla_migrator"],
     ["CREATE ROLE", "CREATE ROLE wasla_probe_role"],
   ];
+  if (sequences.length > 0) {
+    mustBeDenied.push(
+      ["ALTER SEQUENCE", `ALTER SEQUENCE ${sequences[0].s} RESTART WITH 1`],
+      ["DROP SEQUENCE", `DROP SEQUENCE ${sequences[0].s}`],
+    );
+  }
   for (const [name, sql] of mustBeDenied) {
     await client.query("BEGIN");
     try {
@@ -159,7 +293,10 @@ async function probeRuntime() {
     for (const f of failures) console.log(`✗ ${f}`);
     return 1;
   }
-  console.log(`✓ runtime role ${role.name}: DML on ${tables.length} table(s); ${mustBeDenied.length} DDL/owner statements denied`);
+  console.log(
+    `✓ runtime role ${role.name}: DML on ${tables.length} table(s) and USAGE/SELECT on ${sequences.length} sequence(s); ` +
+      `no ownership, no membership, ${mustBeDenied.length} DDL/owner statements denied`,
+  );
   return 0;
 }
 

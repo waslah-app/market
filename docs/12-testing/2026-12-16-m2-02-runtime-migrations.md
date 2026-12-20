@@ -69,3 +69,58 @@
 ### غير مُثبت محليًا
 - تشغيل السكربتين على الصورة نفسها (لا Docker في بيئة التنفيذ). الحكم لـ`image-supply-chain` في CI على رأس الطلب.
 - إقلاع الخدمات بدور التشغيل: حارس الإعادة ينشئ جدوله عند الإقلاع، و`identity` تنشئ تسلسلًا، و`search` يستعمل `TRUNCATE` في إعادة البناء. هذه فجوات مسجّلة في `MIGRATION_OWNERS.md` وليست مُصلَحة هنا.
+
+## تحديث 2026-12-20 — فجوة صلاحيات Runtime (مراجعة #75 على الرأس `6b1903e0`)
+
+### العيب كما وُصف في المراجعة
+`least-privilege.sql` كان يمنح ولا يسحب: لا `REVOKE` فيه إلا من `PUBLIC`، فدورُ تشغيلٍ موجودٌ
+مسبقاً ومُلوَّثٌ يبقى محتفظاً بصلاحياته المباشرة على مستوى database وschema والجداول
+والتسلسلات، وبملكيّاته، وبعضويّاته. و`NOINHERIT` لا يزيل العضويّة ولا يمنع `SET ROLE`، فافتراضُ
+أنّه يحصر الصلاحيات غير صحيح.
+
+### ما تغيّر
+- **`infra/db/roles/least-privilege.sql`** أُعيد بناؤه ليعمل على دورٍ موجودٍ مسبقاً: `REASSIGN OWNED`
+  إلى `wasla_migrator`، ثم سحب كل عضويّة من `pg_auth_members`، ثم سحب قبل المنح على مستوى
+  database وschema والجداول والتسلسلات والأعمدة (ACL العموديّة لا يزيلها `REVOKE` على الجدول)
+  وdefault privileges. وينتهي بكتلة تحقّقٍ تُطلق استثناءً وتُجهض الإعداد إذا بقي أي مسار منحٍ
+  خارج الملفّ — سمةُ دورٍ أو عضويّة أو ملكيّة أو مدخل ACL خارج القائمة المسموحة. الحدّ المُعلَن:
+  صلاحيات `EXECUTE` على الدوالّ لا تُدقَّق.
+- **`scripts/container/pg-probe.mjs`** يقيس الآن: سمات الدور؛ `CONNECT` مطلوب و`CREATE`/`TEMP`
+  ممنوعان على القاعدة؛ العضويّات المباشرة من `pg_auth_members` والوصول عبرها بـ
+  `pg_has_role(..., 'MEMBER')`؛ `CREATE` على المخطّطات ممنوع و`USAGE` على `public` مطلوب؛
+  التسلسلات من `pg_sequences` (الملكيّة، و`USAGE`/`SELECT` مطلوبان)؛ الجداول (DML مطلوب،
+  و`TRUNCATE`/`TRIGGER`/`REFERENCES` والملكيّة ممنوعة)؛ `REFERENCES` على مستوى العمود عبر
+  `aclexplode(attacl)`؛ وضبطٌ إيجابيّ يثبت أن DML المطلوب يعمل فعلاً. وأُضيف وضعا
+  `ensure-database` و`drop-database` لقاعدة اختبارٍ مؤقّتة.
+- **`scripts/container/fixtures/dirty-runtime-role.sql`** (جديد) يلوّث دور التشغيل بثمانِ فئات:
+  `CREATE`/`TEMP` على القاعدة، و`CREATE` على `public`، و`TRUNCATE`/`TRIGGER`/`REFERENCES` على
+  جدول، و`REFERENCES` على عمود، وملكيّة جدول وتسلسل ومخطّط، وعضويّة في دورٍ أعلى، ومنح
+  `TRUNCATE` عبر default privilege. و**`cleanup-dirty-runtime-role.sql`** يزيل أثره.
+- **`scripts/container/verify-runtime-role-hardening.sh`** (جديد) يطبّق التلوّث، ويطلب من المسبار
+  كشفه وتسميته (`[role-hardening:dirty-not-detected]`)، ثم يطبّق الإعداد، ويطلب مسباراً نظيفاً
+  (`[role-hardening:not-clean-after-setup]`)، ثم ينظّف ويسقط قاعدة الاختبار.
+- **`verify-image-migrations.sh`** يشغّل هذا الفحص قبل الهجرات (المقطع «1ب»)، فإعدادٌ يعيد المنح
+  فقط يسقط قبل أن تُهاجَر أي قاعدة.
+- **`verify-image-migrations-mutation.sh`**: أُضيفت M3 (إعداد بالمنح وحده ⇒
+  `[role-hardening:not-clean-after-setup]`)، وM4 (إزالة التلوّث من الحالة الابتدائيّة ⇒
+  `[role-hardening:dirty-not-detected]`)، وM5 (مسبار مُضعَّف بحذف تقارير العضويّة والملكيّة ⇒
+  `[role-hardening:dirty-not-detected]`).
+
+### الأدلة المحلية (PostgreSQL 19.0 حقيقي، بلا Docker)
+| الأمر | النتيجة |
+|---|---|
+| المسبار على الدور الملوّث قبل الإعداد | خروج 1 بـ~28 مخالفة، تشمل العضويّة والملكيّة و`TRUNCATE`/`TRIGGER`/`REFERENCES` و`REFERENCES` على العمود و`CREATE` على المخطّط |
+| `least-privilege.sql` ثم المسبار | خروج 0: 18 عبارة مرفوضة بـ42501، وDML على جدولين، و`USAGE`/`SELECT` على تسلسلين |
+| تطبيق `least-privilege.sql` مرّتين | خروج 0 — التكرار آمن |
+| إضافة `ALTER DEFAULT PRIVILEGES … GRANT TRUNCATE … TO wasla_runtime` ثم الإعداد | فشل مغلق: `least-privilege: wasla_runtime is not clean after setup: default privilege TRUNCATE on object type r survived` |
+| `verify-runtime-role-hardening.sh` كاملاً (المسار الحقيقي) | خروج 0: كُشف الدور الملوّث، ثم نُظِّف، ثم مرّ المسبار |
+| M3 (سكربت منحٍ وحده بدل الإعداد) | فشل بـ`[role-hardening:not-clean-after-setup]` كما يُشترط |
+| M4 (حالة ابتدائيّة بلا تلوّث) | فشل بـ`[role-hardening:dirty-not-detected]` كما يُشترط |
+| M5 (مسبار بلا تقارير العضويّة والملكيّة) | فشل بـ`[role-hardening:dirty-not-detected]` كما يُشترط |
+
+### غير مُثبت محليًا
+- لا Docker في بيئة التنفيذ، فلم تُشغَّل السكربتات على الصورة المبنيّة نفسها، ولا M3 عبر
+  `verify-image-migrations.sh` كاملاً؛ M3 قيست بأثرها الداخلي على نفس سكربت التحصين. الحكم
+  النهائي لـ`image-supply-chain` في CI على الرأس الجديد.
+- الطفرات M1/M2 لم تُعَد قياسها محليًا هنا؛ تبقى كما هي في CI.
+- لم تُطبَّق صلاحيات الأدوار على أي قاعدة حقيقيّة، ولا على الإنتاج — ذلك قرار مالكٍ وتغييرٌ منفصل.
