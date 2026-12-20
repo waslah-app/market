@@ -617,6 +617,30 @@ export function buildDeliveryHttpApp(deps: DeliveryHttpDeps): DeliveryHttpApp {
     serviceIdentity: { scopes, beneficiary: "asserted", actors },
   });
 
+  /*
+   * مسارٌ `asserted` يقبلُ **مُمرِّراً معلَناً** واحداً بالاسمِ، لا أكثر.
+   *
+   * لماذا لزمَ؟ لأنّ `via` في التأكيدِ هي الخدمةُ التي صكَّتْهُ من `identity` — وهي
+   * حدٌّ من `customer-bot` أو `driver-bot` أو `partner-bot` حصراً
+   * (`ASSERTION_ACTOR_BY_CALLER`). فحينَ يقرأُ `marketplace` طلبَ متجرٍ **باسمِ
+   * المُقيِّم** للتحقّقِ من شراءٍ مكتمل، يصلُ التأكيدُ كما صكَّهُ الحدُّ و`via` فيه
+   * `customer-bot`، بينما المُنادي هوَ `marketplace`؛ فمقارنةُ `callerService` بـ`via`
+   * وحدَها ترفضُ بـ`via_not_allowed` (403). والمُمرِّرُ المعلَنُ هوَ الفرقُ بين
+   * «خدمةٌ تُقدِّمُ تأكيدَ غيرِها» و«خدمةٌ تُنشئُ هويةً»: التأكيدُ يبقى مُوقَّعاً
+   * ومُتحقَّقاً منه هنا، والمُمرِّرُ لا يصنعُهُ ولا يُعدِّلُهُ.
+   *
+   * ولماذا بالاسمِ لا قائمةً عامّةً؟ لأنّ كلَّ مُمرِّرٍ يوسّعُ من يستطيعُ تقديمَ
+   * تأكيدِ الحدِّ على هذا المسار؛ فالتوسيعُ يُكتَبُ صراحةً في موضعِ المسارِ ويُقرأُ
+   * في المراجعة، ولا يُورَّثُ لمسارٍ آخر. (السابقةُ: `matching` يعلنُ `drivers`
+   * لمُمرِّرِ السائقِ.)
+   */
+  const assertedForwardedBy = (
+    forwarders: readonly string[],
+    ...scopes: readonly string[]
+  ): DeliveryRouteConfig => ({
+    serviceIdentity: { scopes, beneficiary: "asserted", actors: ["customer"], forwarders },
+  });
+
   // قبلَ أوّلِ مسارٍ: حاجزُ التصنيفِ يرى ما يُسجَّلُ بعدَهُ لا ما قبلَهُ.
   registerServiceIdentity(app, {
     ...deps.serviceIdentity,
@@ -713,7 +737,14 @@ export function buildDeliveryHttpApp(deps: DeliveryHttpDeps): DeliveryHttpApp {
     return reply.status(201).send(toStoreOrderResponse(result.order));
   });
 
-  app.get("/store-orders/:orderPublicId", { config: asserted(DELIVERY_SCOPES.storeOrderRead) }, async (request, reply) => {
+  /*
+   * القراءةُ باسمِ المُقيِّم: `marketplace` مُمرِّرٌ معلَنٌ على هذا المسارِ وحدَهُ
+   * (CLM-0823) — يقرأُ الطلبَ للتحقّقِ من شراءٍ مكتملٍ قبلَ قبولِ تقييمٍ، والتأكيدُ
+   * الذي يُقدِّمُهُ صكَّهُ الحدُّ (`via = customer-bot`) فلا يوافقُ اسمَ الخدمةِ
+   * المُنادية. وملكيّةُ الطلبِ تبقى مفروضةً أدناه: `customerRef` يُقارَنُ
+   * بـ`endUser.publicId`، فالمُمرِّرُ لا يقرأُ طلبَ غيرِ صاحبِ التأكيد.
+   */
+  app.get("/store-orders/:orderPublicId", { config: assertedForwardedBy(["marketplace"], DELIVERY_SCOPES.storeOrderRead) }, async (request, reply) => {
     const publicId = parseOrderPublicIdParam(request.params);
     const order = await deps.readPort.getOrderByPublicId(publicId);
     if (order === null) {

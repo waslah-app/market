@@ -211,3 +211,13 @@ dispatch / delivery / tick-scheduler ──(wsvc3 بلا obo، صلاحية نظ
 
 **الحالات بلا تغيير:** RISK-0042 `open` · RISK-0059 `open` · RISK-0058 `mitigating` · RISK-0055 `mitigating` · M6-18B `Blocked`.
 
+## تعديل CLM-0823 (2026-12-20) — `marketplace` مُمرِّرٌ مُسمّى على مسارِ قراءةِ طلبِ المتجرِ وحدَهُ
+
+**ما كانَ مكسوراً ومقيساً:** `GET /store-orders/:orderPublicId` في `services/delivery` كانَ `asserted` بلا `forwarders`، وبوّابةُ المستقبِلِ تقبلُ النداءَ فقط إذا كانَ `callerService === payload.via` أو كانَ `callerService` مُدرَجاً في `forwarders` للمسارِ. و`via` هي بوتُ القناةِ التي أصدرَتِ التأكيدَ (`customer-bot`/`driver-bot`/`partner-bot` حسب `ASSERTION_ACTOR_BY_CALLER`)، فلا تساوي `marketplace` أبداً. فكانَ `marketplace` — وهو يقرأُ الطلبَ للتحقّقِ من شراءٍ مكتملٍ قبلَ كتابةِ تقييمِ متجرٍ (ADR-078) — يُرفَضُ بـ`via_not_allowed` → **403** `AUTHZ_USER_ASSERTION_MISMATCH`. قيسَ ذلك باختبارٍ على المسارِ نفسِه: بلا الإعلانِ يعودُ 403 بدلَ 200، ومعه يعودُ 200.
+
+**ما قُرِّرَ:** `marketplace` مُمرِّرٌ **مُسمّى**، على هذا المسارِ وحدَهُ: `assertedForwardedBy(["marketplace"], DELIVERY_SCOPES.storeOrderRead)`. والاسمُ لا يُشتَرى به شيءٌ على مسارٍ آخر: كلُّ مسارٍ `asserted` آخرَ في `delivery` (ومنه `POST /store-orders/:orderPublicId/cancellation`) لا يُعلِنُ مُمرِّراً، فيُرفَضُ `marketplace` عليه بـ403 — وهذا مُثبَتٌ باختبارٍ مستقلٍّ لا بالاستنتاج.
+
+**ما لم يتغيّرْ ولماذا هو الحدُّ الحقيقيُّ:** التمريرُ يوسّعُ **مَن يُقدِّمُ** التأكيدَ، لا **ماذا يُقرأ**. التحقّقُ من ملكيّةِ الطلبِ يبقى داخلَ `delivery` بمقارنةِ `order.customerRef` بـ`endUser.publicId` المستخرَجِ من التأكيدِ المُتحقَّقِ منه، فطلبُ مستخدمٍ آخرَ يعيدُ **404** `DELIVERY_ORDER_NOT_FOUND` (لا وجودَ ولا 403 يكشفُ الحضور)، وهو مقيسٌ في الاختبارِ نفسِه. والمُمرِّرُ لا يملكُ مفتاحَ توقيعٍ: تأكيدٌ بيدٍ أخرى يُرفَضُ **401** `AUTHN_USER_ASSERTION_INVALID` قبلَ قراءةِ أيِّ ادّعاء؛ وتغييرُ `sub` يُسقِطُهُ `obo_mismatch`، وتغييرُ `aud` يُسقِطُهُ `wrong_audience`، وتغييرُ `act` يُسقِطُهُ `actor_not_allowed` — كلُّها **403** `AUTHZ_USER_ASSERTION_MISMATCH`. فالتفويضُ مُقيَّدٌ بثلاثةِ أبعادٍ معاً: المسارُ، والفاعلُ، والجمهورُ.
+
+**حدُّ الإثبات:** هذا كلُّه اختباراتُ وحدةٍ على تطبيقِ `delivery` الحقيقيِّ (Fastify inject) وليس نشراً حقيقيّاً؛ ولا يُثبتُ شيئاً عن إعدادِ `aud` على حدِّ القناةِ ولا عن منحِ `delivery:store-order:read` في الإنتاج — كلاهما قرارُ مالكٍ لم يُمنَحْ.
+
