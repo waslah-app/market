@@ -165,7 +165,7 @@ describe.skipIf(!enabled)("Market ⇄ real WASLA CORE", () => {
           const r = await fetch(`${URL_}/v1/identities`, {
             method: "POST",
             headers: { authorization: `Bearer ${MARKET}`, "content-type": "application/json" },
-            body: JSON.stringify({ channel_type: "telegram", external_id: ext, source_system: "wasla-market" }),
+            body: JSON.stringify({ channel_type: "telegram", external_id: ext }),
           });
           return { status: r.status, body: (await r.json()) as { principal_id?: string; created?: boolean } };
         }),

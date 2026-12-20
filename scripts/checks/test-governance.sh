@@ -1666,6 +1666,15 @@ t "تحقُّقُ الإثباتِ بلا GH_TOKEN يُرفَض" fail \
   _wf_sed '/GH_TOKEN: ${{ github.token }}/d' ci.yml
 t "تحقُّقُ الإثباتِ بـcontinue-on-error يُرفَض" fail \
   _wf_sed 's|      - name: "تحقُّقٌ من الإثباتِ"|      - name: "تحقُّقٌ من الإثباتِ"\n        continue-on-error: true|' ci.yml
+# (25)–(30) CLM-0811: لا اعتمادَ كوسيطٍ لـ`env` — `env -C … DATABASE_URL=…` يضعُه في /proc/<pid>/cmdline.
+# قِيسَ على main `221d658f`: `scripts/ci/core-e2e/up.sh:111,113` (DATABASE_URL · TELEGRAM_BOT_TOKEN).
+_argv_case() { local f rc; f="$(mktemp --suffix=.sh)"; printf '%s\n' "$1" >"$f"; bash scripts/checks/validate-no-secret-argv.sh "$f"; rc=$?; rm -f "$f"; return "$rc"; }
+t "لا اعتمادَ كوسيطٍ لـenv في scripts/ (الشجرةُ الحاليّة)" pass bash scripts/checks/validate-no-secret-argv.sh
+t "env -C … DATABASE_URL=… كوسيطٍ يُرفَض" fail _argv_case 'start core-api env -C "$D" NODE_ENV=production DATABASE_URL="$U" node dist/server.js'
+t "env بسطرٍ مكسورٍ يحملُ TOKEN يُرفَض" fail _argv_case $'start r env -C "$D" A=1 \\\n  TELEGRAM_BOT_TOKEN="$T" node dist/relay.js'
+t "إسنادٌ بادئةٌ بلا env يمرّ (بيئةٌ لا وسيط)" pass _argv_case '( cd "$D" && DATABASE_URL="$U" node x.js )'
+t "export ثمّ exec يمرّ" pass _argv_case 'export DATABASE_URL="$U"; exec node x.js'
+t "GH_TOKEN= فارغٌ لإلغاءِ الرمزِ يمرّ" pass _argv_case 'env -u X CI=true GH_TOKEN= bash -c y'
 # (20)–(24) F-07 · CLM-0777: مستودعٌ يُسحَبُ باسمٍ سابقٍ لنقلِ المنظّمةِ يعملُ عبرَ إعادةِ التوجيهِ وحدَها.
 # قِيسَ على main `0f332c4c`: `core-e2e` و`core-pin-freshness` يسحبانِ `uxxxug/wasla-core`. يُرفَضُ في
 # `repository:` و`git clone https://github.com/…` و`uses:`، والتعليقُ التاريخيُّ يمرُّ.

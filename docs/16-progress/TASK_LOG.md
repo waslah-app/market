@@ -1,3 +1,97 @@
+# 2026-12-20 — CLM-0815 — رفعُ تثبيتِ CORE إلى `52f296a4` (CORE #181)
+
+- **Work Item(s):** M8-04 (وظيفةُ `core-e2e`) — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `ci/clm-0815-core-pin-52f296a4`
+- **النطاق:** `.github/workflows/ci.yml` (`WASLA_CORE_SHA`) · `docs/12-testing/CROSS_SYSTEM_E2E.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** دُمِجَ CORE #181 في `52f296a4ab8a52e8c288a287f574d925238d13f5`، وتغيّرَ سطحُ عقدِ CORE بعدَ التثبيتِ `f9da69b2`؛ فسقطَ `core-e2e` على #60 عندَ `6e2fd033` رغم أن فرقَ #60 لا يمسُّ `.github`. التثبيتُ المستقلُّ يفصلُ اعتمادَ السطحِ عن طلبِ مراجعةِ المتجرِ.
+- **Risk(s):** none — لا يمسُّ بياناتِ الإنتاجِ ولا الأسرارَ ولا النشر.
+- **Deployment:** none — لا نشرَ ولا ترحيل.
+- **غيرُ المقيس:** `core-e2e` أمامَ `52f296a4` على مُشغِّلِ GitHub، وهو القياسُ الحاسم.
+- **Next:** مراجعةُ مالكٍ آخرَ من مالكي الشيفرة.
+
+---
+
+# 2026-12-19 — CLM-0812 — الهويّة: تسلسلُ `wasla_public_id_seq` ملكُ الترحيلِ، والتشغيلُ يفحصُه للقراءةِ فقط
+
+- **Work Item(s):** M1-01 (الهويّة) — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `fix/identity-public-id-seq-migration` (على `main` `221d658f`؛ لا يعتمدُ على #75)
+- **السبب:** `server.ts` كان يُنفِّذُ `ensurePublicIdSequence` = `CREATE SEQUENCE IF NOT EXISTS` في كلِّ إقلاع؛ يحتاجُ CREATE على المخطَّطِ (يُفحَصُ قبلَ الوجود)، ودورُ التشغيلِ DML فقط فلا تُقلِعُ الهويّةُ به. والتسلسلُ لم يكن في `schema.sql` ولا في أيِّ ترحيل.
+- **النطاق:** `services/identity/contracts/schema.sql` · `drizzle/0004_public_id_sequence{,.down}.sql` + `_journal.json` · `src/infrastructure/drizzle/db.ts` (`assertPublicIdSequence` + `PublicIdSequenceUnavailableError`؛ حُذِفَ `ensurePublicIdSequence`) · `src/http/server.ts` · الاختبارات: `postgres-repository.integration.test.ts` (كتلةٌ جديدةٌ بأربعِ حالاتٍ في ملفٍّ قائم) ومُنادو الدالّةِ القديمةِ في `exit-gate.e2e` و`packages/channel-e2e` (ملفّان) و`services/geography` `phase02-exit-gate.e2e` · `infra/migrations/migration-owners.json` (3→4) · `docs/08-infrastructure/MIGRATION_OWNERS.md` · `docs/07-security/runtime-db-privileges/IDENTITY-public-id-sequence.md` · `docs/04-api/SERVICE_STARTUP_PERSISTENCE.md` (شرطُ الإقلاع).
+- **الاختبارُ أوّلاً (PostgreSQL 18 محلّيّ):** بالفحصِ الجديدِ وقبلَ تعديلِ العقد: حالةُ «الترحيلُ يُنشئُ التسلسلَ ودورُ التشغيلِ يسحبُ منه» تسقطُ (التسلسلُ غائب) وإعدادُ الحزمةِ الرئيسيّةِ كذلك (2 فشل / 2 نجاح / 3 تخطٍّ). بعدَه: تكاملُ الهويّةِ 23/23 (ومنه تكافؤُ الترحيلاتِ والعقدِ في بُعدِ المتتابعات) · الوحدةُ 88/88 · `packages/channel-e2e` 52/52 · `geography` phase02 3/3 · `tsc` نظيفٌ في الثلاث.
+- **Risk(s):** none جديد — الترحيلُ إضافيٌّ بـ`IF NOT EXISTS` فقاعدةٌ أنشأَ فيها الإقلاعُ القديمُ التسلسلَ تحتفظُ به وبقيمتِه؛ والترجعُ يُحذِّرُ من إعادةِ العدّاد (القيدُ الفريدُ يُسقِطُ أيَّ إعادةِ إصدار).
+- **Deployment:** none — لا نشرَ ولا ترحيلَ على أيِّ بيئةٍ مشتركة. التغييرُ في `infra/migrations` تصحيحُ عدٍّ في سجلِّ الملكيّة.
+- **Evidence:** تشغيلاتٌ محلّيّةٌ فقط (لا نشرَ): `vitest run --config vitest.integration.config.ts` في `services/identity` على PostgreSQL 18.7 (23/23) و`vitest run` (88/88)، و`packages/channel-e2e` (52/52)، و`services/geography` phase02 (3/3)؛ وحكمُ CI في طلبِ الدمج. التغييرُ في `infra/migrations` تصحيحُ عدٍّ في سجلِّ الملكيّةِ لا تشغيلُ ترحيل.
+- **غيرُ المقيس:** حكمُ CI على الدفعة؛ ومنحُ USAGE على التسلسلِ لدورِ التشغيلِ في الإنتاجِ يأتي من `least-privilege.sql` في #75 (`ON ALL SEQUENCES`).
+
+---
+
+# 2026-12-19 — CLM-0815 · CLM-0818 — جدولُ آثارِ رموزِ الخدمةِ تحتَ دورِ التشغيل (مراجعة F-7)
+
+- **Work Item(s):** M1-03 · M2-04 — والحالاتُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `fix/replay-schema-runtime-role`
+- **النطاق:** `packages/service-auth/src/replay-postgres.ts` (`SERVICE_TOKEN_REPLAY_PROBE`) · `src/index.ts` · الاختبارات: `replay-postgres.test.ts` و`replay-store.test.ts` و`replay-runtime-role.integration.test.ts` (جديد) · `docs/07-security/runtime-db-privileges/SERVICE-AUTH-replay-table.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** مراجعةُ الجولة 26 (F-7، MEDIUM كفرضيّة): `ensureServiceTokenReplaySchema` كان يُنفِّذُ `CREATE TABLE IF NOT EXISTS` في كلِّ إقلاع، وPostgreSQL يفحصُ صلاحيةَ CREATE على المخطَّطِ قبلَ الوجود، فلا يُقلِعُ دورُ تشغيلٍ DML فقط.
+- **الإصلاح:** فحصٌ قراءةً فقط (`to_regclass` + `has_table_privilege`) قبلَ أيِّ DDL؛ الجدولُ المُجهَّزُ ⇒ لا DDL؛ الغائبُ ⇒ DDL كما كان (يُرفَضُ تحتَ دورِ التشغيلِ فيسقطُ الإقلاعُ مُسمّيًا السبب).
+- **المقيس:** محليًّا `vitest` لـ `@wasla/service-auth` 220/220 و`tsc` نظيف. اختبارُ التكاملِ الجديدُ على PostgreSQL في `db-integration`.
+- **الإعدادُ والأساس (CLM-0818 · M2-04):** قارئُ `DATABASE_URL` في الاختبارِ الجديدِ مُعلَنٌ في `packages/config` (`env-registry.json`، وأُعيدَ توليدُ `registry.generated.ts` و`.env.example` بـ`render-config-artifacts.py`)، و`docs/12-testing/BASELINE.json` يعدُّ 606 ملفاتِ اختبارٍ (كان 605) ببصمتِه المُعادِ حسابُها.
+- **Risk(s):** none — لا يمسُّ بياناتِ الإنتاج ولا الأسرار.
+- **Deployment:** none — لا نشرَ ولا ترحيل.
+- **غيرُ المقيس:** لا ترحيلَ يُجهِّزُ الجدولَ في كلِّ قاعدةٍ بعد (بندٌ مفتوحٌ في الوثيقة).
+- **Next:** مراجعةُ مالكٍ آخرَ من مالكي الشيفرة.
+
+---
+
+# 2026-12-19 — CLM-0811 — core-e2e: لا اعتمادَ في وسائطِ العمليّة (`DATABASE_URL` و`TELEGRAM_BOT_TOKEN` عبرَ البيئة)
+
+- **Work Item(s):** M8-04 (وظيفةُ `core-e2e`) — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `fix/core-e2e-db-url-not-in-argv` (على `main` `221d658f`)
+- **السبب:** `scripts/ci/core-e2e/up.sh:111-113` كان `start core-api env -C "$CORE_DIR" … DATABASE_URL="$CORE_DB" … node …` (ومثلُه للمُرحِّلِ مع `TELEGRAM_BOT_TOKEN`)، فالاعتمادُ وسيطٌ لعمليّةِ `env` يُقرأُ من `/proc/<pid>/cmdline` و`ps` حتّى تُنفِّذَ `exec`. نافذةٌ قصيرةٌ لكنّها قاعدةٌ في الموجز: لا كلماتِ مرورٍ في وسائطِ العمليّات.
+- **النطاق:** `scripts/ci/core-e2e/up.sh` (`run_core_api`/`run_core_relay`: `cd` ثمّ `export` ثمّ `exec node`؛ الـpid المسجَّلُ صارَ pid الـnode نفسِه) · `scripts/checks/validate-no-secret-argv.sh` (جديد: يرفضُ `env NAME=قيمة` لاسمٍ يُشبهُ اعتماداً في `scripts/**.sh`؛ القيمةُ الفارغةُ تمرّ) · `scripts/checks/test-governance.sh` (6 حالات) · `docs/07-security/runtime-db-privileges/CORE-E2E-argv.md` · `docs/12-testing/CROSS_SYSTEM_E2E.md` · `docs/00-rules/SECURITY_RULES.md` §2.1a (القاعدةُ التي يحرسُها الحارس).
+- **الاختبارُ أوّلاً:** الحارسُ على `main` يُسقِطُ `up.sh:111` و`:113` (DATABASE_URL · TELEGRAM_BOT_TOKEN) فتفشلُ حالةُ «الشجرةُ الحاليّة» (5 نجاح / 1 فشل)، وبعدَ الإصلاحِ 6/6. وحزمةٌ محلّيّةٌ تُشغِّلُ `start` و`run_core_*` الحقيقيّتينِ مع `node` بديلٍ: القيمتانِ الحارستانِ غائبتانِ عن `ps -eo args`، و`DATABASE_URL`/`TELEGRAM_BOT_TOKEN`/`NODE_ENV`/`PORT` حاضرةٌ في بيئةِ العمليّة، والمجلّدُ `CORE_DIR`.
+- **Risk(s):** none جديد — مسارُ CI وحدَه؛ لا يمسُّ Render ولا بياناتِ الإنتاجِ ولا الأسرار.
+- **Deployment:** none — لا نشرَ ولا ترحيل.
+- **غيرُ المقيس:** `core-e2e` على مُشغِّلِ GitHub بعدَ التغيير (يحكمُ عليه CI؛ و`core-e2e` على `main` أحمرُ لانجرافِ التثبيتِ حتّى يُدمَجَ #93).
+
+---
+
+# 2026-12-19 — CLM-0800 — عميلُ CORE لا يُرسلُ حقولَ جسرِ الهويّةِ القديم
+
+- **Work Item(s):** M8-02 (عميلُ CORE الرسميّ) — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `fix/clm-0800-core-client-retire-legacy-identity`
+- **السبب:** قرارُ المالكِ §6.2: لا جسرَ للهويّةِ القديمة. waslah-app/core#179 يُجيبُ بـ400 على `legacy_id` و`source_system` في `POST /v1/identities`، و`resolveIdentity` كانَ يُرسلُ `source_system: "wasla-market"`.
+- **النطاق:** `packages/core-client/src/client.ts` · `packages/core-client/src/__tests__/{client,core.integration}.test.ts` · `docs/02-architecture/CORE_INTEGRATION.md` · `docs/12-testing/2026-12-19-clm-0800-core-client-retire-legacy-identity.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **Risk(s):** none — حقلانِ اختياريّانِ لا يُرسَلان؛ CORE المثبَّتُ (`27b6d0a0`) يقبلُ الطلبَ بدونِهما.
+- **Evidence (محلّيّ، Node 26.15.1، PostgreSQL 18):** `client.test.ts` 30/32 بلا الإصلاح ⇒ 32/32 معه؛ `core.integration.test.ts` أمامَ CORE `5832df4`: 8/17 بشيفرةِ `main` ⇒ 17/17 على الفرع؛ وأمامَ `27b6d0a0`: 17/17.
+- **متابعة (R2 في سجلِّ عقودِ CORE):** تعليقُ `resolveIdentity` واختبارُ CLM-0800 لا يُسمّيانِ الحقلَين المُزالَين بعدُ؛ الاختبارُ يتحقّقُ من مجموعةِ المفاتيحِ كاملةً. `client.test.ts` 32/32.
+- **غيرُ المقيس:** `core-e2e` على مُشغِّلِ GitHub؛ رفعُ `WASLA_CORE_SHA` بعدَ دمجِ core#179.
+- **Deployment:** none — لا نشرَ ولا ترحيل.
+- **Next:** مراجعةُ @xuuux-voox؛ يُدمَجُ قبلَ رفعِ التثبيتِ إلى CORE بعدَ #179.
+# 2026-12-19 — CLM-0810 — G9 — إعادةُ بناءِ فهرسِ البحثِ بلا `TRUNCATE` (تعملُ بدورِ التشغيلِ DML فقط)
+
+- **Work Item(s):** M5-12 (البحث) — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `fix/g9-search-rebuild-no-truncate` (على `main` `221d658f`؛ لا يعتمدُ على #75)
+- **السبب:** G9 من تدقيقِ الأدوار: `PostgresProjectionStore.clearAll()` كان `TRUNCATE … RESTART IDENTITY CASCADE`، وهذا يحتاجُ امتيازَ `TRUNCATE` وملكيّةَ التسلسل، ودورُ التشغيلِ الأدنى صلاحيّةً لا يحملُهما ولا ينبغي.
+- **النطاق:** `services/search/src/infrastructure/projection-store.ts` · `docs/07-security/runtime-db-privileges/G9-search-rebuild.md` (`DELETE` للجداولِ السبعةِ داخلَ `BEGIN`/`COMMIT` مع `LOCK … IN EXCLUSIVE MODE` الذي يكفيه امتيازُ DELETE) · `src/__tests__/pg-harness.ts` (`runtimeRolePool`: دورٌ `NOLOGIN` بـSELECT/INSERT/UPDATE/DELETE وUSAGE/SELECT على التسلسلاتِ فقط، عبرَ `-c role=` بلا كلمةِ مرور) · `src/__tests__/relay.integration.test.ts` (حالةٌ جديدةٌ في ملفٍّ قائم؛ لا ملفَّ اختبارٍ جديد).
+- **الاختبارُ أوّلاً (PostgreSQL 18 محلّيّ):** قبلَ الإصلاح سقطت الحالةُ بـ`permission denied for table search_relay_checkpoint` (1 فشل / 4 نجاح)؛ بعدَه تكاملُ البحثِ كلُّه 96/96 والوحدةُ 187/187 و`tsc` نظيف.
+- **فرقٌ سلوكيٌّ مقصود:** لا يُعادُ تسلسلُ `search_outbox.id` إلى 1 (كان `RESTART IDENTITY`)؛ المعرّفاتُ تبقى متصاعدةً عبرَ إعادةِ البناء. ولا مفاتيحَ أجنبيّةَ بين الجداولِ فـ`CASCADE` لم يكن يبلغُ شيئاً.
+- **Risk(s):** none جديد — لا يمسُّ Render ولا بياناتِ الإنتاجِ ولا الأسرار.
+- **Deployment:** none — لا نشرَ ولا ترحيل.
+- **غيرُ المقيس:** حكمُ CI على الدفعة.
+
+---
+
 # 2026-12-16 — CLM-0779 — الهجراتُ من الصورةِ المنشورةِ نفسِها (متابعةُ مراجعةِ #71)
 
 - **Work Item(s):** M2-01 (صفُّ الصورِ) — الحالةُ لا تتغيّر.
@@ -138,6 +232,19 @@
 - **غيرُ المقيس:** إقلاعُ الصورةِ المبنيّةِ نفسِها، و`NODE_ENV=staging` (غيرُ محروسٍ عمدًا).
 - **Deployment:** none — لا نشرَ إنتاجيَّ لـMARKET قائم (`infra/render/deploy-target.json` بنمطِ `frozen`)؛ والأثرُ عندَ أوّلِ نشرٍ أنّ خدمةً بلا عنوانِ قاعدتِها لا تُقلِعُ بدلَ أن تُقلِعَ في الذاكرة. لا سرَّ ولا ترحيل.
 - **Next:** مراجعةُ @xuuux-voox؛ الدمجُ بعدَ رفعِ تجميدِ MARKET.
+# 2026-12-16 — CLM-0782 — Merge Queue، الخطوة 2 من 2: `doc-gate` والفاحصُ على `merge_group`
+
+- **Work Item(s):** M8-05 (البوّاباتُ والـRuleset) — والحالاتُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **السبب:** `doc-gate.yml` و`tools/doc-gate/integrity.mjs` مثبَّتانِ ببصمة؛ اعتمدَت الخطوة 1 (CLM-0781) بصماتِ البايتاتِ الجديدة، وهذه الخطوةُ تُبدِّلُ البايتاتِ إليها. لا تمرُّ إلا بعدَ دمجِ الخطوة 1 (الفاحصُ يعملُ من الفرعِ الافتراضيّ).
+- **التغيير:** `doc-gate.yml` يستمعُ إلى `merge_group` ويقرأُ عنوانَ الطلبِ المصطفِّ ووصفَه من المنصّة (رقمُه من مرجعِ الطابور، إخفاقٌ مغلق) ويحكمُ `merge_group.base_sha..head_sha`؛ `integrity.mjs` 1.3.0 يقبلُ تشغيلَ `merge_group` ويتحقّقُ من رأسِ الطابورِ وطلبِه؛ `integrity.test.mjs` طفراتُه؛ `INTEGRITY.sha256`. البايتاتُ مطابِقةٌ لـCore #156.
+- **النطاق:** `.github/workflows/doc-gate.yml` · `tools/doc-gate/integrity.mjs` · `tools/doc-gate/integrity.test.mjs` · `tools/doc-gate/INTEGRITY.sha256` · `tools/doc-gate/README.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **Evidence:** `sha256sum` يطابقُ البصماتِ المعتمَدةَ في CLM-0781؛ `node --test tools/doc-gate/` (الأرقامُ في وصفِ الطلب).
+- **غيرُ المقيس:** لا تشغيلَ `merge_group` حقيقيًّا قبلَ تفعيلِ القاعدة. الطابورُ لا يُعدُّ جاهزًا إلا بعدَ دمجِ طلبٍ حقيقيٍّ عبرَه برقمِ تشغيلٍ مسجَّل.
+- **Next:** مراجعةُ @xuuux-voox بعدَ دمجِ الخطوة 1؛ ثمّ تفعيلُ قاعدةِ الطابورِ (عملُ المالك).
+
+---
+
 # 2026-12-16 — CLM-0781 — Merge Queue، الخطوة 1 من 2: `merge_group` بلا إضعافِ الحماية
 
 - **Work Item(s):** M8-05 (البوّاباتُ والـRuleset) — والحالاتُ لا تتغيّر.
@@ -159,6 +266,20 @@
 - **غيرُ المقيس:** لم يُشغَّلْ `core-e2e` محلّيّاً. الحكمُ لـCI على هذا الطلب. الأدلّةُ التاريخيّةُ وملفّاتُ #66/#69/#71 مؤجّلةٌ عمداً (التفاصيلُ في وثيقةِ الدليل).
 - **تحديث (2026-12-18):** بعدَ دمجِ main `ed091807`، تصحيحُ سحبِ CORE في سيرَي العملِ موجودٌ على main عبرَ #87 (CLM-0794)، والسكربتاتُ الثلاثةُ عبرَ #88 (CLM-0795)؛ فالباقي هنا حارسُ البابِ 8 وطفراتُه وسجلُّ الملكيّةِ والوثائق.
 
+# 2026-12-14 — CLM-0767 — `@playwright/test` 1.65.2 → 1.66.0 (Dependabot #62)
+
+- **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **السبب:** طلبُ Dependabot #62 (مجموعةُ `npm-minor-patch`) سقطَ في `doc-gate` و`doc-coverage` لأنّه بلا إعلانِ توثيقٍ ولا سجلّ؛ الفرقُ نفسُه رُوجِع: ثلاثةُ `package.json` تطويريّةٌ و`pnpm-lock.yaml`، ولا تبعيّةَ إنتاجٍ تغيّرت.
+- **الاختبارات:** وظائفُ CI المطلوبةُ على رأسِ الطلب (typecheck وtest وverify وcore-e2e وdb-integration-shared)؛ اختباراتُ المتصفّحِ هي المستهلكُ الوحيدُ لـPlaywright.
+- **النطاق:** الملفّاتُ الأربعةُ أعلاه و`docs/07-security/SUPPLY_CHAIN_HARDENING.md` (§5.6) و`docs/16-progress/` و`ROADMAP.md`.
+- **No-Test-Reason:** لا ملفَّ اختبارٍ يُضاف: الترقيةُ أداةُ تطويرٍ مقيسةٌ بمجموعاتِ المتصفّحِ القائمة (`customer-mini-app-e2e` و`admin-portal-e2e`) على رأسِ الطلب.
+- **الأساس (M0-08):** أُعيدَ توليدُ `docs/12-testing/BASELINE.json` و`BASELINE.txt` بـ`scripts/baseline.sh` لأنّ بصمةَ `pnpm-lock.yaml` تغيّرت، ولا شيءَ غيرُها؛ والعدّاداتُ الحركيّةُ من المصدرِ المُلتزَمِ نفسِه (`baseline-sources/2026-12-09T0400Z-verify.txt`)، فلم يُلفَّق رقم.
+- **Risk(s):** none — لا يمسُّ Render ولا بياناتِ الإنتاج ولا الأسرار.
+- **Deployment:** none — لا نشرَ ولا ترحيل.
+
+---
+
 # 2026-12-14 — CLM-0770 — أوّلُ نسخةٍ احتياطيّةٍ مشفّرةٍ لإنتاجِ `ppixaauyqoykrogwdxtv`
 
 - **Work Item(s):** M6-18B · RISK-0055 — والحالاتُ لا تتغيّر.
@@ -168,6 +289,24 @@
 - **مراجعةٌ قبلَ الدمج (2026-12-14):** خلاصةُ الدليلِ العربيّةُ و§6 كانتا تقولان «لا أسرارَ ولا نسخةَ إنتاجيّة» خلافًا لـ§0.2؛ صُحِّحتا إلى الحالةِ النافذة، وعُلِّمَ §0 و§0.1 تاريخيَّين مؤرَّخَين، وأُضيفَ §0.3 (الجدولةُ: لا تشغيلَ `schedule` بعدَ 10:19Z حتّى 18:17Z — غيرُ مثبتة) وصفّا المقارنةِ البنيويّةِ والنسخةِ خارجَ GitHub في §6.
 - **إعادةُ قياسِ الجدولة (2026-12-15T10:13Z، §0.4):** أوّلُ نجاحٍ مجدولٍ [49424768937](https://github.com/waslah-app/market/actions/runs/49424768937) (أُنشئ 2026-12-14T23:59:34Z، القطعة `db-backup-20261215T000022Z`)؛ الفجواتُ 13.7 س ثمّ 10.2 س مفتوحة — RPO 6 س غيرُ متحقّق.
 - **النطاق:** `docs/14-runbooks/DB_BACKUP_SECRETS.md` §0.2 · `docs/16-progress/` · `ROADMAP.md`.
+
+---
+
+# 2026-12-14 — CLM-0772 · CLM-0816 — جدولةُ النسخِ الاحتياطيِّ خارجَ رأسِ الساعة
+
+- **Work Item(s):** M6-18B · RISK-0055 — والحالاتُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **تحديث (2026-12-19، قرارُ المالك D-05 · CLM-0816):** المنطقةُ الزمنيّةُ مثبّتةٌ على UTC في تعليقِ `db-backup.yml` (الأوقاتُ بتوقيتَي UTC وAsia/Riyadh) وفي `rpo-from-history.py` (`cron_timezone`) وفي فحصِ `ci.yml` الجديدِ `scripts/checks/validate-db-backup-schedule.py` (مع اختبارٍ ذاتيٍّ يرفضُ 5 تحويرات). نجاحُ الجدولةِ ليس نجاحَ نسخٍ احتياطيٍّ. المزوّدُ والموقعُ والاحتفاظُ والتكلفةُ وWORM والمفاتيحُ وRPO/RTO مفتوحةٌ للمالك.
+- **السبب (مقيس):** على `0 0/6 * * *` بدأت 12 تشغيلةً مجدولةً فقط بينَ 2026-12-06T23:46Z و2026-12-14T02:59Z (≈1.5 يوميًّا من 4) بفجواتٍ حتّى ≈13 س، ولا تشغيلةَ `schedule` بعدَ النجاحِ اليدويِّ 49263770115 (10:19Z) حتّى 18:33Z. وثائقُ GitHub: حدثُ `schedule` يتأخّرُ عندَ الحِملِ العالي و«بدايةُ كلِّ ساعةٍ» من أوقاتِه، وقد تُسقَطُ مهامُّ مصطفّة.
+- **الإصلاح:** `23 */3 * * *` في `.github/workflows/db-backup.yml`؛ `rpo-from-history.py` يحسبُ الفتحةَ الاسميّةَ على 3 س عندَ :23؛ `rpo_note` في `backup.sh`؛ سطرُ الجدولِ في الدليل.
+- **Evidence:** التشغيلات 49263770115 (يدويّ، نجح) · 49202137011 · 49101057981 · 49027769105 (مجدولة، فشلت قبلَ وجودِ السرَّين)؛ `gh run list --workflow db-backup.yml` في 2026-12-14T18:33Z؛ [GitHub Docs — schedule](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
+- **إعادةُ قياس (2026-12-15T10:13Z):** أوّلُ نجاحٍ مجدولٍ [49424768937](https://github.com/waslah-app/market/actions/runs/49424768937) أُنشئ 23:59:34Z لفتحةِ 00:00Z (قبلَها فجوةُ 13.7 س بلا تشغيلٍ لفتحتَي 12:00 و18:00)، ثمّ لا تشغيلَ لفتحةِ 06:00Z — فجوةٌ مفتوحةٌ 10.2 س. المسارُ المجدولُ يعملُ بالسرَّين؛ التكرارُ هو العائق.
+- **Deployment:** none — تغييرُ جدولةِ سيرِ عملٍ على `main` فقط؛ لا خدمةَ ولا قاعدةَ بياناتٍ تتغيّر، وأوّلُ أثرٍ حيٍّ هو أوّلُ فتحةٍ :23 بعدَ الدمج.
+- **الكلفة:** المستودعُ عامّ — مشغّلاتُ GitHub القياسيّةُ مجّانيّة؛ ≈8 قطعٍ يوميًّا × ≈0.78 MB × 30 يومًا.
+- **غيرُ المُثبَت:** أنّ الجدولةَ الجديدةَ تُحقّقُ RPO ≤ 6 س — يُقاسُ بعدَ الدمجِ من تاريخِ التشغيلات (`rpo-from-history.py`)؛ لا تغييرَ على هدفِ ADR-066 ولا على قاعدةِ الإنتاج.
+- **النطاق:** `.github/workflows/db-backup.yml` · `docs/15-decisions/ADR-066-permanent-rpo-amendment.md` (ملحق جدولة) · `scripts/ops/dr-drill/rpo-from-history.py` · `scripts/ops/db-backup/backup.sh` · `docs/14-runbooks/DB_BACKUP_SECRETS.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **تحديث (2026-12-19):** دُمِجَ main `221d658f` (دمجٌ لا إعادةُ كتابة؛ تعارضُ السجلّاتِ وحدَه). ونُصَّ في ملحقِ ADR-066 على أنَّ هذا **تغييرُ جدولةٍ فقط وليسَ برهاناً على نسخٍ احتياطيٍّ أو تعافٍ كامل**: لا يُثبتُ وجودَ نسخةِ إنتاجٍ ناجحة، ولا استعادةَ `auth`/`storage`/`vault`، ولا نسخةً خارجيّةً ثابتة، ولا RTO الإنتاج، ولا RPO 6 س. مسارُ النسخِ نفسُه (التفريغ · التشفير · اختبارُ الاستعادة · الاحتفاظ) لم يتغيّر.
+- **Risk(s):** none — جدولةُ سيرِ عملٍ ونصٌّ توثيقيّ؛ لا سرَّ ولا قاعدةَ بيانات.
 
 ---
 
@@ -358,6 +497,10 @@
 - **Risk(s):** none — يوسّعُ من يحقُّ له الموافقةُ بحسابٍ عيّنه المالك، ولا يُضعِفُ أيَّ شرطِ دمج.
 - **Deployment:** none.
 - **الخطوةُ التالية:** لا شيء لهذا البند.
+
+---
+
+
 
 ---
 
