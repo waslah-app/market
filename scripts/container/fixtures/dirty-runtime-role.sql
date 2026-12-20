@@ -114,3 +114,61 @@ BEGIN
                  current_user);
 END
 $$;
+
+-- 12. Function EXECUTE — the escalation path no table grant describes, and the one
+--     this fixture exists to force the setup to close. PostgreSQL grants EXECUTE on
+--     a new function to PUBLIC by default, so a SECURITY DEFINER function owned by
+--     the migrator is callable by the runtime role and runs with the migrator's
+--     rights: DDL, through a grant that names no table. Three cases, because they
+--     are three different grant paths and a check that sees only one proves only one:
+--
+--     12أ direct    — EXECUTE granted to wasla_runtime by name, PUBLIC revoked, so
+--                     the only path is the explicit grant to the role.
+--     12ب public    — EXECUTE held only through PUBLIC. This is the default state of
+--                     every function the migrator has ever created, so it is the path
+--                     that actually exists in a drifted database; a probe that reads
+--                     only grants naming the role would miss it.
+--     12ج invoker   — a plain SECURITY INVOKER function with EXECUTE granted to the
+--                     role. It must stay executable: an invoker function runs with the
+--                     caller's own privileges, so it borrows nothing and revoking it
+--                     would be over-blocking. It is the false-positive control, and it
+--                     is not hypothetical — the search migration installs pg_trgm,
+--                     whose 31 invoker functions in public the runtime role must keep
+--                     calling (similarity() and friends). A rule that flags this one
+--                     would flag those, and break the product.
+SET ROLE wasla_migrator;
+
+CREATE OR REPLACE FUNCTION public.role_probe_secdef_direct() RETURNS int
+LANGUAGE plpgsql SECURITY DEFINER AS $$
+BEGIN
+  -- Reach that the runtime role must never have: executed as the definer.
+  EXECUTE 'DROP TABLE IF EXISTS public.role_probe_never_dropped';
+  RETURN 1;
+END $$;
+
+CREATE OR REPLACE FUNCTION public.role_probe_secdef_public() RETURNS int
+LANGUAGE plpgsql SECURITY DEFINER AS $$
+BEGIN RETURN 1; END $$;
+
+CREATE OR REPLACE FUNCTION public.role_probe_plain() RETURNS int
+LANGUAGE sql AS $$ SELECT 1 $$;
+
+RESET ROLE;
+
+-- 12أ: the role's own grant is the only path.
+REVOKE ALL ON FUNCTION public.role_probe_secdef_direct() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.role_probe_secdef_direct() TO wasla_runtime;
+
+-- 12ب: PUBLIC only. No grant names the runtime role; every role is a member of
+-- PUBLIC, so this is effective access the role really holds.
+GRANT EXECUTE ON FUNCTION public.role_probe_secdef_public() TO PUBLIC;
+
+-- 12ج: an invoker function that must remain callable — the false-positive control.
+-- Its EXECUTE surviving the setup is the correct outcome, not a defect.
+GRANT EXECUTE ON FUNCTION public.role_probe_plain() TO wasla_runtime;
+
+-- 12د: a future function, to measure the default-privilege path the same way the
+-- table and sequence sections do. Without the file's default-privilege revoke, a
+-- function the migrator creates after setup would hand PUBLIC EXECUTE again.
+ALTER DEFAULT PRIVILEGES FOR ROLE wasla_migrator IN SCHEMA public
+  GRANT EXECUTE ON FUNCTIONS TO PUBLIC;

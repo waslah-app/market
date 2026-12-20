@@ -12,7 +12,9 @@
 # فهذا السكربتُ يبدأُ من الحالةِ المعاكسة: قاعدةُ اختبارٍ مؤقّتةٌ تُلوَّثُ فيها
 # `wasla_runtime` عمداً (ملكيّةُ جدولٍ وتسلسلٍ ومخطّط، وعضويّةٌ في دورٍ أعلى،
 # وامتيازاتٌ زائدةٌ على database وschema وجداولَ وأعمدةٍ وتسلسلات، وامتيازٌ
-# افتراضيٌّ يمنحُ TRUNCATE لِما يُنشَأُ لاحقاً)، ثمَّ يلزمُ ثلاثةُ أمور بالترتيب:
+# افتراضيٌّ يمنحُ TRUNCATE لِما يُنشَأُ لاحقاً، ودوالٌّ — إحداها SECURITY DEFINER —
+# يستطيعُ دورُ التشغيلِ تنفيذَها بمنحٍ مباشرٍ أو عبرَ PUBLIC، وهي مسارُ DDL لا يصفُهُ
+# أيُّ منحِ جدولٍ)، ثمَّ يلزمُ ثلاثةُ أمور بالترتيب:
 #
 #   1) المسبارُ **قبل** الإعدادِ يرى الدورَ ملوّثاً، ويسمّي أنواعَ العيوبِ المتوقّعة
 #      (عضويّة، ملكيّة، TRUNCATE/TRIGGER/REFERENCES). هذا يمنعُ اختباراً فارغاً:
@@ -104,9 +106,20 @@ missing=()
 # apart by effective privilege, so the probe must name the catalog entry itself.
 # The two schema messages require both USAGE paths outside public: a direct grant
 # and a PUBLIC-only grant. Dropping either check from the probe must fail here.
+# The function needles require the third escalation path to be measured too: a
+# SECURITY DEFINER function reachable through a direct grant, and the same reached
+# through PUBLIC only (the state that actually exists — PostgreSQL's default grant).
+# "held through PUBLIC" is the attribution: a probe that named the privilege without
+# naming the PUBLIC path would report an escalation no grant entry explains. The
+# invoker function in the fixture is deliberately absent from this list: it must NOT
+# be reported, because an invoker function borrows no privilege and flagging it would
+# break pg_trgm's 31 invoker functions that the runtime role needs.
 for needle in "is a member of" "is owned by the runtime role" "TRUNCATE/TRIGGER/REFERENCES" "PUBLIC" "to PUBLIC" \
   "role_probe_usage_direct: runtime role holds USAGE outside public" \
-  "role_probe_usage_public: runtime role holds USAGE outside public"; do
+  "role_probe_usage_public: runtime role holds USAGE outside public" \
+  "role_probe_secdef_direct(): runtime role holds EXECUTE (SECURITY DEFINER" \
+  "role_probe_secdef_public(): runtime role holds EXECUTE (SECURITY DEFINER" \
+  "held through PUBLIC"; do
   grep -qF -- "$needle" <<<"$dirty_out" || missing+=("$needle")
 done
 if (( dirty_code == 0 )) || ((${#missing[@]} > 0)); then

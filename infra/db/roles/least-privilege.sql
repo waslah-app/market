@@ -62,10 +62,32 @@
 -- grants — which scripts/container/verify-runtime-role-hardening.sh requires this
 -- file to clean and then re-measure.
 --
--- Declared limit: function EXECUTE privileges are not audited here. The runtime
--- role's ability to call a function it was granted directly is out of scope for
--- this file; the DDL reach of such a function is a property of the function, not
--- of this grant model.
+-- Functions — SECURITY DEFINER is the escalation path no table grant covers.
+-- PostgreSQL grants EXECUTE on a new function to PUBLIC by default and every role is
+-- a member of PUBLIC, so a SECURITY DEFINER function the migrator created is
+-- callable by the runtime role and runs with the *migrator's* privileges. That is
+-- DDL reach through a grant that names no table. Measured, not assumed: on
+-- PostgreSQL 18, a pre-existing SECURITY DEFINER function left the runtime role able
+-- to DROP TABLE a table it did not own while every table, schema and sequence check
+-- in this file reported success.
+--
+-- Scope is SECURITY DEFINER on purpose, not every function. A SECURITY INVOKER
+-- function runs with the caller's own privileges, so being able to execute it grants
+-- the runtime role nothing it did not already hold — and some are required: the
+-- search migration installs `pg_trgm`, which places 31 invoker functions in `public`
+-- that the runtime role must keep calling (`similarity()` and friends). Measured on
+-- PostgreSQL 18: all 31 are invoker functions and all 31 stay executable. A blanket
+-- REVOKE on ALL ROUTINES would break the product and would be a false reading of the
+-- risk. So EXECUTE is revoked only where the definer's privileges would be borrowed,
+-- from PUBLIC and from the runtime role, and it is granted back only to what
+-- ALLOWED_FUNCTIONS names. The list is empty deliberately: this schema defines no
+-- SECURITY DEFINER function, and a trigger fires without any EXECUTE on its
+-- function (the privilege is checked when the trigger is created, not when it fires).
+--
+-- Scope: `public` only, the same scope the table and sequence rules use. Outside
+-- `public` the runtime role has no schema USAGE — section 4 removes it and the
+-- assertion measures it — so a function there is not reachable even when PUBLIC
+-- holds EXECUTE on it.
 --
 -- Not covered here: production. Applying this to any real database is an owner
 -- decision and a separate operational change.
@@ -188,6 +210,49 @@ BEGIN
 END
 $$;
 
+-- 5ب. SECURITY DEFINER functions in public. EXECUTE is a privilege like any other,
+-- and PostgreSQL grants it to PUBLIC by default — so this is not abstract hardening.
+-- A SECURITY DEFINER function the migrator created before this file ran is callable
+-- by the runtime role through that PUBLIC grant, and it executes with the migrator's
+-- rights: measured on PostgreSQL 18, the runtime role dropped a table it did not own
+-- this way while every check above passed. Only definer functions are revoked, for
+-- the reason in the header: an invoker function borrows nothing, and `pg_trgm`'s 31
+-- invoker functions in `public` are required. Both grant paths go, because revoking
+-- the role alone leaves the PUBLIC path effective.
+DO $$
+DECLARE
+  -- Empty on purpose. A SECURITY DEFINER function the runtime role must execute is a
+  -- reviewed widening of this model: add its exact 'schema.name(argtypes)' here and
+  -- to the allowlist in the assertion below, where the same list is what keeps the
+  -- setup from failing on it.
+  allowed_functions text[] := ARRAY[]::text[];
+  fn record;
+BEGIN
+  FOR fn IN
+    SELECT n.nspname, p.proname, pg_get_function_identity_arguments(p.oid) AS args
+      FROM pg_proc p
+      JOIN pg_namespace n ON n.oid = p.pronamespace
+     WHERE n.nspname = 'public'
+       AND p.prosecdef
+       AND p.prokind IN ('f', 'p')
+  LOOP
+    EXECUTE format('REVOKE ALL ON FUNCTION %I.%I(%s) FROM PUBLIC',
+                   fn.nspname, fn.proname, fn.args);
+    EXECUTE format('REVOKE ALL ON FUNCTION %I.%I(%s) FROM wasla_runtime',
+                   fn.nspname, fn.proname, fn.args);
+  END LOOP;
+
+  -- The allowlist is granted back after the revokes, so a reviewed exception is not
+  -- clipped by the sweep. Naming a function that does not exist fails the setup
+  -- closed here rather than passing as an inert line.
+  FOR fn IN
+    SELECT name FROM unnest(allowed_functions) AS t(name)
+  LOOP
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO wasla_runtime', fn.name);
+  END LOOP;
+END
+$$;
+
 -- Objects outside `public`: the runtime role gets nothing there, so any grant it
 -- holds is revoked rather than re-granted.
 DO $$
@@ -264,6 +329,10 @@ DO $$
 DECLARE
   rt oid;
   problems text[] := ARRAY[]::text[];
+  -- Keep in step with the grant loop in section 5ب: this is the same allowlist, and
+  -- the assertion rejects every function the runtime role can execute that is not
+  -- named here. A function added to one list and not the other fails the setup.
+  allowed_functions text[] := ARRAY[]::text[];
   x record;
 BEGIN
   SELECT oid INTO rt FROM pg_roles WHERE rolname = 'wasla_runtime';
@@ -410,6 +479,28 @@ BEGIN
   LOOP
     problems := problems || format('effective column REFERENCES on %s.%s(%s) survived',
                                    x.nspname, x.relname, x.attname);
+  END LOOP;
+
+  -- Function EXECUTE, on SECURITY DEFINER functions only. Measured with
+  -- has_function_privilege, so the PUBLIC default grant is caught — the path that
+  -- actually existed, and the one a scan of grants naming the role would miss.
+  -- An invoker function is not a finding here: it borrows no privilege, so being
+  -- executable is not excess, and `pg_trgm`'s invoker functions must stay callable.
+  FOR x IN
+    SELECT format('%I.%I(%s)', n.nspname, p.proname,
+                  pg_get_function_identity_arguments(p.oid)) AS signature
+      FROM pg_proc p
+      JOIN pg_namespace n ON n.oid = p.pronamespace
+     WHERE n.nspname = 'public'
+       AND p.prosecdef
+       AND p.prokind IN ('f', 'p')
+       AND has_function_privilege(rt, p.oid, 'EXECUTE')
+       AND NOT (format('%I.%I(%s)', n.nspname, p.proname,
+                       pg_get_function_identity_arguments(p.oid)) = ANY (allowed_functions))
+  LOOP
+    problems := problems || format(
+      'effective EXECUTE on SECURITY DEFINER function %s survived (it runs with the owner''s privileges, including DDL)',
+      x.signature);
   END LOOP;
 
   -- Sequences carry no privilege that would be excess for the role — USAGE, SELECT

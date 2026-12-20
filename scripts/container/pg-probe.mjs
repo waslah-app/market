@@ -286,6 +286,53 @@ async function probeRuntime() {
     failures.push(`public.${relname}(${attname}): effective column-level REFERENCES held by the runtime role`);
   }
 
+  // Function EXECUTE, on SECURITY DEFINER functions only. PostgreSQL grants EXECUTE
+  // on a new function to PUBLIC, so a function the migrator created is callable by the
+  // runtime role unless something revokes it — and if it is SECURITY DEFINER it runs
+  // with the owner's privileges, which is DDL reach the runtime role must never have.
+  // This is measured with has_function_privilege, not by scanning grants that name the
+  // role: the PUBLIC default path is exactly the one a grantee-oid scan would miss, and
+  // it is the path that actually exists in a drifted database.
+  //
+  // An invoker function is deliberately not a finding: it runs with the caller's own
+  // privileges, so being executable borrows nothing. That is not hypothetical — the
+  // search migration installs pg_trgm, whose 31 invoker functions in public the runtime
+  // role must keep calling, so flagging invoker functions would break the product.
+  //
+  // The allowlist is empty on purpose and mirrors the one in least-privilege.sql:
+  // this schema defines no SECURITY DEFINER function, and a trigger fires without
+  // EXECUTE on its function. A name here that lacks its function is itself a defect,
+  // so the check is not a way to silence the finding.
+  const ALLOWED_SECURITY_DEFINER_EXECUTE = [];
+  const executableDefiners = (
+    await client.query(
+      `select n.nspname || '.' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' as signature,
+              exists (
+                select 1
+                  from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+                 where a.grantee = (select oid from pg_roles where rolname = current_user)
+                   and a.privilege_type = 'EXECUTE'
+              ) as direct_grant
+         from pg_proc p
+         join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public'
+          and p.prosecdef
+          and p.prokind in ('f','p')
+          and has_function_privilege(current_user, p.oid, 'EXECUTE')
+        order by 1`,
+    )
+  ).rows;
+  for (const f of executableDefiners) {
+    if (ALLOWED_SECURITY_DEFINER_EXECUTE.includes(f.signature)) continue;
+    // Name the path. A PUBLIC default is the common case in a drifted database and no
+    // grant entry names the role there, so saying only "holds EXECUTE" would report a
+    // privilege that the role's own ACL entries do not explain.
+    const via = f.direct_grant ? "" : " — held through PUBLIC, not a direct grant to the role";
+    failures.push(
+      `function ${f.signature}: runtime role holds EXECUTE (SECURITY DEFINER: it runs with the owner's privileges, including DDL)${via}`,
+    );
+  }
+
   const target = tables[0]?.t ?? "public.wasla_missing";
   const column =
     (

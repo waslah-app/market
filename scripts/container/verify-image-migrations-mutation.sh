@@ -29,6 +29,16 @@
 #       named on 8578e264) ⇒ the contaminated-role gate fails, because TRUNCATE/
 #       TRIGGER/REFERENCES granted to PUBLIC are still held by the runtime role. The
 #       assertion measures that with has_table_privilege, not by grantee name.
+#   M9  `least-privilege.sql` stops revoking function EXECUTE ⇒ the assertion must
+#       fail closed naming the SECURITY DEFINER function, not the file fall over.
+#   M10 the probe stops reporting function EXECUTE ⇒ its negative control can no
+#       longer see the contamination, so the gate must fail before setup.
+#   M11 an unauthorized function EXECUTE is re-granted after the revokes ⇒ the
+#       assertion must still fail, which is what proves it measures the privilege
+#       with has_function_privilege instead of trusting that its own REVOKE worked.
+#   M12 the assertion stops restricting itself to SECURITY DEFINER ⇒ it must flag the
+#       invoker function too and fail, which is what keeps the rule from over-blocking
+#       pg_trgm's 31 invoker functions that the runtime role legitimately calls.
 #
 # Each expected failure is matched by a specific marker, never by "it exited
 # non-zero": M1–M3 run the whole gate, M4–M5 run the contaminated-role gate it
@@ -187,10 +197,58 @@ sed '/^ALTER DEFAULT PRIVILEGES FOR ROLE wasla_migrator IN SCHEMA public$/{N;/RE
 expect_fail_run "M8 least-privilege.sql keeps the PUBLIC default privilege on sequences" "on object type S survived for PUBLIC" \
   env WASLA_IMAGE="$BASE" bash "$TMP/m8/scripts/container/verify-runtime-role-hardening.sh"
 
+# ── M9: السحبُ على دوالِّ SECURITY DEFINER يتوقّف ────────────────────────────
+# يُقيَّدُ شرطُ حلقةِ السحبِ بـ`AND false` وحدَهُ (أوّلُ ظهورٍ في الملفِّ، وهو حلقةُ
+# السحبِ لا التأكيد)، فتبقى دالّةُ `SECURITY DEFINER` كما خلّفها التلويث — بمنحٍ
+# مباشرٍ أو عبرَ PUBLIC. المطلوبُ أن تُسقِطَ كتلةُ التأكيدِ الإعدادَ وتسمّي الدالّةَ
+# نفسَها، لا أن يسقطَ الملفُّ بخطأِ صياغة.
+farm "$TMP/m9"
+sed '0,/AND p\.prosecdef/s//AND false/' \
+  "$ROOT/infra/db/roles/least-privilege.sql" | replace "$TMP/m9/infra/db/roles/least-privilege.sql"
+expect_fail_run "M9 least-privilege.sql stops revoking SECURITY DEFINER EXECUTE" "effective EXECUTE on SECURITY DEFINER function" \
+  env WASLA_IMAGE="$BASE" bash "$TMP/m9/scripts/container/verify-runtime-role-hardening.sh"
+
+# ── M10: المسبارُ يكفُّ عن الإبلاغِ عن EXECUTE على الدوالِّ ──────────────────
+# يُقيَّدُ شرطُ has_function_privilege بـ`and false` فيصيرُ الاستعلامُ صحيحاً ولا
+# يُبلِغُ عن شيء. المطلوبُ أن يسقطَ الضبطُ السلبيُّ قبلَ الإعداد: مسبارٌ لا يرى
+# التلوّثَ لا يُثبتُ شيئاً عن التنظيفِ بعده.
+farm "$TMP/m10"
+sed "s/and has_function_privilege(current_user, p.oid, 'EXECUTE')/and false/" \
+  "$ROOT/scripts/container/pg-probe.mjs" | replace "$TMP/m10/scripts/container/pg-probe.mjs"
+expect_fail_run "M10 probe stops reporting function EXECUTE" "[role-hardening:dirty-not-detected]" \
+  env WASLA_IMAGE="$BASE" bash "$TMP/m10/scripts/container/verify-runtime-role-hardening.sh"
+
+# ── M11: صلاحيةٌ غيرُ مصرَّحٍ بها تُعادُ بعد السحبِ، قبلَ التأكيد ──────────────
+# هذا هو الفحصُ السلبيُّ الذي يمنعُ نجاحاً بلا قياس: السحبُ موجودٌ والتأكيدُ موجود،
+# لكنَّ منحاً لاحقاً يعيدُ `EXECUTE` على دالّةٍ `SECURITY DEFINER` إلى دورِ التشغيل.
+# لو كان التأكيدُ يفترضُ أنَّ سحبَهُ نجحَ لمرَّ الإعداد؛ والمطلوبُ أن يفشلَ ويسمّي
+# الصلاحيةَ الباقيةَ — فالنفيُ يُقاسُ بـhas_function_privilege لا بالافتراض.
+farm "$TMP/m11"
+replace "$TMP/m11/infra/db/roles/least-privilege.sql" < <(
+  sed '/^-- 7\. Assertion:/i GRANT EXECUTE ON FUNCTION public.role_probe_secdef_direct() TO wasla_runtime;' \
+    "$ROOT/infra/db/roles/least-privilege.sql"
+)
+expect_fail_run "M11 an unauthorized function EXECUTE is re-granted after the revoke" "effective EXECUTE on function public.role_probe_secdef_direct()" \
+  env WASLA_IMAGE="$BASE" bash "$TMP/m11/scripts/container/verify-runtime-role-hardening.sh"
+
+# ── M12: التأكيدُ يتوقّفُ عن قصرِهِ على SECURITY DEFINER ─────────────────────
+# تُحذَفُ `AND p.prosecdef` من كتلةِ التأكيدِ وحدَها (الثاني في الملفِّ)، فيصيرُ
+# التأكيدُ يعُدُّ كلَّ دالّةٍ يستطيعُ دورُ التشغيلِ تنفيذَها — ومنها دالّةُ التلويثِ
+# العاديّةُ (INVOKER) التي يجبُ أن تبقى قابلةً للتنفيذ. المطلوبُ أن يفشلَ الإعدادُ
+# ويسمّيها: لو مرَّ، لكان الحكمُ يشملُ دوالَّ `pg_trgm` الـ31 التي يحتاجُها البحثُ
+# فعلاً، وهو حجبٌ زائدٌ يكسرُ المنتجَ لا تحصينٌ له.
+farm "$TMP/m12"
+replace "$TMP/m12/infra/db/roles/least-privilege.sql" < <(
+  awk 'BEGIN{n=0} /AND p\.prosecdef/{n++; if(n==2){sub(/AND p\.prosecdef/,"AND true")}} {print}' \
+    "$ROOT/infra/db/roles/least-privilege.sql"
+)
+expect_fail_run "M12 assertion stops restricting itself to SECURITY DEFINER (over-blocking)" "role_probe_plain" \
+  env WASLA_IMAGE="$BASE" bash "$TMP/m12/scripts/container/verify-runtime-role-hardening.sh"
+
 "${DOCKER[@]}" image rm -f "$BASE-mut-tsx-script" "$BASE-mut-tsx-binary" >/dev/null 2>&1 || true
 
 if ((FAILED)); then
   printf '%s✗ a mutation survived a gate — the gate is not measuring what it claims%s\n' "$RED" "$RST"
   exit 1
 fi
-printf '%s✓ all eight mutations fail the gate they must fail (tsx ×2, GRANT-only setup, no contaminant, weakened probe, no PUBLIC revoke, no PUBLIC revoke on sequences, no PUBLIC default-sequence revoke)%s\n' "$GRN" "$RST"
+printf '%s✓ all twelve mutations fail the gate they must fail (tsx ×2, GRANT-only setup, no contaminant, weakened probe, no PUBLIC revoke, no PUBLIC revoke on sequences, no PUBLIC default-sequence revoke, no SECURITY DEFINER revoke, probe blind to function EXECUTE, unauthorized function EXECUTE re-granted, over-broad assertion)%s\n' "$GRN" "$RST"
