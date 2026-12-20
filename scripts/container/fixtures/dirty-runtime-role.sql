@@ -79,3 +79,25 @@ ALTER DEFAULT PRIVILEGES FOR ROLE wasla_migrator IN SCHEMA public
   GRANT TRUNCATE ON TABLES TO PUBLIC;
 ALTER DEFAULT PRIVILEGES FOR ROLE wasla_migrator IN SCHEMA public
   GRANT UPDATE ON SEQUENCES TO PUBLIC;
+
+-- 10. The same PUBLIC path one level up: a global default for the migrator. It is
+--     not overridden by the schema-specific REVOKE, so cleaning only `IN SCHEMA
+--     public` leaves it applying to every future object in `public`. The setup must
+--     revoke this global entry too, and the assertion must check the scope it
+--     actually cleans.
+ALTER DEFAULT PRIVILEGES FOR ROLE wasla_migrator
+  GRANT TRUNCATE ON TABLES TO PUBLIC;
+ALTER DEFAULT PRIVILEGES FOR ROLE wasla_migrator
+  GRANT UPDATE ON SEQUENCES TO PUBLIC;
+
+-- 11. A default outside the policy: owned by the administrative role, not the
+--     migrator. It grants PUBLIC on future objects that role creates, which this
+--     system does not create, so the setup must neither clean it nor fail on it.
+--     This is the false-positive control for the narrowed assertion scope. The
+--     database is thrown away at the end, so there is nothing to undo here.
+DO $$
+BEGIN
+  EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA public GRANT SELECT ON TABLES TO PUBLIC',
+                 current_user);
+END
+$$;

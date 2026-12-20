@@ -224,6 +224,22 @@ ALTER DEFAULT PRIVILEGES FOR ROLE wasla_migrator IN SCHEMA public
   REVOKE ALL ON TYPES FROM wasla_runtime;
 -- Same reason as the table revokes above: a default privilege for PUBLIC hands the
 -- runtime role the privilege on every table the migrator creates from now on.
+--
+-- Scope: the migrator's defaults for schema `public` plus its global defaults
+-- (`defaclnamespace = 0`). Both apply to objects created in `public`: a global
+-- default is not overridden by a schema-specific REVOKE, it is combined with it,
+-- so cleaning only `IN SCHEMA public` would leave the global path alive. Defaults
+-- the migrator declares for other schemas are outside this file's scope: the
+-- runtime role has no USAGE there (section 4 removed it), so they cannot become an
+-- effective privilege for it. The assertion below measures exactly this scope.
+ALTER DEFAULT PRIVILEGES FOR ROLE wasla_migrator
+  REVOKE ALL ON TABLES FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES FOR ROLE wasla_migrator
+  REVOKE ALL ON SEQUENCES FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES FOR ROLE wasla_migrator
+  REVOKE ALL ON FUNCTIONS FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES FOR ROLE wasla_migrator
+  REVOKE ALL ON TYPES FROM PUBLIC;
 ALTER DEFAULT PRIVILEGES FOR ROLE wasla_migrator IN SCHEMA public
   REVOKE ALL ON TABLES FROM PUBLIC;
 ALTER DEFAULT PRIVILEGES FOR ROLE wasla_migrator IN SCHEMA public
@@ -397,14 +413,24 @@ BEGIN
                                    x.nspname, x.relname, x.privilege_type);
   END LOOP;
 
+  -- PUBLIC defaults are checked for the same scope they are cleaned in: the
+  -- migrator's global defaults and its defaults for `public`. A default owned by
+  -- another role, or one the migrator declares for a schema the runtime role
+  -- cannot use, is not a privilege this file can turn into runtime access, so
+  -- failing on it would be a false positive outside the policy.
   FOR x IN
-    SELECT d.defaclobjtype, p.privilege_type
+    SELECT d.defaclobjtype, p.privilege_type,
+           COALESCE(n.nspname, '<global>') AS scope_name
       FROM pg_default_acl d
+      JOIN pg_roles dr ON dr.oid = d.defaclrole
+      LEFT JOIN pg_namespace n ON n.oid = d.defaclnamespace
       CROSS JOIN LATERAL aclexplode(d.defaclacl) p
      WHERE p.grantee = 0
+       AND dr.rolname = 'wasla_migrator'
+       AND (d.defaclnamespace = 0 OR n.nspname = 'public')
   LOOP
-    problems := problems || format('default privilege %s on object type %s survived for PUBLIC',
-                                   x.privilege_type, x.defaclobjtype);
+    problems := problems || format('default privilege %s on object type %s survived for PUBLIC (scope %s)',
+                                   x.privilege_type, x.defaclobjtype, x.scope_name);
   END LOOP;
 
   FOR x IN
