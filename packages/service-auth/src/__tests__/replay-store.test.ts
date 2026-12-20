@@ -63,7 +63,7 @@ describe("createServiceTokenReplayStore", () => {
     );
     expect(store.mode).toBe("postgres");
     expect(rec.urls).toEqual([URL_A]);
-    expect(rec.statements.some((s) => s.includes("CREATE TABLE"))).toBe(true);
+    expect(rec.statements[0]).toContain("to_regclass");
     await store.close();
     expect(rec.closed()).toBe(1);
   });
