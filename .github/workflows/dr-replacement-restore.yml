@@ -77,12 +77,15 @@ jobs:
           corepack enable
           corepack prepare "pnpm@${PNPM_VERSION}" --activate
           pnpm install --frozen-lockfile
-      - name: Throwaway postgres:17 + billing schema
+      - name: Throwaway postgres:17 + billing and identity schemas
         run: |
           docker run -d --name s2-pg -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=billing -p 127.0.0.1:55432:5432 postgres:17 >/dev/null
           for _ in $(seq 1 60); do docker exec s2-pg pg_isready -U postgres -d billing >/dev/null 2>&1 && break; sleep 1; done
           sleep 2
           BILLING_DATABASE_URL=postgres://postgres@127.0.0.1:55432/billing ./services/audit/node_modules/.bin/tsx services/billing/src/db/migrate-cli.ts
+          # identity refuses to boot without the migration-owned wasla_public_id_seq (CLM-0812).
+          # E4 starts identity from its server.ts, so the throwaway DB must have its schema too.
+          DATABASE_URL=postgres://postgres@127.0.0.1:55432/billing ./services/audit/node_modules/.bin/tsx services/identity/src/db/migrate-cli.ts
       - name: Run scenario 2 (measure, then judge — fails closed since CLM-0438)
         run: |
           mkdir -p out

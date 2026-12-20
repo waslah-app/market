@@ -1,3 +1,20 @@
+# 2026-12-20 — CLM-0819 — M6-18B — Scenario 2 يهيّئ هجرة identity قبل تشغيل الأسطول
+
+- **Work Item(s):** M6-18B
+- **Status:** Released — يُقرأ الإفراج مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `fix/market-102-dr-identity-migration`
+- **النطاق:** `.github/workflows/dr-replacement-restore.yml` · `ROADMAP.md` · `docs/16-progress/`.
+- **السبب:** في [Market #102](https://github.com/waslah-app/market/issues/102) سقط `E4.started` لأن `identity` لم تقلع: `wasla_public_id_seq` يُنشئه الترحيل لا التشغيل، ومسار Scenario 2 كان يهيّئ قاعدة `billing` وحدها. الدليل: التشغيل `50600943361` على `6b1903e0`.
+- **الإصلاح:** بعد هجرة `billing`، صار سير العمل يشغّل `services/identity/src/db/migrate-cli.ts` على قاعدة `postgres:17` المؤقتة نفسها قبل تشغيل الأسطول، فيُنشأ التسلسل الذي يفحصه إقلاع `identity` للقراءة فقط.
+- **Risk(s):** none جديد — قاعدة الاختبار مؤقتة داخل المُشغِّل، ولا سر ولا بيانات إنتاج ولا نشر.
+- **Deployment:** none — لا نشر ولا ترحيل على أي قاعدة حقيقية.
+- **Evidence:** عطل `E4.started` وسببه البنيوي موثقان في #102؛ تغيير المسار يجعل `scenario2` يعمل على طلب الدمج لأنه يمس `.github/workflows/dr-replacement-restore.yml`.
+- **غير المقيس:** لم يُشغّل Docker أو PostgreSQL محليًا في بيئة التنفيذ، ولم يُثبت إصلاح Scenario 2 حتى ينجح تشغيل CI على رأس الطلب.
+- **Next:** مراجعة مستقلة على رأس الطلب؛ لا يُغلق #102 ولا يُدّعى DR أو Production Ready قبل نجاح التشغيل المطلوب.
+
+---
+
 # 2026-12-20 — CLM-0815 — رفعُ تثبيتِ CORE إلى `52f296a4` (CORE #181)
 
 - **Work Item(s):** M8-04 (وظيفةُ `core-e2e`) — والحالةُ لا تتغيّر.
