@@ -196,3 +196,26 @@
 ### غير مُثبت
 - M8 لم تُشغَّل عبر `verify-image-migrations.sh` كاملًا محلّيًا (لا Docker)، بل بأثرها الداخلي على سكربت التحصين؛ الحكم لـ`image-supply-chain` في CI.
 - القياس على الكائنات الجديدة يغطّي جدولًا وتسلسلًا فقط؛ لا يدّعي تغطية كل نوع كائن تدعمه default privileges (الدوالّ والأنواع تُقاس كصفوف فهرس في التأكيد فقط).
+
+## تحديث 2026-12-20 (خامس) — `USAGE` خارج `public`: مباشر وموروث عبر `PUBLIC`
+
+### الفجوة
+الإعداد كان يسحب `USAGE` المباشر من المخطّطات غير `public`، لكنه لم يسحب `USAGE` الممنوح لـ`PUBLIC` على تلك المخطّطات. وكتلة التأكيد والمسبار كانا يقيسان `CREATE` خارج `public` فقط، فلا يكشفان صلاحية `USAGE` موروثة أو مباشرة باقية. `USAGE` وحده ليس DDL، لكنه خارج نموذج الصلاحيات المعلن، ويُبقي مسار وصول إلى أي كائن يُمنح هناك لاحقًا.
+
+### ما تغيّر
+- **`infra/db/roles/least-privilege.sql`:** المقطع 4 يسحب `ALL` على كل مخطّط غير `public` من `wasla_runtime` ومن `PUBLIC`. وكتلة التأكيد تقيس `has_schema_privilege(rt, n.oid, 'USAGE')` على كل مخطّط غير `public` وتُجهض الإعداد برسالة `effective schema USAGE on … survived outside public`، فتمسك المنح المباشر والمنح غير المباشر عبر `PUBLIC`.
+- **`scripts/container/fixtures/dirty-runtime-role.sql`:** الفئة 6ب تُنشئ مخطّطين بلا منح كائنات: `role_probe_usage_direct` يمنح `USAGE` إلى `wasla_runtime` مباشرة، و`role_probe_usage_public` يمنح `USAGE` إلى `PUBLIC` فقط. الفصل يثبت أن القياس لا يعتمد على صلاحية جدول أو تسلسل.
+- **`scripts/container/pg-probe.mjs`:** أي `USAGE` على مخطّط غير `public` صار مخالفة صريحة (`runtime role holds USAGE outside public`)، مع بقاء شرط `USAGE` على `public` نفسه.
+- **`scripts/container/verify-runtime-role-hardening.sh`:** الضبط السلبي يشترط الآن ظهور الرسالتين للمخطّطين المسمّيين، فحذف فحص `USAGE` من المسبار يُسقط البوّابة بدل أن يترك التغطية تنقص بصمت.
+
+### الفحوص
+| الأمر | النتيجة |
+|---|---|
+| `bash -n scripts/container/verify-runtime-role-hardening.sh` | ينجح — لا خطأ صياغة |
+| `node --check scripts/container/pg-probe.mjs` | ينجح — لا خطأ صياغة |
+| `git diff --check` | ينجح — لا فراغات أو تعارضات |
+| بوّابة `image-supply-chain` على الرأس المدفوع | الحكم الحاسم: كشف المخطّطين قبل الإعداد، ثم تنظيفهما، ثم مسبار نظيف؛ لم يُدّع نجاح قبل التشغيل |
+
+### غير مُثبت
+- لا PostgreSQL ولا Docker في بيئة التنفيذ الحالية، فلم تُشغَّل الحالة الجديدة محليًا. الحكم لـ`image-supply-chain` في CI على الرأس الجديد، ولا يُدّعى هنا نجاحها.
+- لا تُطبَّق صلاحيات الأدوار على قاعدة إنتاجية؛ يبقى ذلك قرار مالك وتغييرًا تشغيليًا منفصلًا.

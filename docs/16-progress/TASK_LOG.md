@@ -1,3 +1,20 @@
+# 2026-12-20 — CLM-0779 — `USAGE` خارج `public`: اختبار مباشر وموروث عبر `PUBLIC` (تحديث #75)
+
+- **Work Item(s):** M2-02 — والحالة لا تتغيّر.
+- **Status:** Released — يُقرأ الإفراج مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `feat/m2-02-runtime-migrations`
+- **النطاق:** `infra/db/roles/least-privilege.sql` · `scripts/container/fixtures/dirty-runtime-role.sql` · `scripts/container/pg-probe.mjs` · `scripts/container/verify-runtime-role-hardening.sh` · `docs/08-infrastructure/CONTAINER_IMAGES.md` · `docs/08-infrastructure/MIGRATION_OWNERS.md` · `docs/12-testing/2026-12-16-m2-02-runtime-migrations.md` · `docs/16-progress/`.
+- **السبب:** الإعداد كان يسحب `USAGE` المباشر من المخطّطات غير `public`، لكنه لم يسحب `USAGE` الممنوح لـ`PUBLIC` عليها، والتأكيد والمسبار كانا يقيسان `CREATE` خارج `public` فقط. فصلاحية `USAGE` موروثة أو مباشرة كانت تبقى بلا كشف.
+- **الإصلاح:** المقطع 4 يسحب `ALL` على كل مخطّط غير `public` من `wasla_runtime` ومن `PUBLIC`، ويضيف التأكيد قياس `has_schema_privilege(rt, n.oid, 'USAGE')` خارج `public` فيفشل مغلقًا على المسارين. الحالة الملوّثة تنشئ مخطّطين بلا منح كائنات: `role_probe_usage_direct` بمنح مباشر و`role_probe_usage_public` بمنح `PUBLIC` فقط؛ والمسبار يرفض أي `USAGE` خارج `public`، والضبط السلبي يشترط ظهور الرسالتين قبل الإعداد.
+- **Risk(s):** none جديد — لا بيانات إنتاج ولا أسرار؛ قاعدة الاختبار مؤقتة وتُسقط في نهاية الفحص.
+- **Deployment:** none — لا نشر ولا ترحيل على أي قاعدة حقيقية، وتطبيق تصميم الأدوار على الإنتاج قرار مالك منفصل.
+- **Evidence:** `bash -n scripts/container/verify-runtime-role-hardening.sh` و`node --check scripts/container/pg-probe.mjs` و`git diff --check` نجحت محليًا. الحكم الحاسم لبوّابة `image-supply-chain` على الرأس المدفوع: كشف المخطّطين قبل الإعداد، ثم تنظيفهما، ثم مسبار نظيف.
+- **غير المقيس:** لا PostgreSQL ولا Docker في بيئة التنفيذ الحالية، فلم تُشغّل الحالة الجديدة محليًا، ولا يوجد حكم CI على هذا الرأس بعد. لا يُدّعى نجاح أمني أو Production Ready.
+- **Next:** دفع الرأس، تشغيل الفحوص المطلوبة، ثم مراجعة مستقلة جديدة من `@xuuux-voox` على الرأس الجديد. لا يُطلب APPROVE على رأس قديم.
+
+---
+
 # 2026-12-20 — CLM-0821 — M6-18B — فصل dispatch اختبار Scenario 2 عن الاستعادة الخارجية
 
 - **Work Item(s):** M6-18B

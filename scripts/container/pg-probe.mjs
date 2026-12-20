@@ -18,7 +18,8 @@
 //     reachable through membership) — a membership is a live SET ROLE path even
 //     with NOINHERIT, so it is reported, not assumed harmless;
 //   * it can CONNECT but cannot CREATE or create TEMP objects on the database;
-//   * it cannot CREATE in any user schema, and can USAGE `public`;
+//   * it cannot CREATE in any user schema, can USAGE `public`, and holds no USAGE
+//     outside `public` — whether granted directly or through PUBLIC;
 //   * it owns no table, view, sequence, schema or function;
 //   * every table in `public` keeps SELECT/INSERT/UPDATE/DELETE and holds none of
 //     TRUNCATE/TRIGGER/REFERENCES, measured with has_table_privilege so a grant to
@@ -170,6 +171,9 @@ async function probeRuntime() {
   for (const s of schemas) {
     if (s.can_create) failures.push(`schema ${s.nspname}: runtime role holds CREATE`);
     if (s.nspname === "public" && !s.can_use) failures.push("schema public: runtime role lacks USAGE");
+    if (s.nspname !== "public" && s.can_use) {
+      failures.push(`schema ${s.nspname}: runtime role holds USAGE outside public`);
+    }
   }
 
   // Sequences: ownership is DDL (ALTER/DROP SEQUENCE), so it is checked as such.

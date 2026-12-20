@@ -51,6 +51,19 @@ ALTER SEQUENCE public.role_probe_owned_seq OWNER TO wasla_runtime;
 CREATE SCHEMA IF NOT EXISTS role_probe_schema;
 ALTER SCHEMA role_probe_schema OWNER TO wasla_runtime;
 
+-- 6ب. USAGE outside `public`: the runtime role only needs `public`, so USAGE on
+--     another schema is outside the privilege model even without an object grant.
+--     Cover the direct path and the indirect PUBLIC path separately. The PUBLIC
+--     schema has no object grants; this isolates schema-level USAGE from table or
+--     sequence privileges, and the probe must name each effective grant.
+CREATE SCHEMA IF NOT EXISTS role_probe_usage_direct;
+ALTER SCHEMA role_probe_usage_direct OWNER TO wasla_migrator;
+GRANT USAGE ON SCHEMA role_probe_usage_direct TO wasla_runtime;
+
+CREATE SCHEMA IF NOT EXISTS role_probe_usage_public;
+ALTER SCHEMA role_probe_usage_public OWNER TO wasla_migrator;
+GRANT USAGE ON SCHEMA role_probe_usage_public TO PUBLIC;
+
 -- 7. Membership in a stronger role. NOINHERIT stops the automatic use of it but
 --    SET ROLE still works, so this is a live escalation path.
 DO $$

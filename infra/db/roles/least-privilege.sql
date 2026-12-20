@@ -30,11 +30,12 @@
 --                     on sequences and the migrator's default privileges are
 --                     revoked first and re-granted at the minimum afterwards.
 --   4. PUBLIC       — every role is a member of PUBLIC, so a privilege granted to
---                     PUBLIC is one the runtime role really holds. Tables, views,
---                     sequences, column grants in other schemas and the migrator's
---                     default privileges are revoked from PUBLIC too, and the
---                     assertion measures effective privilege with has_*_privilege,
---                     which sees a PUBLIC path a grantee-oid scan would miss.
+--                     PUBLIC is one the runtime role really holds. Schema USAGE
+--                     outside `public`, tables, views, sequences, column grants in
+--                     other schemas and the migrator's default privileges are
+--                     revoked from PUBLIC too, and the assertion measures effective
+--                     privilege with has_*_privilege, which sees a PUBLIC path a
+--                     grantee-oid scan would miss.
 --
 -- Step 4 is an assertion, not a comment: after the repairs, the file re-reads the
 -- catalogs as `wasla_runtime` and raises an exception naming every surviving
@@ -124,8 +125,10 @@ ALTER SCHEMA public OWNER TO wasla_migrator;
 GRANT USAGE ON SCHEMA public TO wasla_runtime;
 
 -- Any other schema the runtime role was granted something on is leftover state:
--- it only ever needs `public`. CREATE and USAGE both go, so a stray CREATE on a
--- second schema cannot become a DDL path.
+-- it only ever needs `public`. CREATE and USAGE both go for the role, and any
+-- PUBLIC grant is revoked too: every role is a member of PUBLIC, so USAGE through
+-- PUBLIC is still effective access outside the declared scope even when no grant
+-- names the runtime role.
 DO $$
 DECLARE
   s record;
@@ -137,6 +140,7 @@ BEGIN
        AND n.nspname <> 'public'
   LOOP
     EXECUTE format('REVOKE ALL ON SCHEMA %I FROM wasla_runtime', s.nspname);
+    EXECUTE format('REVOKE ALL ON SCHEMA %I FROM PUBLIC', s.nspname);
   END LOOP;
 END
 $$;
@@ -309,6 +313,20 @@ BEGIN
        AND has_schema_privilege(rt, n.oid, 'CREATE')
   LOOP
     problems := problems || format('role can still CREATE in schema %s', x.nspname);
+  END LOOP;
+
+  -- USAGE is not DDL, but outside `public` it is still outside the declared
+  -- privilege model. Effective privilege catches both a direct grant and a PUBLIC
+  -- grant, which a scan naming only wasla_runtime would miss.
+  FOR x IN
+    SELECT n.nspname
+      FROM pg_namespace n
+     WHERE n.nspname NOT LIKE 'pg\_%'
+       AND n.nspname <> 'information_schema'
+       AND n.nspname <> 'public'
+       AND has_schema_privilege(rt, n.oid, 'USAGE')
+  LOOP
+    problems := problems || format('effective schema USAGE on %s survived outside public', x.nspname);
   END LOOP;
 
   FOR x IN

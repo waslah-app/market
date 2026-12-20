@@ -102,7 +102,11 @@ missing=()
 # PUBLIC, and a probe that only reads grant entries naming the role would miss it.
 # "to PUBLIC" is the sequence wording: a PUBLIC grant on a sequence cannot be told
 # apart by effective privilege, so the probe must name the catalog entry itself.
-for needle in "is a member of" "is owned by the runtime role" "TRUNCATE/TRIGGER/REFERENCES" "PUBLIC" "to PUBLIC"; do
+# The two schema messages require both USAGE paths outside public: a direct grant
+# and a PUBLIC-only grant. Dropping either check from the probe must fail here.
+for needle in "is a member of" "is owned by the runtime role" "TRUNCATE/TRIGGER/REFERENCES" "PUBLIC" "to PUBLIC" \
+  "role_probe_usage_direct: runtime role holds USAGE outside public" \
+  "role_probe_usage_public: runtime role holds USAGE outside public"; do
   grep -qF -- "$needle" <<<"$dirty_out" || missing+=("$needle")
 done
 if (( dirty_code == 0 )) || ((${#missing[@]} > 0)); then
