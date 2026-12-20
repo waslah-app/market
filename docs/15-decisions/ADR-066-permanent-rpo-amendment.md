@@ -87,3 +87,15 @@ Evidence: [`ci-evidence/2026-10-08T021100Z-clm-0496-adr-066-067-corrections/`](.
 ## Ratification (2026-10-08, CLM-0497)
 
 The Program Owner ratified this ADR explicitly on 2026-10-08: «أصادق ADR-066 وADR-067 صراحةً». The ratification applies to the corrected text merged in CLM-0496 (`69c6627`), including its Corrections table. Evidence: [`ci-evidence/2026-10-08T021500Z-clm-0497-bot-preflight-e2e-owner-decisions/`](../12-testing/ci-evidence/2026-10-08T021500Z-clm-0497-bot-preflight-e2e-owner-decisions/README.md) §8.
+
+## Schedule addendum (2026-12-14, CLM-0772) — implementation only, the decision does not change
+
+The ratified decision (T1 RPO 6 h, measured RPO accepted, no PITR) is unchanged. Only the cron that serves it changes: `0 0/6 * * *` → `23 */3 * * *`. Measured cause: about 1.5 of 4 daily top-of-hour slots started between 2026-12-06 and 2026-12-14, with gaps up to about 13 h, and no scheduled run followed the manual success 49263770115. GitHub delays and can drop `schedule` runs at the start of the hour ([GitHub Docs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)). Whether the new schedule holds 6 h is **not yet measured**. It is read after merge from `scripts/ops/dr-drill/rpo-from-history.py`, and until then nothing here claims the target is met.
+
+**Scope of this addendum (2026-12-19):** this is a schedule change only. It is **not** proof of a complete backup or disaster-recovery capability: it does not show that a production backup exists or succeeds, that `auth`/`storage`/`vault` restore, that an off-site/immutable copy or retention policy exists, that production RTO is met, or that RPO 6 h holds. Those remain as stated in [`DB_BACKUP_SECRETS.md`](../14-runbooks/DB_BACKUP_SECRETS.md) (“What is proven”) and are owner/ops items outside CLM-0772. The production backup flow (dump, encryption, restore test, retention input) is unchanged.
+
+**Owner decision D-05 (2026-12-19).** The owner approved `23 */3 * * *` on three conditions, and this addendum applies them:
+
+1. **The timezone is UTC**, the GitHub Actions default. The workflow sets no `timezone:` key. Expected runs are at 00:23, 03:23, 06:23, 09:23, 12:23, 15:23, 18:23 and 21:23 UTC, which is 03:23, 06:23, 09:23, 12:23, 15:23, 18:23, 21:23 and 00:23 in Asia/Riyadh (UTC+3, no DST). This is pinned in the workflow comment, in `rpo-from-history.py` (`cron_timezone: "UTC"`) and in the CI check `scripts/checks/validate-db-backup-schedule.py`, which also runs a self-test against mutations.
+2. **Schedule success is not backup success.** A run counts as a backup only when its dump, encryption, integrity file and restore test all pass and its artifact exists.
+3. **Still owner-open:** provider, location, retention, cost, WORM, keys and RPO/RTO.

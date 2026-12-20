@@ -95,6 +95,8 @@ jobs:
         run: bash scripts/checks/validate-launch-board.sh
       - name: validate-work-claims
         run: bash scripts/checks/validate-work-claims.sh
+      - name: validate-db-backup-schedule (D-05)
+        run: python3 scripts/checks/validate-db-backup-schedule.py && python3 scripts/checks/validate-db-backup-schedule.py --self-test
       - name: scan-secrets
         run: bash scripts/checks/scan-secrets.sh
       - name: validate-terraform-scaffold
@@ -1134,7 +1136,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      WASLA_CORE_SHA: f9da69b2e6b295f0508ef044d6e61946c79ded78
+      WASLA_CORE_SHA: 52f296a4ab8a52e8c288a287f574d925238d13f5
     services:
       postgres:
         image: "postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9"  # CLM-0414: production is PostgreSQL 17 — CI measures the same major

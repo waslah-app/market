@@ -40,6 +40,17 @@ DURABLE_PERSISTENCE_REQUIRED: <service> refuses to start with in-memory persiste
 - `partners`: Postgres فقط.
 - مخزنُ منعِ إعادةِ رموزِ الخدمة (`@wasla/service-auth`، RISK-0015) يرفضُ نمطَ الذاكرةِ في الإنتاجِ منذُ 2026-09.
 
+## الهويّة: التسلسلُ يُفحَصُ عندَ الإقلاعِ ولا يُنشأ (CLM-0812)
+
+`identity-service` لا يُنفِّذُ DDL عندَ الإقلاع. `wasla_public_id_seq` يُنشئُه `db:migrate` (العقدُ والهجرةُ `0004_public_id_sequence`)، والإقلاعُ يتحقّقُ منه للقراءةِ فقط. إن غابَ التسلسلُ أو نقصَ دورَ الاتصالِ `USAGE` عليه فشلَ الإقلاعُ برسالةٍ تُسمّي العلاج:
+
+```
+identity: sequence wasla_public_id_seq does not exist. It is created by the migration, not at runtime: run `pnpm --filter @wasla/identity-service db:migrate` as the migrator role.
+identity: the connecting role lacks USAGE on sequence wasla_public_id_seq; grant it to the runtime role (GRANT USAGE, SELECT ON SEQUENCE wasla_public_id_seq).
+```
+
+الترتيبُ إذن: الترحيلُ أوّلاً ثمّ الإقلاع. هذا الترتيبُ قائمٌ أصلاً لبقيّةِ الجداول.
+
 ## ما لا يغطّيه
 
 - `NODE_ENV=staging` (قيمةُ Terraform لبيئةِ staging) لا تُحرَس: staging قد يعملُ في الذاكرة عمدًا.

@@ -35,15 +35,20 @@ gaps = [(b - a).total_seconds() for a, b in zip(pts, pts[1:])]
 gaps.append((now - pts[-1]).total_seconds())   # the gap still open right now
 sched = [r for r in runs if r["event"] == "schedule"]
 delays = []
-for r in sched:  # cron '0 0/6 * * *' → nominal slot = start floored to 6h
-    s = r["started"]; slot = s.replace(hour=s.hour - s.hour % 6, minute=0, second=0, microsecond=0)
+CRON_EVERY_H, CRON_MINUTE = 3, 23  # cron '23 */3 * * *' (CLM-0772; was '0 0/6 * * *')
+for r in sched:  # nominal slot = latest HH:23 with HH % 3 == 0 at or before the start
+    s = r["started"]
+    slot = s.replace(hour=s.hour - s.hour % CRON_EVERY_H, minute=CRON_MINUTE, second=0, microsecond=0)
+    if slot > s:
+        slot -= dt.timedelta(hours=CRON_EVERY_H)
     delays.append((s - slot).total_seconds())
 h = lambda x: round(x / 3600, 2)
 res = {
     "window_days": days, "measured_at": now.isoformat(),
     "runs_completed": len(runs), "runs_success": len(ok),
     "runs_failed": [{"id": r["id"], "at": r["started"].isoformat()} for r in runs if r["conclusion"] != "success"],
-    "cron_nominal_interval_hours": 6,
+    "cron_nominal_interval_hours": CRON_EVERY_H,
+    "cron_timezone": "UTC",
     "scheduled_start_delay_hours": {"min": h(min(delays)) if delays else None, "max": h(max(delays)) if delays else None},
     "rpo_worst_gap_hours": h(max(gaps)), "rpo_median_gap_hours": h(sorted(gaps)[len(gaps) // 2]),
     "rpo_current_open_gap_hours": h(gaps[-1]),

@@ -14,6 +14,7 @@ import {
   ensureServiceTokenReplaySchema,
   PostgresServiceTokenReplayGuard,
   SERVICE_TOKEN_REPLAY_DDL,
+  SERVICE_TOKEN_REPLAY_PROBE,
   SERVICE_TOKEN_REPLAY_TABLE,
   type ReplaySqlExecutor,
 } from "../replay-postgres.js";
@@ -153,9 +154,18 @@ describe("PostgresServiceTokenReplayGuard", () => {
   });
 
   it("تهيئةُ المخطَّطِ تُنفِّذُ كلَّ عبارةٍ مُعلَنةٍ", async () => {
-    const { executor, calls } = fakeExecutor([1, 1]);
+    const { executor, calls } = fakeExecutor([0, 1, 1]);
     await ensureServiceTokenReplaySchema(executor);
-    expect(calls.map((c) => c.sql)).toEqual([...SERVICE_TOKEN_REPLAY_DDL]);
+    expect(calls.map((c) => c.sql)).toEqual([
+      SERVICE_TOKEN_REPLAY_PROBE,
+      ...SERVICE_TOKEN_REPLAY_DDL,
+    ]);
+  });
+
+  it("a provisioned, usable table means no DDL (DML-only runtime role can boot)", async () => {
+    const { executor, calls } = fakeExecutor([1]);
+    await ensureServiceTokenReplaySchema(executor);
+    expect(calls.map((c) => c.sql)).toEqual([SERVICE_TOKEN_REPLAY_PROBE]);
   });
 
   it("تهيئةُ المخطَّطِ تُلقي ولا تتجاوزُ الإخفاقَ", async () => {

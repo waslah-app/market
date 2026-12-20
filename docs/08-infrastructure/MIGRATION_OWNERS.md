@@ -25,7 +25,7 @@ This inventory documents schema ownership and migration runner status for every 
 | dispatch | @wasla/dispatch | 3 entries | yes | yes | RUNNER_PRESENT |
 | drivers | @wasla/drivers | 3 entries | yes | yes | RUNNER_PRESENT |
 | geography | @wasla/geography | 3 entries | yes | yes | RUNNER_PRESENT |
-| identity | @wasla/identity | 3 entries | yes | yes | RUNNER_PRESENT |
+| identity | @wasla/identity | 4 entries | yes | yes | RUNNER_PRESENT |
 | marketplace | @wasla/marketplace | 8 entries | yes | yes | RUNNER_PRESENT |
 | matching | @wasla/matching | 3 entries | yes | yes | RUNNER_PRESENT |
 | negotiations | @wasla/negotiations | 3 entries | yes | yes | RUNNER_PRESENT |
@@ -33,6 +33,12 @@ This inventory documents schema ownership and migration runner status for every 
 | reputation | @wasla/reputation | 3 entries | yes | yes | RUNNER_PRESENT |
 | search | @wasla/search | 3 entries | yes | yes | RUNNER_PRESENT |
 | subscriptions | @wasla/subscriptions | 3 entries | yes | yes | RUNNER_PRESENT |
+
+## Identity: the public-id sequence (CLM-0812)
+
+| Migration | Object | Owner | Notes |
+|---|---|---|---|
+| `0004_public_id_sequence` | sequence `wasla_public_id_seq` | @wasla/identity | Used to be created at runtime (`CREATE SEQUENCE IF NOT EXISTS` in `db.ts`). It is now created by the migration and by `contracts/schema.sql`. Runtime runs `assertPublicIdSequence`, a read-only check (it exists and the connecting role has USAGE), and fails closed. `IF NOT EXISTS` keeps an existing sequence and its value. |
 
 ## Delivery: WASLA CORE bridge ledgers (CLM-0704 · CLM-0741)
 
