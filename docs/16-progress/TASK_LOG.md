@@ -1,3 +1,37 @@
+# 2026-12-20 — CLM-0821 — M6-18B — فصل dispatch اختبار Scenario 2 عن الاستعادة الخارجية
+
+- **Work Item(s):** M6-18B
+- **Status:** Released — يُقرأ الإفراج مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `fix/market-102-scenario2-only-dispatch`
+- **النطاق:** `.github/workflows/dr-replacement-restore.yml` · `docs/08-infrastructure/HA_CAPACITY_DR.md` · `docs/12-testing/M6-18B_DRILL.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** في [Market #102](https://github.com/waslah-app/market/issues/102) يحتاج Scenario 2 إلى إعادة قياس على `main`، لكن `workflow_dispatch` كان يشغّل وظيفة `replacement` أيضاً فيكتب مشروع الاستعادة الخارجي. لا يوجد مسار dispatch آمن لـScenario 2 وحده.
+- **الإصلاح:** أُضيف إدخال `run_replacement` افتراضيُّه `false`؛ ووظيفة `replacement` لا تعمل على `pull_request` أو `push`، ولا على dispatch إلا إذا كان الإدخال `true` ومتغيّر المستودع `DR_REPLACEMENT_RESTORE_APPROVED` يساوي `true`. المتغيّر يملكه المالك ولا يُنشأ أو يُغيَّر هنا؛ غيابه يعني تخطّي الاستعادة fail-closed.
+- **Risk(s):** لا تغيير في Secrets أو الصلاحيات أو قاعدة الإنتاج؛ السكربت لا يشغّل استعادة خارجية ولا ينشئ متغيّراً. الحالة تبقى `Blocked`.
+- **Tests:** تحقّق ثابت من YAML والشرط؛ الحكم الحاسم هو `scenario2` على طلب الدمج ثم dispatch آمن على `main` بعد الدمج. لا يُدّعى أي نجاح على `main` هنا.
+- **Evidence:** تحقّق ثابت محلي: قراءة YAML أكّدت `run_replacement=false` وشرط `replacement` المزدوج، ومدقق سلسلة التوريد نجح (16 سير عمل · 0 فعل طرف ثالث غير مثبّت). لا رابط تشغيل جديد ولا نجاح `main` مدّعى؛ سيسجل رابط `scenario2` بعد الدمج في #102.
+- **Deployment:** none — لا نشر ولا ترحيل ولا استعادة خارجية.
+- **Next:** مراجعة مستقلة على رأس الطلب؛ بعد الدمج يُشغَّل dispatch بـ`run_replacement=false` لقياس Scenario 2 على `main`، ولا يُغلق #102 قبل ذلك.
+
+---
+
+# 2026-12-20 — CLM-0819 · CLM-0820 — M6-18B — Scenario 2 يهيّئ هجرة identity قبل تشغيل الأسطول
+
+- **Work Item(s):** M6-18B
+- **Status:** Released — يُقرأ الإفراج مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `fix/market-102-dr-identity-migration`
+- **النطاق:** `.github/workflows/dr-replacement-restore.yml` · `ROADMAP.md` · `docs/08-infrastructure/HA_CAPACITY_DR.md` · `docs/12-testing/M6-18B_DRILL.md` · `docs/16-progress/`.
+- **السبب:** في [Market #102](https://github.com/waslah-app/market/issues/102) سقط `E4.started` لأن `identity` لم تقلع: `wasla_public_id_seq` يُنشئه الترحيل لا التشغيل، ومسار Scenario 2 كان يهيّئ قاعدة `billing` وحدها. الدليل: التشغيل `50600943361` على `6b1903e0`.
+- **الإصلاح:** بعد هجرة `billing`، صار سير العمل يشغّل `services/identity/src/db/migrate-cli.ts` على قاعدة `postgres:17` المؤقتة نفسها قبل تشغيل الأسطول، فيُنشأ التسلسل الذي يفحصه إقلاع `identity` للقراءة فقط.
+- **Risk(s):** none جديد — قاعدة الاختبار مؤقتة داخل المُشغِّل، ولا سر ولا بيانات إنتاج ولا نشر.
+- **Deployment:** none — لا نشر ولا ترحيل على أي قاعدة حقيقية.
+- **Evidence:** عطل `E4.started` وسببه البنيوي موثقان في #102. على الرأس `6180148a` نجح [Scenario 2](https://github.com/waslah-app/market/actions/runs/50632753669/job/156235111323): `E4.started` = 17/17 بلا استثناءات، و`VERDICT: PASS` لـE1–E4.
+- **غير المقيس:** لم يُشغّل Docker أو PostgreSQL محليًا في بيئة التنفيذ؛ وظيفة `replacement` لا تعمل على `pull_request`. النجاح يخص Scenario 2 المحلي داخل المُشغِّل لا استعادة المشروع البديل ولا الإنتاج.
+- **Next:** مراجعة مستقلة على رأس الطلب؛ لا يُغلق #102 قبل الدمج وإعادة القياس على `main`، ولا يُدّعى DR أو Production Ready.
+
+---
+
 # 2026-12-20 — CLM-0779 — نطاق default privileges: العالمي والمخطط المفحوص هما نفس النطاق المنظف (مراجعة #75)
 
 - **Work Item(s):** M2-02 — والحالة لا تتغيّر.
