@@ -4,14 +4,14 @@
 - **Status:** Released — يُقرأ الإفراج مع الدمج.
 - **Owner:** @uxxxug (agent:perplexity)
 - **Branch:** `fix/market-102-dr-identity-migration`
-- **النطاق:** `.github/workflows/dr-replacement-restore.yml` · `ROADMAP.md` · `docs/16-progress/`.
+- **النطاق:** `.github/workflows/dr-replacement-restore.yml` · `ROADMAP.md` · `docs/08-infrastructure/HA_CAPACITY_DR.md` · `docs/12-testing/M6-18B_DRILL.md` · `docs/16-progress/`.
 - **السبب:** في [Market #102](https://github.com/waslah-app/market/issues/102) سقط `E4.started` لأن `identity` لم تقلع: `wasla_public_id_seq` يُنشئه الترحيل لا التشغيل، ومسار Scenario 2 كان يهيّئ قاعدة `billing` وحدها. الدليل: التشغيل `50600943361` على `6b1903e0`.
 - **الإصلاح:** بعد هجرة `billing`، صار سير العمل يشغّل `services/identity/src/db/migrate-cli.ts` على قاعدة `postgres:17` المؤقتة نفسها قبل تشغيل الأسطول، فيُنشأ التسلسل الذي يفحصه إقلاع `identity` للقراءة فقط.
 - **Risk(s):** none جديد — قاعدة الاختبار مؤقتة داخل المُشغِّل، ولا سر ولا بيانات إنتاج ولا نشر.
 - **Deployment:** none — لا نشر ولا ترحيل على أي قاعدة حقيقية.
-- **Evidence:** عطل `E4.started` وسببه البنيوي موثقان في #102؛ تغيير المسار يجعل `scenario2` يعمل على طلب الدمج لأنه يمس `.github/workflows/dr-replacement-restore.yml`.
-- **غير المقيس:** لم يُشغّل Docker أو PostgreSQL محليًا في بيئة التنفيذ، ولم يُثبت إصلاح Scenario 2 حتى ينجح تشغيل CI على رأس الطلب.
-- **Next:** مراجعة مستقلة على رأس الطلب؛ لا يُغلق #102 ولا يُدّعى DR أو Production Ready قبل نجاح التشغيل المطلوب.
+- **Evidence:** عطل `E4.started` وسببه البنيوي موثقان في #102. على الرأس `6180148a` نجح [Scenario 2](https://github.com/waslah-app/market/actions/runs/50632753669/job/156235111323): `E4.started` = 17/17 بلا استثناءات، و`VERDICT: PASS` لـE1–E4.
+- **غير المقيس:** لم يُشغّل Docker أو PostgreSQL محليًا في بيئة التنفيذ؛ وظيفة `replacement` لا تعمل على `pull_request`. النجاح يخص Scenario 2 المحلي داخل المُشغِّل لا استعادة المشروع البديل ولا الإنتاج.
+- **Next:** مراجعة مستقلة على رأس الطلب؛ لا يُغلق #102 قبل الدمج وإعادة القياس على `main`، ولا يُدّعى DR أو Production Ready.
 
 ---
 

@@ -269,3 +269,9 @@ DR environment: the replacement Supabase project `pvyuhjadrygqqdoczmnd` is kept 
 - **Integrity strengthened:** `backup.sh` now also stores an encrypted `*.integrity.json.gpg` with per-table row counts and content checksums from the dump snapshot; `restore-drill.sh` adds stage `content` (rows + checksums, required in both drills) and stage `rto` (fails above `DRILL_RTO_LIMIT_SECONDS`, 1800 s in both drills). `dr-restore-drill.yml` (weekly, Monday 04:30 UTC) opens/updates an issue when it fails.
 - **Test-environment proof:** `dr-isolated-restore-proof.yml` runs the real `backup.sh` and `restore-drill.sh` on a disposable postgres:17 with the real Market schema and synthetic data, plus three-way checksum and schema cross-checks and four negative controls. Details and run ids: [DR_ISOLATED_RESTORE_PROOF.md](../12-testing/DR_ISOLATED_RESTORE_PROOF.md). **Not production evidence.**
 - **Still not proven:** a production backup; a production restore under 30 min; auth/storage/vault restore; RPO 5 min (ADR-058 exception expired 2026-11-02); an off-site copy outside GitHub (artifacts of a public repository are the only copy).
+
+## Scenario 2 harness schema preparation (CLM-0819, 2026-12-20)
+
+- The throwaway postgres used by DR scenario 2 now applies both the billing and identity migrations before the fleet starts. Since CLM-0812, identity only checks the migration-owned `wasla_public_id_seq` at boot and fails closed when it is absent; preparing only the billing schema left `E4.started` at 16/17 (Market #102).
+- The measured result on `6180148a` is `E4.started` 17/17 with no exclusions and `VERDICT: PASS` for E1–E4 ([run 50632753669](https://github.com/waslah-app/market/actions/runs/50632753669/job/156235111323)).
+- This is harness preparation only. It does not run against production, does not close M6-18B, and is not a DR or production-readiness verdict.
