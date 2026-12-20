@@ -136,8 +136,10 @@ $$;
 --                     whose 31 invoker functions in public the runtime role must keep
 --                     calling (similarity() and friends). A rule that flags this one
 --                     would flag those, and break the product.
-SET ROLE wasla_migrator;
-
+-- Created as the superuser and then handed to the migrator, exactly as the table and
+-- sequence above: `SET ROLE wasla_migrator` is not usable here, because a freshly
+-- created database does not give the migrator CREATE on schema public, and a failure
+-- inside this file aborts every statement in it.
 CREATE OR REPLACE FUNCTION public.role_probe_secdef_direct() RETURNS int
 LANGUAGE plpgsql SECURITY DEFINER AS $$
 BEGIN
@@ -153,7 +155,9 @@ BEGIN RETURN 1; END $$;
 CREATE OR REPLACE FUNCTION public.role_probe_plain() RETURNS int
 LANGUAGE sql AS $$ SELECT 1 $$;
 
-RESET ROLE;
+ALTER FUNCTION public.role_probe_secdef_direct() OWNER TO wasla_migrator;
+ALTER FUNCTION public.role_probe_secdef_public() OWNER TO wasla_migrator;
+ALTER FUNCTION public.role_probe_plain() OWNER TO wasla_migrator;
 
 -- 12أ: the role's own grant is the only path.
 REVOKE ALL ON FUNCTION public.role_probe_secdef_direct() FROM PUBLIC;
