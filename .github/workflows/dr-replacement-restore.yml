@@ -14,9 +14,15 @@ name: DR scenario 2 + replacement-project restore (M6-18B)
 #   Secrets: BACKUP_PASSPHRASE and DR_REPLACEMENT_DB_URL. guard-replacement.py refuses
 #   any other project before anything runs.
 #
+# CLM-0821: the external restore is fail-closed. It runs only on a manual dispatch
+#   with `run_replacement=true` AND the repository variable
+#   `DR_REPLACEMENT_RESTORE_APPROVED` exactly `true`. The variable is owner-controlled
+#   and absent by default, so scenario 2 can be dispatched alone without touching the
+#   replacement project. A push never runs the external restore.
+#
 # Write permissions: none (contents: read, actions: read).
-# Triggers: manual dispatch, plus a push to its own claim branch (proof before merge,
-# the same pattern as dr-restore-drill.yml).
+# Triggers: manual dispatch (scenario 2 by default), plus a push to its own claim branch
+#   for scenario 2 proof before merge (the same pattern as dr-restore-drill.yml).
 on:
   workflow_dispatch:
     inputs:
@@ -24,6 +30,11 @@ on:
         description: "db-backup.yml run id to restore (empty = latest successful run on main)"
         required: false
         default: ""
+      run_replacement:
+        description: "Also restore the external DR project (requires independent approval; default false)"
+        required: false
+        default: false
+        type: boolean
   pull_request:
     # CLM-0458 added by addition: the push trigger below re-ran scenario 2 only on two named
     # claim branches, so CLM-0456 changed the guard's probe bound (packages/resilience) on
@@ -119,7 +130,11 @@ jobs:
   replacement:
     name: Restore the stored production artifact into the replacement project
     # CLM-0458: never on pull_request — this job holds secrets and writes the DR project.
-    if: ${{ github.event_name != 'pull_request' }}
+    # CLM-0821: never on push, and on manual dispatch both an explicit input and an
+    # owner-controlled repository variable are required. The variable is not created or
+    # changed by this workflow; absent means fail-closed, so scenario 2-only dispatch
+    # leaves this job skipped.
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_replacement == true && vars.DR_REPLACEMENT_RESTORE_APPROVED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

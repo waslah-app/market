@@ -217,3 +217,14 @@ The workflow now applies the identity migration on the same throwaway postgres b
 
 This is a Scenario 2 harness result only: it does not execute the replacement-project restore, close #102 prematurely, or change the M6-18B `Blocked` status.
 
+## 10. Scenario 2-only dispatch and external-restore guard (CLM-0821, 2026-12-20)
+
+`dr-replacement-restore.yml` previously allowed any `workflow_dispatch` to run both jobs, so dispatching Scenario 2 alone on `main` could also write the external replacement project. Market #102 needs a Scenario 2 measurement without that external effect.
+
+- `workflow_dispatch` now has `run_replacement`, default `false`. A dispatch without it runs `scenario2` only; `scenario2` uses no secret and touches only the runner.
+- `replacement` is skipped on every `pull_request` and `push`. On manual dispatch it runs only when `run_replacement=true` **and** the repository variable `DR_REPLACEMENT_RESTORE_APPROVED` is exactly `true`.
+- The repository variable is owner-controlled and is not created or changed by this workflow. When it is absent, the external restore is skipped (fail-closed), which is the current state.
+- This guard does not authorize a replacement run and does not prove the external restore. The `pvyuhjadrygqqdoczmnd` project remains DR-only and isolated from production.
+
+The next required evidence for #102 is a successful `scenario2` run on `main` after this change merges. This section records the dispatch guard only; no main run is claimed here.
+
