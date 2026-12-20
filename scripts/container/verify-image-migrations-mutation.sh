@@ -63,22 +63,21 @@ expect_fail_run() { # expect_fail_run <label> <needle> <cmd…>
   fi
 }
 
-# farm <dir> — نسخةٌ من المستودعِ بالروابطِ، لكنَّ الأدلّةَ التي تُستبدَلُ في الطفراتِ
-# حقيقيّةٌ فيها. فالسكربتُ يرى ROOT مُستعاراً، ويقرأُ ما نضعُه نحن، لا ما في الشجرة.
+# farm <dir> — نسخةٌ من المستودعِ يقرأُ منها السكربتُ، والأدلّةُ التي تُستبدَلُ في
+# الطفراتِ حقيقيّةٌ فيها. فالسكربتُ يرى ROOT مُستعاراً، ويقرأُ ما نضعُه نحن.
+#
+# `scripts/container` و`infra/db/roles` تُنسَخُ نسخاً حقيقيّاً لا روابطَ: السكربتُ
+# يُركِّبُ هذين المجلَّدَينِ داخلَ حاويةٍ، ورابطٌ رمزيٌّ يُشيرُ إلى خارجِ نقطةِ التركيبِ
+# لا يُوجَدُ داخلَها («Cannot find module '/wasla-probe/pg-probe.mjs'»). و`packages`
+# و`services` يقرأُهما السكربتُ على المضيفِ وحدَهُ، فالرابطُ فيهما يكفي.
 farm() {
-  local d="$1" f
+  local d="$1"
   rm -rf "$d"
-  mkdir -p "$d/infra/db/roles" "$d/scripts/container/fixtures"
+  mkdir -p "$d/scripts" "$d/infra/db"
+  cp -a "$ROOT/scripts/container" "$d/scripts/container"
+  cp -a "$ROOT/infra/db/roles" "$d/infra/db/roles"
   ln -s "$ROOT/packages" "$d/packages"
   ln -s "$ROOT/services" "$d/services"
-  for f in "$ROOT/scripts/container"/*; do
-    [[ "$(basename "$f")" == fixtures ]] && continue
-    ln -s "$f" "$d/scripts/container/$(basename "$f")"
-  done
-  for f in "$ROOT/scripts/container/fixtures"/*; do
-    ln -s "$f" "$d/scripts/container/fixtures/$(basename "$f")"
-  done
-  ln -s "$ROOT/infra/db/roles/least-privilege.sql" "$d/infra/db/roles/least-privilege.sql"
 }
 replace() { rm -f "$1"; cat > "$1"; }  # المحتوى من stdin
 

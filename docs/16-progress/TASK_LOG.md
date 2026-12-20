@@ -1,3 +1,20 @@
+# 2026-12-20 — CLM-0779 — دورُ التشغيلِ الملوّثُ: تنظيفٌ مُثبَتٌ أو فشلٌ مغلق (مراجعةُ #75)
+
+- **Work Item(s):** M2-02 — والحالةُ لا تتغيّر.
+- **Status:** In Review — يُقرأُ مع طلبِ الدمج #75 على رأسِه الجديد.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `feat/m2-02-runtime-migrations`
+- **النطاق:** `infra/db/roles/least-privilege.sql` · `scripts/container/pg-probe.mjs` · `scripts/container/verify-runtime-role-hardening.sh` (جديد) · `scripts/container/fixtures/dirty-runtime-role.sql` (جديد) · `scripts/container/fixtures/cleanup-dirty-runtime-role.sql` (جديد) · `scripts/container/verify-image-migrations.sh` · `scripts/container/verify-image-migrations-mutation.sh` · `docs/08-infrastructure/CONTAINER_IMAGES.md` · `docs/08-infrastructure/MIGRATION_OWNERS.md` · `docs/12-testing/2026-12-16-m2-02-runtime-migrations.md` · `ROADMAP.md` · `docs/16-progress/`.
+- **السبب:** مراجعةُ #75 على `6b1903e0`: `least-privilege.sql` كان يمنحُ ولا يسحبُ — لا `REVOKE` إلا من `PUBLIC` — فدورُ تشغيلٍ موجودٌ مسبقاً يحتفظُ بصلاحياتِهِ المباشرةِ وملكيّاتِهِ وعضويّاتِهِ، و`NOINHERIT` لا يزيلُ العضويّةَ ولا يمنعُ `SET ROLE`. وكلُّ ما كان يُقاسُ دورٌ أُنشِئَ نظيفاً.
+- **الإصلاح:** الإعدادُ يبدأُ من الحالةِ القائمة: `REASSIGN OWNED` ثمَّ سحبُ كلِّ عضويّةٍ من `pg_auth_members` ثمَّ السحبُ قبلَ المنحِ على مستوى القاعدةِ والمخطّطِ والجداولِ والتسلسلاتِ والأعمدةِ وdefault privileges، وينتهي بتأكيدٍ يُجهضُ الإعدادَ إن بقيَ مسارُ منحٍ خارجَ الملفِّ. والمسبارُ يقيسُ الحالةَ الفعليّةَ (سماتُ الدورِ، والعضويّاتُ و`pg_has_role`، والملكيّةُ، والتسلسلاتُ، وACL الأعمدةِ، وضبطٌ إيجابيٌّ للـDML). وبوّابةٌ جديدةٌ `verify-runtime-role-hardening.sh` تُلوّثُ قاعدةً مؤقّتةً قبلَ الهجراتِ وتطلبُ الكشفَ ثمَّ النظافةَ، معَ ثلاثِ طفراتٍ (M3–M5).
+- **Risk(s):** لا بياناتِ إنتاجٍ ولا أسرار؛ قاعدةُ الاختبارِ مؤقّتةٌ وتُسقَطُ في نهايةِ الفحص.
+- **Deployment:** none — لا نشرَ ولا ترحيلَ على أيِّ قاعدةٍ حقيقيّة، وتطبيقُ تصميمِ الأدوارِ على الإنتاجِ قرارُ مالكٍ منفصل.
+- **Evidence:** PostgreSQL 19.0 محلّيّاً: الدورُ الملوّثُ ⇒ ~28 مخالفة، وبعدَ الإعدادِ ⇒ 0 مع 18 عبارةً مرفوضةً بـ42501؛ والتكرارُ آمن؛ ومنحُ `TRUNCATE` عبر default privilege ⇒ فشلٌ مغلقٌ صريح؛ وM3 وM4 وM5 تُسقِطُ بوّابتَها بالعلامةِ المتوقّعة. وحكمُ الصورةِ في CI على الرأسِ الجديد.
+- **غيرُ المقيس:** تشغيلُ البوّابةِ على الصورةِ المبنيّةِ نفسِها محلّيّاً (لا Docker في بيئةِ التنفيذ)؛ وM3 عبرَ `verify-image-migrations.sh` كاملاً محلّيّاً؛ ويُقاسانِ في `image-supply-chain`.
+- **Next:** مراجعةٌ مستقلّةٌ جديدةٌ من `@xuuux-voox` على الرأسِ الجديد، وقرارُ المالكِ المنفصل.
+
+---
+
 # 2026-12-20 — CLM-0815 — رفعُ تثبيتِ CORE إلى `52f296a4` (CORE #181)
 
 - **Work Item(s):** M8-04 (وظيفةُ `core-e2e`) — والحالةُ لا تتغيّر.
