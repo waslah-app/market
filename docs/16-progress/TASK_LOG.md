@@ -44,6 +44,18 @@
 - **Deployment:** none — لا نشرَ ولا ترحيل.
 - **غيرُ المقيس:** لا ترحيلَ يُجهِّزُ الجدولَ في كلِّ قاعدةٍ بعد (بندٌ مفتوحٌ في الوثيقة).
 - **Next:** مراجعةُ مالكٍ آخرَ من مالكي الشيفرة.
+# 2026-12-19 — CLM-0811 — core-e2e: لا اعتمادَ في وسائطِ العمليّة (`DATABASE_URL` و`TELEGRAM_BOT_TOKEN` عبرَ البيئة)
+
+- **Work Item(s):** M8-04 (وظيفةُ `core-e2e`) — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `fix/core-e2e-db-url-not-in-argv` (على `main` `221d658f`)
+- **السبب:** `scripts/ci/core-e2e/up.sh:111-113` كان `start core-api env -C "$CORE_DIR" … DATABASE_URL="$CORE_DB" … node …` (ومثلُه للمُرحِّلِ مع `TELEGRAM_BOT_TOKEN`)، فالاعتمادُ وسيطٌ لعمليّةِ `env` يُقرأُ من `/proc/<pid>/cmdline` و`ps` حتّى تُنفِّذَ `exec`. نافذةٌ قصيرةٌ لكنّها قاعدةٌ في الموجز: لا كلماتِ مرورٍ في وسائطِ العمليّات.
+- **النطاق:** `scripts/ci/core-e2e/up.sh` (`run_core_api`/`run_core_relay`: `cd` ثمّ `export` ثمّ `exec node`؛ الـpid المسجَّلُ صارَ pid الـnode نفسِه) · `scripts/checks/validate-no-secret-argv.sh` (جديد: يرفضُ `env NAME=قيمة` لاسمٍ يُشبهُ اعتماداً في `scripts/**.sh`؛ القيمةُ الفارغةُ تمرّ) · `scripts/checks/test-governance.sh` (6 حالات) · `docs/07-security/runtime-db-privileges/CORE-E2E-argv.md` · `docs/12-testing/CROSS_SYSTEM_E2E.md` · `docs/00-rules/SECURITY_RULES.md` §2.1a (القاعدةُ التي يحرسُها الحارس).
+- **الاختبارُ أوّلاً:** الحارسُ على `main` يُسقِطُ `up.sh:111` و`:113` (DATABASE_URL · TELEGRAM_BOT_TOKEN) فتفشلُ حالةُ «الشجرةُ الحاليّة» (5 نجاح / 1 فشل)، وبعدَ الإصلاحِ 6/6. وحزمةٌ محلّيّةٌ تُشغِّلُ `start` و`run_core_*` الحقيقيّتينِ مع `node` بديلٍ: القيمتانِ الحارستانِ غائبتانِ عن `ps -eo args`، و`DATABASE_URL`/`TELEGRAM_BOT_TOKEN`/`NODE_ENV`/`PORT` حاضرةٌ في بيئةِ العمليّة، والمجلّدُ `CORE_DIR`.
+- **Risk(s):** none جديد — مسارُ CI وحدَه؛ لا يمسُّ Render ولا بياناتِ الإنتاجِ ولا الأسرار.
+- **Deployment:** none — لا نشرَ ولا ترحيل.
+- **غيرُ المقيس:** `core-e2e` على مُشغِّلِ GitHub بعدَ التغيير (يحكمُ عليه CI؛ و`core-e2e` على `main` أحمرُ لانجرافِ التثبيتِ حتّى يُدمَجَ #93).
 
 ---
 
