@@ -35,6 +35,11 @@
 - Production secrets تُحقن عبر Environment variables / Vault / CI-protected variables.
 - ملف `.env` محجوب في `.gitignore`؛ يُسمح فقط بـ`.env.example` بقيم وهمية.
 
+### 2.1a لا اعتماداتٍ في وسائطِ العمليّات (CLM-0811)
+
+- اعتمادُ قاعدةٍ أو رمزٌ أو كلمةُ مرورٍ لا يُمرَّرُ **وسيطاً** لعمليّةٍ (`env NAME=… cmd`، `--password …`): الوسائطُ تُقرأُ من `/proc/<pid>/cmdline` و`ps` لكلِّ مستخدمٍ محلّيّ. يُمرَّرُ عبرَ البيئةِ (`export` أو إسنادٌ بادئٌ) أو ملفٍّ بصلاحيّةِ `600`.
+- يحرسُه `scripts/checks/validate-no-secret-argv.sh` على `scripts/**.sh` (حالاتُه في `scripts/checks/test-governance.sh`).
+
 ### 2.2 Logs ممنوع أن تحتوي
 
 ```text
