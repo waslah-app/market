@@ -1,8 +1,8 @@
 أساسُ البيئةِ والاختبارات — WASLA
 الصيغةُ: wasla.baseline/v1
-التاريخ (UTC): 2026-12-19T02:58:33Z
-الالتزام: 34d48621932594873aba7811fe57245359808e4f  الفرع: upd62  شجرةٌ نظيفةٌ
-البيئة: node v20.20.2 · pnpm 9.15.9 · Linux/x86_64 · python 3.14.8
+التاريخ (UTC): 2026-12-21T08:45:33Z
+الالتزام: 91d1f033b17bf40e33868e074a16f3bc28db82bb  الفرع: fix/baseline-dynamic-unmeasured-101  شجرةٌ مُعدَّلةٌ (6 ملفّاً)
+البيئة: node v26.15.1 · pnpm 9.15.9 · Linux/x86_64 · python 3.14.8
 القفل: pnpm-lock.yaml · 4552 سطراً · sha256 ff359c596ec7f422…
 
 العدَّاداتُ الساكنةُ (مُبصَّمةٌ):
@@ -15,12 +15,12 @@
   governance_checks          30
   risks_not_closed           27
 
-العدَّاداتُ الحركيّةُ (مقيسةٌ من docs/12-testing/baseline-sources/2026-12-09T0400Z-verify.txt):
-  tests_passed               6358
-  test_files_executed        449
-  governance_suite_cases     811
-  governance_suite_failed    16
-  verify_overall             failed
+العدَّاداتُ الحركيّةُ (مقيسةٌ من docs/12-testing/baseline-sources/2026-12-21-ci-run-50697687959-main-91d1f033.txt):
+  tests_passed               6436
+  test_files_executed        453
+  governance_suite_cases     865
+  governance_suite_failed    0
+  verify_overall             passed
 
-البصمة: sha256:cf290d70522cf21bef5c2a121e5512a5bb3f5b4fc92424e33da34f11ba38bab1
+البصمة: sha256:dfbaebe42286c127452bc7a7a8de72112211a1ce8de41c4cef27361a33e39188
 المرجع: docs/12-testing/BASELINE_FORMAT.md

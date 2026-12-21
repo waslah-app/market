@@ -1,3 +1,19 @@
+# 2026-12-21 — CLM-0828 — M0-08 — إعادةُ قياسِ العدّاداتِ الحركيّةِ في BASELINE على main (#101)
+
+- **Work Item(s):** M0-08
+- **Status:** Released — يُقرأ الإفراج مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `fix/baseline-dynamic-unmeasured-101`
+- **النطاق:** `docs/12-testing/BASELINE.json` · `BASELINE.txt` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب (#101، قرار المالك 2026-12-21):** `BASELINE.json` كان يحملُ `dynamic.measured=true` و`tests_passed=6358` مصدرُها سجلُّ 2026-12-09، أي أرقامٌ قديمةٌ تُقرأُ كأنّها قياسٌ على الرأس الحالي، وهذا ما يمنعُه `baseline.sh` نفسُه («لا تُورَّث من تشغيلٍ سابق»).
+- **الإصلاح:** قِيسَت العدّاداتُ من سجلِّ CI الخامِّ (وظيفتا `verify` و`test` في التشغيل 50697687959 على `91d1f033b17bf40e33868e074a16f3bc28db82bb`، نجاحٌ كاملٌ) وحُفظَ السجلُّ في `docs/12-testing/baseline-sources/`؛ الناتجُ: `tests_passed=6436` و`test_files_executed=453` و`governance_suite_cases=865` و`governance_suite_failed=0` و`verify_overall=passed`. العدّاداتُ الساكنةُ والبصمةُ لم تتغيّرا.
+- **ما لا يشملُه القياسُ (NOT VERIFIED):** اختباراتُ التكاملِ على PostgreSQL تعملُ في وظائفَ `db-integration*` المنفصلةِ ولا تدخلُ في `tests_passed`؛ والتشغيلُ المحليُّ لم يُستعمَل لأنّ حزمةَ الحوكمةِ أخفقت فيه 22 حالةً لبيئةٍ بلا `gh` حقيقيٍّ فلا تمثّلُ main.
+- **Risk(s):** وثائقُ فقط؛ لا شيفرةَ ولا إعدادَ ولا نشر.
+- **Tests:** `validate-baseline.sh` وفحوصُ الحوكمة وdoc-gate.
+- **Evidence:** `docs/12-testing/BASELINE.json` (`dynamic`).
+- **Deployment:** none.
+- **Next:** مراجعةٌ مستقلة. تحديثُ القياسِ بعدَ كلِّ تغييرٍ في القفلِ أو في عدد الاختبارات.
+
 # 2026-12-20 — CLM-0821 — M6-18B — فصل dispatch اختبار Scenario 2 عن الاستعادة الخارجية
 
 - **Work Item(s):** M6-18B
