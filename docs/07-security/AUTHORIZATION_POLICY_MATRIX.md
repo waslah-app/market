@@ -380,6 +380,10 @@
 
 **وما لا يُدَّعى:** `none` تصنيفٌ لا إصلاحٌ. لم يتغيّرْ سطرُ شفرةٍ في هذهِ الخدماتِ، و`RISK-0042` يبقى `open`. وصفرُ غيرِ المُصنَّفِ يعني أنَّ كلَّ عمليّةٍ مقروءةٌ بدليلٍ، لا أنَّها مربوطةٌ. والإصلاحُ يمرُّ بـADR-060 (`asserted`) حداً حداً، ولا إنفاذَ بلا قرارِ المالكِ.
 
+### CLM-0823: `marketplace` مُمرِّرٌ مُسمّى على مسارِ قراءةِ طلبِ المتجرِ (2026-12-20)
+
+`delivery GET /store-orders/:orderPublicId` يصنَّفُ `owner` بـ`asserted`، ودليلُهُ في `services/delivery/src/http/app.ts` صارَ `assertedForwardedBy(["marketplace"], DELIVERY_SCOPES.storeOrderRead)`. الإعلانُ **مُقيَّدٌ بالمسارِ**: `marketplace` مذكورٌ مُمرِّراً على هذا المسارِ وحدَهُ، وأيُّ مسارٍ `asserted` آخرَ في `delivery` لا يُعلِنُهُ فيُرفَضُ عليه بـ`403 AUTHZ_USER_ASSERTION_MISMATCH` (مقيسٌ باختبارٍ مستقلٍّ على `POST /store-orders/:orderPublicId/cancellation`). ولا يتغيّرُ التصنيفُ: الملكيّةُ تُقارَنُ داخلَ `delivery` بهويّةِ المستخدمِ المُتحقَّقِ منها، وطلبُ غيرِ المالكِ يبقى `404` لا 403. الأساسُ: [ADR-060 تعديل CLM-0823](../15-decisions/ADR-060-end-user-assertion-propagation.md).
+
 ### حدُّ السوقِ: المستأجرُ مُعنوَنٌ ولا مُتحقَّقٌ منه
 
 `storeSlug` يُقرأُ من المسارِ ويُسلَّمُ إلى المُستودَعِ في أحدَ عشرَ مساراً، ولا

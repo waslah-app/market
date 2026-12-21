@@ -1408,7 +1408,7 @@ export const OPERATION_BINDINGS: readonly OperationBinding[] = [
     path: "/store-orders/:orderPublicId",
     dimension: "owner",
     strength: "asserted",
-    evidence: "services/delivery/src/http/app.ts:asserted(DELIVERY_SCOPES.storeOrderRead) deps.readPort.getOrderByPublicId(publicId)",
+    evidence: "services/delivery/src/http/app.ts:assertedForwardedBy( DELIVERY_SCOPES.storeOrderRead) deps.readPort.getOrderByPublicId(publicId)",
     note: "ADR-060 P2 (CLM-0475): D2 — order loaded, `order.customerRef` compared against `endUser.publicId`; mismatch → 404 (DELIVERY_ORDER_NOT_FOUND). Production default `off`.",
   },
   {
