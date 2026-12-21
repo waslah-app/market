@@ -10,7 +10,7 @@
   "dependencies": {
     "@wasla/partners-service": "workspace:*",
     "pg": "^8.23.1",
-    "fastify": "^5.12.8"
+    "fastify": "^5.12.10"
   },
   "devDependencies": {
     "@types/pg": "^8.11.0",

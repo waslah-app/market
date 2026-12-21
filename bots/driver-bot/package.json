@@ -33,7 +33,7 @@
     "@types/pg": "^8.23.1",
     "@wasla/channel-core": "workspace:*",
     "@wasla/contracts-driver": "workspace:*",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "vitest": "^5.1.2"
   }
 }

@@ -1,14 +1,14 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2026-12-21T08:45:33Z",
+  "generated_at": "2026-12-21T22:32:49Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "91d1f033b17bf40e33868e074a16f3bc28db82bb",
+    "commit": "f51321cdefff9d55ec3eedaf265d4220bb2c8d60",
     "branch": "fix/baseline-dynamic-unmeasured-101",
     "dirty": true,
-    "dirty_files": 6,
-    "dirty_reason": "القياسُ على main 91d1f033 من سجلِّ CI؛ الشجرةُ المُعدَّلةُ هيَ تغييراتُ CLM-0828 الوثائقيّةُ نفسُها (BASELINE وسجلاتُ التقدّم) لا شيفرةٌ",
-    "tracked_files": 3964
+    "dirty_files": 42,
+    "dirty_reason": "القياسُ الحركيُّ من سجلِّ CI على main 91d1f033؛ الشجرةُ المُعدَّلةُ هيَ دمجُ main (#106) وتغييراتُ CLM-0828 الوثائقيّةُ لا شيفرةٌ",
+    "tracked_files": 3965
   },
   "env": {
     "node": "v26.15.1",
@@ -19,8 +19,8 @@
   },
   "lock": {
     "path": "pnpm-lock.yaml",
-    "sha256": "ff359c596ec7f42221c8e0587f2dbeab34cb64745ed981165a481269562a040d",
-    "lines": 4552
+    "sha256": "ca526cce37dde88f85daf3fa9dea2c652ef8e96f6a0bb2120c04108d41552135",
+    "lines": 4553
   },
   "static": {
     "packages": 76,
@@ -41,6 +41,6 @@
     "governance_suite_failed": 0,
     "verify_overall": "passed"
   },
-  "fingerprint": "sha256:dfbaebe42286c127452bc7a7a8de72112211a1ce8de41c4cef27361a33e39188",
+  "fingerprint": "sha256:1804637b705962d6204e6b97f4dae6f10069a57c3ea07b158f2d8bc4eee3697f",
   "reference": "docs/12-testing/BASELINE_FORMAT.md"
 }
