@@ -22,11 +22,11 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "fastify": "^5.12.8",
+    "fastify": "^5.12.10",
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
-    "fastify": "^5.12.8"
+    "fastify": "^5.12.10"
   },
   "peerDependenciesMeta": {
     "fastify": {
