@@ -294,6 +294,13 @@ function productActor(request: FastifyRequest, productId: string, claimedInBody:
  * صادقةٍ بدلَ أن تسقط عند الإقلاع. ومنسّقُ حاوياتٍ يرى وعاءً يسقط ويعيد تشغيلَه بلا نهايةٍ
  * لا يُعطي أحداً السببَ؛ ووعاءٌ قائمٌ يقول `unavailable` يُعطيه في أوّلِ نداء.
  */
+/**
+ * المُتحقِّقُ الحقيقيُّ من شراءِ العميلِ عبرَ حدِّ التوصيلِ — يُعادُ تصديرُهُ من مدخلِ `http`
+ * ليُركِّبَهُ اختبارٌ عبرَ الخدمتَينِ (`packages/delivery-e2e`) على سلكٍ حقيقيٍّ بدلَ نسخةٍ
+ * ثانيةٍ من المحوِّلِ في الاختبار.
+ */
+export { DeliveryStoreOrderVerifier, StoreOrderVerificationError } from "./delivery-store-order-verifier.js";
+
 export function createMarketplaceApp(options: MarketplaceAppOptions): FastifyInstance {
   const app = Fastify({
     logger: options.logger ?? false,

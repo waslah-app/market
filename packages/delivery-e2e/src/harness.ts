@@ -50,6 +50,7 @@
  * Related Code: services/delivery · services/marketplace
  * Related Docs: docs/12-testing/PHASE13_EXIT_GATE_E2E.md
  */
+import { generateKeyPairSync } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { resolve } from "node:path";
@@ -99,9 +100,18 @@ import {
 import {
   InMemoryServiceTokenReplayGuard,
   ServiceAuthKeyRegistry,
+  USER_ASSERTION_HEADER,
   createServiceRequestSigner,
   serviceAuthHeaders,
+  userAssertionPublicKeysFromEnv,
+  type UserAssertionPublicKeys,
 } from "@wasla/service-auth";
+import {
+  userAssertionSigningKey,
+  type UserAssertionSigningKey,
+} from "@wasla/service-auth/user-assertion";
+import { DeliveryStoreOrderVerifier } from "@wasla/marketplace-service/http";
+import type { StoreOrderVerifier } from "@wasla/marketplace-service/app";
 import type { Pool } from "pg";
 
 type MarketplaceApp = ReturnType<typeof createMarketplaceApp>;
@@ -175,7 +185,55 @@ export interface GateContext {
    * على ذلكَ إن كانَ السجلُّ محجوباً.
    */
   readonly deliveryInboundKeys: ServiceAuthKeyRegistry;
+  /**
+   * تأكيدُ المستخدمِ حينَ يُرفَعُ مسارُ الشراءِ الموثَّقِ (`F-60-1`).
+   *
+   * يوقِّعُ باسمِ قناةِ العميلِ (`via=customer-bot`) بمفتاحٍ يعرفُهُ حدُّ التوصيلِ في
+   * `enforce` — فما يُثبَتُ هوَ التحقّقُ الحقيقيُّ لا وجودُ ترويسة.
+   */
+  readonly reviewPurchaseUserAssertion?: {
+    readonly signingKey: UserAssertionSigningKey;
+    readonly publicKeys: UserAssertionPublicKeys;
+  };
+  /**
+   * يُغلِقُ مُستمعَ التوصيلِ وحدَهُ — يُستعملُ لإثباتِ `503` عندَ تعذُّرِ الوصولِ
+   * (`F-60-1`) بلا إسقاطِ السوقِ ولا القاعدةِ. ويُستدعى مرّةً واحدةً؛ و`close` بعده
+   * لا يُغلِقُهُ ثانيةً.
+   */
+  readonly stopDelivery?: () => Promise<void>;
   readonly close: () => Promise<void>;
+}
+
+export interface StartGateOptions {
+  /**
+   * يرفعُ مسارَ الشراءِ الموثَّقِ كما في الإنتاجِ (`F-60-1`): تأكيدُ المستخدمِ
+   * **مفروضٌ** على حدِّ التوصيلِ، والسوقُ يقرأُ الطلبَ عبرَ `DeliveryStoreOrderVerifier`
+   * الحقيقيِّ على الشبكةِ. والبابُ مغلقٌ افتراضاً كي لا يتغيّرَ سلوكُ الدعاوى القائمةِ.
+   */
+  readonly reviewPurchase?: boolean;
+}
+
+/**
+ * مُمرِّرٌ مؤجَّلٌ إلى المتحقّقِ الحقيقيِّ — ولا يُحاكي شيئاً.
+ *
+ * يلزمُ لأنَّ السوقَ يُبنى قبلَ أن يُستمَعَ للتوصيلِ فيُعرَفَ منفذُهُ؛ فكلُّ نداءٍ يُمرَّرُ
+ * إلى `DeliveryStoreOrderVerifier` نفسِهِ على السلكِ الحقيقيِّ بعدَ ربطِهِ. ولا قيمةَ
+ * تُختلَقُ هنا: غيابُ الربطِ يُلقى خطأً صريحاً لا جواباً.
+ */
+class DeferredStoreOrderVerifier implements StoreOrderVerifier {
+  private target: StoreOrderVerifier | undefined;
+
+  attach(target: StoreOrderVerifier): void {
+    this.target = target;
+  }
+
+  async findStoreOrder(
+    orderPublicId: string,
+    onBehalfOf: { readonly publicId: string; readonly assertion?: string },
+  ) {
+    if (this.target === undefined) throw new Error("delivery store-order verifier not attached");
+    return await this.target.findStoreOrder(orderPublicId, onBehalfOf);
+  }
 }
 
 /**
@@ -277,9 +335,24 @@ export const ALL_DELIVERY_SCOPES: readonly string[] = Object.values(DELIVERY_SCO
  * الذي جاءتِ البوّابةُ لإزالتِهِ. وهذا هوَ حالُ التطويرِ والـCI اليومَ (خطُّ
  * `services` واحدٌ)، وفصلُ القواعدِ بندٌ في الطورِ 14 مُعلَنٌ في الوثيقةِ.
  */
-export async function startGate(): Promise<GateContext> {
+export async function startGate(options: StartGateOptions = {}): Promise<GateContext> {
   const connectionString = process.env.DATABASE_URL!;
   const { pool, db } = createMarketplaceDb({ connectionString, max: 6 });
+
+  /* `F-60-1`: تأكيدُ المستخدمِ يُولَّدُ هنا ويُعرَضُ في السياقِ، ومفتاحُهُ العلنيُّ يُركَّبُ
+   * في حدِّ التوصيلِ **مفروضاً** — فالتوقيعُ يُقرأُ فعلاً لا يُفترَضُ. */
+  const reviewPurchaseUserAssertion = (() => {
+    if (options.reviewPurchase !== true) return undefined;
+    const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+    const signingKey = userAssertionSigningKey("ua-gate-review", privateKey);
+    const spki = publicKey.export({ type: "spki", format: "der" }).toString("base64");
+    const publicKeys = userAssertionPublicKeysFromEnv({
+      WASLA_USER_ASSERTION_PUBLIC_KEYS: JSON.stringify({ "ua-gate-review": spki }),
+    });
+    return { signingKey, publicKeys };
+  })();
+
+  const deferredStoreOrders = options.reviewPurchase === true ? new DeferredStoreOrderVerifier() : undefined;
 
   // المخطَّطُ من المُهاجرةِ نفسِها لا من نسخةٍ ثانيةٍ من DDL: ما يُفحَصُ هوَ ما
   // سيركضُ في الإنتاجِ. والإسقاطُ قبلَ البناءِ لأنَّ عقدَ التوصيلِ كلُّهُ
@@ -297,7 +370,10 @@ export async function startGate(): Promise<GateContext> {
       stores: new MarketplaceStoreService(marketplaceDeps),
       products: new MarketplaceProductService(marketplaceDeps),
       catalog: new MarketplaceCatalogService(marketplaceDeps),
-      customerReviews: new MarketplaceCustomerReviewService(marketplaceDeps),
+      customerReviews: new MarketplaceCustomerReviewService({
+        ...marketplaceDeps,
+        ...(deferredStoreOrders === undefined ? {} : { storeOrders: deferredStoreOrders }),
+      }),
     },
     logger: false,
     /*
@@ -340,6 +416,10 @@ export async function startGate(): Promise<GateContext> {
       keys: deliveryInboundKeys,
       replayGuard: new InMemoryServiceTokenReplayGuard(),
     },
+    /* `F-60-1`: الفرضُ الحقيقيُّ — لا ترويسةَ تُمرَّرُ بلا تحقّقٍ ولا `off` يُخفي الرفضَ. */
+    ...(reviewPurchaseUserAssertion === undefined
+      ? {}
+      : { userAssertion: { mode: "enforce" as const, publicKeys: reviewPurchaseUserAssertion.publicKeys } }),
     readPort: store,
     writePort: store,
     readinessPort: new PostgresReadinessProbe(pool),
@@ -398,8 +478,26 @@ export async function startGate(): Promise<GateContext> {
   await delivery.fastify.listen({ port: 0, host: "127.0.0.1" });
   const deliveryBaseUrl = `http://127.0.0.1:${(delivery.fastify.server.address() as AddressInfo).port}`;
 
+  /* والآنَ يُعرَفُ منفذُ التوصيلِ، فيُربَطُ المتحقّقُ الحقيقيُّ على السلكِ: توقيعُ
+   * `marketplace` بمفتاحِ الحدِّ الداخلِ وصلاحيّةِ `delivery:store-order:read` وحدَها. */
+  deferredStoreOrders?.attach(
+    new DeliveryStoreOrderVerifier({
+      baseUrl: deliveryBaseUrl,
+      signRequest: createServiceRequestSigner({
+        serviceName: "marketplace",
+        audience: DELIVERY_SERVICE_AUDIENCE,
+        keys: deliveryInboundKeys,
+        scopes: ["delivery:store-order:read"],
+      }),
+      timeoutMs: 10_000,
+    }),
+  );
+
   const relayEvents = new PostgresMarketplaceInventoryEventSource(pool);
   const relayLock = new PostgresRelayConsumerLock(pool);
+
+  /** يُرفَعُ عندَ إغلاقِ مُستمعِ التوصيلِ صراحةً، فلا يُغلَقُ مرّتَينِ في `close`. */
+  let deliveryClosed = false;
 
   return {
     deliveryBaseUrl,
@@ -414,8 +512,20 @@ export async function startGate(): Promise<GateContext> {
         lock: relayLock,
       }),
     deliveryInboundKeys,
+    ...(reviewPurchaseUserAssertion === undefined
+      ? {}
+      : { reviewPurchaseUserAssertion }),
+    ...(options.reviewPurchase !== true
+      ? {}
+      : {
+          stopDelivery: async () => {
+            if (deliveryClosed) return;
+            deliveryClosed = true;
+            await delivery.close();
+          },
+        }),
     close: async () => {
-      await delivery.close();
+      if (!deliveryClosed) await delivery.close();
       await marketplace.close();
       await pool.end();
     },
@@ -562,6 +672,11 @@ export async function callMarketplace(
     readonly idempotencyKey?: string;
     readonly traceId?: string;
     readonly onBehalfOfPublicId?: string;
+    /**
+     * تأكيدُ المستخدمِ الواردُ كما يصلُ من الحدِّ (`F-60-1`) — يُمرَّرُ في ترويسته
+     * فيقرأُهُ مسارُ التقييمِ ويُرسِلُهُ إلى التوصيلِ كما هوَ (ADR-060 §2.4).
+     */
+    readonly userAssertion?: string;
   },
 ): Promise<HttpResult> {
   const beneficiary = init.onBehalfOfPublicId ?? marketplaceBodyActor(init.body);
@@ -576,7 +691,13 @@ export async function callMarketplace(
     scopes: Object.values(MARKETPLACE_SCOPES),
     ...(beneficiary === undefined ? {} : { onBehalfOfPublicId: beneficiary }),
   });
-  return call(baseUrl, { ...init, headers });
+  return call(baseUrl, {
+    ...init,
+    headers: {
+      ...headers,
+      ...(init.userAssertion === undefined ? {} : { [USER_ASSERTION_HEADER]: init.userAssertion }),
+    },
+  });
 }
 
 /**
