@@ -4,7 +4,7 @@
 >
 > **الهدف:** تحويل رؤية «وَصْلة» إلى نظام برمجي قابل للبناء والصيانة والتوسع عالميًا، بحيث يستطيع فريق من 12 مبرمجًا العمل على أجزاء مختلفة دون فقدان السياق أو كسر أجزاء أخرى من النظام.
 >
-> **الحالة:** Baseline Architecture — v1.0
+> **الحالة:** Baseline Architecture — v1.0 (صُحِّحَ الوصفُ في 2026-12-21 وفق قراراتِ المالك؛ انظر §1)
 
 ![status](https://img.shields.io/badge/status-baseline-blue)
 ![phase](https://img.shields.io/badge/phase-00%20Repository%20Foundation-orange)
@@ -15,39 +15,33 @@
 
 ## 1. الاسم والوصف
 
-**وَصْلة / WASLA** — منصة لوجستية وتشغيلية عالمية، تبدأ من Telegram، وتجمع النقل، التوصيل، الإسناد، المتاجر، البحث، السمعة، الثقة، التشغيل، ودعم الشركاء في Core واحد قابل للتوسع إلى دول وقنوات أخرى.
+**وَصْلة / Market** — منتجٌ مستقلٌّ للمتاجر والسوق ضمن منظومة WASLA، يملك مجالَه وقاعدةَ بياناته وهويّاتِ مستخدميه. المنظومةُ منتجاتٌ مستقلّةٌ: **Core** (العقود والأحداث)، و**Market** (هذا المستودع)، و**Move Pro**، و**Trust** (هويّةٌ مستقلّة)، و**Tools** (سجلُّ الأدوات والعزل والأدلّة).
 
-الاسم الرسمي: **WASLA — Global Logistics OS**.
+> **تصحيحٌ (2026-12-21):** كانت هذه الوثيقةُ تصفُ WASLA كمنصّةٍ تبدأ من Telegram و«Core واحد» يجمعُ كلَّ المجالات. هذا الوصفُ **لا يُعمَلُ به** لأنه يخالفُ قراراتِ المالكِ اللاحقة: المنتجاتُ مستقلّة، ولا قواعدَ بياناتٍ مشتركة، ولا ربطَ هويّاتٍ تلقائيًّا بين المنتجات، ولا إحياءَ لجسرِ الهويّةِ القديم (`legacy_id`/`source_system`)، وTelegram قناةُ تكاملٍ إضافيّةٌ لا أساسُ المنظومة. الاستضافةُ المعتمدةُ خادمٌ محلّيٌّ مملوك؛ Render وSupabase القديمُ خارجَ الخطّة، ولا تُتَّبَعُ أيُّ تعليماتٍ قديمةٍ تشيرُ إليهما.
+
+الاسم الرسمي: **WASLA — Global Logistics OS** (اسمُ المنظومة التاريخيّ).
 
 ---
 
 ## 2. الرؤية
 
-الهدف بعيد المدى هو أن تصبح WASLA قابلة للاستخدام في كل دولة يتوفر فيها Telegram، مع إمكانية إضافة قنوات بديلة لاحقًا دون إعادة بناء الـCore.
+Market يتكاملُ مع بقيّةِ المنتجات **عبر عقودٍ وأحداثٍ موقَّعةٍ ومُصدَّرةٍ من Core** وواجهاتٍ صريحة، لا عبر قاعدةِ بياناتٍ مشتركةٍ ولا بمعرّفاتٍ مربوطةٍ تلقائيًّا. القنواتُ (Telegram وغيرُه) محوِّلاتٌ إضافيّةٌ فوقَ واجهاتِ Market.
 
 ```text
-Telegram
+Telegram / Web / Mobile   (قنواتُ تكاملٍ إضافيّة — محوّلات)
     ↓
-Adapters
+Market API  (هويّتُه وقاعدةُ بياناتِه المستقلّتان)
     ↓
-WASLA Core
-    ↓
-Identity · Orders · Matching · Dispatch · Marketplace · Reputation · Trust · Referral · Chat · Search · Partners · Billing · Support · Admin
-    ↓
-Data + Events + Observability
-    ↓
-Country / Regional Expansion
-    ↓
-Future Channel Independence
+عقودُ وأحداثُ Core (تكاملٌ صريحٌ، بلا ربطِ هويّاتٍ تلقائيّ)
 ```
 
 ---
 
 ## 3. المبدأ الجوهري
 
-> **Telegram قناة، وليس قلب النظام.**
+> **المنتجاتُ مستقلّة، وTelegram قناةٌ لا أساس.**
 
-يجب ألا يعرف Order Engine أو Reputation Engine تفاصيل Telegram. لا نضع `telegram.sendMessage()` داخل Business Logic. المسار الصحيح:
+لا يعرفُ محرّكُ الطلبات أو السمعةِ تفاصيلَ Telegram. لا نضعُ `telegram.sendMessage()` داخلَ منطقِ الأعمال. المسارُ الصحيح:
 
 ```text
 NotificationService
@@ -57,7 +51,7 @@ Channel Router
 Telegram Adapter
 ```
 
-بحيث يمكن لاحقًا إضافة `Web Adapter` و`Mobile Adapter` و`WhatsApp Adapter` دون تعديل Core Domain.
+بحيثُ يُضافُ لاحقًا `Web Adapter` و`Mobile Adapter` و`WhatsApp Adapter` دونَ تعديلِ المجال.
 
 سوق الإطلاق:
 
