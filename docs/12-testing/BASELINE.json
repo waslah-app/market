@@ -1,14 +1,14 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2026-12-21T06:53:34Z",
+  "generated_at": "2026-12-21T22:32:49Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "142c5aecad7772e2a1e371de45a4360787340d71",
-    "branch": "dependabot/npm_and_yarn/npm-minor-patch-5a0ebb88c3",
-    "dirty": false,
-    "dirty_files": 0,
-    "dirty_reason": "",
-    "tracked_files": 3964
+    "commit": "f51321cdefff9d55ec3eedaf265d4220bb2c8d60",
+    "branch": "fix/baseline-dynamic-unmeasured-101",
+    "dirty": true,
+    "dirty_files": 42,
+    "dirty_reason": "القياسُ الحركيُّ من سجلِّ CI على main 91d1f033؛ الشجرةُ المُعدَّلةُ هيَ دمجُ main (#106) وتغييراتُ CLM-0828 الوثائقيّةُ لا شيفرةٌ",
+    "tracked_files": 3965
   },
   "env": {
     "node": "v26.15.1",
@@ -34,12 +34,12 @@
   },
   "dynamic": {
     "measured": true,
-    "source": "docs/12-testing/baseline-sources/2026-12-09T0400Z-verify.txt",
-    "tests_passed": 6358,
-    "test_files_executed": 449,
-    "governance_suite_cases": 811,
-    "governance_suite_failed": 16,
-    "verify_overall": "failed"
+    "source": "docs/12-testing/baseline-sources/2026-12-21-ci-run-50697687959-main-91d1f033.txt",
+    "tests_passed": 6436,
+    "test_files_executed": 453,
+    "governance_suite_cases": 865,
+    "governance_suite_failed": 0,
+    "verify_overall": "passed"
   },
   "fingerprint": "sha256:1804637b705962d6204e6b97f4dae6f10069a57c3ea07b158f2d8bc4eee3697f",
   "reference": "docs/12-testing/BASELINE_FORMAT.md"
