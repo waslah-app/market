@@ -3,7 +3,7 @@
 - **Work Item(s):** M0-05
 - **Status:** Released — يُقرأ الإفراج مع الدمج.
 - **Owner:** @uxxxug (agent:perplexity)
-- **Branch:** `docs/market-readme-independent-product`
+- **Branch:** `fix/market-readme-independent-product`
 - **النطاق:** `README.md` · `docs/16-progress/` · `ROADMAP.md`.
 - **السبب:** كان README يصفُ المنظومةَ «تبدأ من Telegram» وبـ«Core واحد» يجمعُ كلَّ المجالات، وهذا يخالفُ قراراتِ المالك: منتجاتٌ مستقلّة (Core عقودٌ وأحداث، Market، Move Pro، Trust هويّةٌ مستقلّة، Tools)، لا قواعدَ بياناتٍ مشتركةً ولا ربطَ هويّاتٍ تلقائيًّا، وTelegram قناةُ تكاملٍ إضافيّة.
 - **الإصلاح:** أُعيدت صياغةُ §1–§3 وأُضيفَ تصحيحٌ مؤرَّخٌ صريح؛ لم تُحذَف بقيّةُ الوثيقة.
