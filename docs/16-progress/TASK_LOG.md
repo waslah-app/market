@@ -1,3 +1,19 @@
+# 2026-12-22 — CLM-0829 — M6-18B — فحصُ صحّةِ الخادمِ المحلّيّ بعدَ إزالةِ مسارِ Render (#108)
+
+- **Work Item(s):** M6-18B
+- **Status:** Released — يُقرأ الإفراج مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `fix/local-health-probe-108`
+- **النطاق:** `scripts/ops/health/check-local-health.py` · `scripts/ops/health/test_check_local_health.py` · `.github/workflows/ci.yml` (خطوةٌ واحدةٌ) · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** بعدَ إزالةِ مسارِ Render (#67) كانَ `check-health.py` الوحيدُ مربوطًا بأهدافِ Render؛ فلا فحصَ صحّةٍ موثَّقًا لخادمٍ محلّيٍّ.
+- **الإصلاح:** فحصٌ قراءةٍ فقط بأهدافٍ تُمرَّرُ صراحةً (`NAME=URL`)، يطلبُ `/health` و`/ready`؛ 200 على `/health` و200 على `/ready` شرطان، و200 بجسمٍ يقولُ `schema_missing` أو `unavailable` يُعدُّ إخفاقًا (RISK-0056). لا أسرار ولا Render ولا كتابة.
+- **Tests:** خمسةُ اختباراتٍ على مقابسَ HTTP حقيقيّةٍ (سليم · `/ready` 503 · 200 مع `schema_missing` · خادمٌ متوقّف · رموزُ الخروج) تُشغَّلُ في CI ضمنَ `repo-structure`. نُفِّذَت محليًّا: 5 ناجحة.
+- **حدٌّ مُعلَن (NOT VERIFIED):** لم يُوجَّه الفحصُ إلى خدمةٍ فعليّةٍ من خدماتِ Market (لا Docker ولا PostgreSQL محليًّا)، ولم تُعرَّف أهدافُ الخادمِ المحلّيّ؛ الأهدافُ تأتي من حزمةِ الاستضافةِ المحلّيّةِ (#85) غيرِ المدموجة.
+- **Risk(s):** لا شيفرةَ إنتاجٍ؛ لا نشر.
+- **Evidence:** `scripts/ops/health/test_check_local_health.py`.
+- **Deployment:** none.
+- **Next:** بعدَ دمجِ #75 ثمّ #85 تُوصَلُ أهدافُ الاستضافةِ المحلّيّةِ بهذا الفحصِ وتُشغَّلُ على خدمةٍ حقيقيّة.
+
 # 2026-12-21 — CLM-0826 — M0-06 — مجموعةُ Dependabot #106: مواءمةُ `pnpm.overrides.vite` مع القفل
 
 - **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
