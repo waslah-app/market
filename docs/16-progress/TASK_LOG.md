@@ -1,3 +1,19 @@
+# 2026-12-21 — CLM-0826 — M0-06 — مجموعةُ Dependabot #106: مواءمةُ `pnpm.overrides.vite` مع القفل
+
+- **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `dependabot/npm_and_yarn/npm-minor-patch-5a0ebb88c3`
+- **النطاق:** `package.json` (الجذر) · `pnpm-lock.yaml` وملفاتُ `package.json` للتطبيقاتِ والخدماتِ التي عدّلها Dependabot · `docs/07-security/SUPPLY_CHAIN_HARDENING.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب (FACT من سجلاتِ التشغيل على الرأس `93c4f59f`):** 40 من 43 فحصًا فاشلًا توقفت عند `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH` قبل تشغيلِ أيِّ اختبار؛ والثلاثةُ الباقيةُ هي `doc-gate` (وصفٌ بلا كتلةِ الإعلان) و`doc-gate-integrity` (تبعًا) و`doc-coverage` (بلا TASK_LOG ولوحة). الأصلُ: `overrides.vite` في القفلِ `^8.4.4` مقابلَ `^8.4.2` في `package.json`.
+- **الإصلاح:** `pnpm.overrides.vite` = `^8.4.4` يتبعُ بيانَ التطبيقاتِ الثلاثةِ (سجلُّ «ترقياتُ الإصدارِ الفرعيِّ» CLM-0749 ووثيقةُ SUPPLY_CHAIN_HARDENING: التثبيتُ القسريُّ يتبعُ البيان). لم يُخفَّف `--frozen-lockfile` ولم يُمَسَّ قفلٌ يدويًّا.
+- **Risk(s):** none جديد؛ ترقياتٌ تطويريّةٌ سوى `fastify` (تشغيلٌ، إصدارٌ أمنيّ) و`i18next`؛ لا Render ولا Supabase ولا بياناتِ إنتاج.
+- **Tests:** انظر الدليلَ في وصفِ الطلب؛ الحكمُ الحاسمُ فحوصُ CI المطلوبةُ على الرأسِ الجديد.
+- **Deployment:** none — لا نشرَ ولا ترحيل.
+- **الخطوةُ التالية:** مراجعةُ Code Owner مؤهَّلٍ على الرأسِ الجديد بعد خضرةِ الفحوص.
+
+---
+
 # 2026-12-20 — CLM-0821 — M6-18B — فصل dispatch اختبار Scenario 2 عن الاستعادة الخارجية
 
 - **Work Item(s):** M6-18B
