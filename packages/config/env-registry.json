@@ -1092,6 +1092,10 @@
       "owner_item": "M2-04",
       "readers": [
         {
+          "file": "packages/delivery-e2e/src/__tests__/market-customer-review-purchase.e2e.test.ts",
+          "mode": "direct"
+        },
+        {
           "file": "packages/delivery-e2e/src/__tests__/phase13-exit-gate.e2e.test.ts",
           "mode": "direct"
         },
