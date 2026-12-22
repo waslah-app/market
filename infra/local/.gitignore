@@ -1,0 +1,5 @@
+market.env
+migrate.env
+secrets/
+backups/
+.env

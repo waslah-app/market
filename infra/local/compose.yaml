@@ -1,0 +1,178 @@
+# infra/local/compose.yaml — حزمةُ الاستضافةِ المحلّيّةِ لـWASLA Market (CLM-0791 · M6-18B).
+#
+# النطاقُ: الخدماتُ **النشطةُ** فقط في `packages/ownership/component-ownership.json`
+# (marketplace · partners · search = active؛ delivery · customers = partially-frozen).
+# المُجمَّدةُ (identity · orders · dispatch · billing …) ملكُ Core/Move ولا تُشغَّلُ هنا:
+# هجرتُها من الصورةِ تخرجُ بـ78 بقصدٍ (`verify-image-migrations.sh`).
+#
+# الحدود (لا تُخفَّفُ):
+# - لا منفذَ منشورٌ إلّا الحافّة (80/443). PostgreSQL والخدماتُ على شبكةٍ `internal: true`.
+# - كلُّ صورةٍ خارجيّةٍ مثبّتةٌ ببصمةٍ (يفرضُه `scripts/checks/validate-local-stack.sh`).
+# - صورةُ Market تأتي من `WASLA_MARKET_IMAGE` بلا افتراضٍ: يجبُ أن تكونَ ما بنَتْه
+#   وفحصَتْه `image-supply-chain`، لا وسماً متحرّكاً.
+# - الأسرارُ من `market.env` لخدماتِ التشغيل و`migrate.env` لخدمةِ migrate وحدَها (غيرُ مُتتبَّعَين؛
+#   القالبان `*.env.example`)، وكلماتُ مرورِ PostgreSQL ملفّاتُ Compose secrets.
+# - ثلاثةُ أدوار (CLM-0779): wasla_migrator يملكُ المخطَّطَ ويُهاجِر، wasla_runtime DML فقط،
+#   wasla_backup قراءةٌ فقط؛ والمشرفُ للتهيئةِ وحدَها.
+# - هذا الملفُّ لا يُثبِتُ جاهزيّةَ نشرٍ: لا READY FOR LOCAL DEPLOYMENT قبلَ مواصفاتِ
+#   الخادمِ وتشغيلٍ مُثبَتٍ عليه (توجيهُ المالكِ 2026-12-17).
+name: wasla-market
+
+x-market: &market
+  image: ${WASLA_MARKET_IMAGE:?WASLA_MARKET_IMAGE مطلوبٌ — وسمٌ ببصمةٍ من image-supply-chain}
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  networks: [internal]
+  env_file: ["${WASLA_MARKET_ENV:-./market.env}"]
+  environment: &market-env
+    PORT: "8080"
+    WASLA_PG_POOL_MAX: "2"
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+  healthcheck:
+    test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+    interval: 10s
+    timeout: 5s
+    retries: 12
+    start_period: 20s
+
+services:
+  postgres:
+    image: postgres:17.12-alpine@sha256:af0fdbc877fc571fd90e131fc083cd84b6ab35e2123a34192592c016cffb8428
+    restart: unless-stopped
+    networks: [internal]
+    environment:
+      POSTGRES_DB: wasla_market
+      POSTGRES_USER: wasla_admin
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_admin_password
+      WASLA_MIGRATOR_PASSWORD_FILE: /run/secrets/pg_migrator_password
+      WASLA_RUNTIME_PASSWORD_FILE: /run/secrets/pg_runtime_password
+      WASLA_BACKUP_PASSWORD_FILE: /run/secrets/pg_backup_password
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --data-checksums"
+    secrets: [pg_admin_password, pg_migrator_password, pg_runtime_password, pg_backup_password]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/10-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
+      - ../db/roles/least-privilege.sql:/wasla/least-privilege.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wasla_admin -d wasla_market"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # هجرةٌ واحدةٌ قبلَ أيِّ خدمةٍ بدورِ wasla_migrator (MIGRATION_DATABASE_URL من migrate.env وحدَه —
+  # لا تراهُ خدماتُ التشغيل، ولا ترى migrate أسرارَ market.env): فشلُ أيِّ حزمةٍ يوقفُ الحزمةَ كلَّها.
+  migrate:
+    <<: *market
+    restart: "no"
+    env_file: ["${WASLA_MIGRATE_ENV:-./migrate.env}"]
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -eu
+        for p in @wasla/marketplace-service @wasla/partners-service @wasla/search-service @wasla/delivery-service @wasla/customers-service; do
+          echo "migrate: $$p"
+          WASLA_START_SCRIPT=db:migrate:runtime /app/scripts/container/entrypoint.sh "$$p"
+        done
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+
+  marketplace:
+    <<: *market
+    command: ["@wasla/marketplace-service"]
+  search:
+    <<: *market
+    command: ["@wasla/search-service"]
+  # delivery يطلبُ في الإنتاجِ WASLA_CORE_URL/ORGANIZATION_ID/SERVICE_TOKEN (ADR-077): نقطةُ تكاملٍ مع Core.
+  delivery:
+    <<: *market
+    command: ["@wasla/delivery-service"]
+    environment:
+      <<: *market-env
+      MARKETPLACE_SERVICE_URL: http://marketplace:8080
+  # customers يرفضُ الإقلاعَ في الإنتاجِ بقصدٍ حتّى يُوصَلَ تحقّقُ الهويّةِ من Core (ADR-076)؛
+  # فهوَ خلفَ ملفِّ تعريفٍ صريحٍ ولا تنتظرُه الحافّة. partners لا أمرَ تشغيلٍ له في بيانِه
+  # (لا start ولا start:runtime) فلا خدمةَ له هنا — هجرتُه وحدَها تُطبَّق.
+  customers:
+    <<: *market
+    profiles: [core-identity]
+    command: ["@wasla/customers-service"]
+
+  edge:
+    image: caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
+    restart: unless-stopped
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    networks: [internal, public]
+    ports:
+      - "${WASLA_EDGE_HTTP_PORT:-80}:80"
+      - "${WASLA_EDGE_HTTPS_PORT:-443}:443"
+    environment:
+      WASLA_SITE_ADDRESS: ${WASLA_SITE_ADDRESS:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      marketplace: { condition: service_healthy }
+      search: { condition: service_healthy }
+      delivery: { condition: service_healthy }
+
+  # نسخةٌ احتياطيّةٌ مشفَّرةٌ عند الطلب (`--profile backup run --rm backup`)؛ الجدولةُ مؤقّتُ systemd على المضيف.
+  # الدورُ wasla_backup (قراءةٌ فقط)، والتشفيرُ OpenPGP بمفتاحٍ عامٍّ وحدَه على المضيف. صورةُ Debian
+  # (PostgreSQL 17.12 نفسُه، بصمةُ ci.yml) لأنَّ فيها gnupg وصورةُ alpine بلا أداةِ تشفير.
+  # النقلُ خارجَ الموقعِ والمزوّدُ وWORM والاحتفاظُ قرارُ المالكِ — هذا الملفُّ لا يختارُها.
+  backup:
+    image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+    profiles: [backup]
+    restart: "no"
+    user: "${WASLA_BACKUP_USER:-70:70}"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [internal]
+    environment:
+      HOME: /tmp
+      PGHOST: postgres
+      PGUSER: wasla_backup
+      PGDATABASE: wasla_market
+      PGPASSFILE: /tmp/pgpass
+    secrets: [pg_backup_password, backup_pubkey]
+    volumes:
+      - ${WASLA_BACKUP_DIR:-./backups}:/backups
+      - ./postgres/backup.sh:/usr/local/bin/wasla-backup.sh:ro
+    entrypoint: ["/bin/bash", "/usr/local/bin/wasla-backup.sh"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+networks:
+  internal:
+    internal: true
+  public: {}
+
+volumes:
+  pgdata: {}
+  caddy_data: {}
+  caddy_config: {}
+
+secrets:
+  pg_admin_password:
+    file: ${WASLA_SECRETS_DIR:-./secrets}/pg_admin_password
+  pg_migrator_password:
+    file: ${WASLA_SECRETS_DIR:-./secrets}/pg_migrator_password
+  pg_runtime_password:
+    file: ${WASLA_SECRETS_DIR:-./secrets}/pg_runtime_password
+  pg_backup_password:
+    file: ${WASLA_SECRETS_DIR:-./secrets}/pg_backup_password
+  # عامٌّ لا سرّ، ويُمرَّرُ بالآليّةِ نفسِها كي لا يُركَّبَ مجلّدُ الأسرارِ كلُّه. الخاصُّ ليسَ على المضيف.
+  backup_pubkey:
+    file: ${WASLA_SECRETS_DIR:-./secrets}/backup_pubkey.asc
