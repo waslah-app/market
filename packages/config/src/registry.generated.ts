@@ -171,7 +171,7 @@ export const ENV_REGISTRY: readonly EnvVarSpec[] = [
     secret: true,
     default: null,
     scopes: ["runtime", "test", "tooling"],
-    readerCount: 105,
+    readerCount: 90,
     ownerItem: "M2-04",
   },
   {
@@ -555,6 +555,16 @@ export const ENV_REGISTRY: readonly EnvVarSpec[] = [
     ownerItem: "M2-04",
   },
   {
+    name: "MIGRATION_DATABASE_URL",
+    type: "postgres_url",
+    required: "conditional",
+    secret: true,
+    default: null,
+    scopes: ["tooling"],
+    readerCount: 1,
+    ownerItem: "M2-01",
+  },
+  {
     name: "NEGOTIATIONS_SERVICE_URL",
     type: "http_url",
     required: "optional",
@@ -581,7 +591,7 @@ export const ENV_REGISTRY: readonly EnvVarSpec[] = [
     secret: false,
     default: null,
     scopes: ["runtime"],
-    readerCount: 6,
+    readerCount: 7,
     ownerItem: "M1-03",
   },
   {
@@ -1360,6 +1370,7 @@ export const ENV_VAR_NAMES = [
   "MARKETPLACE_TIMEOUT_MS",
   "MATCHING_BASE_URL",
   "MATCHING_SERVICE_URL",
+  "MIGRATION_DATABASE_URL",
   "NEGOTIATIONS_SERVICE_URL",
   "NEGOTIATION_DATABASE_URL",
   "NODE_ENV",

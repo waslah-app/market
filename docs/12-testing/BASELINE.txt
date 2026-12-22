@@ -9,7 +9,7 @@
   packages                   76
   packages_with_typecheck    72
   packages_with_test         76
-  test_files_tracked         610
+  test_files_tracked         612
   ci_jobs                    14
   ci_allow_failure           0
   governance_checks          30
@@ -22,5 +22,5 @@
   governance_suite_failed    0
   verify_overall             passed
 
-البصمة: sha256:2e363a1f87f15c90987d23288d5df0c8c703efb326b9a3e112708960183de5a8
+البصمة: sha256:a47e2d485f5f702f962365e8b4d56144658e1f0eb59e33c7379595ad86435725
 المرجع: docs/12-testing/BASELINE_FORMAT.md

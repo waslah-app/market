@@ -88,6 +88,7 @@ evidence collection schedule required for launch readiness and ongoing complianc
 3. Check Supabase dashboard for unused databases
 4. Verify connection pooling configuration
 5. Review query logs for anomalous access patterns
+6. Verify the migrator/runtime split (CLM-0779): `MIGRATION_DATABASE_URL` must authenticate as the schema owner (`wasla_migrator`) and `DATABASE_URL` as the least-privilege runtime role (`wasla_runtime`, no DDL, no `TRUNCATE`, no trigger disabling, no RLS bypass — see `infra/db/roles/least-privilege.sql`). Migration CLIs refuse to start under `NODE_ENV=production` when the two URLs use the same user. The CI proof is the runtime probe in `image-supply-chain` (`scripts/container/pg-probe.mjs probe-runtime`). As of 2026-12-19 `MIGRATION_DATABASE_URL` is **not provisioned** in any environment.
 
 ---
 

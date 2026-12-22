@@ -20,6 +20,16 @@
 #   3) Every runnable `start` has a `start:runtime` that is exactly its derived
 #      compiled form — same ownership gate, same entry, `src/X.ts` → `dist/X.js`,
 #      and no `tsx`. Hand-written drift between the two is a failure, not a style.
+#   4) Every package with `db:migrate` has `db:migrate:runtime`, exactly
+#      migrate_runtime(): the compiled `dist/db/migrate-cli.js`, no `tsx`, under the
+#      ownership gate exactly when the package depends on `@wasla/ownership` (as its
+#      `start:runtime` does). Measured in the image: an active package that does not
+#      depend on it fails with ERR_MODULE_NOT_FOUND if the gate is forced on it. A
+#      package the register marks `frozen` MUST depend on it — a frozen component
+#      cannot migrate from the image.
+#      Measured on main 6546faa4: all 16 `db:migrate` used tsx, which the image no
+#      longer ships, so migrations could not run from the published image at all
+#      (review on #71).
 #
 # Limit, stated: this reads manifests and tsconfigs. It does not compile or start
 # anything — CI `image-supply-chain` builds the image and starts every entry.
@@ -38,6 +48,12 @@ WORKSPACE_GLOBS = (
     "services/*/package.json",
     "bots/*/package.json",
 )
+GATE = "--import @wasla/ownership/gate "
+MIGRATE_ENTRY = "dist/db/migrate-cli.js"
+
+
+def migrate_runtime(gated: bool) -> str:
+    return f"node --conditions={CONDITION} {GATE if gated else ''}{MIGRATE_ENTRY}"
 START_RE = re.compile(
     r"node (?P<gate>--import @wasla/ownership/gate )?--import tsx (?P<entry>[\w./-]+)\.ts"
 )
@@ -177,6 +193,38 @@ def start_problems(manifest_path: Path) -> list[str]:
     return []
 
 
+def migrate_problems(manifest_path: Path) -> list[str]:
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    scripts = manifest.get("scripts") or {}
+    if "db:migrate" not in scripts:
+        return []
+    rel = manifest_path.relative_to(ROOT)
+    runtime = scripts.get("db:migrate:runtime")
+    if runtime is None:
+        return [f"{rel}: has `db:migrate` but no `db:migrate:runtime` — migrations cannot run from the image"]
+    if re.search(r"\btsx\b", runtime):
+        return [f"{rel}: `db:migrate:runtime` still loads tsx — «{runtime}»"]
+    gated = "@wasla/ownership" in (manifest.get("dependencies") or {})
+    if not gated and frozen_packages().get(manifest.get("name")) == "frozen":
+        return [f"{rel}: frozen in the ownership register but does not depend on @wasla/ownership — its migrations would run ungated"]
+    expected = migrate_runtime(gated)
+    if runtime != expected:
+        return [f"{rel}: `db:migrate:runtime` «{runtime}» ≠ «{expected}»"]
+    if not (manifest_path.parent / "src" / "db" / "migrate-cli.ts").is_file():
+        return [f"{rel}: `db:migrate:runtime` points at dist/db/migrate-cli.js but src/db/migrate-cli.ts does not exist"]
+    if "build" not in scripts:
+        return [f"{rel}: `db:migrate:runtime` needs a `build` script to produce dist/db/migrate-cli.js"]
+    return []
+
+
+def frozen_packages() -> dict[str, str]:
+    register = ROOT / "packages" / "ownership" / "component-ownership.json"
+    if not register.is_file():
+        return {}
+    data = json.loads(register.read_text(encoding="utf-8"))
+    return {c["package"]: c.get("status", "") for c in data.get("components", []) if c.get("package")}
+
+
 def manifests(root: Path = ROOT) -> list[Path]:
     found: list[Path] = []
     for pattern in WORKSPACE_GLOBS:
@@ -189,6 +237,7 @@ def all_problems(root: Path = ROOT) -> list[str]:
     for manifest_path in manifests(root):
         problems.extend(export_problems(manifest_path))
         problems.extend(start_problems(manifest_path))
+        problems.extend(migrate_problems(manifest_path))
     return problems
 
 

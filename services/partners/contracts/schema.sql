@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS partner_api_credentials (
     CHECK ((state = 'revoked') = (revoked_at IS NOT NULL))
 );
 
-CREATE INDEX idx_credentials_tenant ON partner_api_credentials (tenant_store_id)
+CREATE INDEX IF NOT EXISTS idx_credentials_tenant ON partner_api_credentials (tenant_store_id)
   WHERE state = 'active';
 
 -- ─────────────────────────────────────────────────────────────────────
@@ -55,7 +55,7 @@ CREATE TABLE IF NOT EXISTS partner_webhooks (
     CHECK ((state = 'deleted') = (deleted_at IS NOT NULL))
 );
 
-CREATE INDEX idx_webhooks_tenant ON partner_webhooks (tenant_store_id)
+CREATE INDEX IF NOT EXISTS idx_webhooks_tenant ON partner_webhooks (tenant_store_id)
   WHERE state = 'active';
 
 -- ─────────────────────────────────────────────────────────────────────

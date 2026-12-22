@@ -28,12 +28,11 @@ import { PostgresCategoryStore } from "./categories.js";
 import { createMarketplaceDb } from "./client.js";
 import { applyMarketplaceSchema } from "./migrate.js";
 import { MARKETPLACE_CATEGORY_SEED } from "../domain/category-seed.js";
+import { migrationConnectionString } from "@wasla/resilience";
 
 export async function main(): Promise<void> {
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) {
-    throw new Error("DATABASE_URL is required to run the marketplace migration");
-  }
+  // MIGRATION_DATABASE_URL (migrator role); DATABASE_URL only outside production.
+  const connectionString = migrationConnectionString({ service: "marketplace", env: process.env });
 
   const { pool, db } = createMarketplaceDb({ connectionString, max: 1 });
   try {
