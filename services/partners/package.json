@@ -20,6 +20,7 @@
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "typecheck": "tsc --noEmit",
     "db:migrate": "node --experimental-strip-types src/db/migrate-cli.ts",
+    "db:migrate:runtime": "node --conditions=wasla-runtime dist/db/migrate-cli.js",
     "build": "tsc -p tsconfig.json"
   },
   "dependencies": {

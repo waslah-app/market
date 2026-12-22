@@ -20,6 +20,7 @@
     "start": "node --import tsx src/http/server.ts",
     "start:runtime": "node --conditions=wasla-runtime dist/http/server.js",
     "db:migrate": "tsx src/db/migrate-cli.ts",
+    "db:migrate:runtime": "node --conditions=wasla-runtime dist/db/migrate-cli.js",
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio"

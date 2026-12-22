@@ -68,7 +68,7 @@ else
   printf '%s✓%s لا tsx/esbuild/vite/vitest في node_modules/.pnpm\n' "$GRN" "$RST"
 fi
 
-# إقلاعٌ حقيقيٌّ بلا إعدادٍ: الربطُ الساكنُ لـESM يحلُّ كلَّ الوحداتِ **قبلَ** تنفيذِ
+# فحصُ ربطِ الوحداتِ بلا إعدادٍ (ليسَ إثباتَ إقلاعٍ — مراجعةُ #71): الربطُ الساكنُ لـESM يحلُّ كلَّ الوحداتِ **قبلَ** تنفيذِ
 # أيِّ سطرٍ، فخطأُ حلٍّ يظهرُ هنا ولو فشلَ الإعدادُ بعدَهُ. المقبولُ: خروجُ بوّابةِ
 # الملكيّةِ 78 (حزمةٌ مُجمَّدةٌ) · فشلُ إعدادٍ صريحٌ · أو بقاءُ العمليّةِ حيّةً.
 BOOT_BAD='ERR_MODULE_NOT_FOUND|ERR_PACKAGE_PATH_NOT_EXPORTED|ERR_UNKNOWN_FILE_EXTENSION|ERR_UNSUPPORTED_DIR_IMPORT|Cannot find (module|package)'
@@ -79,7 +79,7 @@ for pkg in "${PACKAGES[@]}"; do
   if grep -qE "$BOOT_BAD" <<<"$out"; then
     FAILURES+=("$pkg: الإقلاعُ من dist فشلَ في حلِّ وحدةٍ — $(grep -m1 -oE "($BOOT_BAD).{0,160}" <<<"$out")")
   else
-    printf '%s✓%s %s يُقلِعُ من dist (خروج=%s)\n' "$GRN" "$RST" "$pkg" "$code"
+    printf '%s✓%s %s: رسمُ الوحداتِ يُحَلُّ من dist (خروج=%s؛ ليسَ إثباتَ إقلاعٍ)\n' "$GRN" "$RST" "$pkg" "$code"
   fi
 done
 
