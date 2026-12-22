@@ -119,12 +119,12 @@
       "schema_owner": "@wasla/marketplace",
       "migration_owner": "@wasla/marketplace",
       "has_journal": true,
-      "journal_entries": 6,
+      "journal_entries": 8,
       "has_migrate_runner": true,
       "has_migrate_cli": true,
       "migration_approach": "drizzle-kit generate + manual schema.sql application",
       "status": "OWNER_ASSIGNED — MIGRATION_RUNNER_PRESENT",
-      "notes": "6 journal entries (0000–0005; CLM-0760 added 0005_customer_reviews and corrected the earlier count of 3). Has migrate.ts + migrate-cli.ts."
+      "notes": "8 journal entries (0000–0007; CLM-0760 added 0005_customer_reviews and corrected the earlier count of 3; CLM-0765 added 0006_customer_review_verified_purchase and 0007_customer_review_audit_chain). Has migrate.ts + migrate-cli.ts."
     },
     {
       "service": "matching",

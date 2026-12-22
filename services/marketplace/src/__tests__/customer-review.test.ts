@@ -18,6 +18,9 @@ import type { CoreReviewSignalRecord } from "../db/customer-reviews.js";
 import {
   assertAmendmentChanges,
   assertNotSelfReview,
+  assertPurchaseReviewable,
+  parseReviewPartialRefundPolicy,
+  assertResubmissionWindow,
   assertReviewRating,
   assertSelfServiceWindow,
   assertStoreReviewable,
@@ -26,7 +29,9 @@ import {
   parseReviewRevisionWindowHours,
   revisionWindowClosesAt,
   type CustomerReviewRecord,
+  type VerifiedStoreOrder,
 } from "../domain/customer-review.js";
+import { DeliveryStoreOrderVerifier } from "../http/delivery-store-order-verifier.js";
 import { isMarketplaceError } from "../domain/errors.js";
 import {
   classifyReviewSignalError,
@@ -64,10 +69,12 @@ const REVIEW: CustomerReviewRecord = {
   retractedAt: null,
 } as unknown as CustomerReviewRecord;
 
-describe("مدّةُ التعديلِ الذاتيّ — إعدادٌ لا قيمةٌ مخترَعة", () => {
-  it("غيابُ المتغيّرِ أو فراغُه = غيرُ مضبوطة", () => {
-    expect(parseReviewRevisionWindowHours(undefined)).toBeUndefined();
-    expect(parseReviewRevisionWindowHours("  ")).toBeUndefined();
+describe("مدّةُ التعديلِ الذاتيّ — قرارُ المالك 72 ساعة (CLM-0765)", () => {
+  it("غيابُ المتغيّر = 72 (التوجيه §5.2)", () => {
+    expect(parseReviewRevisionWindowHours(undefined)).toBe(72);
+  });
+  it("حضورُه فارغاً = خطأُ إعدادٍ يُسقط الإقلاعَ لا افتراضٌ صامت", () => {
+    for (const raw of ["", "  "]) expect(() => parseReviewRevisionWindowHours(raw), JSON.stringify(raw)).toThrow(RangeError);
   });
   it("عددٌ صحيحٌ من الساعات بين 1 و8760 يُقبل", () => {
     expect(parseReviewRevisionWindowHours("72")).toBe(72);
@@ -119,10 +126,29 @@ describe("القواعدُ الصرفة", () => {
 
 describe("المُحلِّلاتُ عند الحدّ", () => {
   it("الإنشاء: نجومٌ ونصٌّ اختياريّ، ولا مفتاحَ زائد (المُقيِّمُ من الرمز لا من الجسم)", () => {
-    expect(parseSubmitCustomerReview({ rating: 5 })).toEqual({ rating: 5 });
-    expect(parseSubmitCustomerReview({ rating: 5, body: "رائع" })).toEqual({ rating: 5, body: "رائع" });
-    expect(codeOf(() => parseSubmitCustomerReview({ rating: 5, reviewer_public_id: "WS-2000000001" }))).toBe("MARKETPLACE_VALIDATION_FAILED");
-    expect(codeOf(() => parseSubmitCustomerReview({ rating: 5, body: "x".repeat(2001) }))).toBe("MARKETPLACE_VALIDATION_FAILED");
+    const order = { order_public_id: "WS-3000000001" };
+    expect(parseSubmitCustomerReview({ ...order, rating: 5 })).toEqual({ orderPublicId: "WS-3000000001", rating: 5 });
+    expect(parseSubmitCustomerReview({ ...order, rating: 5, body: "رائع" })).toEqual({ orderPublicId: "WS-3000000001", rating: 5, body: "رائع" });
+    expect(codeOf(() => parseSubmitCustomerReview({ ...order, rating: 5, reviewer_public_id: "WS-2000000001" }))).toBe("MARKETPLACE_VALIDATION_FAILED");
+    expect(codeOf(() => parseSubmitCustomerReview({ ...order, rating: 5, body: "x".repeat(2001) }))).toBe("MARKETPLACE_VALIDATION_FAILED");
+  });
+  it("الإنشاء: مرجعُ الطلبِ لازم، ولا حقلَ من العميلِ عن حالِ الطلبِ أو متجرِه يُقبل (CLM-0765)", () => {
+    expect(codeOf(() => parseSubmitCustomerReview({ rating: 5 }))).toBe("MARKETPLACE_VALIDATION_FAILED");
+    for (const bad of ["", "3000000001", "WS-30000001", 3000000001, null]) {
+      expect(codeOf(() => parseSubmitCustomerReview({ order_public_id: bad, rating: 5 })), String(bad)).toBe("MARKETPLACE_VALIDATION_FAILED");
+    }
+    for (const smuggled of [
+      { fulfillment_state: "delivered" },
+      { payment_state: "captured" },
+      { verified: true },
+      { store_slug: "other-store" },
+      { customer_ref: "WS-2000000001" },
+    ]) {
+      expect(
+        codeOf(() => parseSubmitCustomerReview({ order_public_id: "WS-3000000001", rating: 5, ...smuggled })),
+        JSON.stringify(smuggled),
+      ).toBe("MARKETPLACE_VALIDATION_FAILED");
+    }
   });
   it("التعديلُ والسحبُ يتطلّبان `expected_revision` صحيحاً موجباً", () => {
     expect(parseAmendCustomerReview({ expected_revision: 2, rating: 3 })).toEqual({ expectedRevision: 2, rating: 3 });
@@ -212,5 +238,133 @@ describe("المُرحِّل والإرسالُ إلى CORE", () => {
   it("قبولٌ غيرُ صريحٍ من CORE لا يُعدّ إرسالاً", async () => {
     const sender = new CoreReviewSignalSender({ submitEvent: async () => ({ accepted: false }) as never });
     expect((await sender.send(rated)).kind).toBe("transient");
+  });
+});
+
+describe("أهليّةُ الشراءِ للتقييم — يحكم بها الخادمُ لا العميل (التوجيه §5.2 · CLM-0765)", () => {
+  const expected = { orderPublicId: "WS-3000000001", reviewerPublicId: "WS-2000000001", storeSlug: "good-store" };
+  const order: VerifiedStoreOrder = {
+    orderPublicId: "WS-3000000001",
+    customerPublicId: "WS-2000000001",
+    storeSlug: "good-store",
+    fulfillmentState: "delivered",
+    paymentState: "captured",
+  };
+  it("مُسلَّمٌ ومُحصَّلٌ لصاحبِه في هذا المتجر = مقبول", () => {
+    expect(codeOf(() => assertPurchaseReviewable(order, expected))).toBeUndefined();
+  });
+  it("غيرُ موجود · لعميلٍ آخر · لمتجرٍ آخر · مرجعٌ مختلف = جوابٌ واحدٌ لا يكشف طلبَ الغير", () => {
+    expect(codeOf(() => assertPurchaseReviewable(undefined, expected))).toBe("CUSTOMER_REVIEW_PURCHASE_NOT_FOUND");
+    expect(codeOf(() => assertPurchaseReviewable({ ...order, customerPublicId: "WS-2000000099" }, expected))).toBe("CUSTOMER_REVIEW_PURCHASE_NOT_FOUND");
+    expect(codeOf(() => assertPurchaseReviewable({ ...order, storeSlug: "other-store" }, expected))).toBe("CUSTOMER_REVIEW_PURCHASE_NOT_FOUND");
+    expect(codeOf(() => assertPurchaseReviewable({ ...order, orderPublicId: "WS-3000000002" }, expected))).toBe("CUSTOMER_REVIEW_PURCHASE_NOT_FOUND");
+    // ولا تُكشف حالةُ طلبِ الغير ولو كان مُستردّاً أو غيرَ مكتمل.
+    expect(codeOf(() => assertPurchaseReviewable({ ...order, customerPublicId: "WS-2000000099", paymentState: "refunded" }, expected))).toBe("CUSTOMER_REVIEW_PURCHASE_NOT_FOUND");
+  });
+  it("كلُّ حالةِ تنفيذٍ غيرِ `delivered` = غيرُ مكتمل (ومنها الإلغاءُ والرفضُ والفشل)", () => {
+    for (const state of ["placed", "accepted", "preparing", "ready", "dispatched", "cancelled", "rejected", "failed"]) {
+      expect(codeOf(() => assertPurchaseReviewable({ ...order, fulfillmentState: state }, expected)), state).toBe("CUSTOMER_REVIEW_PURCHASE_NOT_COMPLETED");
+    }
+  });
+  it("دفعٌ غيرُ مُحصَّل = غيرُ مكتمل؛ واستردادٌ كلّيٌّ أو جزئيٌّ أو قيدَه = مُسترَدّ ولو سُلِّم", () => {
+    for (const state of ["pending", "authorized", "failed"]) {
+      expect(codeOf(() => assertPurchaseReviewable({ ...order, paymentState: state }, expected)), state).toBe("CUSTOMER_REVIEW_PURCHASE_NOT_COMPLETED");
+    }
+    for (const state of ["refunding", "partially_refunded", "refunded"]) {
+      expect(codeOf(() => assertPurchaseReviewable({ ...order, paymentState: state }, expected)), state).toBe("CUSTOMER_REVIEW_PURCHASE_REFUNDED");
+    }
+  });
+  it("قرارُ المالك 2026-12-20: الاستردادُ الجزئيُّ مرفوضٌ دائماً، ولا تُجيزُه رايةٌ ولا مسارٌ داخليّ", () => {
+    const partial = { ...order, paymentState: "partially_refunded" };
+    expect(codeOf(() => assertPurchaseReviewable(partial, expected))).toBe("CUSTOMER_REVIEW_PURCHASE_REFUNDED");
+    // حتّى لو كان الطلبُ غيرَ مُسلَّمٍ أو لعميلٍ آخر، الرفضُ لا يتحوّلُ إلى قبول.
+    expect(codeOf(() => assertPurchaseReviewable({ ...partial, fulfillmentState: "dispatched" }, expected))).toBe("CUSTOMER_REVIEW_PURCHASE_REFUNDED");
+    expect(codeOf(() => assertPurchaseReviewable({ ...partial, customerPublicId: "WS-2000000099" }, expected))).toBe("CUSTOMER_REVIEW_PURCHASE_NOT_FOUND");
+    for (const state of ["refunding", "refunded"]) {
+      expect(codeOf(() => assertPurchaseReviewable({ ...order, paymentState: state }, expected)), state).toBe("CUSTOMER_REVIEW_PURCHASE_REFUNDED");
+    }
+  });
+  it("الرايةُ المهجورة: كلُّ قيمةٍ مقبولةٍ تُعيدُ الرفض، وغيرُ المعروفةِ تُسقِطُ الإقلاع", () => {
+    expect(parseReviewPartialRefundPolicy(undefined)).toBe("refuse");
+    expect(parseReviewPartialRefundPolicy("")).toBe("refuse");
+    expect(parseReviewPartialRefundPolicy("0")).toBe("refuse");
+    expect(parseReviewPartialRefundPolicy(" 1 ")).toBe("refuse");
+    for (const raw of ["true", "yes", "2", "allow"]) {
+      expect(() => parseReviewPartialRefundPolicy(raw), raw).toThrow(RangeError);
+    }
+  });
+  it("حالةٌ مجهولةٌ تُرفض (fail closed) لا تُقبل", () => {
+    expect(codeOf(() => assertPurchaseReviewable({ ...order, fulfillmentState: "delivered_maybe" }, expected))).toBe("CUSTOMER_REVIEW_PURCHASE_NOT_COMPLETED");
+    expect(codeOf(() => assertPurchaseReviewable({ ...order, paymentState: "captured_later" }, expected))).toBe("CUSTOMER_REVIEW_PURCHASE_NOT_COMPLETED");
+  });
+});
+
+describe("السحبُ ثمّ إعادةُ التقديم لا يفتحان المدّة (CLM-0765)", () => {
+  it("لا تقييمَ سابقاً = لا قيد", () => {
+    expect(codeOf(() => assertResubmissionWindow({ windowHours: 72, inheritedWindowStartedAt: undefined, now: "2026-06-10T00:00:00.000Z" }))).toBeUndefined();
+  });
+  it("داخلَ المدّةِ الموروثةِ مقبول، وعند انقضائها مرفوض", () => {
+    const start = "2026-06-01T00:00:00.000Z";
+    expect(codeOf(() => assertResubmissionWindow({ windowHours: 72, inheritedWindowStartedAt: start, now: "2026-06-03T23:59:59.999Z" }))).toBeUndefined();
+    expect(codeOf(() => assertResubmissionWindow({ windowHours: 72, inheritedWindowStartedAt: start, now: "2026-06-04T00:00:00.000Z" }))).toBe("CUSTOMER_REVIEW_REVISION_WINDOW_CLOSED");
+  });
+});
+
+describe("مُتحقِّقُ الشراءِ عبرَ التسليم — التعذّرُ يُغلق الباب (CLM-0765)", () => {
+  const sign = (method: string, path: string, obo?: string): Record<string, string> => ({ authorization: `Bearer test:${method}:${path}:${obo ?? "-"}` });
+  const AS_REVIEWER = { publicId: "WS-2000000001" } as const;
+  function verifierWith(response: () => Promise<Response>): { verifier: DeliveryStoreOrderVerifier; calls: Array<{ url: string; init: RequestInit | undefined }> } {
+    const calls: Array<{ url: string; init: RequestInit | undefined }> = [];
+    const fetchImpl = (async (url: string | URL | Request, init?: RequestInit) => {
+      calls.push({ url: String(url), init });
+      return await response();
+    }) as typeof fetch;
+    return { verifier: new DeliveryStoreOrderVerifier({ baseUrl: "http://delivery.test/", signRequest: sign, fetchImpl }), calls };
+  }
+  const body = {
+    order_id: "0b7c3f7e-3d6b-4a3e-9f1e-1c2d3e4f5a6b",
+    public_id: "WS-3000000001",
+    customer_ref: "WS-2000000001",
+    store_slug: "good-store",
+    fulfillment_state: "delivered",
+    payment_state: "captured",
+  };
+  it("يقرأ `GET /store-orders/{id}` موقَّعاً ويُعيد الحقولَ الخمسةَ وحدَها", async () => {
+    const { verifier, calls } = verifierWith(async () => new Response(JSON.stringify(body), { status: 200 }));
+    await expect(verifier.findStoreOrder("WS-3000000001", AS_REVIEWER)).resolves.toEqual({
+      orderPublicId: "WS-3000000001",
+      customerPublicId: "WS-2000000001",
+      storeSlug: "good-store",
+      fulfillmentState: "delivered",
+      paymentState: "captured",
+    });
+    expect(calls[0]?.url).toBe("http://delivery.test/store-orders/WS-3000000001");
+    expect((calls[0]?.init?.headers as Record<string, string>).authorization).toBe("Bearer test:GET:/store-orders/WS-3000000001:WS-2000000001");
+    expect(calls[0]?.init?.headers as Record<string, string>).not.toHaveProperty("x-wasla-user-assertion");
+  });
+  it("يقرأ باسمِ المُقيِّمِ (`obo`) ويُمرِّر تأكيدَه الواردَ كما هو — ولا يصنعُ تأكيداً", async () => {
+    const { verifier, calls } = verifierWith(async () => new Response(JSON.stringify(body), { status: 200 }));
+    await verifier.findStoreOrder("WS-3000000001", { publicId: "WS-2000000001", assertion: "ua.forwarded.as-is" });
+    const headers = calls[0]?.init?.headers as Record<string, string>;
+    expect(headers.authorization).toBe("Bearer test:GET:/store-orders/WS-3000000001:WS-2000000001");
+    expect(headers["x-wasla-user-assertion"]).toBe("ua.forwarded.as-is");
+  });
+  it("`404` وحدَه = غيرُ موجود", async () => {
+    const { verifier } = verifierWith(async () => new Response("{}", { status: 404 }));
+    await expect(verifier.findStoreOrder("WS-3000000001", AS_REVIEWER)).resolves.toBeUndefined();
+  });
+  it("`401/403/500/503`، جسمٌ فاسد، حقلٌ ناقص، شبكةٌ ساقطة = يُلقى (لا يُقرأ «غيرَ موجود» ولا «موجوداً»)", async () => {
+    for (const status of [401, 403, 500, 503]) {
+      const { verifier } = verifierWith(async () => new Response("{}", { status }));
+      await expect(verifier.findStoreOrder("WS-3000000001", AS_REVIEWER), String(status)).rejects.toThrow(/verification failed/u);
+    }
+    for (const bad of ["not json", JSON.stringify({ ...body, store_slug: undefined }), JSON.stringify({ ...body, customer_ref: "x" }), "[]"]) {
+      const { verifier } = verifierWith(async () => new Response(bad, { status: 200 }));
+      await expect(verifier.findStoreOrder("WS-3000000001", AS_REVIEWER), bad).rejects.toThrow(/verification failed/u);
+    }
+    const { verifier } = verifierWith(async () => {
+      throw new TypeError("fetch failed");
+    });
+    await expect(verifier.findStoreOrder("WS-3000000001", AS_REVIEWER)).rejects.toThrow(/unreachable/u);
   });
 });

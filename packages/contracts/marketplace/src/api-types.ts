@@ -441,6 +441,12 @@ export interface paths {
          * @description المُقيِّمُ من الرمزِ (`obo`) لا من الجسم. تقييمٌ نشطٌ واحدٌ لكلِّ عميلٍ في كلِّ متجر
          *     (`CUSTOMER_REVIEW_ALREADY_EXISTS`)، ولا يقيّم المتجرَ مالكُه ولا طاقمُه النشط
          *     (`CUSTOMER_REVIEW_SELF_REVIEW`)، ولا تقييمَ لمتجرٍ غيرِ معتمَد (`STORE_NOT_APPROVED`).
+         *     ولا تقييمَ بلا معاملةٍ مكتملةٍ يتحقّق منها الخادم (التوجيه §5.2 · CLM-0765): `order_public_id`
+         *     يُقرأ من خدمةِ التسليم، وطلبٌ غيرُ موجودٍ أو لعميلٍ آخر أو لمتجرٍ آخر جوابُه واحد
+         *     (`CUSTOMER_REVIEW_PURCHASE_NOT_FOUND`) كي لا يُكشف وجودُ طلبِ غيرِه، وطلبٌ غيرُ مُسلَّمٍ أو غيرُ
+         *     مدفوع (`CUSTOMER_REVIEW_PURCHASE_NOT_COMPLETED`)، ومُستردٌّ أو قيدَ الاسترداد
+         *     (`CUSTOMER_REVIEW_PURCHASE_REFUNDED`)، وتعذُّرُ التحقّقِ يُغلق الباب (`MARKETPLACE_UNAVAILABLE`).
+         *     والتقييمُ بعد سحبٍ يرث بدايةَ مدّةِ التعديلِ الأولى ولا يفتحها من جديد.
          *     وإن كان للمتجرِ مالكٌ مربوطٌ في CORE وضُبط مستأجرُ CORE كُتبت إشارةُ
          *     `market.review.rated` في صندوقِ الصادرِ في المعاملةِ نفسِها.
          */
@@ -462,8 +468,8 @@ export interface paths {
         put?: never;
         /**
          * تعديلُ المُقيِّمِ تقييمَه داخلَ المدّة
-         * @description داخلَ `MARKETPLACE_REVIEW_REVISION_WINDOW_HOURS` من `submitted_at` وحدَها؛ وغيابُ الإعدادِ
-         *     يُعطّل المسارَ (`CUSTOMER_REVIEW_REVISION_DISABLED`) وانقضاؤه يُحيل إلى المسارِ الإداريّ
+         * @description داخلَ `MARKETPLACE_REVIEW_REVISION_WINDOW_HOURS` (افتراضيّاً 72) من بدايةِ المدّة —
+         *     `submitted_at` لأوّلِ تقييمٍ للعميلِ في المتجر، ولا يفتحها سحبٌ ثمّ تقديمٌ جديد — وانقضاؤه يُحيل إلى المسارِ الإداريّ
          *     (`CUSTOMER_REVIEW_REVISION_WINDOW_CLOSED`). مشروطٌ بـ`expected_revision`
          *     (`CUSTOMER_REVIEW_REVISION_STALE`)، وتعديلٌ لا يُغيّر شيئاً مرفوض.
          */
@@ -711,6 +717,13 @@ export interface components {
          */
         CustomerReviewAdminReasonCode: "reviewer_request_after_window" | "policy_violation" | "abusive_content" | "data_correction";
         SubmitCustomerReviewRequest: {
+            /**
+             * @description مرجعُ طلبِ المتجرِ المكتملِ الذي يُبنى عليه التقييم (التوجيه §5.2 · CLM-0765). **مرجعٌ لا
+             *     دليل**: السوقُ يقرأ الطلبَ من خدمةِ التسليمِ بنفسِه ويتحقّق من أنّ العميلَ صاحبُه وأنّه لهذا
+             *     المتجرِ وأنّه مُسلَّمٌ ومدفوعٌ بلا استرداد؛ ولا يُقبل من العميلِ أيُّ حقلٍ عن حالِه.
+             *     ولا يُعرض في `CustomerReviewResource`.
+             */
+            order_public_id: components["schemas"]["WaslaPublicId"];
             rating: number;
             body?: string;
         };
@@ -878,7 +891,7 @@ export interface components {
         ErrorResponse: {
             error: {
                 /** @enum {string} */
-                code: "MARKETPLACE_VALIDATION_FAILED" | "MARKETPLACE_IDEMPOTENCY_KEY_REQUIRED" | "MARKETPLACE_FILTER_REQUIRED" | "STORE_NOT_FOUND" | "PRODUCT_NOT_FOUND" | "STORE_CATEGORY_NOT_FOUND" | "STORE_STAFF_NOT_FOUND" | "MARKETPLACE_IDEMPOTENCY_KEY_REUSED" | "STORE_SLUG_TAKEN" | "STORE_OWNER_LIMIT_REACHED" | "PRODUCT_SKU_TAKEN" | "STORE_STAFF_ALREADY_MEMBER" | "STORE_REVIEW_ALREADY_PENDING" | "STORE_DECISION_NOT_ALLOWED" | "PRODUCT_TRANSITION_NOT_ALLOWED" | "STORE_SLUG_RESERVED" | "STORE_NOT_APPROVED" | "PRODUCT_NOT_MODERATED" | "STORE_CATEGORY_INACTIVE" | "PRODUCT_CATEGORY_NOT_LEAF" | "STORE_OWNER_ROLE_IMMUTABLE" | "INVENTORY_INSUFFICIENT_QUANTITY" | "INVENTORY_RESERVATION_CONFLICT" | "STORE_REJECTION_REASON_REQUIRED" | "CUSTOMER_REVIEW_NOT_FOUND" | "CUSTOMER_REVIEW_ALREADY_EXISTS" | "CUSTOMER_REVIEW_RETRACTED" | "CUSTOMER_REVIEW_REVISION_STALE" | "CUSTOMER_REVIEW_REVISION_DISABLED" | "CUSTOMER_REVIEW_REVISION_WINDOW_CLOSED" | "CUSTOMER_REVIEW_SELF_REVIEW" | "MARKETPLACE_UNAVAILABLE";
+                code: "MARKETPLACE_VALIDATION_FAILED" | "MARKETPLACE_IDEMPOTENCY_KEY_REQUIRED" | "MARKETPLACE_FILTER_REQUIRED" | "STORE_NOT_FOUND" | "PRODUCT_NOT_FOUND" | "STORE_CATEGORY_NOT_FOUND" | "STORE_STAFF_NOT_FOUND" | "MARKETPLACE_IDEMPOTENCY_KEY_REUSED" | "STORE_SLUG_TAKEN" | "STORE_OWNER_LIMIT_REACHED" | "PRODUCT_SKU_TAKEN" | "STORE_STAFF_ALREADY_MEMBER" | "STORE_REVIEW_ALREADY_PENDING" | "STORE_DECISION_NOT_ALLOWED" | "PRODUCT_TRANSITION_NOT_ALLOWED" | "STORE_SLUG_RESERVED" | "STORE_NOT_APPROVED" | "PRODUCT_NOT_MODERATED" | "STORE_CATEGORY_INACTIVE" | "PRODUCT_CATEGORY_NOT_LEAF" | "STORE_OWNER_ROLE_IMMUTABLE" | "INVENTORY_INSUFFICIENT_QUANTITY" | "INVENTORY_RESERVATION_CONFLICT" | "STORE_REJECTION_REASON_REQUIRED" | "CUSTOMER_REVIEW_NOT_FOUND" | "CUSTOMER_REVIEW_ALREADY_EXISTS" | "CUSTOMER_REVIEW_RETRACTED" | "CUSTOMER_REVIEW_REVISION_STALE" | "CUSTOMER_REVIEW_REVISION_DISABLED" | "CUSTOMER_REVIEW_REVISION_WINDOW_CLOSED" | "CUSTOMER_REVIEW_SELF_REVIEW" | "CUSTOMER_REVIEW_PURCHASE_NOT_FOUND" | "CUSTOMER_REVIEW_PURCHASE_NOT_COMPLETED" | "CUSTOMER_REVIEW_PURCHASE_REFUNDED" | "MARKETPLACE_UNAVAILABLE";
                 message: string;
                 /**
                  * @description تفاصيلُ بنيويّةٌ بلا إعادةِ قيمةِ المدخل. الحقولُ معدودةٌ لا حقيبةٌ حرّة؛ فتحُها بلا عقدٍ
@@ -911,6 +924,7 @@ export interface components {
                      * @description لحظةُ انقضاءِ مدّةِ التعديلِ الذاتيّ.
                      */
                     window_closed_at?: string;
+                    order_public_id?: components["schemas"]["WaslaPublicId"];
                     /** @description اسم القيد الذي يحمي الحقيقة نفسها عند تزامن الكتابة. */
                     constraint?: string;
                 };

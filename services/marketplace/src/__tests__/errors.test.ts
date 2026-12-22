@@ -38,9 +38,9 @@ const EXPECTED_STATUS: Record<MarketplaceErrorClass, number> = {
 };
 
 describe("الكتالوجُ واحدٌ ولا يُنسَخ", () => {
-  it("اثنان وثلاثون رمزاً لكلٍّ منها صنفٌ مُعلَن (25 + 7 لتقييماتِ العملاء، ADR-078)", () => {
-    expect(MARKETPLACE_ERROR_CODES).toHaveLength(32);
-    expect(new Set(MARKETPLACE_ERROR_CODES).size).toBe(32);
+  it("خمسةٌ وثلاثون رمزاً لكلٍّ منها صنفٌ مُعلَن (25 + 10 لتقييماتِ العملاء، ADR-078 · CLM-0765)", () => {
+    expect(MARKETPLACE_ERROR_CODES).toHaveLength(35);
+    expect(new Set(MARKETPLACE_ERROR_CODES).size).toBe(35);
     for (const code of MARKETPLACE_ERROR_CODES) {
       expect(Object.keys(EXPECTED_STATUS)).toContain(MARKETPLACE_ERROR_CODE_CLASS[code]);
     }
