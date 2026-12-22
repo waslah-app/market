@@ -62,7 +62,7 @@ jobs:
           BIN="/usr/lib/postgresql/${PG_VERSION}/bin"
           "${BIN}/pg_restore" --version | grep -q "PostgreSQL) ${PG_VERSION}\." || { echo "::error::pg_restore is not ${PG_VERSION}"; exit 1; }
           echo "${BIN}" >> "$GITHUB_PATH"
-          docker pull -q postgres:17 >/dev/null
+          docker pull -q postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9 >/dev/null
 
       - name: Pick the backup run and start the RTO clock
         id: pick

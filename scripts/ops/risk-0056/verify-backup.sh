@@ -63,7 +63,7 @@ pass gpg "AES256 round-trip byte-identical"
 
 # 5 — restore the decrypted file, schema public only, exit on first error
 docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
-docker run -d --name "$CONTAINER" -e POSTGRES_PASSWORD=verify -e POSTGRES_DB=verify -p "127.0.0.1:${PORT}:5432" postgres:17 >/dev/null
+docker run -d --name "$CONTAINER" -e POSTGRES_PASSWORD=verify -e POSTGRES_DB=verify -p "127.0.0.1:${PORT}:5432" postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9 >/dev/null
 for _ in $(seq 1 60); do docker exec "$CONTAINER" pg_isready -U postgres -d verify >/dev/null 2>&1 && break; sleep 1; done
 sleep 2
 LOCAL="postgresql://postgres:verify@127.0.0.1:${PORT}/verify"

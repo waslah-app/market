@@ -288,6 +288,10 @@ jobs:
       # No ruleset or required-check list was changed for this.
       - name: Local health probe tests on real sockets (#108)
         run: python3 -m unittest scripts/ops/health/test_check_local_health.py -v
+      - name: Container image pins — no mutable postgres tag in docker commands
+        run: |
+          python3 -m unittest scripts/checks/test_validate_container_image_pins.py -v
+          python3 scripts/checks/validate-container-image-pins.py .
       # Merge Queue (CLM-0781): on `merge_group` there is no PR branch checked out. This names
       # the local branch after the queued PR's head (same commit, verified) and exports the
       # group's base, so the claim and state guards judge exactly what the queue will merge.

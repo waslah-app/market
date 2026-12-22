@@ -90,7 +90,7 @@ jobs:
           test "$rc" = 2 || { echo "::error::expected guard refusal (2), got $rc"; exit 1; }
       - name: Throwaway postgres:17, max_connections=10, non-superuser role (7 usable slots)
         run: |
-          docker run -d --name cal-pg -e POSTGRES_HOST_AUTH_METHOD=trust -p 127.0.0.1:${PG_PORT}:5432 postgres:17 >/dev/null
+          docker run -d --name cal-pg -e POSTGRES_HOST_AUTH_METHOD=trust -p 127.0.0.1:${PG_PORT}:5432 postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9 >/dev/null
           for _ in $(seq 1 60); do docker exec cal-pg pg_isready -U postgres >/dev/null 2>&1 && break; sleep 1; done
           sleep 2
           docker exec cal-pg psql -U postgres -c "ALTER SYSTEM SET max_connections = 10;" >/dev/null
