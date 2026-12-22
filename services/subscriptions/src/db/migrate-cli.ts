@@ -11,12 +11,11 @@
 
 import { createSubscriptionDb } from "./client.js";
 import { migrateSubscriptions } from "./migrate.js";
+import { migrationConnectionString } from "@wasla/resilience";
 
 export async function main(): Promise<void> {
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) {
-    throw new Error("DATABASE_URL is required to run the subscriptions migration");
-  }
+  // MIGRATION_DATABASE_URL (migrator role); DATABASE_URL only outside production.
+  const connectionString = migrationConnectionString({ service: "subscriptions", env: process.env });
 
   const { pool, db } = createSubscriptionDb({ connectionString, max: 1 });
   try {

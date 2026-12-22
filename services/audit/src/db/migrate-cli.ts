@@ -7,14 +7,11 @@
 
 import { applyAuditSchema } from "./migrate.js";
 import { default as pg } from "pg";
-import { pgSslFromEnv } from "@wasla/resilience";
+import { migrationConnectionString, pgSslFromEnv } from "@wasla/resilience";
 
 async function main(): Promise<void> {
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) {
-    console.error("DATABASE_URL is required");
-    process.exit(1);
-  }
+  // MIGRATION_DATABASE_URL (migrator role); DATABASE_URL only outside production.
+  const connectionString = migrationConnectionString({ service: "audit", env: process.env });
   const pool = new pg.Pool({ connectionString, ...pgSslFromEnv() });
   try {
     console.log("Applying audit schema...");

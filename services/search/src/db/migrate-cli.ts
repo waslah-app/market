@@ -13,15 +13,13 @@
  */
 
 import { Pool } from "pg";
-import { pgSslFromEnv } from "@wasla/resilience";
+import { migrationConnectionString, pgSslFromEnv } from "@wasla/resilience";
 
 import { applySearchSchema } from "./migrate.js";
 
 export async function main(): Promise<void> {
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) {
-    throw new Error("DATABASE_URL is required to run the search migration");
-  }
+  // MIGRATION_DATABASE_URL (migrator role); DATABASE_URL only outside production.
+  const connectionString = migrationConnectionString({ service: "search", env: process.env });
 
   const pool = new Pool({ connectionString, max: 1, ...pgSslFromEnv() });
   try {
