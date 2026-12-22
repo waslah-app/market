@@ -32,7 +32,7 @@ export interface EnvVarSpec {
   readonly ownerItem: string;
 }
 
-/** كلُّ متغيّرٍ مقروءٍ في الشجرةِ: 127 متغيّراً. */
+/** كلُّ متغيّرٍ مقروءٍ في الشجرةِ: 128 متغيّراً. */
 export const ENV_REGISTRY: readonly EnvVarSpec[] = [
   {
     name: "BILLING_DATABASE_URL",
@@ -351,7 +351,7 @@ export const ENV_REGISTRY: readonly EnvVarSpec[] = [
     secret: false,
     default: null,
     scopes: ["test"],
-    readerCount: 2,
+    readerCount: 3,
     ownerItem: "M2-04",
   },
   {
@@ -475,11 +475,21 @@ export const ENV_REGISTRY: readonly EnvVarSpec[] = [
     ownerItem: "M2-04",
   },
   {
+    name: "MARKETPLACE_REVIEW_ALLOW_PARTIAL_REFUND",
+    type: "flag",
+    required: "optional",
+    secret: false,
+    default: null,
+    scopes: ["runtime"],
+    readerCount: 1,
+    ownerItem: "M5-16",
+  },
+  {
     name: "MARKETPLACE_REVIEW_REVISION_WINDOW_HOURS",
     type: "positive_int",
     required: "optional",
     secret: false,
-    default: null,
+    default: "72",
     scopes: ["runtime"],
     readerCount: 1,
     ownerItem: "M5-16",
@@ -1352,6 +1362,7 @@ export const ENV_VAR_NAMES = [
   "IDENTITY_TIMEOUT_MS",
   "MARKETPLACE_PROBE_TIMEOUT_MS",
   "MARKETPLACE_PROBE_TTL_MS",
+  "MARKETPLACE_REVIEW_ALLOW_PARTIAL_REFUND",
   "MARKETPLACE_REVIEW_REVISION_WINDOW_HOURS",
   "MARKETPLACE_SERVICE_HOST",
   "MARKETPLACE_SERVICE_PORT",

@@ -1013,6 +1013,10 @@
       "owner_item": "M2-04",
       "readers": [
         {
+          "file": "packages/delivery-e2e/src/__tests__/market-customer-review-purchase.e2e.test.ts",
+          "mode": "direct"
+        },
+        {
           "file": "packages/delivery-e2e/src/__tests__/phase13-exit-gate.e2e.test.ts",
           "mode": "direct"
         },
@@ -1291,15 +1295,15 @@
       ]
     },
     {
-      "name": "MARKETPLACE_REVIEW_REVISION_WINDOW_HOURS",
-      "type": "positive_int",
+      "name": "MARKETPLACE_REVIEW_ALLOW_PARTIAL_REFUND",
+      "type": "flag",
       "required": "optional",
       "default": null,
       "secret": false,
       "scopes": [
         "runtime"
       ],
-      "description_ar": "مدّةُ تعديلِ العميلِ تقييمَ المتجرِ أو سحبِه بالساعات من أوّلِ تقديم (1..8760). غيابُه = التعديلُ الذاتيُّ معطَّلٌ والمسارُ الإداريُّ وحدَه.",
+      "description_ar": "مهجورٌ بقرارِ المالك 2026-12-20: الاستردادُ الجزئيُّ مرفوضٌ دائماً؛ الغيابُ و`0` و`1` تُقبلُ للتوافقِ ولا تُغيّرُ الرفض. لا يُعادُ السماحُ حتّى يتوفّرَ قياسٌ موثوقٌ للمبلغِ المتبقّي.",
       "owner_item": "M5-16",
       "readers": [
         {
@@ -1307,7 +1311,26 @@
           "mode": "bag"
         }
       ],
-      "note_ar": "لا قيمةَ افتراضيّةَ في الشفرةِ عمداً (ADR-078): القيمةُ قرارُ المالك (خيارات 24/72/168). قيمةٌ مشوّهةٌ تُسقِطُ الإقلاع."
+      "note_ar": "قرارُ المالك 2026-12-20 نسخَ D-04ج: كلُّ حالةِ استردادٍ مرفوضةٌ (`CUSTOMER_REVIEW_PURCHASE_REFUNDED`)، والرايةُ لم تعد تُجيزُ شيئاً. `1` مقبولٌ للتوافقِ فقط؛ وأيُّ قيمةٍ أخرى تُسقِطُ الإقلاع. الخدمةُ لا تُجري استرداداً ولا تحسبُ المبلغَ المتبقّي."
+    },
+    {
+      "name": "MARKETPLACE_REVIEW_REVISION_WINDOW_HOURS",
+      "type": "positive_int",
+      "required": "optional",
+      "default": "72",
+      "secret": false,
+      "scopes": [
+        "runtime"
+      ],
+      "description_ar": "مدّةُ تعديلِ العميلِ تقييمَ المتجرِ أو سحبِه بالساعات (1..8760) من بدايةِ المدّة: أوّلُ تقديمٍ للعميلِ في المتجر، ولا يفتحها سحبٌ ثمّ تقديمٌ جديد (CLM-0765). غيابُه = 72.",
+      "owner_item": "M5-16",
+      "readers": [
+        {
+          "file": "services/marketplace/src/http/server.ts",
+          "mode": "bag"
+        }
+      ],
+      "note_ar": "الافتراضيُّ 72 قرارُ المالك (التوجيه §5.2 · CLM-0765) ومُعلَنٌ في الشفرةِ ثابتاً `CUSTOMER_REVIEW_REVISION_WINDOW_HOURS_DEFAULT`. قيمةٌ حاضرةٌ مشوّهةٌ — ومنها النصُّ الفارغ — تُسقِطُ الإقلاعَ ولا تُفهَمُ افتراضيّة. وتغييرُ المدّةِ قرارُ مالكٍ لا تعديلٌ هندسيّ."
     },
     {
       "name": "MARKETPLACE_SERVICE_HOST",
