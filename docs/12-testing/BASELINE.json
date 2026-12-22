@@ -1,17 +1,17 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2026-12-19T02:58:33Z",
+  "generated_at": "2026-12-21T22:32:49Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "34d48621932594873aba7811fe57245359808e4f",
-    "branch": "upd62",
-    "dirty": false,
-    "dirty_files": 0,
-    "dirty_reason": "",
-    "tracked_files": 3946
+    "commit": "f51321cdefff9d55ec3eedaf265d4220bb2c8d60",
+    "branch": "fix/baseline-dynamic-unmeasured-101",
+    "dirty": true,
+    "dirty_files": 42,
+    "dirty_reason": "القياسُ الحركيُّ من سجلِّ CI على main 91d1f033؛ الشجرةُ المُعدَّلةُ هيَ دمجُ main (#106) وتغييراتُ CLM-0828 الوثائقيّةُ لا شيفرةٌ",
+    "tracked_files": 3965
   },
   "env": {
-    "node": "v20.20.2",
+    "node": "v26.15.1",
     "pnpm": "9.15.9",
     "os": "Linux",
     "arch": "x86_64",
@@ -19,8 +19,8 @@
   },
   "lock": {
     "path": "pnpm-lock.yaml",
-    "sha256": "ff359c596ec7f42221c8e0587f2dbeab34cb64745ed981165a481269562a040d",
-    "lines": 4552
+    "sha256": "ca526cce37dde88f85daf3fa9dea2c652ef8e96f6a0bb2120c04108d41552135",
+    "lines": 4553
   },
   "static": {
     "packages": 76,
@@ -34,13 +34,13 @@
   },
   "dynamic": {
     "measured": true,
-    "source": "docs/12-testing/baseline-sources/2026-12-09T0400Z-verify.txt",
-    "tests_passed": 6358,
-    "test_files_executed": 449,
-    "governance_suite_cases": 811,
-    "governance_suite_failed": 16,
-    "verify_overall": "failed"
+    "source": "docs/12-testing/baseline-sources/2026-12-21-ci-run-50697687959-main-91d1f033.txt",
+    "tests_passed": 6436,
+    "test_files_executed": 453,
+    "governance_suite_cases": 865,
+    "governance_suite_failed": 0,
+    "verify_overall": "passed"
   },
-  "fingerprint": "sha256:6b281900d4994dca40450e53778668ec4dd24e15d2524dcf1223ff23a37ae27d",
+  "fingerprint": "sha256:2e363a1f87f15c90987d23288d5df0c8c703efb326b9a3e112708960183de5a8",
   "reference": "docs/12-testing/BASELINE_FORMAT.md"
 }
