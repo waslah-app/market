@@ -110,7 +110,7 @@ import {
   userAssertionSigningKey,
   type UserAssertionSigningKey,
 } from "@wasla/service-auth/user-assertion";
-import { DeliveryStoreOrderVerifier } from "@wasla/marketplace-service/http";
+import { DeliveryStoreOrderVerifier, MARKETPLACE_DELIVERY_STORE_ORDER_SCOPES } from "@wasla/marketplace-service/http";
 import type { StoreOrderVerifier } from "@wasla/marketplace-service/app";
 import type { Pool } from "pg";
 
@@ -479,16 +479,27 @@ export async function startGate(options: StartGateOptions = {}): Promise<GateCon
   const deliveryBaseUrl = `http://127.0.0.1:${(delivery.fastify.server.address() as AddressInfo).port}`;
 
   /* والآنَ يُعرَفُ منفذُ التوصيلِ، فيُربَطُ المتحقّقُ الحقيقيُّ على السلكِ: توقيعُ
-   * `marketplace` بمفتاحِ الحدِّ الداخلِ وصلاحيّةِ `delivery:store-order:read` وحدَها. */
+   * `marketplace` بمفتاحِ الحدِّ الداخلِ وصلاحيّةِ `delivery:store-order:read` وحدَها.
+   *
+   * **غيرُ إنتاجيٍّ عمداً (متابعة 2026-12-22):** منحُ `marketplace → delivery:store-order:read`
+   * ليس في `PRODUCTION_GRANTS`، فلا يُبنى المُوقِّعُ بـ`createServiceRequestSigner` (يرفضُ دوراً
+   * بلا منح). يُوقَّعُ هنا بـ`serviceAuthHeaders` — البدائيُّ المُسيَّجُ خارجَ الملفّاتِ الإنتاجيّة،
+   * وهوَ نمطُ `callDelivery` نفسُه — بصلاحيّةٍ واحدةٍ وباسمِ المُقيِّم (`obo`). ولا يُغيَّرُ
+   * `FLEET_GRANTS` ولا `PRODUCTION_GRANTS`؛ وتصميمُ منحِ الاختبارِ معروضٌ على Code Owner. */
   deferredStoreOrders?.attach(
     new DeliveryStoreOrderVerifier({
       baseUrl: deliveryBaseUrl,
-      signRequest: createServiceRequestSigner({
-        serviceName: "marketplace",
-        audience: DELIVERY_SERVICE_AUDIENCE,
-        keys: deliveryInboundKeys,
-        scopes: ["delivery:store-order:read"],
-      }),
+      signRequest: (method, path, onBehalfOfPublicId) =>
+        serviceAuthHeaders({
+          serviceName: "marketplace",
+          audience: DELIVERY_SERVICE_AUDIENCE,
+          method: method.toUpperCase(),
+          path,
+          keys: deliveryInboundKeys,
+          now: new Date(),
+          scopes: MARKETPLACE_DELIVERY_STORE_ORDER_SCOPES,
+          ...(onBehalfOfPublicId === undefined ? {} : { onBehalfOfPublicId }),
+        }),
       timeoutMs: 10_000,
     }),
   );

@@ -551,6 +551,7 @@
 
 ---
 
+- **متابعة 2026-12-22 (توجيهُ المالك):** أُزيلَ منحُ `marketplace → delivery:store-order:read` من `PRODUCTION_GRANTS`، وأُزيلَ تركيبُ المُتحقِّقِ و`DELIVERY_SERVICE_URL` من `services/marketplace/src/http/server.ts` و`packages/config/env-registry.json` (126 متغيّراً) و`.env.example`؛ فالإنتاجُ fail closed (`503` لكلِّ تقييمٍ جديد). وفي `packages/delivery-e2e/src/harness.ts` (ضمنَ CLM-0825) صارَ التوقيعُ بـ`serviceAuthHeaders` بصلاحيّةٍ واحدةٍ و`obo`، بلا تغييرٍ في `FLEET_GRANTS` ولا قواعدِ الحوكمة؛ وتصميمُ منحِ الاختبارِ معروضٌ على Code Owner. المقيسُ محلّيًّا: وحدةُ marketplace 452/452 · تكاملُه 220 نجحَ / 2 تخطٍّ · `market-customer-review-purchase.e2e` 4/4 (Node 22، PostgreSQL 17) · `validate-authz-policy.sh` و`validate-config-schema.sh` ناجحان.
 - **دمجُ `main` (2026-12-22):** التعارضُ في سجلّاتِ التقدّمِ والخارطةِ حُلَّ بحفظِ الطرفين؛ `BASELINE.json/TXT` أُخِذا من `main` ثمّ رُفِعَ `static.test_files_tracked` من 607 إلى 610 (ملفّاتُ الاختبارِ الثلاثةُ التي يضيفُها هذا الفرع) والبصمةُ إلى `sha256:2e363a1f…` من `scripts/baseline.sh --stdout` على الرأس؛ العدّاداتُ الحركيّةُ كما على `main`.
 # 2026-12-13 — CLM-0764 — تدقيقُ السوق: ثغراتُ ADR-078، INC-0007 بإفادةِ المالك، ومراجعةُ خطةِ الانتقالِ عن Render
 

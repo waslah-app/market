@@ -145,18 +145,6 @@ export const PRODUCTION_GRANTS: Readonly<Record<Role, readonly Grant[]>> = {
       evidence: ["GEOGRAPHY_IDENTITY_SCOPES"],
     },
   ],
-  // CLM-0765 (التوجيه §5.2): لا تقييمَ عميلٍ بلا طلبٍ مكتملٍ يتحقّق منه الخادم. السوقُ يقرأ
-  // طلبَ المتجرِ من مالكِه (التسليم) — قراءةً لطلبٍ واحدٍ بمرجعِه، لا قائمةَ ولا كتابة.
-  // منحٌ جديدٌ في سياسةِ الصلاحيّات: **يلزمه إقرارُ المالكِ قبل الدمج**.
-  marketplace: [
-    {
-      audience: "delivery",
-      scopes: ["delivery:store-order:read"],
-      reason:
-        "قراءةُ طلبِ المتجرِ الذي يُبنى عليه تقييمُ العميل للتحقّقِ من صاحبِه ومتجرِه واكتمالِه وعدمِ استردادِه (CLM-0765).",
-      evidence: ["MARKETPLACE_DELIVERY_STORE_ORDER_SCOPES"],
-    },
-  ],
   matching: [
     {
       audience: "geography",

@@ -299,7 +299,11 @@ function productActor(request: FastifyRequest, productId: string, claimedInBody:
  * ليُركِّبَهُ اختبارٌ عبرَ الخدمتَينِ (`packages/delivery-e2e`) على سلكٍ حقيقيٍّ بدلَ نسخةٍ
  * ثانيةٍ من المحوِّلِ في الاختبار.
  */
-export { DeliveryStoreOrderVerifier, StoreOrderVerificationError } from "./delivery-store-order-verifier.js";
+export {
+  DeliveryStoreOrderVerifier,
+  MARKETPLACE_DELIVERY_STORE_ORDER_SCOPES,
+  StoreOrderVerificationError,
+} from "./delivery-store-order-verifier.js";
 
 export function createMarketplaceApp(options: MarketplaceAppOptions): FastifyInstance {
   const app = Fastify({

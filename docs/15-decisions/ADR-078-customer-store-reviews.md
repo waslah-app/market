@@ -89,6 +89,8 @@ Directive §5.2 (owner, 2026-12-13) settles Open decisions 1 and 3. Named by cla
 
 > **Superseded on partial refunds (2026-12-20):** owner directive §3.1 replaces D-04(c). Partial refunds are **always refused** until a reliable remaining-amount measurement exists; no flag can re-enable them. Row 3 below records the earlier position and is no longer the current rule. See "Owner decision 2026-12-20" below.
 
+> **Follow-up directive (2026-12-22): grant removed from production.** `PRODUCTION_GRANTS` no longer holds `marketplace → delivery:store-order:read`, and the production composition root (`services/marketplace/src/http/server.ts`) no longer builds the purchase verifier or reads `DELIVERY_SERVICE_URL`. Production is **fail closed**: every new review answers `503 MARKETPLACE_UNAVAILABLE`; editing and withdrawing an existing review still work. The full verified-purchase path is wired and tested in non-production only (`packages/delivery-e2e`, signed with the fenced test primitive `serviceAuthHeaders`, one scope, `obo` = the reviewer; and the marketplace integration suite with an injected verifier). `FLEET_GRANTS`, `TEST_FLEET_ROLES` and the authorization gate are unchanged. How test grants should be modelled is put to a Code Owner; wiring the verifier in production needs a later owner decision and its own change. Row 1 below records the earlier position.
+
 ### Owner decisions isolated (2026-12-19, CLM-0765 update)
 
 The four owner decisions named in review are each isolated so that the engineering part can be reviewed on its own, and each defaults to the safe outcome:

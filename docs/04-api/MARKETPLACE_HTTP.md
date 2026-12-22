@@ -125,7 +125,7 @@
 `delivered` ودفعُه `captured`. الطلبُ الغائبُ أو لعميلٍ آخرَ أو لمتجرٍ آخرَ يُجابُ كلُّه
 `CUSTOMER_REVIEW_PURCHASE_NOT_FOUND` (لا تسريبَ لوجودِه)؛ وحالاتُ الاستردادِ (`refunding` ·
 `partially_refunded` · `refunded`) تُرفَضُ `CUSTOMER_REVIEW_PURCHASE_REFUNDED`؛ وكلُّ ما سواها
-`…_PURCHASE_NOT_COMPLETED`. وتعطُّلُ delivery أو غيابُ `DELIVERY_SERVICE_URL` = `503` لا قَبول.
+`…_PURCHASE_NOT_COMPLETED`. وتعطُّلُ delivery أو غيابُ المُتحقِّقِ = `503` لا قَبول. **وفي الإنتاجِ لا مُتحقِّقَ مُركَّبٌ (متابعة 2026-12-22):** منحُ `marketplace → delivery:store-order:read` ليس في `PRODUCTION_GRANTS`، فكلُّ تقييمٍ جديدٍ هناك `503`؛ والمسارُ الكاملُ مُختبَرٌ في غيرِ الإنتاجِ وحدَه.
 والطلبُ الواحدُ لا يُقيَّمُ إلّا مرّةً نشطةً واحدةً (`ux_customer_reviews_active_order`). و**السحبُ ثمّ
 إعادةُ التقديمِ لا يفتحانِ المدّةَ من جديد:** تَرِثُ المراجعةُ الجديدةُ بدايةَ أوّلِ تقييمٍ للمُقيِّمِ على
 المتجرِ (`revision_window_started_at`)، وإعادةُ التقديمِ بعدَ انقضائِها تُرفَضُ `…_WINDOW_CLOSED`.

@@ -722,25 +722,6 @@
       "note_ar": "غيابُها ليسَ إخفاقاً بقصدٍ: الخدمةُ تُقلِعُ بمخازنِ الذاكرةِ وتُعلِنُ `persistence: memory` في صحّتِها. الصيغةُ: postgresql://USER:PASSWORD@HOST:5432/DB"
     },
     {
-      "name": "DELIVERY_SERVICE_URL",
-      "type": "http_url",
-      "required": "optional",
-      "default": null,
-      "secret": false,
-      "scopes": [
-        "runtime"
-      ],
-      "description_ar": "عنوانُ خدمةِ التسليمِ كما يُناديها السوقُ للتحقّقِ من طلبِ المتجرِ المكتملِ قبل قبولِ تقييمِ العميل (التوجيه §5.2 · CLM-0765).",
-      "owner_item": "M5-16",
-      "readers": [
-        {
-          "file": "services/marketplace/src/http/server.ts",
-          "mode": "bag"
-        }
-      ],
-      "note_ar": "غيابُه لا يُسقط الإقلاع؛ لكنّ كلَّ تقييمٍ جديدٍ يُجاب `503 MARKETPLACE_UNAVAILABLE` (fail closed) — لا تقييمَ بلا شراءٍ مُتحقَّقٍ منه. والتعديلُ والسحبُ لتقييمٍ قائمٍ لا يحتاجانه."
-    },
-    {
       "name": "DISPATCH_DATABASE_URL",
       "type": "postgres_url",
       "required": "conditional",
@@ -3153,5 +3134,5 @@
     }
   ],
   "numeric_parse_exceptions": [],
-  "total": 127
+  "total": 126
 }

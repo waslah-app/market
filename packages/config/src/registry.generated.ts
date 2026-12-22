@@ -32,7 +32,7 @@ export interface EnvVarSpec {
   readonly ownerItem: string;
 }
 
-/** كلُّ متغيّرٍ مقروءٍ في الشجرةِ: 128 متغيّراً. */
+/** كلُّ متغيّرٍ مقروءٍ في الشجرةِ: 127 متغيّراً. */
 export const ENV_REGISTRY: readonly EnvVarSpec[] = [
   {
     name: "BILLING_DATABASE_URL",
@@ -173,16 +173,6 @@ export const ENV_REGISTRY: readonly EnvVarSpec[] = [
     scopes: ["runtime", "test", "tooling"],
     readerCount: 105,
     ownerItem: "M2-04",
-  },
-  {
-    name: "DELIVERY_SERVICE_URL",
-    type: "http_url",
-    required: "optional",
-    secret: false,
-    default: null,
-    scopes: ["runtime"],
-    readerCount: 1,
-    ownerItem: "M5-16",
   },
   {
     name: "DISPATCH_DATABASE_URL",
@@ -1332,7 +1322,6 @@ export const ENV_VAR_NAMES = [
   "CUSTOMER_BOT_WEBHOOK_SECRET",
   "CUSTOMER_DATABASE_URL",
   "DATABASE_URL",
-  "DELIVERY_SERVICE_URL",
   "DISPATCH_DATABASE_URL",
   "DISPATCH_ESCALATION_TIMEOUT_SECONDS",
   "DISPATCH_MAX_WAVES",

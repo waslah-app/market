@@ -18,7 +18,6 @@
  */
 
 import {
-  createServiceRequestSigner,
   keyRegistryFromEnv,
   userAssertionConfigFromEnv,
   type ServiceTokenReplayGuard,
@@ -39,8 +38,6 @@ import { MarketplaceProductService } from "../app/products.js";
 import { systemClock } from "../app/runtime.js";
 import { MarketplaceStoreService } from "../app/stores.js";
 import { CoreHttpIdentityDirectory } from "./core-identity-directory.js";
-import { DeliveryStoreOrderVerifier, MARKETPLACE_DELIVERY_STORE_ORDER_SCOPES } from "./delivery-store-order-verifier.js";
-import type { StoreOrderVerifier } from "../app/customer-reviews.js";
 import { coreClientFromEnv } from "@wasla/core-client";
 import type { MarketplaceServiceDeps } from "../app/context.js";
 import { createMarketplaceDb } from "../db/client.js";
@@ -122,25 +119,13 @@ function customerReviewConfigFromEnv(): {
 }
 
 /**
- * مُتحقِّقُ الشراءِ (CLM-0765): يُبنى حين يُضبط `DELIVERY_SERVICE_URL`. وغيابُه لا يُسقط الإقلاع —
- * الخدمةُ تخدم المتاجرَ والكتالوجَ والتعديلَ والسحب — لكنّ كلَّ تقييمٍ **جديدٍ** يُجاب
- * `503 MARKETPLACE_UNAVAILABLE`: لا تقييمَ بلا شراءٍ مُتحقَّقٍ منه، ولا تخمين.
+ * مُتحقِّقُ الشراءِ (CLM-0765) **لا يُركَّبُ في جذرِ التركيبِ الإنتاجيّ** (قرارُ المتابعة 2026-12-22):
+ * منحُ `marketplace → delivery:store-order:read` ليس في `PRODUCTION_GRANTS`، فلا مُوقِّعَ له هنا.
+ * فالإنتاجُ **fail closed**: كلُّ تقييمٍ جديدٍ يُجاب `503 MARKETPLACE_UNAVAILABLE`، والتعديلُ والسحبُ
+ * لتقييمٍ قائمٍ يعملان. والمسارُ الكاملُ يُركَّبُ ويُختبرُ في غيرِ الإنتاجِ وحدَه
+ * (`packages/delivery-e2e` و`customer-reviews.integration.test.ts`) بمُتحقِّقٍ مُحقَنٍ. وتركيبُه هنا
+ * ينتظرُ قرارَ Code Owner والمالكِ في تصميمِ المنح.
  */
-function storeOrderVerifierFromEnv(): StoreOrderVerifier | undefined {
-  const raw = process.env.DELIVERY_SERVICE_URL;
-  if (raw === undefined || raw.trim() === "") return undefined;
-  const baseUrl = raw.trim();
-  if (!/^https?:\/\/[^\s]+$/u.test(baseUrl)) throw new Error("DELIVERY_SERVICE_URL must be an http(s) URL");
-  return new DeliveryStoreOrderVerifier({
-    baseUrl,
-    signRequest: createServiceRequestSigner({
-      serviceName: "marketplace",
-      audience: "delivery",
-      keys: keyRegistryFromEnv(process.env),
-      scopes: MARKETPLACE_DELIVERY_STORE_ORDER_SCOPES,
-    }),
-  });
-}
 
 export async function startMarketplaceServer(): Promise<void> {
   const databaseUrl = process.env.DATABASE_URL;
@@ -187,7 +172,6 @@ export async function startMarketplaceServer(): Promise<void> {
     databaseUrl && process.env.WASLA_CORE_URL && process.env.WASLA_CORE_SERVICE_TOKEN
       ? new CoreHttpIdentityDirectory(coreClientFromEnv())
       : undefined;
-  const storeOrders = storeOrderVerifierFromEnv();
   const baseDeps = { uow, clock: systemClock };
   const deps: MarketplaceServiceDeps =
     identityDirectory === undefined ? baseDeps : { ...baseDeps, coreIdentities: identityDirectory };
@@ -195,11 +179,7 @@ export async function startMarketplaceServer(): Promise<void> {
     stores: new MarketplaceStoreService(deps),
     products: new MarketplaceProductService(deps),
     catalog: new MarketplaceCatalogService(deps),
-    customerReviews: new MarketplaceCustomerReviewService({
-      ...deps,
-      ...customerReviewConfig,
-      ...(storeOrders === undefined ? {} : { storeOrders }),
-    }),
+    customerReviews: new MarketplaceCustomerReviewService({ ...deps, ...customerReviewConfig }),
   };
   const app = createMarketplaceApp({
     services,
