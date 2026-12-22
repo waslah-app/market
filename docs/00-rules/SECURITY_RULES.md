@@ -262,3 +262,12 @@ override:ws@8 | expires:2027-03-05 | owner:@uxxxug | يرفع ws إلى ^8.23.0 
 - قبلَ أيِّ اتّصالٍ بقاعدةِ الإنتاجِ يُفحَصُ شكلُ `SUPABASE_DB_URL` و`BACKUP_PASSPHRASE` بـ`scripts/ops/db-backup/check-secret-shape.py` وفقَ [`DB_BACKUP_SECRETS.md`](../14-runbooks/DB_BACKUP_SECRETS.md) §1.1، وتُذكَرُ كلُّ العيوبِ في تشغيلٍ واحد.
 - لا يطبعُ الفحصُ الرابطَ ولا المستخدمَ ولا المضيفَ ولا كلمةَ المرورِ ولا العبارة، ويخفي كلمةَ المرورِ في سجلِّ Actions؛ يطبعُ أسماءَ القواعدِ والمنفذَ وفئةَ المضيفِ والمرجعَ العامَّ وحدَها.
 - الحارسُ `scripts/checks/test-backup-secret-shape.sh` (الفحص 30 في `verify-governance.sh`) يُثبتُ القبولَ والرفضَ لكلِّ قاعدةٍ ويُسقِطُ أيَّ حالةٍ يظهرُ في مخرجاتِها جزءٌ من قيمةٍ اصطناعيّة. حذفُه أو تخفيفُه يحتاجُ قرارًا مكتوبًا.
+
+---
+
+## 13. صورُ الحاوياتِ في أوامرِ docker: بالبصمةِ لا بالوسم (CLM-0835)
+
+- كلُّ `docker run|pull|create` لصورةِ PostgreSQL في `.github/workflows/` و`scripts/**/*.sh` يُسمّي الصورةَ `postgres:<tag>@sha256:<digest>`؛ الوسمُ وحدَه أو الاسمُ المجرّدُ (`latest`) ممنوع، ولكلِّ وسمٍ بصمةٌ واحدةٌ في الـworkflows والسكربتات و`infra/local/compose.yaml`.
+- الحارس: `scripts/checks/validate-container-image-pins.py`، واختباراتُه `scripts/checks/test_validate_container_image_pins.py`، ويعملانِ في وظيفةِ `verify` المطلوبة. حاوياتُ الخدمةِ (`image:`) يحرسُها `tools/doc-gate/action-pins.mjs`.
+- السبب: فشلُ تحقّقِ الاستعادةِ في 2026-12-16 (التشغيل 49899259476) عندَ سحبِ `postgres:17` بالوسم. الأدلّة: `docs/12-testing/2026-12-22-clm-0835-postgres-image-digest.md`.
+- خارجَ النطاقِ (معلَن): الصورةُ الممرَّرةُ عبرَ متغيّرِ shell. تحديثُ البصمةِ يكونُ بطلبٍ مراجَعٍ فقط.
