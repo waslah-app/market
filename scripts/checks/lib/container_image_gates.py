@@ -81,6 +81,9 @@ REQUIRED_SCRIPTS = (
     "scripts/container/generate-sbom.sh",
     "scripts/container/compare-sbom.sh",
     "scripts/container/scan-image.sh",
+    # CLM-0779 (review of #75): the image-migration gate and its negative control.
+    "scripts/container/verify-image-migrations.sh",
+    "scripts/container/verify-image-migrations-mutation.sh",
 )
 
 problems: list[str] = []

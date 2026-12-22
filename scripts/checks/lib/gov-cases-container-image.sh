@@ -134,6 +134,19 @@ if _ci_mutated "$CI_WF" "$CI_BK/workflow"; then
 fi
 _ci_restore
 
+# ── البابُ 6ب2 (CLM-0779 · مراجعةُ #75): بوّابةُ الهجراتِ وضابطُها السلبيُّ في الوظيفة ──
+# سكربتٌ موجودٌ لا يستدعيهِ CI قياسٌ يدويٌّ لا بوّابةٌ — وهذا عينُ ملاحظةِ المراجعة.
+sed -i '/scripts\/container\/verify-image-migrations.sh wasla:ci-pass1/d' "$CI_WF"
+if _ci_mutated "$CI_WF" "$CI_BK/workflow"; then
+  t "إسقاطُ خطوةِ الهجراتِ من الصورةِ من الوظيفةِ يُسقِطُ الفحصَ" fail bash "$CI_G"
+fi
+_ci_restore
+sed -i '/scripts\/container\/verify-image-migrations-mutation.sh/d' "$CI_WF"
+if _ci_mutated "$CI_WF" "$CI_BK/workflow"; then
+  t "إسقاطُ طفرتَي tsx من الوظيفةِ يُسقِطُ الفحصَ" fail bash "$CI_G"
+fi
+_ci_restore
+
 # ── البابُ 6ج: سكربتٌ غيرُ قابلٍ للتنفيذِ ────────────────────────────────
 chmod -x scripts/container/build-image.sh
 t "سكربتُ بناءٍ غيرُ قابلٍ للتنفيذِ يُسقِطُ الفحصَ" fail bash "$CI_G"
@@ -317,11 +330,14 @@ t "الملفُّ الحقيقيُّ (فارغٌ بعدَ M2-02) يمرُّ بع
 # ثلاثُ طفراتٍ لثلاثةِ انحرافاتٍ تُعيدُ tsx إلى الصورةِ بصمتٍ.
 CI_RT_PKG=services/search/package.json
 CI_RT_EXP=packages/errors/package.json
+CI_RT_FRZ=services/orders/package.json   # مُجمَّدٌ في سجلِّ الملكيّةِ
 cp "$CI_RT_PKG" "$CI_BK/rt_pkg"
 cp "$CI_RT_EXP" "$CI_BK/rt_exp"
+cp "$CI_RT_FRZ" "$CI_BK/rt_frz"
 _ci_restore_11() {
   cp "$CI_BK/rt_pkg" "$CI_RT_PKG"
   cp "$CI_BK/rt_exp" "$CI_RT_EXP"
+  cp "$CI_BK/rt_frz" "$CI_RT_FRZ"
   _ci_restore
 }
 
@@ -349,6 +365,47 @@ _ci_restore_11
 sed -i 's/WASLA_START_SCRIPT=start:runtime/WASLA_START_SCRIPT=start/' "$CI_DF"
 if _ci_mutated "$CI_DF" "$CI_BK/dockerfile"; then
   t "طبقةُ التشغيلِ بلا WASLA_START_SCRIPT=start:runtime تُسقِطُ الفحصَ" fail bash "$CI_G"
+fi
+_ci_restore_11
+
+# 11هـ: `db:migrate:runtime` يعودُ إلى tsx — لا هجرةَ من الصورةِ المنشورة (مراجعةُ #71).
+sed -i 's#"db:migrate:runtime": "node --conditions=wasla-runtime dist/db/migrate-cli.js"#"db:migrate:runtime": "tsx src/db/migrate-cli.ts"#' "$CI_RT_PKG"
+if _ci_mutated "$CI_RT_PKG" "$CI_BK/rt_pkg"; then
+  t "db:migrate:runtime يُحمِّلُ tsx يُسقِطُ الفحصَ" fail bash "$CI_G"
+fi
+_ci_restore_11
+
+# 11و: حزمةٌ لها `db:migrate` بلا `db:migrate:runtime` — الصورةُ لا تملكُ طريقَ هجرة.
+sed -i '/"db:migrate:runtime":/d' "$CI_RT_PKG"
+if _ci_mutated "$CI_RT_PKG" "$CI_BK/rt_pkg"; then
+  t "db:migrate بلا db:migrate:runtime يُسقِطُ الفحصَ" fail bash "$CI_G"
+fi
+_ci_restore_11
+
+# 11ز: مكوّنٌ مُجمَّدٌ (orders) يُهاجِرُ من الصورةِ بلا بوّابةِ الملكيّة.
+sed -i 's#"db:migrate:runtime": "node --conditions=wasla-runtime --import @wasla/ownership/gate dist/db/migrate-cli.js"#"db:migrate:runtime": "node --conditions=wasla-runtime dist/db/migrate-cli.js"#' "$CI_RT_FRZ"
+if _ci_mutated "$CI_RT_FRZ" "$CI_BK/rt_frz"; then
+  t "مُجمَّدٌ بلا بوّابةِ الملكيّةِ في db:migrate:runtime يُسقِطُ الفحصَ" fail bash "$CI_G"
+fi
+_ci_restore_11
+
+# 11ح: مُجمَّدٌ يُسقِطُ اعتمادَهُ على @wasla/ownership ليتخلّصَ من البوّابةِ معاً.
+python3 - "$CI_RT_FRZ" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p, encoding="utf-8"))
+d["dependencies"].pop("@wasla/ownership", None)
+d["scripts"]["db:migrate:runtime"] = "node --conditions=wasla-runtime dist/db/migrate-cli.js"
+open(p, "w", encoding="utf-8").write(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
+PY
+if _ci_mutated "$CI_RT_FRZ" "$CI_BK/rt_frz"; then
+  t "مُجمَّدٌ بلا اعتمادٍ على @wasla/ownership يُسقِطُ الفحصَ" fail bash "$CI_G"
+fi
+_ci_restore_11
+
+# 11ط: البوّابةُ مفروضةٌ على نشطٍ لا يعتمدُ عليها — قِيسَ في الصورةِ ERR_MODULE_NOT_FOUND.
+sed -i 's#"db:migrate:runtime": "node --conditions=wasla-runtime dist/db/migrate-cli.js"#"db:migrate:runtime": "node --conditions=wasla-runtime --import @wasla/ownership/gate dist/db/migrate-cli.js"#' "$CI_RT_PKG"
+if _ci_mutated "$CI_RT_PKG" "$CI_BK/rt_pkg"; then
+  t "بوّابةٌ على نشطٍ بلا اعتمادٍ عليها تُسقِطُ الفحصَ" fail bash "$CI_G"
 fi
 _ci_restore_11
 
