@@ -1,3 +1,19 @@
+# 2026-12-22 — CLM-0832 — M0-08 — الأساسُ الآليُّ على `main` النظيف `62201af9` (#101)
+
+- **Work Item(s):** M0-08 — والحالة لا تتغيّر.
+- **Status:** Released — يُقرأ الإفراج مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `fix/baseline-clean-main-62201af9-101`
+- **النطاق:** `docs/12-testing/BASELINE.json` · `docs/12-testing/BASELINE.txt` · `docs/12-testing/baseline-sources/` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب (FACT):** الأساسُ المدموجُ بـ#109 يحملُ `repo.dirty=true` و`dirty_files=42` و`repo.commit` لرأسِ فرعٍ (`f51321cd`) لا لـ`main`، وعدّاداتُه الحركيّةُ من سجلِّ CI على `91d1f033`. فلا يصحُّ وصفُه قياسًا لشجرةِ `main` الحاليّة.
+- **الإصلاح:** `scripts/baseline.sh --log` على نسخةِ عملٍ مفصولةٍ عندَ `62201af9` بلا أيِّ تعديلٍ متتبَّع؛ ملفُّ المصدرِ وحدَه وُضِعَ في مسارِه مُستثنًى محلّيًّا (`.git/info/exclude`) كي لا يُحسَبَ تعديلًا، وهو سجلُّ CI الخامُّ لوظيفتَي `verify` (157189439304) و`test` (157189439525) في التشغيل `50921000677` (push على `62201af9`) بعدَ نزعِ رموزِ ANSI وحدَها. النتيجة: `repo.commit=62201af9…` · `dirty=false` · `tests_passed=6436` · `test_files_executed=453` · `governance_suite_cases=865` · `governance_suite_failed=0` · `verify_overall=passed` · البصمةُ `sha256:1804637b…` بلا تغيير (العدّاداتُ الساكنةُ نفسُها).
+- **حدٌّ مُعلَن:** حقلُ `env` بيئةُ المولِّدِ (node v20.20.2 · pnpm 9.15.9 مثبَّتٌ محلّيًّا بنسخةِ CI) لا بيئةُ CI؛ بيئةُ القياسِ الحركيِّ في سجلِّ المصدر (node v26.15.0 · pnpm 9.15.9). و`env` لا يدخلُ البصمة. اختباراتُ PostgreSQL المنفصلةُ خارجَ العدّ كما في CLM-0828 (NOT VERIFIED).
+- **Risk(s):** none — بياناتُ قياسٍ فقط.
+- **Tests:** `validate-baseline.sh` محليًّا، والحكمُ لـ`governance-guard` على الرأس.
+- **Evidence:** `docs/12-testing/baseline-sources/2026-12-22-ci-run-50921000677-main-62201af9.txt` · `docs/12-testing/BASELINE.json`.
+- **Deployment:** none.
+- **Next:** مراجعةٌ مستقلّة. أيُّ فرعٍ يغيّرُ العدّاداتِ الساكنةَ (مثلَ #75: 609 ملفَّ اختبار) يُحدِّثُها في نطاقِه بعدَ دمجِ هذا.
+
 # 2026-12-21 — CLM-0828 — M0-08 — إعادةُ قياسِ العدّاداتِ الحركيّةِ في BASELINE على main (#101)
 
 - **Work Item(s):** M0-08
