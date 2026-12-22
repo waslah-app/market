@@ -1,8 +1,8 @@
 أساسُ البيئةِ والاختبارات — WASLA
 الصيغةُ: wasla.baseline/v1
-التاريخ (UTC): 2026-12-21T22:32:49Z
-الالتزام: f51321cdefff9d55ec3eedaf265d4220bb2c8d60  الفرع: fix/baseline-dynamic-unmeasured-101  شجرةٌ مُعدَّلةٌ (42 ملفّاً)
-البيئة: node v26.15.1 · pnpm 9.15.9 · Linux/x86_64 · python 3.14.8
+التاريخ (UTC): 2026-12-22T02:06:09Z
+الالتزام: 62201af9abfec86d079dcf9e0df84582382410a7  الفرع: HEAD  شجرةٌ نظيفةٌ
+البيئة: node v20.20.2 · pnpm 9.15.9 · Linux/x86_64 · python 3.14.8
 القفل: pnpm-lock.yaml · 4553 سطراً · sha256 ca526cce37dde88f…
 
 العدَّاداتُ الساكنةُ (مُبصَّمةٌ):
@@ -15,7 +15,7 @@
   governance_checks          30
   risks_not_closed           27
 
-العدَّاداتُ الحركيّةُ (مقيسةٌ من docs/12-testing/baseline-sources/2026-12-21-ci-run-50697687959-main-91d1f033.txt):
+العدَّاداتُ الحركيّةُ (مقيسةٌ من docs/12-testing/baseline-sources/2026-12-22-ci-run-50921000677-main-62201af9.txt):
   tests_passed               6436
   test_files_executed        453
   governance_suite_cases     865
