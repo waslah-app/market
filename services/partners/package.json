@@ -28,7 +28,7 @@
     "@wasla/auth-sdk": "workspace:*",
     "@wasla/service-auth": "workspace:*",
     "@wasla/observability": "workspace:*",
-    "fastify": "^5.12.8",
+    "fastify": "^5.12.10",
     "drizzle-orm": "^0.45.4",
     "pg": "^8.23.1",
     "@wasla/resilience": "workspace:*"

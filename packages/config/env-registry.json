@@ -653,6 +653,10 @@
         {
           "file": "packages/resilience/src/migration-connection.ts",
           "mode": "bag"
+        },
+        {
+          "file": "packages/service-auth/src/__tests__/replay-runtime-role.integration.test.ts",
+          "mode": "direct"
         }
       ],
       "note_ar": "غيابُها ليسَ إخفاقاً بقصدٍ: الخدمةُ تُقلِعُ بمخازنِ الذاكرةِ وتُعلِنُ `persistence: memory` في صحّتِها. الصيغةُ: postgresql://USER:PASSWORD@HOST:5432/DB"

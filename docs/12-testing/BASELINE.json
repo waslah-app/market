@@ -1,14 +1,14 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2026-12-19T02:58:33Z",
+  "generated_at": "2026-12-22T02:06:09Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "34d48621932594873aba7811fe57245359808e4f",
-    "branch": "upd62",
+    "commit": "62201af9abfec86d079dcf9e0df84582382410a7",
+    "branch": "HEAD",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",
-    "tracked_files": 3946
+    "tracked_files": 3965
   },
   "env": {
     "node": "v20.20.2",
@@ -19,14 +19,14 @@
   },
   "lock": {
     "path": "pnpm-lock.yaml",
-    "sha256": "ff359c596ec7f42221c8e0587f2dbeab34cb64745ed981165a481269562a040d",
-    "lines": 4552
+    "sha256": "ca526cce37dde88f85daf3fa9dea2c652ef8e96f6a0bb2120c04108d41552135",
+    "lines": 4553
   },
   "static": {
     "packages": 76,
     "packages_with_typecheck": 72,
     "packages_with_test": 76,
-    "test_files_tracked": 607,
+    "test_files_tracked": 609,
     "ci_jobs": 14,
     "ci_allow_failure": 0,
     "governance_checks": 30,
@@ -34,13 +34,13 @@
   },
   "dynamic": {
     "measured": true,
-    "source": "docs/12-testing/baseline-sources/2026-12-09T0400Z-verify.txt",
-    "tests_passed": 6358,
-    "test_files_executed": 449,
-    "governance_suite_cases": 811,
-    "governance_suite_failed": 16,
-    "verify_overall": "failed"
+    "source": "docs/12-testing/baseline-sources/2026-12-22-ci-run-50921000677-main-62201af9.txt",
+    "tests_passed": 6436,
+    "test_files_executed": 453,
+    "governance_suite_cases": 865,
+    "governance_suite_failed": 0,
+    "verify_overall": "passed"
   },
-  "fingerprint": "sha256:dfbaebe42286c127452bc7a7a8de72112211a1ce8de41c4cef27361a33e39188",
+  "fingerprint": "sha256:d2c9900f467d24de384a1058e33c9e1a66b3a1d975b5a9c8f0d577e9b46778bb",
   "reference": "docs/12-testing/BASELINE_FORMAT.md"
 }

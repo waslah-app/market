@@ -17,9 +17,15 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
+import pg from "pg";
+import { drizzle } from "drizzle-orm/node-postgres";
+
+import * as identitySchema from "../infrastructure/drizzle/schema.js";
+
 import {
+  assertPublicIdSequence,
   createDb,
-  ensurePublicIdSequence,
+  PublicIdSequenceUnavailableError,
   PostgresIdentityRepository,
   PostgresOutbox,
   PostgresPublicIdSequence,
@@ -53,7 +59,7 @@ describe.skipIf(!ENABLED)("Identity Postgres integration", () => {
     );
     const schemaSql = await readFile(SCHEMA_SQL_PATH, "utf-8");
     await pool.query(schemaSql);
-    await ensurePublicIdSequence(db);
+    await assertPublicIdSequence(db);
   });
 
   afterAll(async () => {
@@ -163,5 +169,84 @@ describe.skipIf(!ENABLED)("Identity Postgres integration", () => {
         linkedAt: clock.now(),
       }),
     ).rejects.toMatchObject({ code: "IDENTITY_LINK_ALREADY_LINKED" });
+  });
+});
+
+/**
+ * The public-id sequence belongs to the MIGRATION, and runtime only reads it.
+ *
+ * Runs in an isolated schema so the main suite's state is untouched:
+ *  · the migrator (this test's superuser) applies `contracts/schema.sql`, and nothing else;
+ *  · the runtime role is `NOLOGIN` with DML on tables and USAGE/SELECT on sequences, and no
+ *    CREATE on the schema. It mirrors the runtime grants in
+ *    `infra/db/roles/least-privilege.sql` (#75) without depending on them. Sessions take
+ *    it via `-c role=`, so no password exists.
+ */
+describe.skipIf(!ENABLED)("public-id sequence: migration-owned, runtime read-only", () => {
+  const SCHEMA = "identity_seq_probe";
+  const EMPTY = "identity_seq_probe_empty";
+  const ROLE = "wasla_identity_runtime_probe";
+  let admin: pg.Pool;
+  const pools: pg.Pool[] = [];
+  const dbAs = (opts: string): Db => {
+    const pool = new pg.Pool({ connectionString: DATABASE_URL!, max: 2, options: opts });
+    pools.push(pool);
+    return drizzle(pool, { schema: identitySchema }) as Db;
+  };
+
+  beforeAll(async () => {
+    admin = new pg.Pool({ connectionString: DATABASE_URL!, max: 2 });
+    await admin.query(`DROP SCHEMA IF EXISTS ${SCHEMA} CASCADE`);
+    await admin.query(`DROP SCHEMA IF EXISTS ${EMPTY} CASCADE`);
+    await admin.query(`CREATE SCHEMA ${SCHEMA}`);
+    await admin.query(`CREATE SCHEMA ${EMPTY}`);
+    // The migrator applies the contract and nothing else (no runtime ensure call).
+    const migrator = new pg.Pool({ connectionString: DATABASE_URL!, max: 1, options: `-c search_path=${SCHEMA}` });
+    await migrator.query(await readFile(SCHEMA_SQL_PATH, "utf-8"));
+    await migrator.end();
+    await admin.query(`DO $$ BEGIN CREATE ROLE ${ROLE} NOLOGIN; EXCEPTION WHEN duplicate_object THEN NULL; END $$`);
+    for (const schema of [SCHEMA, EMPTY]) {
+      await admin.query(`GRANT USAGE ON SCHEMA ${schema} TO ${ROLE}`);
+      await admin.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA ${schema} TO ${ROLE}`);
+      await admin.query(`GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA ${schema} TO ${ROLE}`);
+    }
+  });
+
+  afterAll(async () => {
+    await Promise.all(pools.map((p) => p.end()));
+    await admin.query(`DROP SCHEMA IF EXISTS ${SCHEMA} CASCADE`);
+    await admin.query(`DROP SCHEMA IF EXISTS ${EMPTY} CASCADE`);
+    await admin.end();
+  });
+
+  it("the migration (schema.sql) creates the sequence and the runtime role can draw from it", async () => {
+    const runtime = dbAs(`-c role=${ROLE} -c search_path=${SCHEMA}`);
+    await assertPublicIdSequence(runtime);
+    const n = await new PostgresPublicIdSequence(runtime).next();
+    expect(n).toBeGreaterThanOrEqual(1);
+  });
+
+  it("the runtime role holds no DDL: the old runtime CREATE SEQUENCE is refused", async () => {
+    const pool = new pg.Pool({ connectionString: DATABASE_URL!, max: 1, options: `-c role=${ROLE} -c search_path=${SCHEMA}` });
+    pools.push(pool);
+    await expect(pool.query("CREATE SEQUENCE IF NOT EXISTS wasla_public_id_seq START 1")).rejects.toThrow(
+      /permission denied/,
+    );
+  });
+
+  it("fails closed with a clear error when the migration has not run", async () => {
+    const runtime = dbAs(`-c role=${ROLE} -c search_path=${EMPTY}`);
+    await expect(assertPublicIdSequence(runtime)).rejects.toBeInstanceOf(PublicIdSequenceUnavailableError);
+    await expect(assertPublicIdSequence(runtime)).rejects.toThrow(/does not exist.*db:migrate/);
+  });
+
+  it("fails closed when the runtime role lacks USAGE on the sequence", async () => {
+    await admin.query(`REVOKE USAGE, SELECT ON SEQUENCE ${SCHEMA}.wasla_public_id_seq FROM ${ROLE}`);
+    try {
+      const runtime = dbAs(`-c role=${ROLE} -c search_path=${SCHEMA}`);
+      await expect(assertPublicIdSequence(runtime)).rejects.toThrow(/lacks USAGE/);
+    } finally {
+      await admin.query(`GRANT USAGE, SELECT ON SEQUENCE ${SCHEMA}.wasla_public_id_seq TO ${ROLE}`);
+    }
   });
 });

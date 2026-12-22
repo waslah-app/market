@@ -108,11 +108,26 @@ wait_http() { # url, name
   exit 1
 }
 
-start core-api env -C "$CORE_DIR" NODE_ENV=production DATABASE_URL="$CORE_DB" PORT="$CORE_PORT" node dist/server.js
+# The credentials (DATABASE_URL, TELEGRAM_BOT_TOKEN) reach node through the ENVIRONMENT
+# only: `export` inside the backgrounded subshell, then `exec node`. They used to be
+# arguments of `env -C … DATABASE_URL=…`, which put them in /proc/<pid>/cmdline of the
+# `env` process (readable by any local user via `ps`). Guarded by
+# scripts/checks/validate-no-secret-argv.sh.
+run_core_api() {
+  cd "$CORE_DIR" || exit 1
+  export NODE_ENV=production DATABASE_URL="$CORE_DB" PORT="$CORE_PORT"
+  exec node dist/server.js
+}
+run_core_relay() {
+  cd "$CORE_DIR" || exit 1
+  export NODE_ENV=production DATABASE_URL="$CORE_DB" NODE_EXTRA_CA_CERTS="$WORK/tls/ca.pem" \
+    OUTBOX_RELAY_INTERVAL_MS=200 NOTIFICATION_DISPATCH_INTERVAL_MS=200 \
+    TELEGRAM_BOT_TOKEN="$TELEGRAM_SIM_TOKEN" TELEGRAM_API_BASE="https://127.0.0.1:$TELEGRAM_PORT"
+  exec node dist/relay.js
+}
+start core-api run_core_api
 wait_http "http://127.0.0.1:$CORE_PORT/health" core-api
-start core-relay env -C "$CORE_DIR" NODE_ENV=production DATABASE_URL="$CORE_DB" NODE_EXTRA_CA_CERTS="$WORK/tls/ca.pem" \
-  OUTBOX_RELAY_INTERVAL_MS=200 NOTIFICATION_DISPATCH_INTERVAL_MS=200 \
-  TELEGRAM_BOT_TOKEN="$TELEGRAM_SIM_TOKEN" TELEGRAM_API_BASE="https://127.0.0.1:$TELEGRAM_PORT" node dist/relay.js
+start core-relay run_core_relay
 
 log "MARKET delivery schema (contracts/schema.sql)"
 for url in "$DELIVERY_IT_DB" "$DELIVERY_E2E_DB"; do
