@@ -14,6 +14,23 @@
 - **Risk(s):** none — لا يمسُّ بياناتِ الإنتاج ولا الأسرار، والترحيلُ لم يُطبَّق على أيِّ قاعدةٍ حيّة.
 - **Deployment:** none.
 - **غيرُ المقيس / قرارُ المالك:** أيُّ حدثٍ من CORE يُطلِقُ المحوَ، والمهلة، وهل يحلُّ أساسُ احتفاظٍ مكتوبٌ محلَّه لبعضِ التقييمات. والطلبُ #60 ما زالَ ينتظرُ قراراتِ المالكِ الأربعة.
+
+# 2026-12-22 — CLM-0832 — M0-08 — الأساسُ الآليُّ على `main` النظيف `62201af9` (#101)
+
+- **Work Item(s):** M0-08 — والحالة لا تتغيّر.
+- **Status:** Released — يُقرأ الإفراج مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `fix/baseline-clean-main-62201af9-101`
+- **النطاق:** `docs/12-testing/BASELINE.json` · `docs/12-testing/BASELINE.txt` · `docs/12-testing/baseline-sources/` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب (FACT):** الأساسُ المدموجُ بـ#109 يحملُ `repo.dirty=true` و`dirty_files=42` و`repo.commit` لرأسِ فرعٍ (`f51321cd`) لا لـ`main`، وعدّاداتُه الحركيّةُ من سجلِّ CI على `91d1f033`. فلا يصحُّ وصفُه قياسًا لشجرةِ `main` الحاليّة.
+- **الإصلاح:** `scripts/baseline.sh --log` على نسخةِ عملٍ مفصولةٍ عندَ `62201af9` بلا أيِّ تعديلٍ متتبَّع؛ ملفُّ المصدرِ وحدَه وُضِعَ في مسارِه مُستثنًى محلّيًّا (`.git/info/exclude`) كي لا يُحسَبَ تعديلًا، وهو سجلُّ CI الخامُّ لوظيفتَي `verify` (157189439304) و`test` (157189439525) في التشغيل `50921000677` (push على `62201af9`) بعدَ نزعِ رموزِ ANSI وحدَها. النتيجة: `repo.commit=62201af9…` · `dirty=false` · `tests_passed=6436` · `test_files_executed=453` · `governance_suite_cases=865` · `governance_suite_failed=0` · `verify_overall=passed` · البصمةُ `sha256:1804637b…` بلا تغيير (العدّاداتُ الساكنةُ نفسُها).
+- **حدٌّ مُعلَن:** حقلُ `env` بيئةُ المولِّدِ (node v20.20.2 · pnpm 9.15.9 مثبَّتٌ محلّيًّا بنسخةِ CI) لا بيئةُ CI؛ بيئةُ القياسِ الحركيِّ في سجلِّ المصدر (node v26.15.0 · pnpm 9.15.9). و`env` لا يدخلُ البصمة. اختباراتُ PostgreSQL المنفصلةُ خارجَ العدّ كما في CLM-0828 (NOT VERIFIED).
+- **Risk(s):** none — بياناتُ قياسٍ فقط.
+- **Tests:** `validate-baseline.sh` محليًّا، والحكمُ لـ`governance-guard` على الرأس.
+- **Evidence:** `docs/12-testing/baseline-sources/2026-12-22-ci-run-50921000677-main-62201af9.txt` · `docs/12-testing/BASELINE.json`.
+- **Deployment:** none.
+- **Next:** مراجعةٌ مستقلّة. أيُّ فرعٍ يغيّرُ العدّاداتِ الساكنةَ (مثلَ #75: 609 ملفَّ اختبار) يُحدِّثُها في نطاقِه بعدَ دمجِ هذا.
+
 # 2026-12-21 — CLM-0828 — M0-08 — إعادةُ قياسِ العدّاداتِ الحركيّةِ في BASELINE على main (#101)
 
 - **Work Item(s):** M0-08
@@ -29,6 +46,7 @@
 - **Evidence:** `docs/12-testing/BASELINE.json` (`dynamic`).
 - **Deployment:** none.
 - **Next:** مراجعةٌ مستقلة. تحديثُ القياسِ بعدَ كلِّ تغييرٍ في القفلِ أو في عدد الاختبارات.
+
 # 2026-12-21 — CLM-0826 — M0-06 — مجموعةُ Dependabot #106: مواءمةُ `pnpm.overrides.vite` مع القفل
 
 - **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
@@ -157,6 +175,7 @@
 - **غيرُ المقيس:** `core-e2e` على مُشغِّلِ GitHub؛ رفعُ `WASLA_CORE_SHA` بعدَ دمجِ core#179.
 - **Deployment:** none — لا نشرَ ولا ترحيل.
 - **Next:** مراجعةُ @xuuux-voox؛ يُدمَجُ قبلَ رفعِ التثبيتِ إلى CORE بعدَ #179.
+
 # 2026-12-19 — CLM-0810 — G9 — إعادةُ بناءِ فهرسِ البحثِ بلا `TRUNCATE` (تعملُ بدورِ التشغيلِ DML فقط)
 
 - **Work Item(s):** M5-12 (البحث) — والحالةُ لا تتغيّر.
@@ -170,6 +189,7 @@
 - **Risk(s):** none جديد — لا يمسُّ Render ولا بياناتِ الإنتاجِ ولا الأسرار.
 - **Deployment:** none — لا نشرَ ولا ترحيل.
 - **غيرُ المقيس:** حكمُ CI على الدفعة.
+
 # 2026-12-19 — CLM-0801 — ذاكرةُ `CoreSessionVerifier` لا تخدمُ قرارًا يحملُ عضويّة
 
 - **Work Item(s):** M8-02 (عميلُ CORE الرسميّ) — والحالةُ لا تتغيّر.
@@ -183,6 +203,7 @@
 - **غيرُ المقيس:** `core-e2e` على مُشغِّلِ GitHub.
 - **Deployment:** none — لا نشرَ ولا ترحيل.
 - **Next:** مراجعةُ @xuuux-voox.
+
 # 2026-12-19 — CLM-0814 — رفعُ تثبيتِ CORE إلى `f9da69b2` (CORE #180)
 
 - **Work Item(s):** M8-04 (وظيفةُ `core-e2e`) — والحالةُ لا تتغيّر.
@@ -283,6 +304,7 @@
 - **Evidence (محلّيّ، Node 26.15.0):** `client.test.ts` 28/31 بلا الإصلاح ⇒ 31/31 معه؛ الحزمُ المعتمدةُ ناجحةٌ وtypecheck ناجح. التفاصيل: `docs/12-testing/2026-12-16-clm-0785-core-client-retry-visibility.md`.
 - **غيرُ المقيس:** ربطُ `stats` بلوحةِ مقاييس؛ `core-e2e` على CI (بعدَ #79).
 - **Deployment:** none — لا نشرَ لـMARKET قائم؛ الأثرُ سطرُ stderr إضافيٌّ عندَ كلِّ 5xx/مهلةٍ من CORE.
+
 # 2026-12-16 — CLM-0784 — الإنتاجُ يرفضُ التخزينَ في الذاكرة (فشلٌ مغلق)
 
 - **Work Item(s):** M2-04 (مخطّطُ الإعداد) — والحالةُ لا تتغيّر.
@@ -294,6 +316,7 @@
 - **غيرُ المقيس:** إقلاعُ الصورةِ المبنيّةِ نفسِها، و`NODE_ENV=staging` (غيرُ محروسٍ عمدًا).
 - **Deployment:** none — لا نشرَ إنتاجيَّ لـMARKET قائم (`infra/render/deploy-target.json` بنمطِ `frozen`)؛ والأثرُ عندَ أوّلِ نشرٍ أنّ خدمةً بلا عنوانِ قاعدتِها لا تُقلِعُ بدلَ أن تُقلِعَ في الذاكرة. لا سرَّ ولا ترحيل.
 - **Next:** مراجعةُ @xuuux-voox؛ الدمجُ بعدَ رفعِ تجميدِ MARKET.
+
 # 2026-12-16 — CLM-0782 — Merge Queue، الخطوة 2 من 2: `doc-gate` والفاحصُ على `merge_group`
 
 - **Work Item(s):** M8-05 (البوّاباتُ والـRuleset) — والحالاتُ لا تتغيّر.
@@ -317,6 +340,7 @@
 - **Evidence:** `gov-cases-merge-queue.sh` 11/11 و`gov-cases-branch-freshness.sh` 21/21 (منها ج10–ج14 الجديدة) محلّيًّا؛ `node --test tools/doc-gate/`؛ `verify-governance.sh` (الأرقامُ في وصفِ الطلب).
 - **غيرُ المقيس:** لا تشغيلَ `merge_group` حقيقيًّا قبلَ تفعيلِ القاعدةِ في الـRuleset (عملُ المالكِ بعدَ الخطوتَين). الطابورُ لا يُعدُّ جاهزًا إلا بعدَ دمجِ طلبٍ حقيقيٍّ عبرَه برقمِ تشغيلٍ مسجَّل.
 - **Next:** مراجعةُ @xuuux-voox، ثمّ الخطوة 2 (`ci/merge-queue-step2`).
+
 # 2026-12-16 — CLM-0777 — F-07: سحبُ CORE في سيرِ العملِ من `waslah-app/core` لا من الاسمِ القديم
 
 - **Work Item(s):** M0-45 (حواجزُ الحوكمة) — والحالةُ لا تتغيّر.
@@ -553,6 +577,7 @@
 
 - **متابعة 2026-12-22 (توجيهُ المالك):** أُزيلَ منحُ `marketplace → delivery:store-order:read` من `PRODUCTION_GRANTS`، وأُزيلَ تركيبُ المُتحقِّقِ و`DELIVERY_SERVICE_URL` من `services/marketplace/src/http/server.ts` و`packages/config/env-registry.json` (126 متغيّراً) و`.env.example`؛ فالإنتاجُ fail closed (`503` لكلِّ تقييمٍ جديد). وفي `packages/delivery-e2e/src/harness.ts` (ضمنَ CLM-0825) صارَ التوقيعُ بـ`serviceAuthHeaders` بصلاحيّةٍ واحدةٍ و`obo`، بلا تغييرٍ في `FLEET_GRANTS` ولا قواعدِ الحوكمة؛ وتصميمُ منحِ الاختبارِ معروضٌ على Code Owner. المقيسُ محلّيًّا: وحدةُ marketplace 452/452 · تكاملُه 220 نجحَ / 2 تخطٍّ · `market-customer-review-purchase.e2e` 4/4 (Node 22، PostgreSQL 17) · `validate-authz-policy.sh` و`validate-config-schema.sh` ناجحان.
 - **دمجُ `main` (2026-12-22):** التعارضُ في سجلّاتِ التقدّمِ والخارطةِ حُلَّ بحفظِ الطرفين؛ `BASELINE.json/TXT` أُخِذا من `main` ثمّ رُفِعَ `static.test_files_tracked` من 607 إلى 610 (ملفّاتُ الاختبارِ الثلاثةُ التي يضيفُها هذا الفرع) والبصمةُ إلى `sha256:2e363a1f…` من `scripts/baseline.sh --stdout` على الرأس؛ العدّاداتُ الحركيّةُ كما على `main`.
+
 # 2026-12-13 — CLM-0764 — تدقيقُ السوق: ثغراتُ ADR-078، INC-0007 بإفادةِ المالك، ومراجعةُ خطةِ الانتقالِ عن Render
 
 - **Work Item(s):** M5-16 (تقييماتُ العملاء) · M6-18B/M6-20 (سجلُّ الحوادث) — والحالاتُ لا تتغيّر (سلطةُ المالك).

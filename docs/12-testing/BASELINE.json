@@ -1,17 +1,17 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2026-12-21T22:32:49Z",
+  "generated_at": "2026-12-22T02:06:09Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "f51321cdefff9d55ec3eedaf265d4220bb2c8d60",
-    "branch": "fix/baseline-dynamic-unmeasured-101",
-    "dirty": true,
-    "dirty_files": 42,
-    "dirty_reason": "القياسُ الحركيُّ من سجلِّ CI على main 91d1f033؛ الشجرةُ المُعدَّلةُ هيَ دمجُ main (#106) وتغييراتُ CLM-0828 الوثائقيّةُ لا شيفرةٌ",
+    "commit": "62201af9abfec86d079dcf9e0df84582382410a7",
+    "branch": "HEAD",
+    "dirty": false,
+    "dirty_files": 0,
+    "dirty_reason": "",
     "tracked_files": 3965
   },
   "env": {
-    "node": "v26.15.1",
+    "node": "v20.20.2",
     "pnpm": "9.15.9",
     "os": "Linux",
     "arch": "x86_64",
@@ -34,7 +34,7 @@
   },
   "dynamic": {
     "measured": true,
-    "source": "docs/12-testing/baseline-sources/2026-12-21-ci-run-50697687959-main-91d1f033.txt",
+    "source": "docs/12-testing/baseline-sources/2026-12-22-ci-run-50921000677-main-62201af9.txt",
     "tests_passed": 6436,
     "test_files_executed": 453,
     "governance_suite_cases": 865,
