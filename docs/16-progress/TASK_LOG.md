@@ -20,6 +20,24 @@
 - **تحديث 2026-12-22 (بعدَ دمجِ #110 `fe4e4039`):** دُمجَ `main` في الفرع؛ صارَ الفاحصُ المحلّيّ في §2 FACT على `fe4e4039` بحدودِه NOT VERIFIED، و§5.5 تقيسُ به. لا تغييرَ في قراراتِ §7.
 - **Next:** مراجعةٌ مستقلّة، ثم قراراتُ المالكِ في §7 قبلَ أيِّ تنفيذ.
 
+# 2026-12-22 — CLM-0835 — M6-18B — تثبيتُ `postgres:17` بالبصمةِ في أوامرِ docker (#5 · #25)
+
+- **Work Item(s):** M6-18B — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `fix/pin-postgres-digest`
+- **النطاق (كلُّ ملفٍّ تغيّر):** `scripts/ops/dr-drill/restore-drill.sh` · `scripts/ops/risk-0056/verify-backup.sh` · `.github/workflows/dr-restore-drill.yml` · `.github/workflows/dr-isolated-restore-proof.yml` · `.github/workflows/dr-replacement-restore.yml` · `.github/workflows/risk-0067-l1-isolated-load.yml` · `.github/workflows/risk-0067-dr-calibration.yml` · `.github/workflows/ci.yml` (خطوةٌ في `verify`) · `scripts/checks/validate-container-image-pins.py` · `scripts/checks/test_validate_container_image_pins.py` · `docs/12-testing/2026-12-22-clm-0835-postgres-image-digest.md` · `docs/00-rules/SECURITY_RULES.md` (§13) · `docs/14-runbooks/DB_BACKUP_SECRETS.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** في التشغيل 49899259476 (2026-12-16) فشلَ `docker pull postgres:17` بـ`unauthorized` بعدَ نجاحِ التفريغِ والتشفيرِ وفكِّ التشفير، فلم يجرِ تحقّقُ الاستعادة. الوسمُ متغيّر، وأوامرُ docker لم تكن محروسة.
+- **الإصلاح:** البصمةُ المعتمدةُ نفسُها (`97fb5337…`) في المواضعِ الثمانية، وحارسٌ يرفضُ الوسمَ المتغيّرَ وانجرافَ البصمة.
+- **Tests:** 17 اختبارًا. الحارسُ على `main` `fe4e4039` قبلَ التغيير يُسقِطُ المواضعَ الثمانيةَ بالضبط، وبعدَه `PASS`.
+- **Risk(s):** لا شيفرةَ إنتاج؛ لا أسرار؛ لا نشر.
+- **Evidence:** `docs/12-testing/2026-12-22-clm-0835-postgres-image-digest.md`.
+- **Deployment:** none.
+- **NOT VERIFIED:** النسخُ المجدولُ وتمرينُ الاستعادةِ المجدولُ بالصورةِ المثبّتة (يعتمدانِ على وجهةٍ لم يحسمها المالك)، والاستعادةُ من موقعٍ مستقلّ.
+- **Next:** مراجعةٌ مستقلّة.
+
+---
+
 # 2026-12-22 — CLM-0834 — رفعُ تثبيتِ CORE إلى `8e23534b` (CORE #184)
 
 - **Work Item(s):** M8-04 (وظيفةُ `core-e2e`) — والحالةُ لا تتغيّر.

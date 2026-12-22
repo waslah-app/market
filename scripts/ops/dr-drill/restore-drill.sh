@@ -68,7 +68,7 @@ T_DEC=$(ms)
 pg_restore --list "$DUMP" > "$WORK/toc.txt" 2>/dev/null || fail restore "pg_restore --list failed"
 awk '$4=="TABLE" && $5=="public" {print $6}' "$WORK/toc.txt" | sort -u > "$WORK/toc-tables.txt"
 rm_container
-docker run -d --name "$CONTAINER" -e POSTGRES_PASSWORD=drill -e POSTGRES_DB=drill -p "127.0.0.1:${PORT}:5432" postgres:17 >/dev/null
+docker run -d --name "$CONTAINER" -e POSTGRES_PASSWORD=drill -e POSTGRES_DB=drill -p "127.0.0.1:${PORT}:5432" postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9 >/dev/null
 READY=0
 for _ in $(seq 1 60); do docker exec "$CONTAINER" pg_isready -U postgres -d drill >/dev/null 2>&1 && { READY=1; break; }; sleep 1; done
 [ "$READY" -eq 1 ] || fail restore "scratch postgres:17 not ready"
