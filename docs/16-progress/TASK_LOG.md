@@ -308,6 +308,25 @@
 
 ---
 
+# 2026-12-17 — CLM-0791 · CLM-0817 — حزمةُ الاستضافةِ المحلّيّةِ (infra/local) بقرارِ المالك
+
+- **Work Item(s):** M6-18B — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **تقييمُ D-06 (2026-12-19 · CLM-0817):** `docs/12-testing/2026-12-19-d06-local-stack-evaluation.md`؛ الشروطُ 2 و4 محقّقة، و1 و3 و5 جزئيّة. كما أنّ مُرشِّحَ `paths:` وغيابَ `merge_group` يمنعانِ جعلَه مطلوبًا. **يبقى غيرَ حاجب**، ولا تغييرَ في `MERGE_BLOCKING` ولا في الـruleset.
+- **السبب:** قرارُ المالك (2026-12-17): الاستضافةُ على خادمٍ محلّيٍّ مملوك وRender خارجَ الخطّة؛ ولم يكنْ في المستودعِ أيُّ ملفِّ Compose أو حافّةٍ أو نسخٍ لخادمٍ مملوك.
+- **التغيير:** `infra/local/` (compose · Caddyfile · دورُ `wasla_app` · backup.sh · restore-drill.sh · fingerprint.sql · seed-synthetic.sql · market.env.example · README) · `scripts/local/stack-smoke.sh` · `scripts/checks/validate-local-stack.{sh,py}` (9 طفرات) · `.github/workflows/local-stack.yml` (contents: read، بلا سرّ) ومدخلُه في جردِ سلسلةِ التوريد · `docs/08-infrastructure/LOCAL_HOSTING.md`.
+- **المقيسُ محلّياً:** `stack-smoke.sh` 26/26 وخروجٌ 0 (بعد حجبِ مساراتِ الصحّةِ/الجاهزيّةِ/المقاييسِ عن الحافّة) · `validate-local-stack.sh` 9/9 ثمَّ «سليم» · `validate-workflow-supply-chain.sh` 22 سيرَ عمل — التفصيلُ في `docs/12-testing/2026-12-17-clm-0791-local-stack.md`.
+- **غيرُ المقيس:** CI على هذا الرأس؛ والتشغيلُ المحلّيُّ استعملَ تجاوزَ شبكةٍ خارجَ المستودع (لا iptables في بيئةِ القياس).
+- **الوصلُ بالتحقّقِ الموحَّد (CLM-0792):** `scripts/verify.sh` يستدعي `scripts/checks/validate-local-stack.sh` (الاختبارُ الذاتيُّ وحدَه، مُعلَناً، حيث لا Docker Compose).
+- **Evidence:** `docs/12-testing/2026-12-17-clm-0791-local-stack.md` (سجلُّ `stack-smoke.sh` المحلّيّ 26/26) · سيرُ العمل `.github/workflows/local-stack.yml` على الطلب #85.
+- **Deployment:** none — لا خادمَ ولا اتّصالَ بقاعدةٍ حقيقيّةٍ أو Render أو Supabase.
+- **تحديث (2026-12-19، مراجعةُ @xuuux-voox على `be8873aa`):** دُمِجَ فرعُ #75 (`e100a858`) دمجاً لا إعادةَ كتابة. (1) HIGH: `infra/local/postgres/10-roles.sh` (بدلَ `10-app-role.sh`) يُنشئُ `wasla_migrator`/`wasla_runtime`/`wasla_backup` ثمَّ يُطبِّقُ `infra/db/roles/least-privilege.sql`؛ `migrate` تقرأُ `migrate.env` وحدَه (`MIGRATION_DATABASE_URL`)؛ و`scripts/local/stack-smoke.sh` يقيسُ رفضَ CREATE TABLE/TRUNCATE/DISABLE TRIGGER/DROP/DISABLE RLS لدورِ التشغيلِ وأنَّ المهاجِرَ مالكُ كلِّ جدول. كلمةُ المرورِ لم تعدْ في وسائطِ psql (`\set … \`cat\``) والجلسةُ تُطفئُ تسجيلَ العبارات. (2) HIGH: `backup.sh` بدورِ `wasla_backup` ويُشفِّرُ بـ`gpg --recipient-file` (المفتاحُ العامُّ وحدَه على المضيف)، و`restore-drill.sh` يطلبُ المفتاحَ الخاصّ؛ الصورةُ Debian `postgres:17` ببصمةِ `ci.yml`. (3) MEDIUM: `.github/workflows/local-stack.yml` بلا مُرشِّحِ `branches`. (4) LOW: TLS والحدودُ في `docs/08-infrastructure/LOCAL_HOSTING.md` (G7) وADR-079. `scripts/checks/validate-local-stack.{sh,py}`: 9 طفراتٍ جديدة (18/18)، ولا يقرأُ ملفّاتِ البيئةِ الحقيقيّة. `scripts/checks/validate-workflow-supply-chain.sh`: وصفُ `local-stack.yml`. **مقيسٌ محلّياً بلا Docker:** الأدوارُ والرفضُ والتشفيرُ والاستعادةُ وفشلُها بمفتاحٍ آخر على PostgreSQL 18 (التفصيلُ في `docs/12-testing/2026-12-17-clm-0791-local-stack.md`). **غيرُ مقيس:** الحزمةُ في حاويات — الحكمُ لـ`local-stack`. فجوتانِ جديدتانِ مسجّلتان: G8 (حارسُ إعادةِ الرموزِ ينفّذُ DDL عندَ أوّلِ نداءٍ مُصادَق ⇒ 503 تحتَ دورِ التشغيل) وG9 (`TRUNCATE` في إعادةِ بناءِ البحث).
+- **إصلاحُ CI على `ac27c917` (2026-12-19):** أسقطَ `local-stack` خطوةَ النسخِ بـ141: `pg_restore --list` في `backup.sh` يقرأُ الفهرسَ ويخرج، فيموتُ `tee` بـSIGPIPE ويُسقِطُ `pipefail` النسخة (وقيسَ محلّيّاً أنّ الملفَّ المكتوبَ مبتور: 24,734 بايتاً مقابلَ 6,612,788)؛ الإصلاحُ يُصرِّفُ باقي التدفّقِ (`cat > /dev/null`). وأسقطَ `verify`/`governance-guard` حارسُ الأنابيبِ (RISK-0037) على `ls | grep -qv` في `stack-smoke.sh:124` ⇒ صارَ التقاطاً ثمَّ `[[ -n ]]`. `validate-guard-pipelines.sh` سليم؛ والحكمُ على الحزمةِ في الحاوياتِ لـ`local-stack`. ثمَّ على `bdf3ad09` نجحَ النسخُ (444,852 بايتاً · 47 `TABLE DATA`) وأسقطَ الاستعادةَ اختلافُ البصمةِ بعددِ صفوفٍ وجداولَ واحد (5201|47): المصدرُ alpine (musl) والاستعادةُ Debian (glibc) و`order by x::text` يتبعُ لغةَ القاعدة؛ `fingerprint.sql` صارَ يرتّبُ بـ`COLLATE "C"` (قِيسَ محلّيّاً: الصيغةُ القديمةُ تُعطي بصمتينِ لصفوفٍ واحدةٍ تحتَ `en-US` و`C`، والجديدةُ بصمةً واحدة).
+- **Risk(s):** none — يُضيِّقُ صلاحيّاتِ أدوارِ الحزمةِ المحلّيّةِ ويُشفِّرُ نسخَها؛ لا خادمَ ولا قاعدةَ حقيقيّةَ ولا قيمةَ سرٍّ في المستودع.
+- **Next:** مراجعةُ @xuuux-voox على الرأسِ الجديد؛ دمجُ #75 (قرارُ المالك) ثمَّ إعادةُ الاستهدافِ إلى main؛ ثمَّ G1–G9 في `LOCAL_HOSTING.md` §5.
+
+---
+
 # 2026-12-16 — CLM-0779 — الهجراتُ من الصورةِ المنشورةِ نفسِها (متابعةُ مراجعةِ #71)
 
 - **Work Item(s):** M2-01 (صفُّ الصورِ) — الحالةُ لا تتغيّر.

@@ -1,0 +1,55 @@
+# Caddyfile — حافّةُ Market المحلّيّة. جدولُ البادئاتِ نفسُه في infra/render/app-rewrites.json
+# للخدماتِ النشطةِ فقط؛ ويحرسُ التطابقَ `scripts/checks/validate-local-stack.sh`.
+# البادئةُ لا تُنزَعُ (handle لا handle_path): الخدمةُ تملكُ المسارَ الكامل.
+{
+	admin off
+}
+
+{$WASLA_SITE_ADDRESS} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		-Server
+	}
+	log {
+		output stdout
+		format json
+	}
+	# مساراتُ الصحّةِ والجاهزيّةِ داخليّةٌ (فحصُ Compose داخلَ الشبكة) — لا تُكشَفُ عبرَ الحافّة،
+	# كما في حافّةِ Core (deploy/Caddyfile: /ready و/metrics).
+	@internal path /health /ready /metrics /*/health /*/ready /*/metrics
+	handle @internal {
+		respond "not found" 404
+	}
+	handle /categories* {
+		reverse_proxy marketplace:8080
+	}
+	handle /products* {
+		reverse_proxy marketplace:8080
+	}
+	handle /stores* {
+		reverse_proxy marketplace:8080
+	}
+	# customers خلفَ ملفِّ التعريفِ core-identity (ADR-076): 503 صريحٌ لا 502 صامت.
+	handle /customers* {
+		respond "customers: not deployed (requires WASLA CORE identity, ADR-076)" 503
+	}
+	handle /delivery* {
+		reverse_proxy delivery:8080
+	}
+	handle /store-orders* {
+		reverse_proxy delivery:8080
+	}
+	handle /search* {
+		reverse_proxy search:8080
+	}
+	# partners بلا أمرِ تشغيلٍ في بيانِه — لا خدمةَ تُوجَّهُ إليها.
+	handle /partners* {
+		respond "partners: no runtime entrypoint" 503
+	}
+	handle {
+		respond "not found" 404
+	}
+}
