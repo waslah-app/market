@@ -4,7 +4,7 @@
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
 - **Owner:** @uxxxug (agent:perplexity)
 - **Branch:** `fix/pin-postgres-digest`
-- **النطاق:** سكربتان (`restore-drill.sh` و`verify-backup.sh`) · خمسُ workflows · `.github/workflows/ci.yml` (خطوةٌ في `verify`) · `scripts/checks/` · `docs/12-testing/` · `docs/16-progress/` · `ROADMAP.md`.
+- **النطاق (كلُّ ملفٍّ تغيّر):** `scripts/ops/dr-drill/restore-drill.sh` · `scripts/ops/risk-0056/verify-backup.sh` · `.github/workflows/dr-restore-drill.yml` · `.github/workflows/dr-isolated-restore-proof.yml` · `.github/workflows/dr-replacement-restore.yml` · `.github/workflows/risk-0067-l1-isolated-load.yml` · `.github/workflows/risk-0067-dr-calibration.yml` · `.github/workflows/ci.yml` (خطوةٌ في `verify`) · `scripts/checks/validate-container-image-pins.py` · `scripts/checks/test_validate_container_image_pins.py` · `docs/12-testing/2026-12-22-clm-0835-postgres-image-digest.md` · `docs/00-rules/SECURITY_RULES.md` (§13) · `docs/14-runbooks/DB_BACKUP_SECRETS.md` · `docs/16-progress/` · `ROADMAP.md`.
 - **السبب:** في التشغيل 49899259476 (2026-12-16) فشلَ `docker pull postgres:17` بـ`unauthorized` بعدَ نجاحِ التفريغِ والتشفيرِ وفكِّ التشفير، فلم يجرِ تحقّقُ الاستعادة. الوسمُ متغيّر، وأوامرُ docker لم تكن محروسة.
 - **الإصلاح:** البصمةُ المعتمدةُ نفسُها (`97fb5337…`) في المواضعِ الثمانية، وحارسٌ يرفضُ الوسمَ المتغيّرَ وانجرافَ البصمة.
 - **Tests:** 17 اختبارًا. الحارسُ على `main` `fe4e4039` قبلَ التغيير يُسقِطُ المواضعَ الثمانيةَ بالضبط، وبعدَه `PASS`.
