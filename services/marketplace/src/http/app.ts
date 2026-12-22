@@ -30,6 +30,7 @@
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 
 import { ownerPublicIdOf } from "@wasla/auth-sdk";
+import { userAssertionFromHeaders } from "@wasla/service-auth";
 import { endUserOwnershipDenied } from "@wasla/service-auth/fastify";
 
 import {
@@ -293,6 +294,17 @@ function productActor(request: FastifyRequest, productId: string, claimedInBody:
  * صادقةٍ بدلَ أن تسقط عند الإقلاع. ومنسّقُ حاوياتٍ يرى وعاءً يسقط ويعيد تشغيلَه بلا نهايةٍ
  * لا يُعطي أحداً السببَ؛ ووعاءٌ قائمٌ يقول `unavailable` يُعطيه في أوّلِ نداء.
  */
+/**
+ * المُتحقِّقُ الحقيقيُّ من شراءِ العميلِ عبرَ حدِّ التوصيلِ — يُعادُ تصديرُهُ من مدخلِ `http`
+ * ليُركِّبَهُ اختبارٌ عبرَ الخدمتَينِ (`packages/delivery-e2e`) على سلكٍ حقيقيٍّ بدلَ نسخةٍ
+ * ثانيةٍ من المحوِّلِ في الاختبار.
+ */
+export {
+  DeliveryStoreOrderVerifier,
+  MARKETPLACE_DELIVERY_STORE_ORDER_SCOPES,
+  StoreOrderVerificationError,
+} from "./delivery-store-order-verifier.js";
+
 export function createMarketplaceApp(options: MarketplaceAppOptions): FastifyInstance {
   const app = Fastify({
     logger: options.logger ?? false,
@@ -564,6 +576,8 @@ export function createMarketplaceApp(options: MarketplaceAppOptions): FastifyIns
         responseStatus: 201,
         responseBody: toCustomerReviewResource(outcome),
       })),
+      // يُمرَّر تأكيدُ المستخدمِ الواردُ إلى التسليمِ كما هو (ADR-060 §2.4) — لا يدخل البصمة.
+      userAssertionFromHeaders(request.headers),
     );
     return reply.status(201).send(toCustomerReviewResource(review));
   });

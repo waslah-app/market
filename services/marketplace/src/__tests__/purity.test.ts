@@ -189,6 +189,7 @@ const HTTP_FILES: readonly string[] = [
   "http/app.ts",
   "http/core-identity-directory.ts",
   "http/core-review-signal-sender.ts",
+  "http/delivery-store-order-verifier.ts",
   "http/errors.ts",
   "http/mappers.ts",
   "http/requests.ts",

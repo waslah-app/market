@@ -107,16 +107,28 @@
 | العمليّة | الصلاحيّة | الفاعل | أهمُّ الأجوبة |
 |---|---|---|---|
 | `GET /stores/{storeSlug}/customer-reviews` | `marketplace:customer-review:read` | — | `200` صفحةٌ، الأحدثُ أوّلاً، `status` اختياريّ · `400` مُرشِّحٌ أو موضعٌ مشوَّه |
-| `POST /stores/{storeSlug}/customer-reviews` | `marketplace:customer-review:write` | المُقيِّمُ من `obo` | `201` · `409 CUSTOMER_REVIEW_ALREADY_EXISTS` · `422 CUSTOMER_REVIEW_SELF_REVIEW` / `STORE_NOT_APPROVED` |
+| `POST /stores/{storeSlug}/customer-reviews` | `marketplace:customer-review:write` | المُقيِّمُ من `obo` | `201` · `400` بلا `order_public_id` · `409 CUSTOMER_REVIEW_ALREADY_EXISTS` (للمتجرِ أو للطلبِ نفسِه) · `422 CUSTOMER_REVIEW_SELF_REVIEW` / `STORE_NOT_APPROVED` / `…_PURCHASE_NOT_FOUND` / `…_PURCHASE_NOT_COMPLETED` / `…_PURCHASE_REFUNDED` / `…_WINDOW_CLOSED` (إعادةُ تقديمٍ بعدَ المدّة) · `503` حينَ يتعذّرُ التحقّقُ من الطلب |
 | `POST …/{reviewId}/amend` | `write` | المُقيِّمُ وحدَه | `200` · `404` لغيرِه · `409 …_REVISION_STALE` / `…_RETRACTED` · `422 …_REVISION_DISABLED` / `…_WINDOW_CLOSED` |
 | `POST …/{reviewId}/retract` | `write` | المُقيِّمُ وحدَه | كالتعديل؛ السحبُ نهائيّ |
 | `POST …/{reviewId}/admin-revisions` | `marketplace:customer-review:moderate` | المُشرفُ من `obo` | `200` · رمزُ سببٍ إلزاميٌّ من قائمةٍ مقفلة · يعمل بعد المدّةِ وبلا مدّة |
 | `GET …/{reviewId}/revisions` | `moderate` | — | `200` سجلُّ التدقيقِ الإلحاقيّ |
 
 كلُّ كتابةٍ تتطلّب `Idempotency-Key` و`expected_revision` (عدا الإنشاء). مدّةُ التعديلِ الذاتيِّ من
-`MARKETPLACE_REVIEW_REVISION_WINDOW_HOURS` بلا قيمةٍ افتراضيّة. الإشاراتُ إلى CORE ومُرحِّلُها في
+`MARKETPLACE_REVIEW_REVISION_WINDOW_HOURS` وافتراضيُّها **72** ساعةً (CLM-0765 · التوجيه §5.2)؛ والقيمةُ
+المشوّهةُ أو الفارغةُ تمنعُ الإقلاع. الإشاراتُ إلى CORE ومُرحِّلُها في
 [دليلِ التشغيل](../14-runbooks/MARKETPLACE_REVIEW_SIGNAL_RELAY.md). يحرسها
-`__tests__/customer-reviews.integration.test.ts` (17 اختباراً) و`__tests__/customer-review.test.ts` (19).
+`__tests__/customer-reviews.integration.test.ts` (24 اختباراً) و`__tests__/customer-review.test.ts` (32).
+
+**الشراءُ المُتحقَّقُ منه (CLM-0765):** يحملُ التقديمُ `order_public_id`، ولا يُصدَّقُ ممّا يرسلُه العميلُ
+شيءٌ: يُقرأُ الطلبُ من خدمةِ delivery (`GET /store-orders/{id}` موقَّعاً بنطاقِ `delivery:store-order:read` **باسمِ المُقيِّمِ** `obo` ومعه تأكيدُه الواردُ كما هو؛ وفي وضعِ `enforce` يلزمُ أن يحملَ التأكيدُ `delivery` في `aud`، وإلّا `503`)
+ويُشترَطُ أن يكونَ صاحبُه هوَ مُستفيدُ `obo`، ومتجرُه هوَ المتجرَ المُقيَّمَ بمعرّفِه المحفوظِ في الخادم، وحالتُه
+`delivered` ودفعُه `captured`. الطلبُ الغائبُ أو لعميلٍ آخرَ أو لمتجرٍ آخرَ يُجابُ كلُّه
+`CUSTOMER_REVIEW_PURCHASE_NOT_FOUND` (لا تسريبَ لوجودِه)؛ وحالاتُ الاستردادِ (`refunding` ·
+`partially_refunded` · `refunded`) تُرفَضُ `CUSTOMER_REVIEW_PURCHASE_REFUNDED`؛ وكلُّ ما سواها
+`…_PURCHASE_NOT_COMPLETED`. وتعطُّلُ delivery أو غيابُ المُتحقِّقِ = `503` لا قَبول. **وفي الإنتاجِ لا مُتحقِّقَ مُركَّبٌ (متابعة 2026-12-22):** منحُ `marketplace → delivery:store-order:read` ليس في `PRODUCTION_GRANTS`، فكلُّ تقييمٍ جديدٍ هناك `503`؛ والمسارُ الكاملُ مُختبَرٌ في غيرِ الإنتاجِ وحدَه.
+والطلبُ الواحدُ لا يُقيَّمُ إلّا مرّةً نشطةً واحدةً (`ux_customer_reviews_active_order`). و**السحبُ ثمّ
+إعادةُ التقديمِ لا يفتحانِ المدّةَ من جديد:** تَرِثُ المراجعةُ الجديدةُ بدايةَ أوّلِ تقييمٍ للمُقيِّمِ على
+المتجرِ (`revision_window_started_at`)، وإعادةُ التقديمِ بعدَ انقضائِها تُرفَضُ `…_WINDOW_CLOSED`.
 
 ---
 

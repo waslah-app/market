@@ -62,6 +62,7 @@ export {
   type CustomerReviewServiceDeps,
   type ListCustomerReviewsQuery,
   type RetractCustomerReviewInput,
+  type StoreOrderVerifier,
   type SubmitCustomerReviewInput,
 } from "./customer-reviews.js";
 export {
