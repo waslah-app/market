@@ -944,48 +944,46 @@ describe.skipIf(!PG_ENABLED)("ADR-078 · تقييماتُ العملاءِ فو�
     expect(await auditProblems()).toEqual([]);
   });
 
-  it("CLM-0765 F1 (مراجعة الجولة 27): دورُ المحوِ wasla_review_eraser وحدَه ينفّذُ الدالّة، ودورُ التشغيلِ يُرفَض، وsearch_path مُثبَّت", async () => {
+  it("CLM-0765 F1 (قرار المالك، الجولة 8، الخيار ب): الدالّةُ SECURITY INVOKER بلا دورٍ جديد، ومالكُ الجدولِ وحدَه يمحو، وsearch_path مُثبَّت", async () => {
     await build({ windowHours: 72 });
     await approvedStore();
     await submit(CUSTOMER, { rating: 4, body: "نصّ" });
     const schemaIdent = await currentSchema();
     const schema = JSON.parse(schemaIdent) as string;
 
-    // search_path مُثبَّتٌ على المخطّطِ ثمّ pg_temp أخيراً — لا FROM CURRENT.
-    const { rows: cfg } = await pg.pool.query(
-      `SELECT p.proconfig FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-        WHERE p.proname = 'customer_review_erase_reviewer' AND n.nspname = $1`,
-      [schema],
-    );
-    expect(cfg).toHaveLength(1);
-    expect(cfg[0].proconfig).toEqual([`search_path=${schema}, pg_temp`]);
-
-    // صلاحيّةُ التنفيذ: الدورُ الضيّقُ نعم، وPUBLIC لا.
-    const { rows: acl } = await pg.pool.query(
-      `SELECT has_function_privilege('wasla_review_eraser', p.oid, 'EXECUTE') AS eraser,
-              has_function_privilege('public', p.oid, 'EXECUTE') AS anyone
+    // لا SECURITY DEFINER، وsearch_path مُثبَّتٌ على المخطّطِ ثمّ pg_temp أخيراً.
+    const { rows: fn } = await pg.pool.query(
+      `SELECT p.prosecdef, p.proconfig, has_function_privilege('public', p.oid, 'EXECUTE') AS anyone,
+              (SELECT coalesce(array_agg(DISTINCT pg_get_userbyid(a.grantee)::text ORDER BY pg_get_userbyid(a.grantee)::text), '{}')
+                 FROM aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+                WHERE a.grantee <> p.proowner) AS other_grantees
          FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
         WHERE p.proname = 'customer_review_erase_reviewer' AND n.nspname = $1`,
       [schema],
     );
-    expect(acl[0]).toEqual({ eraser: true, anyone: false });
-    const { rows: role } = await pg.pool.query(
-      `SELECT rolcanlogin, rolsuper, rolinherit, rolcreaterole, rolcreatedb, rolbypassrls FROM pg_roles WHERE rolname = 'wasla_review_eraser'`,
+    expect(fn).toHaveLength(1);
+    expect(fn[0]).toEqual({ prosecdef: false, proconfig: [`search_path=${schema}, pg_temp`], anyone: false, other_grantees: [] });
+    // لا دالّةَ SECURITY DEFINER في مخطّطِ marketplace (سياسةُ least-privilege.sql، CLM-0779).
+    const { rows: definers } = await pg.pool.query(
+      `SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = $1 AND p.prosecdef`,
+      [schema],
     );
-    expect(role[0]).toEqual({ rolcanlogin: false, rolsuper: false, rolinherit: false, rolcreaterole: false, rolcreatedb: false, rolbypassrls: false });
+    expect(definers).toEqual([]);
 
-    // دورُ تشغيلٍ بـDML ليس عضواً في دورِ المحو ⇒ 42501.
+    // دورٌ غيرُ مالكٍ بـDML وحتّى بمنحِ EXECUTE صريحٍ ⇒ 42501 من الدالّةِ نفسِها.
     await pg.pool.query(`DO $r$ BEGIN
         IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'wasla_review_erasure_probe') THEN
           CREATE ROLE wasla_review_erasure_probe NOLOGIN;
         END IF;
       END $r$`);
     await pg.pool.query(`GRANT USAGE ON SCHEMA ${schemaIdent} TO wasla_review_erasure_probe`);
+    await pg.pool.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON customer_reviews, customer_review_revisions, marketplace_idempotency TO wasla_review_erasure_probe`);
+    await pg.pool.query(`GRANT EXECUTE ON FUNCTION customer_review_erase_reviewer(TEXT) TO wasla_review_erasure_probe`);
     const client = await pg.pool.connect();
-    const as = async (role: string): Promise<{ code?: string; n?: number }> => {
+    const asProbe = async (): Promise<{ code?: string; n?: number }> => {
       await client.query("BEGIN");
       try {
-        await client.query(`SET LOCAL ROLE ${role}`);
+        await client.query("SET LOCAL ROLE wasla_review_erasure_probe");
         const r = await client.query(`SELECT customer_review_erase_reviewer($1) AS n`, [CUSTOMER]);
         await client.query("COMMIT");
         return { n: r.rows[0].n };
@@ -995,14 +993,19 @@ describe.skipIf(!PG_ENABLED)("ADR-078 · تقييماتُ العملاءِ فو�
       }
     };
     try {
-      expect(await as("wasla_review_erasure_probe")).toEqual({ code: "42501" });
-      // الدورُ الضيّقُ لا يملكُ جدولاً ولا منحاً عليه، والدالّةُ تعملُ بصلاحيّةِ مالكِها.
-      expect(await as("wasla_review_eraser")).toEqual({ n: 1 });
-      expect(await as("wasla_review_eraser")).toEqual({ n: 0 });
+      expect(await asProbe()).toEqual({ code: "42501" });
     } finally {
       client.release();
+      await pg.pool.query(`REVOKE ALL ON FUNCTION customer_review_erase_reviewer(TEXT) FROM wasla_review_erasure_probe`);
+      await pg.pool.query(`REVOKE ALL ON customer_reviews, customer_review_revisions, marketplace_idempotency FROM wasla_review_erasure_probe`);
       await pg.pool.query(`REVOKE ALL ON SCHEMA ${schemaIdent} FROM wasla_review_erasure_probe`);
     }
+    const { rows: kept } = await pg.pool.query(`SELECT reviewer_public_id, erased_at IS NOT NULL AS erased FROM customer_reviews`);
+    expect(kept).toEqual([{ reviewer_public_id: CUSTOMER, erased: false }]);
+
+    // المالكُ يمحو مرّةً، والإعادةُ بلا أثر.
+    expect((await pg.pool.query(`SELECT customer_review_erase_reviewer($1) AS n`, [CUSTOMER])).rows[0].n).toBe(1);
+    expect((await pg.pool.query(`SELECT customer_review_erase_reviewer($1) AS n`, [CUSTOMER])).rows[0].n).toBe(0);
     const { rows: left } = await pg.pool.query(`SELECT reviewer_public_id, commit_salt, erased_at IS NOT NULL AS erased FROM customer_reviews`);
     expect(left).toEqual([{ reviewer_public_id: null, commit_salt: null, erased: true }]);
     expect(await auditProblems()).toEqual([]);

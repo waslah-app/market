@@ -9,8 +9,10 @@
 --    (retraction is a status). Revisions are append-only for every role.
 --  * customer_review_erase_reviewer(public_id): the single erasure path. It nulls the personal
 --    values and the salt, and sets erased_at. The chain stays verifiable over the commitments, and
---    without the salt a commitment cannot be tested against a guessed value. EXECUTE only for
---    wasla_review_eraser (SECURITY DEFINER, search_path pinned, revoked from PUBLIC). Idempotent.
+--    without the salt a commitment cannot be tested against a guessed value. SECURITY INVOKER, no new
+--    role (owner decision, round 8: option (b), consistent with infra/db/roles/least-privilege.sql):
+--    it runs only as the table owner (the migrator, an operator job); any other caller gets 42501.
+--    EXECUTE revoked from PUBLIC, search_path pinned. Idempotent.
 --  * customer_review_audit_problems(): recomputes everything and returns one row per broken link,
 --    gap, discontinuity, current-state mismatch, commitment mismatch, missing salt or erasure residue
 --    (empty = intact).
@@ -99,8 +101,8 @@ CREATE OR REPLACE FUNCTION customer_review_revision_digest(
     $fn$;
 --> statement-breakpoint
 -- True only inside customer_review_erase_reviewer(): the transaction-local flag is set AND the
--- statement runs as the table owner (the function is SECURITY DEFINER). A runtime role that sets
--- the flag itself is still not the owner, so it gains nothing.
+-- statement runs as the table owner (the function is SECURITY INVOKER and refuses any other caller).
+-- A runtime role that sets the flag itself is still not the owner, so it gains nothing.
 CREATE OR REPLACE FUNCTION customer_review_erasure_context() RETURNS BOOLEAN
     LANGUAGE sql STABLE
     AS $fn$
@@ -329,14 +331,20 @@ $fn$;
 -- reference and every body, on the review and in its revisions, and the per-review salt. The
 -- chain keeps verifying because it hashes the salted commitments, not the raw values. Without the salt,
 -- a commitment cannot be tested against a guessed value. Idempotent: a second call finds nothing and
--- returns 0. Never a hard delete.
+-- returns 0. Never a hard delete. SECURITY INVOKER: it borrows no privilege. It runs only as the
+-- owner of customer_reviews; the runtime role (DML, not the owner) is refused here and, even with the
+-- flag set by hand, by the seal triggers.
 CREATE OR REPLACE FUNCTION customer_review_erase_reviewer(p_reviewer TEXT) RETURNS INTEGER
     LANGUAGE plpgsql
-    SECURITY DEFINER
+    SECURITY INVOKER
     AS $fn$
 DECLARE
     v_ids UUID[];
 BEGIN
+    IF current_user IS DISTINCT FROM (SELECT pg_get_userbyid(c.relowner) FROM pg_class c WHERE c.oid = 'customer_reviews'::regclass) THEN
+        RAISE EXCEPTION 'customer_review_erase_reviewer: only the owner of customer_reviews may erase (current user %)', current_user
+            USING ERRCODE = 'insufficient_privilege';
+    END IF;
     IF p_reviewer IS NULL OR p_reviewer !~ '^WS-[0-9]{10}$' THEN
         RAISE EXCEPTION 'customer_review_erase_reviewer: invalid public id' USING ERRCODE = 'invalid_parameter_value';
     END IF;
@@ -367,33 +375,43 @@ $fn$;
 REVOKE ALL ON FUNCTION customer_review_erase_reviewer(TEXT) FROM PUBLIC;
 --> statement-breakpoint
 -- Review round 27 (CLM-0765 F1): the search_path is pinned to the schema the function is created in,
--- then pg_temp last, so no temporary object can shadow a table or function the definer resolves.
--- The erasure role wasla_review_eraser (NOLOGIN, owns nothing, no table grant) is the only holder of
--- EXECUTE: a narrow job role, granted to a login role by the owner. The runtime role is not a member,
--- so it cannot erase. CREATE ROLE needs CREATEROLE on the migrator; the role is cluster-wide, created
--- once and kept on rollback (the down migration revokes its schema usage).
-DO $eraser$
+-- then pg_temp last, so no temporary object can shadow a table or function it resolves. No role is
+-- created and no EXECUTE is granted (owner decision, round 8, option (b)): the migrator has no
+-- CREATEROLE under infra/db/roles/least-privilege.sql (CLM-0779), and the owner calls its own function.
+DO $erasure$
 BEGIN
     EXECUTE format('ALTER FUNCTION customer_review_erase_reviewer(TEXT) SET search_path = %I, pg_temp', current_schema());
-    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'wasla_review_eraser') THEN
-        BEGIN
-            CREATE ROLE wasla_review_eraser NOLOGIN NOINHERIT;
-        EXCEPTION
-            WHEN duplicate_object OR unique_violation THEN
-                NULL;
-            WHEN insufficient_privilege THEN
-                -- Fail loud, never skip: without the role nobody can erase, and the grant below would fail
-                -- with a less useful message. The operator either grants CREATEROLE to the migrator or
-                -- pre-creates the role (NOLOGIN NOINHERIT) as a superuser, then re-runs the migration.
-                RAISE EXCEPTION 'migration 0007: the migrator role % lacks CREATEROLE and wasla_review_eraser does not exist', current_user
-                    USING ERRCODE = 'insufficient_privilege',
-                          HINT = 'Pre-create it: CREATE ROLE wasla_review_eraser NOLOGIN NOINHERIT; or grant CREATEROLE to the migrator, then re-run.';
-        END;
-    END IF;
-    EXECUTE format('GRANT USAGE ON SCHEMA %I TO wasla_review_eraser', current_schema());
-    GRANT EXECUTE ON FUNCTION customer_review_erase_reviewer(TEXT) TO wasla_review_eraser;
 END
-$eraser$;
+$erasure$;
+--> statement-breakpoint
+-- Runtime EXECUTE on the pure helpers the seal and chain triggers call (measured on PostgreSQL 17,
+-- round 8). infra/db/roles/least-privilege.sql (CLM-0779) revokes EXECUTE on every function the
+-- migrator creates from PUBLIC and from wasla_runtime by default; a trigger function fires without
+-- EXECUTE, but the functions it calls are checked against the caller. Without this grant the runtime
+-- role could not submit or amend a review ("permission denied for function customer_review_new_salt").
+-- Granted to PUBLIC (no environment-specific role name), only to SECURITY INVOKER helpers that read no
+-- table and borrow no privilege -- the file's own model: an invoker function is not excess privilege.
+-- customer_review_erase_reviewer and customer_review_audit_problems are NOT granted. The block fails
+-- closed if any listed helper is SECURITY DEFINER.
+DO $helpers$
+DECLARE
+    fn TEXT;
+BEGIN
+    FOREACH fn IN ARRAY ARRAY[
+        'customer_review_ts(timestamptz)',
+        'customer_review_commit(text, text)',
+        'customer_review_new_salt()',
+        'customer_review_genesis_digest(uuid, uuid, text, text, timestamptz, smallint, text)',
+        'customer_review_revision_digest(text, uuid, integer, text, text, text, text, smallint, smallint, text, text, timestamptz)',
+        'customer_review_erasure_context()'
+    ] LOOP
+        IF (SELECT p.prosecdef FROM pg_proc p WHERE p.oid = fn::regprocedure) THEN
+            RAISE EXCEPTION 'migration 0007: helper % must be SECURITY INVOKER', fn USING ERRCODE = 'insufficient_privilege';
+        END IF;
+        EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO PUBLIC', fn::regprocedure);
+    END LOOP;
+END
+$helpers$;
 --> statement-breakpoint
 DO $backfill$
 DECLARE

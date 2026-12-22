@@ -14,15 +14,6 @@ DROP TRIGGER IF EXISTS trg_customer_reviews_seal_delete ON customer_reviews;
 DROP TRIGGER IF EXISTS trg_customer_reviews_seal_update ON customer_reviews;
 DROP TRIGGER IF EXISTS trg_customer_reviews_seal_insert ON customer_reviews;
 DROP FUNCTION IF EXISTS customer_review_erase_reviewer(TEXT);
--- The cluster-wide role wasla_review_eraser is kept (other databases may use it); only its usage of
--- this schema is revoked. Dropping the function above dropped its EXECUTE grant.
-DO $eraser$
-BEGIN
-    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'wasla_review_eraser') THEN
-        EXECUTE format('REVOKE USAGE ON SCHEMA %I FROM wasla_review_eraser', current_schema());
-    END IF;
-END
-$eraser$;
 DROP FUNCTION IF EXISTS customer_review_audit_problems();
 DROP FUNCTION IF EXISTS customer_review_revisions_chain();
 DROP FUNCTION IF EXISTS customer_reviews_seal();
