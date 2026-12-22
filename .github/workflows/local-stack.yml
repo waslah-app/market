@@ -1,0 +1,56 @@
+# local-stack.yml — برهانُ حزمةِ الاستضافةِ المحلّيّةِ (CLM-0791 · M6-18B).
+#
+# يبني الصورةَ بالسكربتِ نفسِه الذي تفحصُه image-supply-chain، ثمَّ يُقلِعُ
+# infra/local/compose.yaml كاملاً على المُشغِّلِ ويقيسُ: الهجرةَ بدورِ المهاجِرِ ورفضَ DDL لدورِ التشغيل،
+# صحّةَ الخدماتِ في NODE_ENV=production، توجيهَ الحافّةِ، عزلَ PostgreSQL، ونسخةً
+# مشفَّرةً → استعادةً معزولةً بالمفتاحِ الخاصِّ ببصمةِ محتوى مطابقة (وفشلَها بمفتاحٍ آخر)، ورفضَ نسخةٍ
+# مُعبَثٍ بها، وخلوَّ السجلّاتِ من كلماتِ المرور، وبقاءَ البياناتِ.
+# بلا سرٍّ (تُولَّدُ وتموتُ مع الوظيفة) ولا اتّصالٍ بأيِّ قاعدةٍ أو خدمةٍ خارجَ المُشغِّل.
+# ليسَ فحصاً مطلوباً للدمجِ بعدُ — إدراجُه في MERGE_BLOCKING قرارُ مالكِ البرنامج.
+# بلا مُرشِّحِ `branches`: يعملُ على كلِّ طلبِ دمجٍ يمسُّ هذه المسارات، ومنها الطلباتُ المكدَّسةُ
+# فوقَ فرعٍ غيرِ main (مراجعةُ #85: لم يعملْ على رأسِه لأنَّ قاعدتَه لم تكنْ main).
+name: Local stack proof (compose · synthetic data)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/local-stack.yml'
+      - 'infra/local/**'
+      - 'scripts/local/**'
+      - 'scripts/checks/validate-local-stack.*'
+      - 'scripts/container/**'
+      - 'infra/db/roles/**'
+      - 'packages/resilience/**'
+      - 'Dockerfile'
+      - 'services/*/src/db/**'
+      - 'services/*/package.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: local-stack-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  local-stack:
+    name: local-stack
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: "بيئةُ القياس"
+        run: |
+          docker --version
+          docker compose version
+      - name: "حارسُ الإعدادِ (validate-local-stack)"
+        run: bash scripts/checks/validate-local-stack.sh
+      - name: "بناءُ الصورة"
+        run: bash scripts/container/build-image.sh wasla:local-stack
+      - name: "إقلاعُ الحزمةِ وقياسُها (stack-smoke)"
+        env:
+          WASLA_MARKET_IMAGE: wasla:local-stack
+        run: bash scripts/local/stack-smoke.sh
