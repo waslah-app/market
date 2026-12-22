@@ -10,6 +10,12 @@
     delivery=http://127.0.0.1:8081@health=/delivery/health,ready=/delivery/ready
     marketplace=http://127.0.0.1:8082@ready=none     # يعرضُ /health ولا مسارَ جاهزيّة
 
+مساراتُ الخدماتِ كما قُرِئَت من `main` `a6ad4a46` (2026-12-22):
+
+- `billing` لا يعرضُ `/health`؛ حيويّتُه `/billing/health` وحدَه، فيلزمُ `@health=/billing/health,ready=none`.
+- `partners`: `@health=/partners/health,ready=/partners/ready`. يجيبُ `/partners/ready` **200** بجسمِ `{"status":"unavailable"}` عندَ الفشل؛ والفاحصُ يحكمُ عليه إخفاقًا.
+- `search`: `/search/ready` محميٌّ بنطاقٍ داخليّ، والفاحصُ لا يرسلُ اعتمادًا، فيُقرأ 401/403 إخفاقًا (fail-closed). قياسُ جاهزيّتِه **NOT VERIFIED** بهذا الفاحص.
+
 المنافذُ أعلاه أمثلةٌ لا تعريفٌ للاستضافة؛ أهدافُ الخادمِ المحلّيّ تأتي من حزمةِ الاستضافةِ المحلّيّة (#85).
 
 ## الحكم
