@@ -1,3 +1,21 @@
+# 2026-12-22 — CLM-0837 — M0-53 — لا استبدالَ أوامرَ بالعلامةِ المائلة في أيِّ شِيلّ
+
+- **Work Item(s):** M0-53 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `fix/no-backtick-substitution`
+- **النطاق (كلُّ ملفٍّ تغيّر):** `scripts/checks/validate-no-backtick-substitution.py` · `scripts/checks/test_validate_no_backtick_substitution.py` · `.github/workflows/ci.yml` (خطوةٌ في `verify`) · `docs/00-rules/TESTING_RULES.md` (§2.2) · `docs/12-testing/2026-12-22-clm-0837-no-backtick-substitution.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** سؤالٌ بقي NOT VERIFIED من CLM-0836: هل في بقيّةِ السكربتاتِ الشكلُ نفسُه؟ الماسحُ السطريُّ لم يكن دقيقًا.
+- **الطريقة:** `shfmt` v3.12.0 بصيغةِ `--to-json`، مثبَّتُ البصمة.
+- **النتيجة على `aa6e5d9f`:** 312 وحدةً، حُلِّلَت كلُّها، ولا استبدالَ بالعلامةِ المائلة في أيٍّ منها. والطفرةُ بـ`test-governance.sh` من `6bcb2531` تسقطُ بموضعَي 2734 و2757.
+- **Tests:** 13/13. ومن دونِ `SHFMT` تسقطُ كلُّها، فلا تخطّي.
+- **Risk(s):** أداةٌ جديدةٌ في CI مثبَّتةُ الإصدارِ والبصمة. لا شيفرةَ إنتاج؛ لا أسرار؛ لا نشر.
+- **Evidence:** `docs/12-testing/2026-12-22-clm-0837-no-backtick-substitution.md`.
+- **Deployment:** none.
+- **Next:** مراجعةٌ مستقلّة.
+
+---
+
 # 2026-12-22 — CLM-0836 — M0-53 — أسماءُ حالاتِ `test-governance.sh` تُطبَعُ كما كُتِبَت
 
 - **Work Item(s):** M0-53 — والحالةُ لا تتغيّر.
