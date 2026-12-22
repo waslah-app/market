@@ -1,0 +1,36 @@
+# فحصُ صحّةِ الخادمِ المحلّيّ (#108 · CLM-0829)
+
+قراءةٌ فقط (GET بلا اعتماد)، بلا أسرار، ولا Render.
+
+    python3 scripts/ops/health/check-local-health.py [--report FILE] [--timeout S] \
+      NAME=BASE_URL[@health=PATH][,ready=PATH|none] ...
+
+أمثلةٌ بمساراتِ الخدماتِ على `main` (`62201af9`):
+
+    delivery=http://127.0.0.1:8081@health=/delivery/health,ready=/delivery/ready
+    marketplace=http://127.0.0.1:8082@ready=none     # يعرضُ /health ولا مسارَ جاهزيّة
+
+المنافذُ أعلاه أمثلةٌ لا تعريفٌ للاستضافة؛ أهدافُ الخادمِ المحلّيّ تأتي من حزمةِ الاستضافةِ المحلّيّة (#85).
+
+## الحكم
+
+- **الحيويّة** (`health`، افتراضيًّا `/health`): HTTP 200 وجسمٌ لا ينفي الصحّة.
+- **الجاهزيّة** (`ready`، افتراضيًّا `/ready`): HTTP 200 وجسمٌ لا ينفي الجاهزيّة. `ready=none` يُعلِنُ أنّ الخدمةَ لا تعرضُ جاهزيّة.
+- الجسمُ ينفي إن كان: `status` خارجَ `ok`/`ready`/`healthy`/`up`/`pass`؛ أو `database` كلمةَ إخفاق؛ أو عنصرٌ في `checks` بـ`ok: false` أو `detail` كلمةَ إخفاق (`schema_missing`، `unavailable`، `unreachable`…). لذلك `200 {"status":"unavailable"}` و`200 {"status":"degraded"}` إخفاق (RISK-0056).
+- `dependencies` معلوماتيّةٌ (`gates_readiness: false` في عقدِ `delivery`) فتُسجَّلُ ولا تُحكَم.
+- اتصالٌ مرفوضٌ أو منتهي المهلة إخفاق.
+
+## رموزُ الخروج
+
+| الرمز | المعنى |
+|---|---|
+| 0 | كلُّ هدفٍ حيٌّ وجاهز |
+| 1 | هدفٌ واحدٌ على الأقلّ أخفقَ في الحيويّة أو الجاهزيّة |
+| 2 | استعمالٌ خاطئ |
+| 3 | لا إخفاق، لكن هدفًا أعلنَ `ready=none`: حيٌّ ولا شيءَ قِيسَ يُثبتُ جاهزيّتَه — **ليس نجاحًا** |
+
+## الاختبارات
+
+`python3 -m unittest scripts/ops/health/test_check_local_health.py -v` — مقابسُ HTTP حقيقيّةٌ بأجسامٍ منقولةٍ من عقودِ الخدماتِ، وتُشغَّلُ في CI ضمنَ `repo-structure`.
+
+**NOT VERIFIED:** التشغيلُ على خدمةٍ فعليّةٍ من Market.
