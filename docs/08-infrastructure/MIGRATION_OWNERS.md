@@ -26,7 +26,7 @@ This inventory documents schema ownership and migration runner status for every 
 | drivers | @wasla/drivers | 3 entries | yes | yes | RUNNER_PRESENT |
 | geography | @wasla/geography | 3 entries | yes | yes | RUNNER_PRESENT |
 | identity | @wasla/identity | 4 entries | yes | yes | RUNNER_PRESENT |
-| marketplace | @wasla/marketplace | 6 entries | yes | yes | RUNNER_PRESENT |
+| marketplace | @wasla/marketplace | 8 entries | yes | yes | RUNNER_PRESENT |
 | matching | @wasla/matching | 3 entries | yes | yes | RUNNER_PRESENT |
 | negotiations | @wasla/negotiations | 3 entries | yes | yes | RUNNER_PRESENT |
 | orders | @wasla/orders | 3 entries | yes | yes | RUNNER_PRESENT |

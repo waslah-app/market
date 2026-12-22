@@ -622,7 +622,7 @@ export const customerReviews = pgTable(
   {
     reviewId: uuid("review_id").primaryKey(),
     storeId: uuid("store_id").notNull(),
-    reviewerPublicId: text("reviewer_public_id").notNull(),
+    reviewerPublicId: text("reviewer_public_id"),
     rating: smallint("rating").notNull(),
     body: text("body"),
     status: text("status").notNull().default("active"),
@@ -632,6 +632,18 @@ export const customerReviews = pgTable(
     revisedAt: instant("revised_at"),
     retractedAt: instant("retracted_at"),
     createdAt: instant("created_at").notNull().defaultNow(),
+    orderPublicId: text("order_public_id"),
+    revisionWindowStartedAt: instant("revision_window_started_at").notNull(),
+    // بصمةُ المنشأ (CLM-0765): يحسبُها المُطلِقُ `trg_customer_reviews_seal_*` عند الإدراج ويرفضُ تغييرَها؛
+    // فلا يرسلُها الكود (`DEFAULT` هنا يعني «اترك للقاعدة»، ولا افتراضيَّ في العقد).
+    genesisHash: text("genesis_hash").notNull().default(sql`NULL`),
+    // التزاماتٌ مملّحةٌ والملحُ (CLM-0765 F1): يحسبُها المُطلِقُ ولا يرسلُها الكود؛ والمحوُ وحدَه
+    // (`customer_review_erase_reviewer`) يُفرغ القيمَ الشخصيّةَ والملحَ ويضبطُ `erased_at`.
+    reviewerCommit: text("reviewer_commit").notNull().default(sql`NULL`),
+    orderCommit: text("order_commit"),
+    initialBodyCommit: text("initial_body_commit"),
+    erasedAt: instant("erased_at"),
+    commitSalt: text("commit_salt"),
   },
   (table) => [
     foreignKey({
@@ -646,10 +658,27 @@ export const customerReviews = pgTable(
     check("customer_reviews_revision_check", sql`${table.revision} >= 1`),
     check("ck_customer_reviews_revision_shape", sql`(${table.revision} = 1) = (${table.revisedAt} IS NULL)`),
     check("ck_customer_reviews_retraction_shape", sql`(${table.status} = 'retracted') = (${table.retractedAt} IS NOT NULL)`),
+    check(
+      "ck_customer_reviews_erasure_shape",
+      sql`(${table.erasedAt} IS NULL AND ${table.reviewerPublicId} IS NOT NULL) OR (${table.erasedAt} IS NOT NULL AND ${table.reviewerPublicId} IS NULL AND ${table.orderPublicId} IS NULL AND ${table.body} IS NULL AND ${table.commitSalt} IS NULL)`,
+    ),
+    check("customer_reviews_reviewer_commit_check", sql`${table.reviewerCommit} ~ '^[0-9a-f]{64}$'`),
+    check("customer_reviews_order_commit_check", sql`${table.orderCommit} ~ '^[0-9a-f]{64}$'`),
+    check("customer_reviews_initial_body_commit_check", sql`${table.initialBodyCommit} ~ '^[0-9a-f]{64}$'`),
+    check("customer_reviews_commit_salt_check", sql`${table.commitSalt} ~ '^[0-9a-f]{64}$'`),
     uniqueIndex("ux_customer_reviews_active_reviewer")
       .on(table.storeId, table.reviewerPublicId)
       .where(sql`${table.status} = 'active'`),
     index("ix_customer_reviews_store_submitted").on(table.storeId, table.submittedAt.desc(), table.reviewId.desc()),
+    check(
+      "customer_reviews_order_public_id_check",
+      sql`${table.orderPublicId} IS NULL OR ${table.orderPublicId} ~ '^WS-[0-9]{10}$'`,
+    ),
+    check("customer_reviews_genesis_hash_check", sql`${table.genesisHash} ~ '^[0-9a-f]{64}$'`),
+    uniqueIndex("ux_customer_reviews_active_order")
+      .on(table.orderPublicId)
+      .where(sql`${table.status} = 'active' AND ${table.orderPublicId} IS NOT NULL`),
+    index("ix_customer_reviews_reviewer_window").on(table.storeId, table.reviewerPublicId, table.revisionWindowStartedAt),
   ],
 );
 
@@ -665,7 +694,7 @@ export const customerReviewRevisions = pgTable(
     revision: integer("revision").notNull(),
     action: text("action").notNull(),
     actorType: text("actor_type").notNull(),
-    actorPublicId: text("actor_public_id").notNull(),
+    actorPublicId: text("actor_public_id"),
     adminReasonCode: text("admin_reason_code"),
     previousRating: smallint("previous_rating").notNull(),
     newRating: smallint("new_rating"),
@@ -673,6 +702,13 @@ export const customerReviewRevisions = pgTable(
     newBody: text("new_body"),
     revisedAt: instant("revised_at").notNull(),
     createdAt: instant("created_at").notNull().defaultNow(),
+    // سلسلةُ البصمات (CLM-0765): يحسبُهما المُطلِقُ `trg_customer_review_revisions_chain_*`؛ والجدولُ
+    // إلحاقيٌّ في القاعدة (UPDATE/DELETE مرفوضان لكلِّ دور). لا يرسلُهما الكود.
+    prevHash: text("prev_hash").notNull().default(sql`NULL`),
+    entryHash: text("entry_hash").notNull().default(sql`NULL`),
+    actorCommit: text("actor_commit").notNull().default(sql`NULL`),
+    previousBodyCommit: text("previous_body_commit"),
+    newBodyCommit: text("new_body_commit"),
   },
   (table) => [
     foreignKey({
@@ -697,6 +733,15 @@ export const customerReviewRevisions = pgTable(
     check(
       "ck_customer_review_revisions_action_shape",
       sql`(${table.action} = 'amended' AND ${table.newRating} IS NOT NULL) OR (${table.action} = 'retracted' AND ${table.newRating} IS NULL AND ${table.newBody} IS NULL)`,
+    ),
+    check("customer_review_revisions_prev_hash_check", sql`${table.prevHash} ~ '^[0-9a-f]{64}$'`),
+    check("customer_review_revisions_entry_hash_check", sql`${table.entryHash} ~ '^[0-9a-f]{64}$'`),
+    check("customer_review_revisions_actor_commit_check", sql`${table.actorCommit} ~ '^[0-9a-f]{64}$'`),
+    check("customer_review_revisions_previous_body_commit_check", sql`${table.previousBodyCommit} ~ '^[0-9a-f]{64}$'`),
+    check("customer_review_revisions_new_body_commit_check", sql`${table.newBodyCommit} ~ '^[0-9a-f]{64}$'`),
+    check(
+      "ck_customer_review_revisions_erased_actor",
+      sql`${table.actorPublicId} IS NOT NULL OR ${table.actorType} = 'reviewer'`,
     ),
     uniqueIndex("ux_customer_review_revisions_sequence").on(table.reviewId, table.revision),
   ],

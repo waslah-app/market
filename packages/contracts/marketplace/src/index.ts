@@ -80,7 +80,7 @@ import type {
   StoreState,
 } from "./events-types.js";
 
-/** اثنان وثلاثون رمزاً في خمسةِ أصناف (25 + 7 لتقييماتِ العملاء، ADR-078)؛ مُقفلةٌ ومطابقةٌ لجدولِ `errors.md` سطراً بسطر. */
+/** خمسةٌ وثلاثون رمزاً في خمسةِ أصناف (25 + 10 لتقييماتِ العملاء، ADR-078 · وثلاثةٌ منها لمعاملةِ الشراءِ المُتحقَّقِ منها، CLM-0765)؛ مُقفلةٌ ومطابقةٌ لجدولِ `errors.md` سطراً بسطر. */
 export const MARKETPLACE_ERROR_CODES = [
   "MARKETPLACE_VALIDATION_FAILED",
   "MARKETPLACE_IDEMPOTENCY_KEY_REQUIRED",
@@ -113,6 +113,9 @@ export const MARKETPLACE_ERROR_CODES = [
   "CUSTOMER_REVIEW_REVISION_DISABLED",
   "CUSTOMER_REVIEW_REVISION_WINDOW_CLOSED",
   "CUSTOMER_REVIEW_SELF_REVIEW",
+  "CUSTOMER_REVIEW_PURCHASE_NOT_FOUND",
+  "CUSTOMER_REVIEW_PURCHASE_NOT_COMPLETED",
+  "CUSTOMER_REVIEW_PURCHASE_REFUNDED",
   "MARKETPLACE_UNAVAILABLE",
 ] as const;
 export type MarketplaceErrorCode = (typeof MARKETPLACE_ERROR_CODES)[number];
@@ -175,6 +178,9 @@ export const MARKETPLACE_ERROR_CODE_CLASS: Record<MarketplaceErrorCode, Marketpl
   CUSTOMER_REVIEW_REVISION_DISABLED: "unprocessable",
   CUSTOMER_REVIEW_REVISION_WINDOW_CLOSED: "unprocessable",
   CUSTOMER_REVIEW_SELF_REVIEW: "unprocessable",
+  CUSTOMER_REVIEW_PURCHASE_NOT_FOUND: "unprocessable",
+  CUSTOMER_REVIEW_PURCHASE_NOT_COMPLETED: "unprocessable",
+  CUSTOMER_REVIEW_PURCHASE_REFUNDED: "unprocessable",
   MARKETPLACE_UNAVAILABLE: "service_unavailable",
 };
 
@@ -284,11 +290,26 @@ export type CustomerReviewAdminReasonCode = (typeof CUSTOMER_REVIEW_ADMIN_REASON
 export const CUSTOMER_REVIEW_RATING_MIN = 1;
 export const CUSTOMER_REVIEW_RATING_MAX = 5;
 export const CUSTOMER_REVIEW_BODY_MAX_LENGTH = 2000;
-/**
- * الحدُّ الأعلى المقبولُ لمدّةِ التعديلِ الذاتيّ (سنة). **لا قيمةَ افتراضيّة**: غيابُ
- * `MARKETPLACE_REVIEW_REVISION_WINDOW_HOURS` يعطّل التعديلَ الذاتيَّ ويُبقي المسارَ الإداريّ.
- */
+/** الحدُّ الأعلى المقبولُ لمدّةِ التعديلِ الذاتيّ (سنة). */
 export const CUSTOMER_REVIEW_REVISION_WINDOW_HOURS_MAX = 8760;
+
+/**
+ * مدّةُ التعديلِ الذاتيِّ الافتراضيّةُ بالساعات — **قرارُ المالك** (التوجيه §5.2: 72 ساعة)،
+ * تُستعمل حين يغيب `MARKETPLACE_REVIEW_REVISION_WINDOW_HOURS` (CLM-0765). وقيمةٌ حاضرةٌ فاسدةٌ
+ * (ومنها النصُّ الفارغ) تُسقط الإقلاعَ ولا تُفهَم «افتراضيّة».
+ */
+export const CUSTOMER_REVIEW_REVISION_WINDOW_HOURS_DEFAULT = 72;
+
+/**
+ * حالاتُ طلبِ المتجرِ (خدمةُ التسليم · ADR-026) التي تُثبت **معاملةً مكتملةً** تُجيز التقييم
+ * (التوجيه §5.2 · CLM-0765). مُغلقةٌ عمداً (fail closed): `delivered` وحدَها للتنفيذ، و`captured`
+ * وحدَها للدفع — فطلبٌ مُلغى أو مرفوضٌ أو فاشلٌ، أو دفعٌ قيدَ الاسترداد أو مُستردٌّ جزئيّاً أو
+ * كلّيّاً، لا يُقيَّم. وتوسيعُها قرارُ مالكٍ (سياسةُ الإلغاءِ والاسترداد) لا تعديلٌ هندسيّ.
+ */
+export const CUSTOMER_REVIEW_REVIEWABLE_FULFILLMENT_STATES = ["delivered"] as const;
+export const CUSTOMER_REVIEW_REVIEWABLE_PAYMENT_STATES = ["captured"] as const;
+/** حالاتُ الدفعِ التي تعني إلغاءً ماليّاً للمعاملة — رمزُها `CUSTOMER_REVIEW_PURCHASE_REFUNDED`. */
+export const CUSTOMER_REVIEW_REFUND_PAYMENT_STATES = ["refunding", "partially_refunded", "refunded"] as const;
 
 /** مطابقة لقيد `role` في `store_staff`. */
 export const STORE_STAFF_ROLES: readonly StoreStaffRole[] = ["owner", "manager", "staff"] as const;

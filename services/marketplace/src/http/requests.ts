@@ -40,6 +40,7 @@ import {
 import {
   assertAdminReasonCode,
   assertExpectedRevisionInput,
+  assertOrderPublicId,
   assertReviewBody,
   assertReviewRating,
 } from "../domain/customer-review.js";
@@ -256,7 +257,7 @@ export const ADJUST_INVENTORY_KEYS = Object.freeze([
 ]);
 export const RESERVATION_KEYS = Object.freeze(["order_public_id", "items", "idempotency_key"]);
 /** ADR-078 (CLM-0760): أجسامُ تقييماتِ العملاء ومُرشِّحُ قراءتِها. */
-export const SUBMIT_CUSTOMER_REVIEW_KEYS = Object.freeze(["rating", "body"]);
+export const SUBMIT_CUSTOMER_REVIEW_KEYS = Object.freeze(["order_public_id", "rating", "body"]);
 export const AMEND_CUSTOMER_REVIEW_KEYS = Object.freeze(["expected_revision", "rating", "body"]);
 export const RETRACT_CUSTOMER_REVIEW_KEYS = Object.freeze(["expected_revision"]);
 export const ADMIN_REVISE_CUSTOMER_REVIEW_KEYS = Object.freeze([
@@ -469,12 +470,14 @@ export function parseReservation(raw: unknown): {
 /** معلَمُ مسارٍ حاضرٌ — غيابُه عيبُ توجيهٍ لا خطأُ مُتَّصل، فيُرفض بوضوح. */
 // --- تقييماتُ العملاء (ADR-078) ----------------------------------------------
 
-export function parseSubmitCustomerReview(raw: unknown): { rating: number; body?: string } {
+/** `order_public_id` مرجعٌ لازمٌ يُقرأ من التسليمِ ولا يُصدَّق (CLM-0765)؛ ولا حقلَ عن حالِه يُقبل. */
+export function parseSubmitCustomerReview(raw: unknown): { orderPublicId: string; rating: number; body?: string } {
   const payload = object(raw);
   onlyKeys(payload, SUBMIT_CUSTOMER_REVIEW_KEYS);
+  const orderPublicId = assertOrderPublicId(payload["order_public_id"]);
   const rating = assertReviewRating(payload["rating"]);
   const body = assertReviewBody(payload["body"]);
-  return { rating, ...(body === undefined ? {} : { body }) };
+  return { orderPublicId, rating, ...(body === undefined ? {} : { body }) };
 }
 
 export function parseAmendCustomerReview(raw: unknown): { expectedRevision: number; rating: number; body?: string } {
