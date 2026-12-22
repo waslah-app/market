@@ -9,6 +9,8 @@ CLM-0776 (2026-12-15): M0-45 — **CODEOWNERS:** @xuuux-voox المالكُ ال
 
 # WASLA MARKET — Roadmap
 
+CLM-0836 (2026-12-22): M0-53 — **أسماءُ حالاتِ `test-governance.sh` تُطبَعُ كما كُتِبَت:** في سطرَي 2734 و2757 كانَ مقطعانِ بينَ علامتَي `` ` `` داخلَ تنصيصٍ مزدوجٍ يُنفَّذانِ أمرًا (`import` برنامجٌ حقيقيٌّ حيثُ يوجدُ ImageMagick). هُرِّبَتا، وأُضيفَ اختبارٌ بـ10 حالاتٍ في `verify`. راجع `docs/12-testing/2026-12-22-clm-0836-test-governance-name-quoting.md`.
+
 CLM-0835 (2026-12-22): M6-18B — **تثبيتُ `postgres:17` بالبصمةِ في أوامرِ docker:** فشلَ النسخُ المجدولُ في 2026-12-16 (التشغيل 49899259476) عندَ `docker pull postgres:17` بعدَ نجاحِ التفريغِ والتشفير، فلم يجرِ تحقّقُ الاستعادة. ثُبِّتت ثمانيةُ مواضعَ في سكربتَين وخمسِ workflows على البصمةِ المعتمدةِ في CI وcompose، وأُضيفَ حارسٌ بـ17 اختبارًا داخلَ `verify` المطلوبة. لا يُثبِتُ استعادةً من موقعٍ مستقلّ؛ #5 و#25 مفتوحتان. راجع `docs/12-testing/2026-12-22-clm-0835-postgres-image-digest.md`.
 
 CLM-0791 (2026-12-17): M6-18B — **حزمةُ الاستضافةِ المحلّيّة (`infra/local`):** Compose للخدماتِ النشطةِ وحدَها (marketplace · search · delivery؛ customers خلفَ `core-identity`؛ partners بلا أمرِ تشغيل) بـpostgres وCaddy مثبّتَينِ ببصمة، ودورِ تطبيقٍ غيرِ مميَّز، ونسخٍ واستعادةٍ معزولةٍ ببصمةِ محتوى؛ `stack-smoke.sh` 22/22 محلّياً و`local-stack.yml` في CI. لا READY FOR LOCAL DEPLOYMENT قبلَ مواصفاتِ الخادم. · **2026-12-17:** الحافّةُ تحجبُ `/*/health` `/*/ready` `/*/metrics` (كانت `/search/health` و`/delivery/ready` تمرُّ)، و`stack-smoke.sh` 26/26، والحارسُ موصولٌ من `scripts/verify.sh`. **تحديث 2026-12-19 (مراجعةُ #85):** `wasla_migrator`/`wasla_runtime`/`wasla_backup` عبرَ `least-privilege.sql`، ونسخٌ مشفَّرةٌ (gpg بمفتاحٍ عامٍّ) واستعادةٌ تطلبُ المفتاحَ الخاصّ، و`local-stack` يعملُ على الطلباتِ المكدَّسة.

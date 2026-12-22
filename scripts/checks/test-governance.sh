@@ -2731,7 +2731,7 @@ t "استيرادُ node:dgram الديناميكيُّ بلا ذكرٍ ولا �
 # الشجرةِ الحيّةِ نفسُها (عشرُ ملفّاتِ e2e تستوردُ AddressInfo نوعيًّا وحدَها)، فلو
 # حُصيَ لصارَ الاستثناءُ قاعدةً تُخفي الفرقَ بينَ النوعيِّ والتشغيليِّ.
 S_G7SOCKET_TYPEONLY="$(_sac_g7 g7s_net_typeonly 'import type { AddressInfo } from "node:net";\nexport const port = (a: AddressInfo) => a.port;\n')"
-t "الاستيرادُ النوعيُّ (`import type { AddressInfo }`) لا يُحصى فيمرّ (G-S9.19 · CLM-0681)" pass _sac "$S_G7SOCKET_TYPEONLY"
+t "الاستيرادُ النوعيُّ (\`import type { AddressInfo }\`) لا يُحصى فيمرّ (G-S9.19 · CLM-0681)" pass _sac "$S_G7SOCKET_TYPEONLY"
 # الطفرةُ الحاكمةُ: حذفُ بابِ 7-د من نسخةِ الحارسِ داخلَ الجذرِ يُعيدُ العمى
 # فتمرُّ الأشكالُ الثلاثةُ — برهانٌ بأنّ إسقاطَها سببُهُ البابُ وحدَهُ (تحكيمٌ سلبيٌّ).
 _sac_g7_sockets_revert() { # يحذفُ بابَ 7-د (بينَ العلامتَينِ) من نسخةِ الحارسِ داخلَ الجذرِ
@@ -2754,7 +2754,7 @@ done
 # `// import type` أو `require` في السطرِ نفسِهِ بعدَ استيرادٍ نوعيٍّ كانَ يُستثنى خطأً.
 # الإصلاحُ: قصُّ تعليمةِ الاستيرادِ النوعيِّ من رأسِ السطرِ ثمّ فحصُ الباقي.
 S_G7SOCKET2_CMT="$(_sac_g7 g7s2_runtime_comment 'import { connect } from "node:net"; // import type\nexport const dial = () => connect(3000, "wasla-marketplace");\n')"
-t "تعليقُ `// import type` على سطرٍ تشغيليٍّ لا يُستثنى — الثغرةُ مُقفَلةٌ (CLM-0682)" fail _sac "$S_G7SOCKET2_CMT"
+t "تعليقُ \`// import type\` على سطرٍ تشغيليٍّ لا يُستثنى — الثغرةُ مُقفَلةٌ (CLM-0682)" fail _sac "$S_G7SOCKET2_CMT"
 S_G7SOCKET2_SAMEROW="$(_sac_g7 g7s2_type_then_require 'import type { AddressInfo } from "node:net"; const tls = require("tls");\nexport const dial = (a: AddressInfo) => tls.connect(a.port, "wasla-marketplace");\n')"
 t "require(\"tls\") في السطرِ نفسِهِ بعدَ استيرادٍ نوعيٍّ لا يُستثنى (CLM-0682)" fail _sac "$S_G7SOCKET2_SAMEROW"
 # تحكّمٌ موجبٌ: الاستيرادُ النوعيُّ متعدّدُ الأسطرِ (ذيلُ `} from "net";` في سطرٍ

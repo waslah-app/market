@@ -1,3 +1,21 @@
+# 2026-12-22 — CLM-0836 — M0-53 — أسماءُ حالاتِ `test-governance.sh` تُطبَعُ كما كُتِبَت
+
+- **Work Item(s):** M0-53 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `fix/test-governance-name-quoting`
+- **النطاق (كلُّ ملفٍّ تغيّر):** `scripts/checks/test-governance.sh` (سطران) · `scripts/checks/test_test_governance_names.py` · `.github/workflows/ci.yml` (خطوةٌ في `verify`) · `docs/00-rules/TESTING_RULES.md` (§2.1) · `docs/12-testing/2026-12-22-clm-0836-test-governance-name-quoting.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** في سجلِّ `verify` (التشغيل 51026311132): `line 2734: import: command not found` و`line 2757: //: Is a directory`. مقطعانِ برمجيّانِ في اسمَي حالتَين ينفّذُهما bash أمرًا، و`import` برنامجٌ حقيقيٌّ حيثُ يوجدُ ImageMagick.
+- **الإصلاح:** تهريبُ العلامتَين في الاسمَين، دونَ تغييرِ أيِّ حكم.
+- **Tests:** 10 حالات. على الملفِّ قبلَ الإصلاحِ تسقطُ 3، وبعدَه تنجحُ 10/10.
+- **نطاقٌ معلَن:** أسماءُ `t` في هذا الملفِّ وحدَه. الفحصُ العامُّ أُسقِطَ لأنَّ كتلَ Python المضمّنةَ تُكثِرُ الإنذاراتِ الزائفة (72 موضعًا في 5 ملفّات).
+- **Risk(s):** لا شيفرةَ إنتاج؛ لا أسرار؛ لا نشر.
+- **Evidence:** `docs/12-testing/2026-12-22-clm-0836-test-governance-name-quoting.md`.
+- **Deployment:** none.
+- **Next:** مراجعةٌ مستقلّة.
+
+---
+
 # 2026-12-22 — CLM-0835 — M6-18B — تثبيتُ `postgres:17` بالبصمةِ في أوامرِ docker (#5 · #25)
 
 - **Work Item(s):** M6-18B — والحالةُ لا تتغيّر.
