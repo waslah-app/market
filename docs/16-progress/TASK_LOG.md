@@ -15,6 +15,22 @@
 - **Deployment:** none.
 - **Next:** بعدَ دمجِ #75 ثمّ #85 تُوصَلُ أهدافُ الاستضافةِ المحلّيّةِ بهذا الفحصِ وتُشغَّلُ على خدمةٍ حقيقيّة.
 
+# 2026-12-22 — CLM-0830 — M2-02 — سحبُ `EXECUTE` عن الإجراءاتِ بـ`ON ROUTINE` (#75)
+
+- **Work Item(s):** M2-02 — والحالة لا تتغيّر.
+- **Status:** Released — يُقرأ الإفراج مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `feat/m2-02-runtime-migrations`
+- **النطاق:** `infra/db/roles/least-privilege.sql` · `scripts/container/fixtures/dirty-runtime-role.sql` · `scripts/container/verify-runtime-role-hardening.sh` · `scripts/container/verify-image-migrations-mutation.sh` · `ROADMAP.md`.
+- **السبب (FACT، مقيسٌ محليًا على PostgreSQL 17.x):** المقطع 5ب يختار `p.prokind IN ('f','p')` ثم ينفّذ `REVOKE ALL ON FUNCTION` في موضعين. على قاعدةٍ فيها إجراءُ `SECURITY DEFINER` يرفض PostgreSQL الأمر (`ERROR 42809: public.p_secdef() is not a function`) فيسقط الإعداد كلّه. لم يكن في التلويث إجراءٌ، فلم يُختبر فرع `'p'` قط.
+- **الإصلاح:** `ON ROUTINE` (PG 11+) في موضعي السحب وفي منح القائمة المسموحة. التلويث صار يحمل `role_probe_secdef_proc()` (إجراء `SECURITY DEFINER` بمنحٍ مباشر وعبر `PUBLIC`) وإبرتُه مطلوبة في الضبط السلبي. طفرتان جديدتان: M13 تعيد `ON FUNCTION` فيجب أن يسقط الإعداد (`[role-hardening:setup-failed]`، والسبب المقيس `42809 ... is not a function`)، وM14 تعيد منح `EXECUTE` على الإجراء قبل التأكيد فيجب أن يسمّيه التأكيد. لم يتغيّر نطاق `SECURITY INVOKER`؛ دوالّ `pg_trgm` باقية.
+- **Evidence (محلّي، ليس CI):** على PostgreSQL 17 محليًا، وبمحاكٍ لـ`docker run` يشغّل `pg-probe.mjs` بـ`PGX_PG_MODULE`: `verify-runtime-role-hardening.sh` نجح (35 مخالفة قبل الإعداد، نظيف بعده، تكرار آمن)، والطفرات M4–M14 أسقطت البوابة كلٌّ بعلامتها. M1–M3 تحتاج بناء الصورة فلم تُشغَّل محليًا.
+- **غير المقيس:** حكم `image-supply-chain` على الرأس المدفوع هو الحاسم؛ لا يُدّعى نجاحٌ قبله. لا تطبيق على أي قاعدة حقيقية.
+- **الأساسُ الآليُّ (قرارٌ مكتوب، M0-08):** دمجُ `main` أخذَ `BASELINE.json/TXT` من `main` فأسقطَ `governance-guard` على `a99e5ea4` بالبابِ 2: `static.test_files_tracked` الأساسُ 607 والحيُّ 609 (ملفّا اختبارٍ يضيفهما هذا الفرعُ أصلًا). عُدِّلَ العدَّادُ الساكنُ إلى 609 والبصمةُ إلى `sha256:d2c9900f…` المحسوبةِ من `scripts/baseline.sh --stdout` على الرأس؛ والعدَّاداتُ الحركيّةُ **تبقى كما على `main`** (مقيسةٌ من سجلِّ CI على `main` `91d1f033`) فلا يُدَّعى قياسٌ حركيٌّ لهذا الفرع. محليًّا `validate-baseline.sh` نجح. النطاقُ `CLM-0779` (يشمل `docs/12-testing/BASELINE.json` و`BASELINE.txt`).
+- **Risk(s):** none جديد — قاعدة اختبار مؤقتة، لا بيانات إنتاج ولا أسرار.
+- **Deployment:** none.
+- **Next:** دفع الرأس، الفحوص المطلوبة، ثم مراجعة Code Owner مستقلة على الرأس الجديد.
+
 # 2026-12-22 — CLM-0832 — M0-08 — الأساسُ الآليُّ على `main` النظيف `62201af9` (#101)
 
 - **Work Item(s):** M0-08 — والحالة لا تتغيّر.
@@ -61,6 +77,21 @@
 - **Deployment:** none — لا نشرَ ولا ترحيل.
 - **الخطوةُ التالية:** مراجعةُ Code Owner مؤهَّلٍ على الرأسِ الجديد بعد خضرةِ الفحوص.
 
+# 2026-12-20 — CLM-0779 — `USAGE` خارج `public`: اختبار مباشر وموروث عبر `PUBLIC` (تحديث #75)
+
+- **Work Item(s):** M2-02 — والحالة لا تتغيّر.
+- **Status:** Released — يُقرأ الإفراج مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `feat/m2-02-runtime-migrations`
+- **النطاق:** `infra/db/roles/least-privilege.sql` · `scripts/container/fixtures/dirty-runtime-role.sql` · `scripts/container/pg-probe.mjs` · `scripts/container/verify-runtime-role-hardening.sh` · `docs/08-infrastructure/CONTAINER_IMAGES.md` · `docs/08-infrastructure/MIGRATION_OWNERS.md` · `docs/12-testing/2026-12-16-m2-02-runtime-migrations.md` · `docs/16-progress/`.
+- **السبب:** الإعداد كان يسحب `USAGE` المباشر من المخطّطات غير `public`، لكنه لم يسحب `USAGE` الممنوح لـ`PUBLIC` عليها، والتأكيد والمسبار كانا يقيسان `CREATE` خارج `public` فقط. فصلاحية `USAGE` موروثة أو مباشرة كانت تبقى بلا كشف.
+- **الإصلاح:** المقطع 4 يسحب `ALL` على كل مخطّط غير `public` من `wasla_runtime` ومن `PUBLIC`، ويضيف التأكيد قياس `has_schema_privilege(rt, n.oid, 'USAGE')` خارج `public` فيفشل مغلقًا على المسارين. الحالة الملوّثة تنشئ مخطّطين بلا منح كائنات: `role_probe_usage_direct` بمنح مباشر و`role_probe_usage_public` بمنح `PUBLIC` فقط؛ والمسبار يرفض أي `USAGE` خارج `public`، والضبط السلبي يشترط ظهور الرسالتين قبل الإعداد.
+- **Risk(s):** none جديد — لا بيانات إنتاج ولا أسرار؛ قاعدة الاختبار مؤقتة وتُسقط في نهاية الفحص.
+- **Deployment:** none — لا نشر ولا ترحيل على أي قاعدة حقيقية، وتطبيق تصميم الأدوار على الإنتاج قرار مالك منفصل.
+- **Evidence:** `bash -n scripts/container/verify-runtime-role-hardening.sh` و`node --check scripts/container/pg-probe.mjs` و`git diff --check` نجحت محليًا. الحكم الحاسم لبوّابة `image-supply-chain` على الرأس المدفوع: كشف المخطّطين قبل الإعداد، ثم تنظيفهما، ثم مسبار نظيف.
+- **غير المقيس:** لا PostgreSQL ولا Docker في بيئة التنفيذ الحالية، فلم تُشغّل الحالة الجديدة محليًا، ولا يوجد حكم CI على هذا الرأس بعد. لا يُدّعى نجاح أمني أو Production Ready.
+- **Next:** دفع الرأس، تشغيل الفحوص المطلوبة، ثم مراجعة مستقلة جديدة من `@xuuux-voox` على الرأس الجديد. لا يُطلب APPROVE على رأس قديم.
+
 ---
 
 # 2026-12-20 — CLM-0821 — M6-18B — فصل dispatch اختبار Scenario 2 عن الاستعادة الخارجية
@@ -94,6 +125,91 @@
 - **Evidence:** عطل `E4.started` وسببه البنيوي موثقان في #102. على الرأس `6180148a` نجح [Scenario 2](https://github.com/waslah-app/market/actions/runs/50632753669/job/156235111323): `E4.started` = 17/17 بلا استثناءات، و`VERDICT: PASS` لـE1–E4.
 - **غير المقيس:** لم يُشغّل Docker أو PostgreSQL محليًا في بيئة التنفيذ؛ وظيفة `replacement` لا تعمل على `pull_request`. النجاح يخص Scenario 2 المحلي داخل المُشغِّل لا استعادة المشروع البديل ولا الإنتاج.
 - **Next:** مراجعة مستقلة على رأس الطلب؛ لا يُغلق #102 قبل الدمج وإعادة القياس على `main`، ولا يُدّعى DR أو Production Ready.
+
+---
+
+# 2026-12-20 — CLM-0779 — نطاق default privileges: العالمي والمخطط المفحوص هما نفس النطاق المنظف (مراجعة #75)
+
+- **Work Item(s):** M2-02 — والحالة لا تتغيّر.
+- **Status:** Released — يُقرأ الإفراج مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `feat/m2-02-runtime-migrations`
+- **النطاق:** `infra/db/roles/least-privilege.sql` · `scripts/container/fixtures/dirty-runtime-role.sql` · `docs/16-progress/TASK_LOG.md`.
+- **السبب:** التنظيف كان يسحب default privileges من `PUBLIC` لـ`wasla_migrator` داخل `public` وحدها، بينما كتلة التأكيد كانت تفحص كل منح `PUBLIC` في `pg_default_acl` بلا تقييد بالدور أو المخطط. النطاقان مختلفان: منح عالمي للمهاجر يبقى مؤثرًا في `public`، ومنح دور آخر قد يُسقط البوابة بإنذار كاذب.
+- **الإصلاح:** السياسة معلنة في الملف: النطاق هو default privileges التي يملكها `wasla_migrator` عالميًا (`defaclnamespace = 0`) أو داخل `public`. أُضيف سحب عالمي للجداول والتسلسلات والدوال والأنواع من `PUBLIC` قبل السحب داخل `public`، وقُيّد تأكيد `PUBLIC` بـ`defaclrole = wasla_migrator` وبالنطاقين نفسيهما. الحالة الملوثة تحقن الآن منحًا عالميًا لـ`PUBLIC` على جدول وتسلسل، ومنحًا لدور إداري خارج السياسة كضابط لعدم وجود إنذار كاذب.
+- **Risk(s):** none جديد — لا بيانات إنتاج ولا أسرار؛ قاعدة الاختبار مؤقتة وتُسقط في نهاية الفحص.
+- **Deployment:** none — لا نشر ولا ترحيل على أي قاعدة حقيقية.
+- **Evidence:** يُقاس في `image-supply-chain` على الصورة المبنية: إن غاب السحب العالمي بقي `TRUNCATE` فعليًا على الجدول الجديد فيسقط المسبار، وإن بقي التأكيد بلا تقييد أسقط منح الدور الإداري البوابة. لم يُشغّل محليًا لعدم توفر Docker أو PostgreSQL في بيئة التنفيذ.
+- **غير المقيس:** حكم CI على هذا الرأس بعد الدفع.
+- **Next:** مراجعة مستقلة جديدة من `@xuuux-voox` على الرأس الجديد، وقرار المالك المنفصل.
+
+---
+
+# 2026-12-20 — CLM-0779 — دورُ التشغيلِ الملوّثُ: تنظيفٌ مُثبَتٌ أو فشلٌ مغلق (مراجعةُ #75)
+
+- **Work Item(s):** M2-02 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `feat/m2-02-runtime-migrations`
+- **النطاق:** `infra/db/roles/least-privilege.sql` · `scripts/container/pg-probe.mjs` · `scripts/container/verify-runtime-role-hardening.sh` (جديد) · `scripts/container/fixtures/dirty-runtime-role.sql` (جديد) · `scripts/container/fixtures/cleanup-dirty-runtime-role.sql` (جديد) · `scripts/container/verify-image-migrations.sh` · `scripts/container/verify-image-migrations-mutation.sh` · `docs/08-infrastructure/CONTAINER_IMAGES.md` · `docs/08-infrastructure/MIGRATION_OWNERS.md` · `docs/12-testing/2026-12-16-m2-02-runtime-migrations.md` · `ROADMAP.md` · `docs/16-progress/`.
+- **السبب:** مراجعةُ #75 على `6b1903e0`: `least-privilege.sql` كان يمنحُ ولا يسحبُ — لا `REVOKE` إلا من `PUBLIC` — فدورُ تشغيلٍ موجودٌ مسبقاً يحتفظُ بصلاحياتِهِ المباشرةِ وملكيّاتِهِ وعضويّاتِهِ، و`NOINHERIT` لا يزيلُ العضويّةَ ولا يمنعُ `SET ROLE`. وكلُّ ما كان يُقاسُ دورٌ أُنشِئَ نظيفاً.
+- **الإصلاح:** الإعدادُ يبدأُ من الحالةِ القائمة: `REASSIGN OWNED` ثمَّ سحبُ كلِّ عضويّةٍ من `pg_auth_members` ثمَّ السحبُ قبلَ المنحِ على مستوى القاعدةِ والمخطّطِ والجداولِ والتسلسلاتِ والأعمدةِ وdefault privileges، وينتهي بتأكيدٍ يُجهضُ الإعدادَ إن بقيَ مسارُ منحٍ خارجَ الملفِّ. والمسبارُ يقيسُ الحالةَ الفعليّةَ (سماتُ الدورِ، والعضويّاتُ و`pg_has_role`، والملكيّةُ، والتسلسلاتُ، وACL الأعمدةِ، وضبطٌ إيجابيٌّ للـDML). وبوّابةٌ جديدةٌ `verify-runtime-role-hardening.sh` تُلوّثُ قاعدةً مؤقّتةً قبلَ الهجراتِ وتطلبُ الكشفَ ثمَّ النظافةَ، معَ ثلاثِ طفراتٍ (M3–M5).
+- **Risk(s):** none جديد — لا بياناتِ إنتاجٍ ولا أسرار؛ قاعدةُ الاختبارِ مؤقّتةٌ وتُسقَطُ في نهايةِ الفحص.
+- **Deployment:** none — لا نشرَ ولا ترحيلَ على أيِّ قاعدةٍ حقيقيّة، وتطبيقُ تصميمِ الأدوارِ على الإنتاجِ قرارُ مالكٍ منفصل.
+- **Evidence:** PostgreSQL 19.0 محلّيّاً: الدورُ الملوّثُ ⇒ ~28 مخالفة، وبعدَ الإعدادِ ⇒ 0 مع 18 عبارةً مرفوضةً بـ42501؛ والتكرارُ آمن؛ ومنحُ `TRUNCATE` عبر default privilege ⇒ فشلٌ مغلقٌ صريح؛ وM3 وM4 وM5 تُسقِطُ بوّابتَها بالعلامةِ المتوقّعة. وحكمُ الصورةِ في CI على الرأسِ الجديد.
+- **غيرُ المقيس:** تشغيلُ البوّابةِ على الصورةِ المبنيّةِ نفسِها محلّيّاً (لا Docker في بيئةِ التنفيذ)؛ وM3 عبرَ `verify-image-migrations.sh` كاملاً محلّيّاً؛ ويُقاسانِ في `image-supply-chain`.
+- **Next:** مراجعةٌ مستقلّةٌ جديدةٌ من `@xuuux-voox` على الرأسِ الجديد، وقرارُ المالكِ المنفصل.
+
+---
+
+# 2026-12-20 — CLM-0779 — default privileges على التسلسلات وكائنات ما بعد الإعداد وطفرة M8 (مراجعةُ #75 على `8d845aa1`)
+
+- **Work Item(s):** M2-02 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `feat/m2-02-runtime-migrations`
+- **النطاق:** `scripts/container/fixtures/future-objects.sql` (جديد) · `scripts/container/verify-runtime-role-hardening.sh` · `scripts/container/verify-image-migrations-mutation.sh` · `docs/08-infrastructure/CONTAINER_IMAGES.md` · `docs/08-infrastructure/MIGRATION_OWNERS.md` · `docs/12-testing/2026-12-16-m2-02-runtime-migrations.md` · `ROADMAP.md` · `docs/16-progress/`.
+- **السبب:** مراجعةُ #75 على `8d845aa1`: لا طفرةَ معزولةً تحذفُ `ALTER DEFAULT PRIVILEGES … REVOKE ALL ON SEQUENCES FROM PUBLIC`، ولا إنشاءَ تسلسلٍ جديدٍ بعدَ الإعدادِ وقياسَ صلاحياتِ Runtime عليه. والمراجعةُ سجّلتْ أنها بقايا تغطيةٍ ودليلٍ لا دليلَ صلاحيةٍ زائدة.
+- **الإصلاح:** `scripts/container/fixtures/future-objects.sql` يُنشِئُ بعدَ الإعدادِ جدولًا وتسلسلًا بدورِ الهجرةِ عبر `SET ROLE wasla_migrator` (فلا تُحمَلُ كلمةُ مرورِ المهاجر)، ويقيسُ عليهما المسبارُ النظيفُ دورَ التشغيلِ كأيِّ كائنٍ مُهاجَر — فمنحٌ افتراضيٌّ فاسدٌ يظهرُ صلاحيةً فعليّةً لا صفًّا في فهرس. والسكربتُ يُسقِطُ البوّابةَ بـ`[role-hardening:no-future-objects]` إن فشلَ الإنشاء. وطفرةُ M8 تحذفُ عبارةَ السحبِ الافتراضيِّ من `PUBLIC` على التسلسلاتِ كاملةً (سطرَين؛ حذفُ الثاني وحدَهُ يتركُ `ALTER` بلا ذيلٍ فيسقطُ الملفُّ بخطأِ صياغةٍ لا بتأكيد) ويجبُ أن تفشلَ بنصِّ `default privilege UPDATE on object type S survived for PUBLIC`.
+- **Risk(s):** none جديد — لا بياناتِ إنتاجٍ ولا أسرار، وقاعدةُ الاختبارِ مؤقّتةٌ وتُسقَطُ في نهايةِ الفحص.
+- **Deployment:** none — لا نشرَ ولا ترحيلَ على أيِّ قاعدةٍ حقيقيّة، وتطبيقُ تصميمِ الأدوارِ على الإنتاجِ قرارُ مالكٍ منفصل.
+- **Evidence:** PostgreSQL 19.0 محلّيّاً: البوّابةُ كاملةً خرجتْ 0 (كشفٌ 29 مخالفةً، تنظيف، تكرارٌ آمن، إنشاءُ كائناتِ ما بعدَ الإعداد، مسبارٌ نظيف)؛ وM8 فشلتْ مغلقةً بنصِّ `default privilege UPDATE on object type S survived for PUBLIC`؛ وقياسٌ مضادٌّ بحذفِ منحِ التسلسلاتِ الافتراضيِّ لدورِ التشغيلِ أسقطَ المسبارَ بـ`sequence public.role_probe_future_seq: runtime role lacks USAGE/SELECT (u=false s=false)`، أي أنَّ الكائنَ الجديدَ مقيسٌ فعلًا لا خطوةٌ فارغة.
+- **غيرُ المقيس:** M8 عبرَ `verify-image-migrations.sh` كاملاً محلّيّاً (لا Docker في بيئةِ التنفيذ)؛ والقياسُ على الكائناتِ الجديدةِ يغطّي جدولًا وتسلسلًا لا كلَّ نوعِ كائنٍ تدعمُهُ default privileges.
+- **Next:** مراجعةٌ مستقلّةٌ جديدةٌ من `@xuuux-voox` على الرأسِ الجديد، وقرارُ المالكِ المنفصل.
+
+---
+
+# 2026-12-20 — CLM-0779 — تغطيةُ مسارِ `PUBLIC` على التسلسلات وطفرة M7 معزولة (مراجعةُ #75 على `4a9aec78`)
+
+- **Work Item(s):** M2-02 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `feat/m2-02-runtime-migrations`
+- **النطاق:** `infra/db/roles/least-privilege.sql` · `scripts/container/pg-probe.mjs` · `scripts/container/verify-runtime-role-hardening.sh` · `scripts/container/verify-image-migrations-mutation.sh` · `scripts/container/fixtures/dirty-runtime-role.sql` · `docs/08-infrastructure/CONTAINER_IMAGES.md` · `docs/08-infrastructure/MIGRATION_OWNERS.md` · `docs/12-testing/2026-12-16-m2-02-runtime-migrations.md` · `ROADMAP.md` · `docs/16-progress/`.
+- **السبب:** مراجعةُ #75 على `4a9aec78`: لا تغطيةَ سلبيّةَ لمسارِ `PUBLIC` على تسلسلٍ قائمٍ ولا لـdefault privilege لـ`PUBLIC` على التسلسلات، والمسبارُ يقيسُ `USAGE`/`SELECT` فقط، وM6 تثبتُ المسارَ العامَّ عبر الجدولِ ولا تعزلُ التسلسلات. والمراجعةُ لم تدّعِ صلاحيةً زائدةً بل نقصَ تغطيةٍ ودليل.
+- **الإصلاح:** التأكيدُ يرفضُ أيَّ مُدخلِ `PUBLIC` (`grantee = 0`) في `relacl` للتسلسلاتِ برسالةِ «sequence … still grants … to PUBLIC»، لأنَّ صلاحياتِ التسلسلِ كلَّها (`USAGE`/`SELECT`/`UPDATE`) مباحةٌ للدورِ فالقياسُ الفعليُّ لا يفصلُ منحَ `PUBLIC` عن المقصود. والمسبارُ يبلّغُ عن منحِ `PUBLIC` على التسلسلِ قبلَ الإعداد. والحالةُ الملوّثةُ تحقنُ `GRANT ALL ON SEQUENCE public.role_probe_seq TO PUBLIC` و`GRANT UPDATE ON SEQUENCES TO PUBLIC` افتراضيًّا، والبوّابةُ تشترطُ العلامةَ «to PUBLIC». وطفرةُ M7 تُبدّلُ عبارةَ السحبِ من `PUBLIC` على التسلسلاتِ القائمةِ وحدَها، فيبقى منحُ `PUBLIC` على التسلسلِ قائمًا ويجبُ أن تفشلَ البوّابةُ بنصِّ «still grants».
+- **Risk(s):** none جديد — لا بياناتِ إنتاجٍ ولا أسرار، وقاعدةُ الاختبارِ مؤقّتةٌ وتُسقَطُ في نهايةِ الفحص.
+- **Deployment:** none — لا نشرَ ولا ترحيلَ على أيِّ قاعدةٍ حقيقيّة، وتطبيقُ تصميمِ الأدوارِ على الإنتاجِ قرارُ مالكٍ منفصل.
+- **Evidence:** PostgreSQL 19.0 محلّيّاً: المسبارُ على الحالةِ الملوّثةِ الموسَّعةِ خرجَ 1 بـ29 مخالفةً منها «grants … to PUBLIC» على التسلسلِ؛ وبعدَ الإعدادِ خرجَ 0؛ والتكرارُ ناجحٌ؛ وM7 فشلتْ مغلقةً بـ«sequence public.role_probe_seq still grants SELECT to PUBLIC; … UPDATE …; … USAGE …». وحكمُ الصورةِ في CI على الرأسِ الجديد.
+- **غيرُ المقيس:** M7 عبرَ `verify-image-migrations.sh` كاملاً محلّيّاً (لا Docker في بيئةِ التنفيذ)؛ ولا يُطلبُ رفضُ `UPDATE` على التسلسلاتِ لأنَّ الملفَ يمنحُهُ صراحةً، وهو قرارُ تصميمٍ منفصل.
+- **Next:** مراجعةٌ مستقلّةٌ جديدةٌ من `@xuuux-voox` على الرأسِ الجديد، وقرارُ المالكِ المنفصل.
+
+---
+
+# 2026-12-20 — CLM-0779 — مسارُ `PUBLIC` في تحصينِ دورِ التشغيل: سحبٌ وقياسٌ فعليٌّ وفشلٌ مغلق (مراجعةُ #75 على `8578e264`)
+
+- **Work Item(s):** M2-02 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `feat/m2-02-runtime-migrations`
+- **النطاق:** `infra/db/roles/least-privilege.sql` · `scripts/container/pg-probe.mjs` · `scripts/container/verify-runtime-role-hardening.sh` · `scripts/container/verify-image-migrations-mutation.sh` · `scripts/container/fixtures/dirty-runtime-role.sql` · `docs/08-infrastructure/CONTAINER_IMAGES.md` · `docs/08-infrastructure/MIGRATION_OWNERS.md` · `docs/12-testing/2026-12-16-m2-02-runtime-migrations.md` · `ROADMAP.md` · `docs/16-progress/`.
+- **السبب:** مراجعةُ #75 على `8578e264`: `REVOKE` على الجداولِ كانَ يستهدفُ `wasla_runtime` وحدَها ولا يسحبُ من `PUBLIC`، وكلُّ دورٍ عضوٌ في `PUBLIC`، فمنحُ `TRUNCATE`/`TRIGGER`/`REFERENCES` لـ`PUBLIC` يبقى صلاحيةً فعليّةً لدورِ التشغيلِ بعدَ الإعداد. وكتلةُ التحقّقِ كانتْ تقرأُ `relacl` حيثُ `p.grantee = rt` فقط، والاختبارُ السلبيُّ لا يحقنُ منحًا لـ`PUBLIC`، وتكرارُ الإعدادِ لم يُقَسْ مرّتين.
+- **الإصلاح:** الإعدادُ يسحبُ من `PUBLIC` على الجداولِ والتسلسلاتِ والأعمدةِ وفي default privileges للجداولِ والتسلسلاتِ والدوالِّ والأنواع؛ والتأكيدُ يقيسُ الصلاحيةَ الفعليّةَ بـ`has_table_privilege`/`has_column_privilege` فيُجهضُ الإعدادَ إن بقيَ مسارُ `PUBLIC`. والمسبارُ يقيسُ كلَّ جدولٍ بالصلاحيةِ الفعليّةِ ويسمّي المصدرَ غيرَ المباشر، ويقيسُ `REFERENCES` على الأعمدةِ بـ`has_column_privilege`، ويضيفُ فحصَ ملكيّةِ المخطّطاتِ والدوالِّ ليطابقَ تعليقَهُ ما يقيسُه. والحالةُ السلبيّةُ في `scripts/container/fixtures/dirty-runtime-role.sql` تحقنُ `TRUNCATE`/`TRIGGER`/`REFERENCES` و`REFERENCES (note)` لـ`PUBLIC` ومنحًا افتراضيًّا لـ`PUBLIC`. والبوّابةُ تُطبّقُ `least-privilege.sql` مرّتينِ (تكرارٌ آمنٌ مقيس، ولا تكرارَ بعدَ فشل)، وطفرةُ M6 تُوقِفُ السحبَ من `PUBLIC` فيجبُ أن تُسقِطَ البوّابةَ بنصِّ التأكيدِ نفسِه.
+- **Risk(s):** none جديد — لا بياناتِ إنتاجٍ ولا أسرار، وقاعدةُ الاختبارِ مؤقّتةٌ وتُسقَطُ في نهايةِ الفحص.
+- **Deployment:** none — لا نشرَ ولا ترحيلَ على أيِّ قاعدةٍ حقيقيّة، وتطبيقُ تصميمِ الأدوارِ على الإنتاجِ قرارُ مالكٍ منفصل.
+- **Evidence:** PostgreSQL 19.0 محلّيّاً: المسبارُ على الدورِ الملوّثِ (بالفئةِ التاسعةِ) سمّى مسارَ `PUBLIC` وخرجَ 1؛ وبعدَ الإعدادِ خرجَ 0؛ وتطبيقُ الإعدادِ مرّتينِ نجحَ والمسبارُ نظيف؛ ومنحُ `TRUNCATE` افتراضيًّا لـ`PUBLIC` من دورٍ آخرَ ⇒ فشلٌ مغلقٌ: `default privilege TRUNCATE on object type r survived for PUBLIC`؛ وM6 تُسقِطُ بنصِّ «survived for PUBLIC». وحكمُ الصورةِ في CI على الرأسِ الجديد.
+- **غيرُ المقيس:** تشغيلُ البوّابةِ على الصورةِ المبنيّةِ نفسِها محلّيّاً (لا Docker في بيئةِ التنفيذ)؛ وM3 وM6 عبرَ `verify-image-migrations.sh` كاملاً محلّيّاً — يُقاسانِ في `image-supply-chain`. وملكيّةُ الدوالِّ تُقاسُ على ما تُنشئُهُ قاعدةُ CI، لا على كلِّ حالةِ دالٍّ مملوكة.
+- **Next:** مراجعةٌ مستقلّةٌ جديدةٌ من `@xuuux-voox` على الرأسِ الجديد، وقرارُ المالكِ المنفصل.
 
 ---
 
@@ -189,6 +305,25 @@
 - **Risk(s):** none جديد — لا يمسُّ Render ولا بياناتِ الإنتاجِ ولا الأسرار.
 - **Deployment:** none — لا نشرَ ولا ترحيل.
 - **غيرُ المقيس:** حكمُ CI على الدفعة.
+
+---
+
+# 2026-12-16 — CLM-0779 — الهجراتُ من الصورةِ المنشورةِ نفسِها (متابعةُ مراجعةِ #71)
+
+- **Work Item(s):** M2-01 (صفُّ الصورِ) — الحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **السببُ المقيسُ (main `6546faa4`):** ملاحظةُ المراجعِ الأولى على #71: الصورةُ بلا `tsx`، وكلُّ `db:migrate` (16 حزمةً) يُشغِّلُ `tsx src/db/migrate-cli.ts` (أو `--experimental-strip-types` في partners/support) — فلا طريقَ لتشغيلِ الهجراتِ من الصورة. والملاحظةُ الثانيةُ: `verify-image-contract.sh` يُسمّي فحصاً يقبلُ أيَّ خروجٍ بلا خطأِ حلٍّ «إقلاعاً حقيقيّاً».
+- **التغيير:** `db:migrate:runtime` في 16 بياناً؛ القاعدةُ 4 (`migrate_problems`) في `runtime_artifacts.py`؛ حالاتُ الطفرةِ 11هـ–11ط؛ `scripts/container/verify-image-migrations.sh` (جديدٌ)؛ فهرسا `partners` بـ`IF NOT EXISTS` واختبارُ `schema-idempotency.integration.test.ts`؛ إعادةُ تسميةِ فحصِ الإقلاعِ إلى «ربطِ وحداتٍ» في السكربتِ والوثيقة؛ `CONTAINER_IMAGES.md` §3.2.
+- **المقيسُ محلّياً (Node 26.15.0 · pnpm 9.15.9 · Docker · PostgreSQL 17.12 و18.7):** `verify-image-migrations.sh` خرجَ 0 على الإصدارَين: 5 حزمٍ نشطةٍ/مُجمَّدةٍ جزئيّاً تُهاجِرُ مرّتينِ · 11 مُجمَّدةً تخرجُ 78 بلا جدولٍ جديدٍ · قاعدةٌ لا تُجيبُ وغيابُ `DATABASE_URL` ⇒ 1. ثمَّ `marketplace` `/health` = 200 و`search` `/search/health` = 200 على القاعدةِ المُهاجَرة. `validate-container-image.sh` أخضرُ على الشجرةِ. `partners`: تكاملٌ 18/18 · وحدةٌ 68/68 · `tsc --noEmit` 0؛ والاختبارُ الجديدُ يفشلُ 2/2 على `schema.sql` القديم.
+- **عيبانِ كشفَهما القياسُ لا الكتابةُ:** (1) فرضُ البوّابةِ على كلِّ حزمةٍ أسقطَ النشطةَ بـ`ERR_MODULE_NOT_FOUND` (لا تعتمدُ على `@wasla/ownership`) فصارتِ البوّابةُ تابعةً للاعتماد؛ (2) `partners` لم يكنْ قابلاً لإعادةِ التشغيل.
+- **غيرُ المقيس:** الصورةُ بُنيَتْ بـ`Dockerfile` مع سطرَي شهادةِ وسيطِ TLS لبيئةِ البناءِ؛ الحكمُ لـ`image-supply-chain` في CI. السكربتُ الجديدُ غيرُ موصولٍ بـCI بعدُ (يحتاجُ PostgreSQL في وظيفةِ الصورة).
+- **الوحداتُ المُعدَّلةُ:** `services/audit` · `services/customers` · `services/delivery` · `services/dispatch` · `services/drivers` · `services/geography` · `services/identity` · `services/marketplace` · `services/matching` · `services/negotiations` · `services/orders` · `services/partners` · `services/reputation` · `services/search` · `services/subscriptions` · `services/support` (سكربتُ `db:migrate:runtime` وحدَه، و`partners` فهرسانِ واختبار) · `scripts/checks/lib/runtime_artifacts.py` · `scripts/checks/lib/gov-cases-container-image.sh` · `scripts/container/verify-image-contract.sh` · `scripts/container/verify-image-migrations.sh`.
+- **Evidence:** محلّيٌّ (السجلّاتُ خارجَ المستودع): `verify-image-migrations.sh` على PostgreSQL 17.12 و18.7 خرجَ 0؛ `test-governance.sh` 843 ناجحاً · 1 فاشلاً قبلَ إعادةِ توليدِ الأساسِ (البابُ 11 `test_files_tracked` 603→604) ثمَّ `validate-baseline.sh` أخضر. الحكمُ على CI (`image-supply-chain` · `db-integration`) على رأسِ هذا الطلب.
+- **Deployment:** none — لا نشرَ ولا هجرةَ على قاعدةٍ حقيقيّة.
+- **تحديث (2026-12-19، مراجعةُ @xuuux-voox على `7e4d4ba9`):** (1) HIGH: `verify-image-migrations.sh` صارَ خطوةً في `image-supply-chain` على `wasla:ci-pass1` مع خدمةِ `postgres:17` مثبّتةٍ بالبصمة، ومعهُ `verify-image-migrations-mutation.sh` ضابطاً سلبيّاً في كلِّ تشغيل (`tsx` في `db:migrate:runtime` لـmarketplace ⇒ 127؛ ملفُّ `tsx` في الصورة ⇒ فشلُ فحصِ «لا tsx»)، والبابُ 6 يرفضُ إسقاطَ الخطوتَين (حالتا 6ب2). (2) MEDIUM: `migrationConnectionString` في `@wasla/resilience` يقرأُ `MIGRATION_DATABASE_URL`، وتحتَ `NODE_ENV=production` يرفضُ `DATABASE_URL` وحدَهُ (`MIGRATION_DATABASE_URL_REQUIRED`) ووصلةً بمستخدمِ التشغيلِ (`MIGRATION_ROLE_NOT_SEPARATE`)؛ و`infra/db/roles/least-privilege.sql` يُطبَّقُ في CI ثمَّ `pg-probe.mjs probe-runtime` يُثبِتُ أنَّ `wasla_runtime` يُرفَضُ لهُ CREATE TABLE وTRUNCATE و11 عبارةَ DDL/مالكٍ أخرى (42501) ويملكُ DML على كلِّ جدولٍ مُهاجَر. كلماتُ المرورِ لا تمرُّ في وسائطِ أيِّ عمليّة (`-e NAME` بلا قيمة). **مقيسٌ محلّياً** (Node 26.15.0 · PostgreSQL 18): الهجرةُ من المصدرِ بالدورَين لـ5 حزمٍ، والمسبارُ 47 جدولاً و13 رفضاً، وطفرةُ منحِ `CREATE`/`TRUNCATE` لدورِ التشغيلِ تُسقِطُ المسبار. **غيرُ مقيسٍ محلّياً:** الصورةُ نفسُها (لا Docker هنا) — الحكمُ لـCI. فجواتٌ مُسجَّلةٌ في `MIGRATION_OWNERS.md`: DDL عندَ الإقلاعِ (حارسُ الإعادةِ · تسلسلُ الهويّة) و`TRUNCATE` في إعادةِ بناءِ البحث.
+- **الوحداتُ المُعدَّلةُ في التحديث:** `.github/workflows/ci.yml` (خدمةُ PostgreSQL وخطوتا الهجرةِ في `image-supply-chain`) · `.env.example` و`packages/config` (`MIGRATION_DATABASE_URL` في السجلِّ والمولَّدات) · `infra/secrets` (`MIGRATION_DATABASE_URL` غيرُ مُجهَّزٍ بعد) · `infra/db/roles/least-privilege.sql` · `packages/resilience` (`migration-connection.ts` واختبارُه) · `docs/07-security/ACCESS_SECRET_AUDIT_REVIEW.md` (بندُ فصلِ الدورَين في مراجعةِ وصولِ القاعدة) · `scripts/checks/lib/container_image_gates.py` (السكربتانِ إلزاميّان) · `scripts/checks/lib/gov-cases-container-image.sh` · `scripts/container/pg-probe.mjs` · `scripts/container/verify-image-migrations-mutation.sh` · 16 `services/*/src/db/migrate-cli.ts`.
+- **Risk(s):** none — يُضيِّقُ صلاحيّاتِ دورِ التشغيلِ في CI ولا يمسُّ Render ولا بياناتِ الإنتاجِ ولا قيمةَ سرٍّ؛ `MIGRATION_DATABASE_URL` اسمٌ في الجردِ بلا قيمة.
+- **Next:** مراجعةُ @xuuux-voox على الرأسِ الجديد؛ وقرارُ المالكِ بالدمج.
 
 # 2026-12-19 — CLM-0801 — ذاكرةُ `CoreSessionVerifier` لا تخدمُ قرارًا يحملُ عضويّة
 
@@ -12937,6 +13072,21 @@ Tests: dispatch 271/271 (+8 in `user-assertion-ownership.test.ts`: off ×2, enfo
 - **Evidence:** `bash scripts/checks/test-backup-secret-shape.sh` محلّيًّا 19/19 على الفرع `ops/clm-0737-backup-secret-shape`؛ الحكمُ لتشغيلِ CI على طلبِ الدمج (governance-guard، الفحص 30).
 - **Deployment:** none — تغييرُ سيرِ عملٍ وفحصٍ فقط؛ أوّلُ أثرٍ حيٍّ هو التشغيلُ المجدولُ التالي لـ`db-backup.yml`، وسيفشلُ مغلقًا عند «Require secrets» ما دامَ السرّانِ غائبَين.
 - **What this does NOT prove:** أنَّ بيانات الاعتمادِ تعمل، ولا وجودَ نسخةٍ للإنتاج؛ يبقى ذلك على المالك: `gh secret set SUPABASE_DB_URL -R uxxxug/wasla-market` و`gh secret set BACKUP_PASSPHRASE -R uxxxug/wasla-market` ثمَّ §4 من الدليل.
+
+# 2026-12-20 — CLM-0822 — M2-02: سدُّ تصعيدِ الصلاحيةِ عبرَ دوالِّ `SECURITY DEFINER` في نموذجِ امتيازاتِ دورِ التشغيل
+
+- **Work Item(s):** M2-02
+- **Claim:** `CLM-0822` — متابعةُ `CLM-0779` (الفرعُ نفسُه، نطاقٌ محجوزٌ جديدٌ للدفعةِ الحالية).
+- **Kind:** security — `infra/db/roles/least-privilege.sql` وبوّاباتُه (`scripts/container/`). لا ترحيلَ ولا تغييرَ Ruleset ولا نشرَ ولا كتابةَ بياناتِ إنتاج.
+- **Status:** Delivered على الفرع `feat/m2-02-runtime-migrations` (طلب #75) — يُقرأُ الإفراجُ مع الدمجِ، وحكمُ CI هو الفصلُ.
+- **العطبُ المقيس:** الملفُّ كان يعلنُ صراحةً أنَّ «امتيازاتَ `EXECUTE` على الدوالِّ ليستْ مُدقَّقةً هنا»، وادّعاؤه العامُّ أنَّ دورَ التشغيلِ لا يملكُ إلّا DML. وهذا غيرُ صحيح: PostgreSQL يمنحُ `EXECUTE` على كلِّ دالّةٍ جديدةٍ لـ`PUBLIC`، وكلُّ دورٍ عضوٌ في `PUBLIC`. فدالّةٌ `SECURITY DEFINER` أنشأها المهاجرُ قبلَ الإعدادِ تبقى قابلةً لتنفيذِ دورِ التشغيلِ وتعملُ بصلاحياتِ المهاجر. **قيسَ على PostgreSQL 18:** بعدَ تطبيقِ `least-privilege.sql` بنجاحٍ (خرج 0، بلا استثناءِ تأكيد)، كان `has_function_privilege('wasla_runtime', …)` للدالّةِ `t`، ونُفِّذت الدالّةُ من دورِ التشغيلِ فأسقطَتْ جدولاً لا يملكُه (عددُ صفوفِ `pg_class` للجدولِ 1 ← 0) بينما كلُّ فحوصِ الجداولِ والمخطّطاتِ والتسلسلاتِ والأعمدةِ كانتْ تنجح. أي أنّ التأكيدَ كان يشهدُ بسلامةٍ غيرِ قائمة.
+- **الإصلاح (عندَ الجذرِ لا عندَ العرض):** في `least-privilege.sql` قسمٌ جديدٌ يسحبُ `EXECUTE` عن كلِّ دالّةٍ `SECURITY DEFINER` في `public` من `PUBLIC` ومن `wasla_runtime` معاً (سحبُ الدورِ وحدَهُ يتركُ مسارَ `PUBLIC` فعّالاً)، ثمّ يعيدُ المنحَ لقائمةِ سماحٍ صريحةٍ فارغةٍ بقصدٍ؛ وأُضيفَ إلى كتلةِ التأكيدِ فحصٌ يقيسُ الامتيازَ الفعليَّ بـ`has_function_privilege` ويسمّي الدالّةَ بتوقيعِها ويصرّحُ بأنّها `SECURITY DEFINER`. وفي `pg-probe.mjs` فحصٌ مقابلٌ يقيسُ الشيءَ نفسَهُ من داخلِ دورِ التشغيلِ، ويميّزُ المسارَ المباشرَ من مسارِ `PUBLIC`.
+- **حدُّ النطاقِ — مقيسٌ لا مُفترَض:** الحكمُ على دوالِّ `SECURITY DEFINER` وحدَها، لا على كلِّ دالّة. دالّةُ `SECURITY INVOKER` تعملُ بصلاحياتِ المُنادي فلا تُقرضُ صلاحية، ومنها دوالٌّ لازمةٌ فعلاً: هجرةُ البحثِ تُثبّتُ `pg_trgm` فتزرعُ 31 دالّةً في `public` يجبُ أن يبقى دورُ التشغيلِ قادراً على ندائِها. قيسَ على PostgreSQL 18: الـ31 كلُّها `INVOKER`، والـ31 كلُّها تبقى قابلةً للتنفيذِ بعدَ الإصلاح، و`similarity('abc','abd')` تُقيَّمُ من دورِ التشغيلِ (0.33). سحبٌ أعمُّ (`ALL ROUTINES`) كانَ سيكسرُ المنتجَ ويقرأُ الخطرَ قراءةً خاطئة.
+- **الاختبار (محلّيٌّ استشاريٌّ — الحكمُ لـCI):** على PostgreSQL 18.7: (1) الملفُّ يمرُّ على الدورِ الملوّثِ ثمّ يمرُّ مرّةً ثانيةً (تكرارٌ آمن)؛ (2) الدالّتانِ `SECURITY DEFINER` (بمنحٍ مباشرٍ وبمنحِ `PUBLIC` وحدَهُ) صارَ `EXECUTE` لهما `f` والنداءُ مرفوضٌ بـ«permission denied for function»؛ (3) الدالّةُ `INVOKER` باقيةٌ `t`؛ (4) طفرةُ حذفِ السحبِ (M9) تُسقِطُ الإعدادَ وتسمّي الدالّتَينِ؛ (5) طفرةُ إعادةِ منحٍ غيرِ مصرَّحٍ به بعدَ السحبِ (M11) تُسقِطُه وتسمّي الدالّةَ المعادَ منحُها وحدَها — وهذا ما يُثبتُ أنّ التأكيدَ يقيسُ الامتيازَ بـ`has_function_privilege` ولا يفترضُ نجاحَ سحبِه؛ (6) طفرةُ توسيعِ التأكيدِ إلى كلِّ الدوالِّ (M12) تُسقِطُه باسمِ الدالّةِ `INVOKER`، فتبقى قاعدةُ «لا حجبَ زائد» محروسةً. وأُضيفَ إلى تلويثِ البوّابةِ (`fixtures/dirty-runtime-role.sql`) ثلاثُ حالاتِ منحٍ، وإلى `verify-runtime-role-hardening.sh` شرطُ أن يسمّيَ المسبارُ الدالّتَينِ قبلَ الإعدادِ — فاختبارٌ لا يكشفُ التلوّثَ لا يُثبتُ شيئاً عن التنظيفِ بعدَه.
+- **ما لم يُثبتْ:** لم يُشغَّلْ حكمُ CI على هذا الرأسِ بعد (يُطلبُ في تشغيلِ الطلب)؛ ولا قيسَ على قاعدةٍ مستضافةٍ حقيقيّةٍ ولا على إنتاج؛ ولا يُثبتُ هذا العملُ شيئاً عن صلاحياتِ الدوالِّ خارجَ `public` (يحرسُها انعدامُ `USAGE` على المخطّطِ، وهو مفروضٌ ومقيسٌ في القسمِ 4).
+- **عطبُ البوّابةِ نفسِها، مكشوفاً بـCI ثمّ مُصلَحاً (`CLM-0822` · 2026-12-20):** أوّلُ تشغيلٍ لـ`image-supply-chain` على الرأسِ `312f4df0` رفضَ التلويثَ بـ`[role-hardening:no-fixture]`؛ السجلُّ يُظهرُ `ERROR: permission denied for schema public`، لأنّ قسمَ الدوالِّ كانَ يبدأُ بـ`SET ROLE wasla_migrator` ثمّ `CREATE FUNCTION` في `public`، وقاعدةٌ جديدةٌ لا تمنحُ المهاجرَ `CREATE` على المخطّطِ — فتسقطُ العبارةُ ويسقطُ معها الملفُّ كلُّه، فلا تلويثَ ولا قياسَ بعدَه. أُصلِحَ عندَ الجذر: الدوالُّ تُنشأُ بالمستخدمِ الفائقِ ثمّ يُنقَلُ ملكُها بـ`ALTER FUNCTION … OWNER TO wasla_migrator`، كِسَنِّ الجدولِ والتسلسلِ في الملفِّ نفسِه. **قيسَ محلّيّاً على PostgreSQL 18.7:** الملفُّ يُطبَّقُ كامِلاً على قاعدةٍ فارغةٍ، والدوالُّ الثلاثُ ملكُها `wasla_migrator` و`prosecdef` للاثنتَينِ (`t`,`t`,`f`)، و`has_function_privilege` للدورِ `t,t,t` أي تلوّثٌ فعليٌّ قائم؛ ثمّ `least-privilege.sql` يُنفَّذُ بلا خطأٍ فيصيرُ `f,f,t` مع `has_schema_privilege(…, 'CREATE') = f` و`has_table_privilege(…, 'TRUNCATE') = f` و`has_database_privilege(…, 'CREATE') = f`. أي أنّ التنظيفَ يرفعُ المسارَينِ ويُبقي دالّةَ التحكّمِ `INVOKER` قابلةً للتنفيذ. حدٌّ: هذا قياسٌ محلّيٌّ لا حكمُ CI؛ الحكمُ لتشغيلِ البوّابةِ على الصورة.
+- **الطفرةُ M11 كانتْ تُطابِقُ نصّاً لا سلوكاً (`CLM-0822` · 2026-12-20):** بعدَ إصلاحِ التلويثِ على `78226c7e` مرَّت الخطوةُ كاملةً ومرَّت الطفراتُ M3–M10 وM12 وسقطتْ M11 وحدَها. الرسالةُ في السجلِّ تُثبتُ أنّ البوّابةَ تعمل: `least-privilege: wasla_runtime is not clean after setup: effective EXECUTE on SECURITY DEFINER function public.role_probe_secdef_direct() survived` — أي أنّ الإعدادَ رفضَ المنحَ غيرَ المصرَّحِ به. العطبُ كانَ في نصِّ المطابقةِ الذي بقيَ على صياغةِ ما قبلَ `SECURITY DEFINER`. صُحِّحَ إلى الرسالةِ الفعليّةِ، فلا تُقبلُ الطفرةُ بنصٍّ بايت ولا تُسقَطُ بصياغةٍ تغيّرتْ. حدٌّ: لم يُعَدْ تشغيلُ الطفرةِ محلّيّاً (تحتاجُ صورةً وDocker)؛ الحكمُ لتشغيلِ CI على هذا الرأس.
+- **الخطوةُ التالية:** تشغيلُ الفحوصِ المطلوبةِ كاملّةً على رأسٍ واحدٍ نهائيّ، ثمّ طلبُ موافقةِ المالكِ المنفصلةِ على الدمجِ وفقَ التوجيهِ (لا تُعدُّ هذه الموافقةُ مسبقةً).
 
 # 2026-12-20 — CLM-0823 · CLM-0824 — M5-16 · M1-05: إعلانُ `marketplace` مُمرِّراً على قراءةِ طلبِ المتجرِ في التسليم
 
