@@ -294,6 +294,16 @@ jobs:
           python3 scripts/checks/validate-container-image-pins.py .
       - name: test-governance.sh case names print as written (no command substitution)
         run: python3 -m unittest scripts/checks/test_test_governance_names.py -v
+      - name: No backtick command substitution in any shell unit (shfmt AST, CLM-0837)
+        env:
+          SHFMT_VERSION: v3.12.0
+          SHFMT_SHA256: d9fbb2a9c33d13f47e7618cf362a914d029d02a6df124064fff04fd688a745ea
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/shfmt" "https://github.com/mvdan/sh/releases/download/${SHFMT_VERSION}/shfmt_${SHFMT_VERSION}_linux_amd64"
+          echo "${SHFMT_SHA256}  $RUNNER_TEMP/shfmt" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/shfmt"
+          SHFMT="$RUNNER_TEMP/shfmt" python3 -m unittest scripts/checks/test_validate_no_backtick_substitution.py -v
+          python3 scripts/checks/validate-no-backtick-substitution.py "$RUNNER_TEMP/shfmt" .
       # Merge Queue (CLM-0781): on `merge_group` there is no PR branch checked out. This names
       # the local branch after the queued PR's head (same commit, verified) and exports the
       # group's base, so the claim and state guards judge exactly what the queue will merge.
