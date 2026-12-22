@@ -29,7 +29,11 @@ import { createServiceTokenReplayGuardFromEnv } from "@wasla/service-auth/replay
 import { MARKETPLACE_SERVICE_PORT } from "../domain/contract-sets.js";
 import { MarketplaceCatalogService } from "../app/catalog.js";
 import { MarketplaceCustomerReviewService } from "../app/customer-reviews.js";
-import { parseReviewRevisionWindowHours } from "../domain/customer-review.js";
+import {
+  parseReviewPartialRefundPolicy,
+  parseReviewRevisionWindowHours,
+  type PartialRefundPolicy,
+} from "../domain/customer-review.js";
 import { MarketplaceProductService } from "../app/products.js";
 import { systemClock } from "../app/runtime.js";
 import { MarketplaceStoreService } from "../app/stores.js";
@@ -88,13 +92,19 @@ function serviceIdentityFromEnv(): {
 const UUID_TEXT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * إعدادا تقييماتِ العملاء (ADR-078) — كلاهما اختياريٌّ وكلاهما **يُسقط الإقلاعَ** إن حضر فاسداً:
- * مدّةٌ مكتوبةٌ خطأً كانت ستُفهَم «معطّلة» بصمت، ومستأجرٌ مكتوبٌ خطأً كان سيُميت كلَّ إشارة.
- * - `MARKETPLACE_REVIEW_REVISION_WINDOW_HOURS`: غيابُه = التعديلُ الذاتيُّ معطّلٌ حتى يقرّر المالك.
+ * إعداداتُ تقييماتِ العملاء (ADR-078 · CLM-0765) — كلُّها **يُسقط الإقلاعَ** إن حضر فاسداً:
+ * مدّةٌ مكتوبةٌ خطأً كانت ستُفهَم شيئاً آخرَ بصمت، ومستأجرٌ مكتوبٌ خطأً كان سيُميت كلَّ إشارة.
+ * - `MARKETPLACE_REVIEW_REVISION_WINDOW_HOURS`: غيابُه = 72 (قرارُ المالك، التوجيه §5.2).
+ * - `MARKETPLACE_REVIEW_ALLOW_PARTIAL_REFUND`: مهجورٌ بقرارِ المالك 2026-12-20؛ يُقبلُ للتوافقِ لكنّ الاستردادَ الجزئيَّ مرفوضٌ دائماً حتّى يتوفّرَ قياسٌ موثوقٌ للمبلغِ المتبقّي.
  * - `WASLA_CORE_ORGANIZATION_ID`: غيابُه = لا إشاراتِ سمعةٍ جديدةً إلى CORE.
  */
-function customerReviewConfigFromEnv(): { reviewRevisionWindowHours?: number; coreOrganizationId?: string } {
+function customerReviewConfigFromEnv(): {
+  reviewRevisionWindowHours: number;
+  reviewPartialRefundPolicy: PartialRefundPolicy;
+  coreOrganizationId?: string;
+} {
   const windowHours = parseReviewRevisionWindowHours(process.env.MARKETPLACE_REVIEW_REVISION_WINDOW_HOURS);
+  const partialRefund = parseReviewPartialRefundPolicy(process.env.MARKETPLACE_REVIEW_ALLOW_PARTIAL_REFUND);
   const rawOrganization = process.env.WASLA_CORE_ORGANIZATION_ID;
   let coreOrganizationId: string | undefined;
   if (rawOrganization !== undefined && rawOrganization.trim() !== "") {
@@ -102,10 +112,20 @@ function customerReviewConfigFromEnv(): { reviewRevisionWindowHours?: number; co
     coreOrganizationId = rawOrganization.trim().toLowerCase();
   }
   return {
-    ...(windowHours === undefined ? {} : { reviewRevisionWindowHours: windowHours }),
+    reviewRevisionWindowHours: windowHours,
+    reviewPartialRefundPolicy: partialRefund,
     ...(coreOrganizationId === undefined ? {} : { coreOrganizationId }),
   };
 }
+
+/**
+ * مُتحقِّقُ الشراءِ (CLM-0765) **لا يُركَّبُ في جذرِ التركيبِ الإنتاجيّ** (قرارُ المتابعة 2026-12-22):
+ * منحُ `marketplace → delivery:store-order:read` ليس في `PRODUCTION_GRANTS`، فلا مُوقِّعَ له هنا.
+ * فالإنتاجُ **fail closed**: كلُّ تقييمٍ جديدٍ يُجاب `503 MARKETPLACE_UNAVAILABLE`، والتعديلُ والسحبُ
+ * لتقييمٍ قائمٍ يعملان. والمسارُ الكاملُ يُركَّبُ ويُختبرُ في غيرِ الإنتاجِ وحدَه
+ * (`packages/delivery-e2e` و`customer-reviews.integration.test.ts`) بمُتحقِّقٍ مُحقَنٍ. وتركيبُه هنا
+ * ينتظرُ قرارَ Code Owner والمالكِ في تصميمِ المنح.
+ */
 
 export async function startMarketplaceServer(): Promise<void> {
   const databaseUrl = process.env.DATABASE_URL;

@@ -6,11 +6,16 @@
  * (ADR-076). فلا متوسّطَ يُحسب هنا ولا درجةَ تُخزَّن: كلُّ ما يخرج إلى CORE إشارةٌ
  * `market.review.rated` أو `market.review.retracted` تحت مرجعٍ ثابت.
  *
- * ## مدّةُ التعديلِ الذاتيّ قرارُ مالكٍ لا قيمةٌ مخترَعة
- * `MARKETPLACE_REVIEW_REVISION_WINDOW_HOURS` بلا قيمةٍ افتراضيّة: غيابُها يعطّل التعديلَ
- * والسحبَ الذاتيَّين (`CUSTOMER_REVIEW_REVISION_DISABLED`) ويُبقي المسارَ الإداريَّ وحدَه،
- * وقيمةٌ فاسدةٌ تُسقط الإقلاعَ. وبعد انقضاءِ المدّةِ من `submitted_at` يلزم المسارُ الإداريُّ
- * بسببٍ من قائمةٍ مُقفلة — والقيمةُ المقترحةُ هندسيّاً مرفوعةٌ للمالكِ في ADR-078.
+ * ## مدّةُ التعديلِ الذاتيّ قرارُ مالك: 72 ساعة (التوجيه §5.2 · CLM-0765)
+ * `MARKETPLACE_REVIEW_REVISION_WINDOW_HOURS` افتراضيُّها `72` حين يغيب، وقيمةٌ حاضرةٌ فاسدةٌ
+ * (ومنها الفارغة) تُسقط الإقلاع. وبعد انقضاءِ المدّةِ من بدايتِها يلزم المسارُ الإداريُّ بسببٍ من
+ * قائمةٍ مُقفلة. **وبدايةُ المدّةِ لا يفتحها السحب**: `revision_window_started_at` لأوّلِ تقييمٍ
+ * للعميلِ في المتجر، ويرثها كلُّ تقييمٍ بعده؛ وتقييمٌ جديدٌ بعد انقضائها مرفوض.
+ *
+ * ## لا تقييمَ بلا معاملةٍ مكتملةٍ يتحقّق منها الخادم (التوجيه §5.2 · CLM-0765)
+ * العميلُ يُرسل **مرجعَ** طلبٍ (`order_public_id`) لا دليلاً عليه؛ والسوقُ يقرأ الطلبَ من خدمةِ
+ * التسليمِ (مالكةِ الطلبات) ويحكم هنا: صاحبُه المُقيِّم (من الرمز)، ومتجرُه المتجرُ المحفوظُ هنا
+ * لا ما كتبه العميل، ومُسلَّمٌ، ومدفوعُه مُحصَّلٌ بلا استرداد. وتعذُّرُ القراءةِ يُغلق الباب.
  *
  * ## لماذا مرجعٌ لكلِّ مراجعة
  * CORE لا يُعدّل إشارةً سجّلها ويُعامل تكرارَ المرجعِ تكراراً لا تحديثاً. فالتعديلُ يُرسَل
@@ -23,6 +28,10 @@ import {
   CUSTOMER_REVIEW_BODY_MAX_LENGTH,
   CUSTOMER_REVIEW_RATING_MAX,
   CUSTOMER_REVIEW_RATING_MIN,
+  CUSTOMER_REVIEW_REFUND_PAYMENT_STATES,
+  CUSTOMER_REVIEW_REVIEWABLE_FULFILLMENT_STATES,
+  CUSTOMER_REVIEW_REVIEWABLE_PAYMENT_STATES,
+  CUSTOMER_REVIEW_REVISION_WINDOW_HOURS_DEFAULT,
   CUSTOMER_REVIEW_REVISION_WINDOW_HOURS_MAX,
   type CustomerReviewActorType,
   type CustomerReviewAdminReasonCode,
@@ -35,6 +44,25 @@ import { toEpochMillis } from "./time.js";
 
 export const REVIEW_REVISION_WINDOW_ENV = "MARKETPLACE_REVIEW_REVISION_WINDOW_HOURS";
 
+/**
+ * قرارُ المالك 2026-12-20 (التوجيه §3.1) يَنسخُ قرارَ D-04(ج) السابق: لا استردادَ جزئيَّ يُقبلُ حتّى
+ * يتوفّرَ قياسٌ موثوقٌ للمبلغِ المتبقّي من مصدرٍ ماليٍّ معتمد. لا رايةَ إعداداتٍ تُعيدُ السماح؛ القيمةُ
+ * `1` تبقى مقبولةً للتوافقِ لكنّها **لا تُغيّرُ الرفض**. `partially_refunded` و`refunding` و`refunded`
+ * مرفوضةٌ دائماً (`CUSTOMER_REVIEW_PURCHASE_REFUNDED`). هذه الخدمةُ لا تُجري استرداداً ولا تحسبُ
+ * المبلغَ المتبقّي؛ ذلك في مسارِ المال.
+ */
+export const REVIEW_PARTIAL_REFUND_ENV = "MARKETPLACE_REVIEW_ALLOW_PARTIAL_REFUND";
+
+/** الرفضُ وحدَه مسموحٌ الآن؛ أُبقيَ النوعُ حتّى تُزالَ القيمةُ القديمةُ من إعداداتِ النشرِ بأمان. */
+export type PartialRefundPolicy = "refuse";
+
+export function parseReviewPartialRefundPolicy(raw: string | undefined): PartialRefundPolicy {
+  if (raw === undefined) return "refuse";
+  const text = raw.trim();
+  if (text === "" || text === "0" || text === "1") return "refuse";
+  throw new RangeError(`${REVIEW_PARTIAL_REFUND_ENV} is retired by owner decision 2026-12-20: partial refunds are always refused until a reliable remaining-amount measurement exists`);
+}
+
 export interface CustomerReviewRecord {
   readonly reviewId: string;
   readonly storeId: string;
@@ -46,6 +74,13 @@ export interface CustomerReviewRecord {
   /** هويّةُ مالكِ المتجرِ في CORE لحظةَ التقييم — موضوعُ الإشارة؛ غيابُها يعني «لا إشارة». */
   readonly coreSubjectIdentityId?: string;
   readonly submittedAt: string;
+  /**
+   * بدايةُ مدّةِ التعديلِ الذاتيّ (CLM-0765): `submitted_at` لأوّلِ تقييمٍ للعميلِ في هذا المتجر،
+   * ويرثها كلُّ تقييمٍ يُقدَّم بعد سحب — فلا يفتح السحبُ ثمّ التقديمُ المدّةَ من جديد.
+   */
+  readonly revisionWindowStartedAt: string;
+  /** مرجعُ طلبِ المتجرِ الذي بُني عليه التقييم — داخليٌّ لا يُعرض؛ غائبٌ في صفوفِ ما قبل CLM-0765. */
+  readonly orderPublicId?: string;
   readonly revisedAt?: string;
   readonly retractedAt?: string;
   readonly createdAt: string;
@@ -69,11 +104,12 @@ export interface CustomerReviewRevisionRecord {
 // --- الإعداد ------------------------------------------------------------------
 
 /**
- * يقرأ مدّةَ التعديلِ الذاتيِّ بالساعات. `undefined` = غيرُ مضبوطةٍ (التعديلُ الذاتيُّ مُعطَّل).
- * قيمةٌ حاضرةٌ غيرُ صالحةٍ تُلقي `RangeError` — يُسقط الإقلاعَ ولا يُخمّن.
+ * يقرأ مدّةَ التعديلِ الذاتيِّ بالساعات (CLM-0765). **الغيابُ** (`undefined`) = القيمةُ الافتراضيّةُ
+ * التي قرّرها المالك (72، التوجيه §5.2). وقيمةٌ **حاضرةٌ** غيرُ صالحةٍ — ومنها النصُّ الفارغ، فهو
+ * غالباً سرٌّ أو متغيّرٌ لم يُملأ في منصّةِ النشر — تُلقي `RangeError` فيسقط الإقلاعُ ولا يُخمّن.
  */
-export function parseReviewRevisionWindowHours(raw: string | undefined): number | undefined {
-  if (raw === undefined || raw.trim() === "") return undefined;
+export function parseReviewRevisionWindowHours(raw: string | undefined): number {
+  if (raw === undefined) return CUSTOMER_REVIEW_REVISION_WINDOW_HOURS_DEFAULT;
   const text = raw.trim();
   if (!/^[1-9][0-9]{0,3}$/u.test(text)) {
     throw new RangeError(
@@ -97,11 +133,13 @@ export function customerReviewNotFound(reviewId: string): MarketplaceError {
   });
 }
 
-export function customerReviewAlreadyExists(): MarketplaceError {
+export function customerReviewAlreadyExists(
+  constraint: "ux_customer_reviews_active_reviewer" | "ux_customer_reviews_active_order" = "ux_customer_reviews_active_reviewer",
+): MarketplaceError {
   return new MarketplaceError(
     "CUSTOMER_REVIEW_ALREADY_EXISTS",
     "للعميلِ تقييمٌ نشطٌ لهذا المتجر؛ التغييرُ مسارُه التعديل.",
-    { constraint: "ux_customer_reviews_active_reviewer" },
+    { constraint },
   );
 }
 
@@ -147,7 +185,41 @@ export function customerReviewSelfReview(): MarketplaceError {
   );
 }
 
+export function customerReviewPurchaseNotFound(): MarketplaceError {
+  return new MarketplaceError(
+    "CUSTOMER_REVIEW_PURCHASE_NOT_FOUND",
+    "لا طلبَ مكتملاً بهذا المرجعِ للعميلِ في هذا المتجر.",
+    { field: "order_public_id", expected: "a store order owned by the reviewer for this store" },
+  );
+}
+
+export function customerReviewPurchaseNotCompleted(state: string): MarketplaceError {
+  return new MarketplaceError(
+    "CUSTOMER_REVIEW_PURCHASE_NOT_COMPLETED",
+    "الطلبُ لم يكتمل بعد: لا تقييمَ قبل التسليمِ وتحصيلِ الدفع.",
+    { field: "order_public_id", from_state: state, expected: "fulfillment_state=delivered and payment_state=captured" },
+  );
+}
+
+export function customerReviewPurchaseRefunded(paymentState: string): MarketplaceError {
+  return new MarketplaceError(
+    "CUSTOMER_REVIEW_PURCHASE_REFUNDED",
+    "الطلبُ مُستردٌّ أو قيدَ الاسترداد؛ لا يُقيَّم.",
+    { field: "order_public_id", from_state: paymentState },
+  );
+}
+
 // --- التحقّقُ من المدخل -------------------------------------------------------
+
+const PUBLIC_ID_PATTERN = /^WS-[0-9]{10}$/u;
+
+/** مرجعُ الطلبِ لازمٌ وبشكلِ المعرّفِ العامّ — وهو مرجعٌ يُقرأ لا دليلٌ يُصدَّق. */
+export function assertOrderPublicId(value: unknown, field = "order_public_id"): string {
+  if (typeof value !== "string" || !PUBLIC_ID_PATTERN.test(value)) {
+    throw validationFailed(field, "WS-########## (a store order public id)");
+  }
+  return value;
+}
 
 export function assertReviewRating(value: unknown, field = "rating"): number {
   if (
@@ -226,7 +298,71 @@ export function assertExpectedRevision(review: CustomerReviewRecord, expectedRev
   }
 }
 
-/** نهايةُ المدّة = `submitted_at` + الساعات، بنصِّ ISO. */
+/**
+ * طلبُ المتجرِ كما تُعيده خدمةُ التسليم (مالكتُه) — **مقروءٌ من الخادم**، لا حقلَ فيه من العميل.
+ *
+ * `storeSlug` هو المحفوظُ في صفِّ الطلبِ عند التسليم، ويُقارَن بالـslug **المحفوظِ في صفِّ المتجرِ
+ * هنا** (لا بما كتبه العميلُ في المسار؛ البحثُ بالمسارِ لا يُميّز الحالةَ فيُعيد القانونيّ). والمقارنةُ
+ * تعني هويّةَ المتجر لأنّ الـslug هنا **فريدٌ** (`ux_stores_slug_lower`) و**لا يتغيّر** (لا مسارَ
+ * تحديثٍ يمسّه) و**لا يُحذف متجر**، والتسليمُ حلّ `store_id` من الـslug نفسِه لحظةَ الطلب. ولم يُكشف
+ * `store_id` في عقدِ التسليمِ لأنّ إخفاءَه قرارُ خصوصيّةٍ مكتوبٌ هناك (mappers.ts).
+ */
+export interface VerifiedStoreOrder {
+  readonly orderPublicId: string;
+  readonly customerPublicId: string;
+  readonly storeSlug: string;
+  readonly fulfillmentState: string;
+  readonly paymentState: string;
+}
+
+/**
+ * أهليّةُ الشراءِ للتقييم (التوجيه §5.2 · CLM-0765). الترتيبُ مقصود: الملكيّةُ والمتجرُ أوّلاً
+ * وجوابُهما واحدٌ مع «غيرِ موجود» كي لا يكشفَ التقييمُ حالةَ طلبِ غيرِه؛ ثمّ الاسترداد (ينقض
+ * المعاملةَ وإن سُلّمت)؛ ثمّ الاكتمال. والحالاتُ المقبولةُ مغلقةٌ في العقد (fail closed).
+ */
+export function assertPurchaseReviewable(
+  order: VerifiedStoreOrder | undefined,
+  expected: { readonly orderPublicId: string; readonly reviewerPublicId: string; readonly storeSlug: string },
+): void {
+  if (
+    order === undefined ||
+    order.orderPublicId !== expected.orderPublicId ||
+    order.customerPublicId !== expected.reviewerPublicId ||
+    order.storeSlug !== expected.storeSlug
+  ) {
+    throw customerReviewPurchaseNotFound();
+  }
+  // قرارُ المالك 2026-12-20: كلُّ حالةِ استردادٍ مرفوضة، جزئيّاً كانت أو كاملاً أو قيدَه. لا قياسَ
+  // موثوقاً للمبلغِ المتبقّي بعد، فلا مسارَ يسمحُ بتقييمِ طلبٍ مُستردٍّ جزئيّاً.
+  if ((CUSTOMER_REVIEW_REFUND_PAYMENT_STATES as readonly string[]).includes(order.paymentState)) {
+    throw customerReviewPurchaseRefunded(order.paymentState);
+  }
+  if (!(CUSTOMER_REVIEW_REVIEWABLE_FULFILLMENT_STATES as readonly string[]).includes(order.fulfillmentState)) {
+    throw customerReviewPurchaseNotCompleted(order.fulfillmentState);
+  }
+  if (!(CUSTOMER_REVIEW_REVIEWABLE_PAYMENT_STATES as readonly string[]).includes(order.paymentState)) {
+    throw customerReviewPurchaseNotCompleted(order.paymentState);
+  }
+}
+
+/**
+ * تقييمٌ جديدٌ بعد سحب: يرث بدايةَ المدّةِ الأولى، ويُرفض إن انقضت (CLM-0765). بلا هذا يصير
+ * «اسحبْ ثمّ قيّمْ من جديد» تمديداً لا ينتهي لمدّةٍ قرّر المالكُ أنّها 72 ساعة.
+ */
+export function assertResubmissionWindow(input: {
+  readonly windowHours: number | undefined;
+  readonly inheritedWindowStartedAt: string | undefined;
+  readonly now: string;
+}): void {
+  if (input.inheritedWindowStartedAt === undefined) return;
+  assertSelfServiceWindow({
+    windowHours: input.windowHours,
+    submittedAt: input.inheritedWindowStartedAt,
+    now: input.now,
+  });
+}
+
+/** نهايةُ المدّة = بدايتُها (`revision_window_started_at`) + الساعات، بنصِّ ISO. */
 export function revisionWindowClosesAt(submittedAt: string, windowHours: number): string {
   return new Date(toEpochMillis(submittedAt, "submitted_at") + windowHours * 3_600_000).toISOString();
 }

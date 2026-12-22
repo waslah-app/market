@@ -36,8 +36,16 @@
  *
  * Limit, stated: CORE here is a throw-away local instance (loopback, minted
  * credentials). This is integration evidence, not a production run.
+ *
+ * Second limit, stated (CLM-0765): every submission now carries an
+ * `order_public_id` that MARKET verifies against the delivery service before
+ * it writes. Delivery is **not** part of this CORE chain, so it is a loopback
+ * HTTP stub answering `GET /store-orders/{id}` with a delivered, captured
+ * order — read through the shipped `DeliveryStoreOrderVerifier` adapter. The
+ * purchase rules themselves are proven in `customer-reviews.integration.test.ts`.
  */
 import { execFile } from "node:child_process";
+import { createServer, type Server } from "node:http";
 import { generateKeyPairSync, randomUUID } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import { fileURLToPath } from "node:url";
@@ -63,6 +71,7 @@ import { parseReviewRevisionWindowHours } from "../domain/customer-review.js";
 import type { Clock } from "../domain/time.js";
 import { createMarketplaceApp } from "../http/app.js";
 import { CoreHttpIdentityDirectory } from "../http/core-identity-directory.js";
+import { DeliveryStoreOrderVerifier } from "../http/delivery-store-order-verifier.js";
 import { ALL_MARKETPLACE_SCOPES, createTestKeyRegistry, signFor } from "./service-identity-support.js";
 import { DATABASE_URL, MODERATOR, OTHER_OWNER, OWNER, resetData, seedLeafCategory, setupPostgres, type PgFixture } from "./pg-harness.js";
 
@@ -110,6 +119,21 @@ class MovableClock implements Clock {
 let keySeed = 0;
 const idemKey = () => `idem-crcore-${randomUUID()}-${++keySeed}`;
 
+/** Delivery stand-in (CLM-0765): a loopback HTTP server holding completed store orders. */
+const storeOrders = new Map<string, Record<string, unknown>>();
+let orderSeed = 0;
+function completedOrder(customer: string, storeSlug: string): string {
+  const publicId = `WS-5${String(++orderSeed).padStart(9, "0")}`;
+  storeOrders.set(publicId, {
+    public_id: publicId,
+    customer_ref: customer,
+    store_slug: storeSlug,
+    fulfillment_state: "delivered",
+    payment_state: "captured",
+  });
+  return publicId;
+}
+
 describe.skipIf(!ENABLED)("ADR-078 · customer reviews ⇄ real WASLA CORE over HTTP", () => {
   let pg: PgFixture;
   let app: FastifyInstance;
@@ -117,6 +141,7 @@ describe.skipIf(!ENABLED)("ADR-078 · customer reviews ⇄ real WASLA CORE over 
   let keys: ReturnType<typeof createTestKeyRegistry>;
   let signingKey: UserAssertionSigningKey;
   let clock: MovableClock;
+  let delivery: Server;
   const core = ENABLED ? new CoreClient({ baseUrl: CORE_URL!, serviceToken: MARKET_TOKEN!, allowInsecureHttp: true, retryBaseDelayMs: 10 }) : (null as unknown as CoreClient);
 
   beforeAll(async () => {
@@ -131,6 +156,13 @@ describe.skipIf(!ENABLED)("ADR-078 · customer reviews ⇄ real WASLA CORE over 
     const publicKeys = userAssertionPublicKeysFromEnv({
       WASLA_USER_ASSERTION_PUBLIC_KEYS: JSON.stringify({ "ua-core-e2e": publicKey.export({ type: "spki", format: "der" }).toString("base64") }),
     });
+    delivery = createServer((req, res) => {
+      const order = storeOrders.get(decodeURIComponent((req.url ?? "").replace(/^\/store-orders\//u, "")));
+      res.writeHead(order === undefined ? 404 : 200, { "content-type": "application/json" });
+      res.end(JSON.stringify(order ?? { code: "DELIVERY_STORE_ORDER_NOT_FOUND" }));
+    });
+    await new Promise<void>((resolve) => delivery.listen(0, "127.0.0.1", resolve));
+    const deliveryBase = `http://127.0.0.1:${(delivery.address() as AddressInfo).port}`;
     app = createMarketplaceApp({
       mode: "postgres",
       services: {
@@ -141,6 +173,7 @@ describe.skipIf(!ENABLED)("ADR-078 · customer reviews ⇄ real WASLA CORE over 
           ...deps,
           reviewRevisionWindowHours: parseReviewRevisionWindowHours(WINDOW_TEXT)!,
           coreOrganizationId: CORE_ORG!,
+          storeOrders: new DeliveryStoreOrderVerifier({ baseUrl: deliveryBase, signRequest: () => ({}) }),
         }),
       },
       serviceIdentity: { keys, replayGuard: new InMemoryServiceTokenReplayGuard(), userAssertion: { mode: "enforce", publicKeys } },
@@ -151,6 +184,7 @@ describe.skipIf(!ENABLED)("ADR-078 · customer reviews ⇄ real WASLA CORE over 
 
   afterAll(async () => {
     await app?.close();
+    await new Promise<void>((resolve) => (delivery === undefined ? resolve() : delivery.close(() => resolve())));
     await pg?.close();
   });
 
@@ -267,7 +301,7 @@ describe.skipIf(!ENABLED)("ADR-078 · customer reviews ⇄ real WASLA CORE over 
     // clock, so a signal stamped in the future would (rightly) not yet be due.
     clock.set(new Date(Date.now() - 71 * HOUR).toISOString());
     const secretText = `نصٌّ خاصٌّ بالسوق ${randomUUID()}`;
-    const submitted = await call("POST", `/stores/${slug}/customer-reviews`, { obo: CUSTOMER, body: { rating: 4, body: secretText } });
+    const submitted = await call("POST", `/stores/${slug}/customer-reviews`, { obo: CUSTOMER, body: { order_public_id: completedOrder(CUSTOMER, slug), rating: 4, body: secretText } });
     expect(submitted.status, JSON.stringify(submitted.json)).toBe(201);
     const reviewId: string = submitted.json.review_id;
 
@@ -321,7 +355,7 @@ describe.skipIf(!ENABLED)("ADR-078 · customer reviews ⇄ real WASLA CORE over 
     await approvedStoreLinkedTo(slug, owner, OTHER_OWNER);
 
     clock.set(new Date(Date.now() - 73 * HOUR).toISOString());
-    const submitted = await call("POST", `/stores/${slug}/customer-reviews`, { obo: CUSTOMER_LATE, body: { rating: 5 } });
+    const submitted = await call("POST", `/stores/${slug}/customer-reviews`, { obo: CUSTOMER_LATE, body: { order_public_id: completedOrder(CUSTOMER_LATE, slug), rating: 5 } });
     expect(submitted.status, JSON.stringify(submitted.json)).toBe(201);
     const reviewId: string = submitted.json.review_id;
     expect(await relayOnce()).toBe("review relay · claimed=1 submitted=1 retried=0 dead_lettered=0");
