@@ -120,10 +120,90 @@ class Probe(unittest.TestCase):
         self.assertEqual(r["verdict"], "fail")
         self.assertEqual(r["ready"]["status"], 404)
 
-    def test_non_json_200_is_judged_by_status_and_flagged(self):
+    def test_non_json_200_liveness_is_judged_by_status_and_flagged(self):
         r = self._run({"/health": (200, b"OK"), "/ready": (200, READY)})
         self.assertEqual(r["verdict"], "ready")
         self.assertEqual(r["live"]["reason"], "body_not_json")
+
+    # ── R110-3: readiness must be a JSON object ─────────────────────────────
+    def test_ready_200_html_is_failure(self):
+        html = b"<html><body><h1>502 Bad Gateway</h1></body></html>"
+        r = self._run({"/health": (200, {"status": "ok"}), "/ready": (200, html)})
+        self.assertEqual(r["verdict"], "fail")
+        self.assertFalse(r["ready"]["ok"])
+        self.assertEqual(r["ready"]["reason"], "body_not_json")
+
+    def test_ready_200_malformed_json_is_failure(self):
+        r = self._run({"/health": (200, {"status": "ok"}),
+                       "/ready": (200, b'{"status": "ready", "checks": [')})
+        self.assertEqual(r["verdict"], "fail")
+        self.assertEqual(r["ready"]["reason"], "body_not_json")
+
+    def test_ready_200_json_array_is_failure(self):
+        r = self._run({"/health": (200, {"status": "ok"}), "/ready": (200, b'["ready"]')})
+        self.assertEqual(r["verdict"], "fail")
+        self.assertEqual(r["ready"]["reason"], "body_not_object")
+
+    def test_ready_200_valid_json_is_ready(self):
+        r = self._run({"/health": (200, {"status": "ok"}), "/ready": (200, READY)})
+        self.assertEqual(r["verdict"], "ready")
+        self.assertIsNone(r["ready"]["reason"])
+
+    # ── R110-2: the verdict reads the whole body, bounded ───────────────────
+    @staticmethod
+    def _late_failure_body(min_len):
+        # A failing check placed after long informational fields, as reproduced in
+        # review (543 bytes): a 400-byte read cut it off and judged the 200 healthy.
+        pad = [{"name": f"dep{i}", "ok": True, "detail": "x" * 40} for i in range(64)]
+        body = {"status": "ready", "dependencies": pad,
+                "checks": [DB_OK, {"name": "schema", "ok": False, "detail": "schema_missing"}]}
+        raw = json.dumps(body).encode()
+        assert len(raw) > min_len and raw.index(b"schema_missing") > min_len
+        return raw
+
+    def test_ready_late_failure_beyond_400_bytes_is_failure(self):
+        raw = self._late_failure_body(400)
+        r = self._run({"/health": (200, {"status": "ok"}), "/ready": (200, raw)})
+        self.assertEqual(r["verdict"], "fail")
+        self.assertIn("schema_missing", r["ready"]["reason"])
+        self.assertEqual(r["ready"]["body_bytes"], len(raw))
+        self.assertEqual(len(r["ready"]["body"].encode()), clh.REPORT_EXCERPT_BYTES,
+                         "the report keeps an excerpt; the verdict used the full body")
+
+    def test_liveness_late_failure_beyond_400_bytes_is_failure(self):
+        raw = json.dumps({"mode": "postgres", "note": "y" * 600,
+                          "status": "unavailable"}).encode()
+        r = self._run({"/health": (200, raw)}, "ready=none")
+        self.assertEqual(r["verdict"], "fail")
+        self.assertEqual(r["live"]["reason"], "status=unavailable")
+
+    def test_ready_body_over_cap_is_failure(self):
+        raw = json.dumps({"status": "ready", "pad": "z" * (clh.MAX_BODY_BYTES + 10)}).encode()
+        r = self._run({"/health": (200, {"status": "ok"}), "/ready": (200, raw)})
+        self.assertEqual(r["verdict"], "fail")
+        self.assertTrue(r["ready"]["body_too_large"])
+        self.assertTrue(r["ready"]["reason"].startswith("body_too_large"))
+
+    def test_health_body_over_cap_is_failure(self):
+        raw = json.dumps({"status": "ok", "pad": "z" * (clh.MAX_BODY_BYTES + 10)}).encode()
+        r = self._run({"/health": (200, raw)}, "ready=none")
+        self.assertEqual(r["verdict"], "fail")
+        self.assertTrue(r["live"]["reason"].startswith("body_too_large"))
+
+    def test_ready_body_exactly_at_cap_is_judged(self):
+        skeleton = json.dumps({"status": "ready", "pad": ""}).encode()
+        raw = json.dumps({"status": "ready",
+                          "pad": "a" * (clh.MAX_BODY_BYTES - len(skeleton))}).encode()
+        self.assertEqual(len(raw), clh.MAX_BODY_BYTES)
+        r = self._run({"/health": (200, {"status": "ok"}), "/ready": (200, raw)})
+        self.assertEqual(r["verdict"], "ready")
+        self.assertFalse(r["ready"]["body_too_large"])
+
+    def test_503_body_over_cap_is_failure(self):
+        raw = json.dumps({"status": "unavailable", "pad": "q" * (clh.MAX_BODY_BYTES + 1)}).encode()
+        r = self._run({"/health": (200, {"status": "ok"}), "/ready": (503, raw)})
+        self.assertEqual(r["verdict"], "fail")
+        self.assertTrue(r["ready"]["body_too_large"])
 
     # ── stopped service ─────────────────────────────────────────────────────
     def test_stopped_server_is_failure(self):

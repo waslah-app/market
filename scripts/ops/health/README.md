@@ -19,6 +19,8 @@
 - الجسمُ ينفي إن كان: `status` خارجَ `ok`/`ready`/`healthy`/`up`/`pass`؛ أو `database` كلمةَ إخفاق؛ أو عنصرٌ في `checks` بـ`ok: false` أو `detail` كلمةَ إخفاق (`schema_missing`، `unavailable`، `unreachable`…). لذلك `200 {"status":"unavailable"}` و`200 {"status":"degraded"}` إخفاق (RISK-0056).
 - `dependencies` معلوماتيّةٌ (`gates_readiness: false` في عقدِ `delivery`) فتُسجَّلُ ولا تُحكَم.
 - اتصالٌ مرفوضٌ أو منتهي المهلة إخفاق.
+- **الجسمُ يُقرأُ كاملًا حتى 64 KiB ويُحكَمُ كاملًا** (R110-2): فشلٌ متأخّرٌ بعدَ أوّلِ 400 بايت (`checks[].ok=false`) يبقى إخفاقًا. وجسمٌ أكبرُ من الحدّ إخفاقٌ بالسبب `body_too_large` لا نجاح. التقريرُ يحفظُ أوّلَ 400 بايت مقتطفًا فقط مع `body_bytes`.
+- **الجاهزيّةُ تتطلّبُ كائنَ JSON** (R110-3): 200 على `ready` بجسمٍ HTML أو JSON مشوّهٍ أو مصفوفةٍ إخفاقٌ (`body_not_json`/`body_not_object`). أمّا الحيويّةُ فـ200 غيرُ JSON يُحكَمُ بسطرِ الحالةِ ويُعلَّمُ `body_not_json`.
 
 ## رموزُ الخروج
 
@@ -31,6 +33,6 @@
 
 ## الاختبارات
 
-`python3 -m unittest scripts/ops/health/test_check_local_health.py -v` — مقابسُ HTTP حقيقيّةٌ بأجسامٍ منقولةٍ من عقودِ الخدماتِ، وتُشغَّلُ في CI ضمنَ `repo-structure`.
+`python3 -m unittest scripts/ops/health/test_check_local_health.py -v` — مقابسُ HTTP حقيقيّةٌ بأجسامٍ منقولةٍ من عقودِ الخدماتِ، وتُشغَّلُ في CI ضمنَ وظيفةِ `verify` — وهي سياقٌ مطلوبٌ في قاعدةِ حمايةِ `main` (R110-1)؛ لم تكن `repo-structure` مطلوبةً فلم يكن إخفاقُها يمنعُ الدمج.
 
 **NOT VERIFIED:** التشغيلُ على خدمةٍ فعليّةٍ من Market.

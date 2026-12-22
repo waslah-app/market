@@ -95,8 +95,6 @@ jobs:
         run: bash scripts/checks/validate-launch-board.sh
       - name: validate-work-claims
         run: bash scripts/checks/validate-work-claims.sh
-      - name: Local health probe tests on real sockets (#108)
-        run: python3 -m unittest scripts/ops/health/test_check_local_health.py -v
       - name: validate-db-backup-schedule (D-05)
         run: python3 scripts/checks/validate-db-backup-schedule.py && python3 scripts/checks/validate-db-backup-schedule.py --self-test
       - name: scan-secrets
@@ -284,6 +282,12 @@ jobs:
           # فهذا استرجاعُ التكافؤِ لا تخفيفُ شرطٍ — والفحصُ لم يُمَسّ.
           ref: ${{ github.head_ref || github.ref_name }}
           fetch-depth: 0
+      # R110-1 (#108): the probe's real-socket tests run inside `verify`, a required
+      # context of the main ruleset, so a change that breaks the probe blocks the merge.
+      # In `repo-structure`, which is not a required context, a failure would not.
+      # No ruleset or required-check list was changed for this.
+      - name: Local health probe tests on real sockets (#108)
+        run: python3 -m unittest scripts/ops/health/test_check_local_health.py -v
       # Merge Queue (CLM-0781): on `merge_group` there is no PR branch checked out. This names
       # the local branch after the queued PR's head (same commit, verified) and exports the
       # group's base, so the claim and state guards judge exactly what the queue will merge.

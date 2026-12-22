@@ -31,8 +31,12 @@ A body denies health/readiness when, read as JSON:
   * top-level `database` is present and is one of the failure words, or
   * any entry of top-level `checks` has `ok: false` or a failure-word `detail`.
 `dependencies` entries are informational (`gates_readiness: false` in the
-delivery contract) and are reported, never judged. A body that is not JSON is
-judged by the status line alone and flagged `body_not_json` in the report.
+delivery contract) and are reported, never judged.
+
+Bodies are read whole, up to 64 KiB, and judged whole (R110-2); a body over the
+cap fails as `body_too_large`, never passes. On readiness a 200 whose body is not
+a JSON object (HTML, malformed JSON, a bare array) fails (R110-3). On liveness a
+non-JSON 200 is judged by the status line and flagged `body_not_json`.
 
 A refused / timed-out connection is a failure (`status: null`).
 
@@ -44,7 +48,8 @@ Exit codes:
      nothing was measured that could call it ready. That is not success.
 
 Only GET is issued, without credentials. A JSON report records, per target and
-path, the status, elapsed time, verdict, reason and the first 400 bytes of body.
+path, the status, elapsed time, verdict, reason, body size and the first 400
+bytes of body (an excerpt for the report only; the verdict used the full body).
 """
 import json
 import sys
@@ -61,18 +66,38 @@ POSITIVE_STATUS = {"ok", "ready", "healthy", "up", "pass"}
 
 EXIT_OK, EXIT_FAIL, EXIT_USAGE, EXIT_NOT_CLAIMED = 0, 1, 2, 3
 
+# R110-2: the verdict reads the whole body up to this cap; a larger body fails as
+# `body_too_large`. The report keeps only REPORT_EXCERPT_BYTES of it.
+MAX_BODY_BYTES = 64 * 1024
+REPORT_EXCERPT_BYTES = 400
+NOT_JSON_REASONS = {"body_not_json", "body_not_object"}
+
+
+def _read_bounded(stream):
+    """Read the whole body up to MAX_BODY_BYTES (R110-2). Returns (body, too_large).
+
+    The verdict is taken on the full body, never on the report excerpt: a late
+    `checks[].ok=false` after 400 bytes must still fail. One byte past the cap is
+    read so an over-cap body is detected rather than silently truncated."""
+    body = stream.read(MAX_BODY_BYTES + 1)
+    if len(body) > MAX_BODY_BYTES:
+        return body[:MAX_BODY_BYTES], True
+    return body, False
+
 
 def _get(url, timeout):
+    """GET url -> (status, body, too_large, elapsed). status is None when no HTTP answer."""
     started = time.monotonic()
     try:
         with urllib.request.urlopen(url, timeout=timeout) as resp:
-            body = resp.read(400)
-            return resp.status, body, time.monotonic() - started
+            body, too_large = _read_bounded(resp)
+            return resp.status, body, too_large, time.monotonic() - started
     except urllib.error.HTTPError as err:
         with err:
-            return err.code, err.read(400), time.monotonic() - started
-    except (urllib.error.URLError, OSError, TimeoutError) as err:
-        return None, str(err).encode()[:400], time.monotonic() - started
+            body, too_large = _read_bounded(err)
+            return err.code, body, too_large, time.monotonic() - started
+    except (urllib.error.URLError, OSError, TimeoutError, ValueError) as err:
+        return None, str(err).encode(), False, time.monotonic() - started
 
 
 def body_denial(body):
@@ -105,23 +130,34 @@ def body_denial(body):
     return (True, "; ".join(reasons)) if reasons else (False, None)
 
 
-def _judge(base, path, timeout):
-    status, body, elapsed = _get(base + path, timeout)
+def _judge(base, path, timeout, require_json=False):
+    """Judge one GET. `require_json` is set for readiness (R110-3): a 200 whose body
+    is not a JSON object (an HTML error page from a proxy, malformed JSON) is not
+    readiness. Liveness keeps the status-line judgement and flags the body."""
+    status, body, too_large, elapsed = _get(base + path, timeout)
     if status is None:
         ok, reason = False, "connection_failed"
+    elif too_large:
+        ok, reason = False, f"body_too_large (>{MAX_BODY_BYTES} bytes)" + (
+            f" http_{status}" if status != 200 else "")
     elif status != 200:
         denied, why = body_denial(body)
         ok, reason = False, f"http_{status}" + (f" ({why})" if denied else "")
     else:
         denied, why = body_denial(body)
-        ok, reason = (not denied), why
+        if require_json and why in NOT_JSON_REASONS:
+            ok, reason = False, why
+        else:
+            ok, reason = (not denied), why
     return {
         "path": path,
         "status": status,
         "ok": ok,
         "reason": reason,
         "elapsed_s": round(elapsed, 3),
-        "body": body.decode("utf-8", "replace"),
+        "body_bytes": len(body) if status is not None else None,
+        "body_too_large": too_large,
+        "body": body[:REPORT_EXCERPT_BYTES].decode("utf-8", "replace"),
     }
 
 
@@ -156,7 +192,7 @@ def probe(target, timeout=5.0):
         result["ready"] = {"path": None, "ok": None, "reason": "ready_not_exposed"}
         result["verdict"] = "live_only" if result["live"]["ok"] else "fail"
     else:
-        result["ready"] = _judge(target["base"], target["ready"], timeout)
+        result["ready"] = _judge(target["base"], target["ready"], timeout, require_json=True)
         result["verdict"] = "ready" if (result["live"]["ok"] and result["ready"]["ok"]) else "fail"
     return result
 
