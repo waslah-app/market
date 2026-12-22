@@ -114,11 +114,14 @@ missing=()
 # invoker function in the fixture is deliberately absent from this list: it must NOT
 # be reported, because an invoker function borrows no privilege and flagging it would
 # break pg_trgm's 31 invoker functions that the runtime role needs.
+# role_probe_secdef_proc() is the procedure case (prokind 'p', CLM-0830): the setup's
+# revoke must reach procedures as well, which `ON FUNCTION` cannot do.
 for needle in "is a member of" "is owned by the runtime role" "TRUNCATE/TRIGGER/REFERENCES" "PUBLIC" "to PUBLIC" \
   "role_probe_usage_direct: runtime role holds USAGE outside public" \
   "role_probe_usage_public: runtime role holds USAGE outside public" \
   "role_probe_secdef_direct(): runtime role holds EXECUTE (SECURITY DEFINER" \
   "role_probe_secdef_public(): runtime role holds EXECUTE (SECURITY DEFINER" \
+  "role_probe_secdef_proc(): runtime role holds EXECUTE (SECURITY DEFINER" \
   "held through PUBLIC"; do
   grep -qF -- "$needle" <<<"$dirty_out" || missing+=("$needle")
 done

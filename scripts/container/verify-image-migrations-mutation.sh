@@ -39,6 +39,12 @@
 #   M12 the assertion stops restricting itself to SECURITY DEFINER ⇒ it must flag the
 #       invoker function too and fail, which is what keeps the rule from over-blocking
 #       pg_trgm's 31 invoker functions that the runtime role legitimately calls.
+#   M13 the revoke loop goes back to `ON FUNCTION` (the defect fixed in CLM-0830) ⇒
+#       the setup must fail on the SECURITY DEFINER procedure in the fixture; a gate
+#       that passes here never exercised the procedure branch of the loop.
+#   M14 an unauthorized EXECUTE on that procedure is re-granted after the revokes ⇒
+#       the assertion must name the procedure, proving it measures procedures with
+#       has_function_privilege and not only functions.
 #
 # Each expected failure is matched by a specific marker, never by "it exited
 # non-zero": M1–M3 run the whole gate, M4–M5 run the contaminated-role gate it
@@ -245,10 +251,35 @@ replace "$TMP/m12/infra/db/roles/least-privilege.sql" < <(
 expect_fail_run "M12 assertion stops restricting itself to SECURITY DEFINER (over-blocking)" "role_probe_plain" \
   env WASLA_IMAGE="$BASE" bash "$TMP/m12/scripts/container/verify-runtime-role-hardening.sh"
 
+# ── M13: السحبُ يعودُ إلى `ON FUNCTION` (العيبُ الذي عولِجَ في CLM-0830) ───────
+# PostgreSQL يرفضُ `REVOKE … ON FUNCTION` على إجراءٍ، فالمطلوبُ أن يسقطَ الإعدادُ
+# على إجراءِ التلويثِ `role_probe_secdef_proc()` ويسمّيَ السببَ. لو مرَّ لكان فرعُ
+# الإجراءاتِ في الحلقةِ غيرَ مُختبَرٍ أصلاً، وهو ما سمحَ للعيبِ بالمرورِ سابقاً.
+farm "$TMP/m13"
+sed 's/REVOKE ALL ON ROUTINE %I/REVOKE ALL ON FUNCTION %I/' \
+  "$ROOT/infra/db/roles/least-privilege.sql" | replace "$TMP/m13/infra/db/roles/least-privilege.sql"
+if grep -q 'REVOKE ALL ON ROUTINE %I' "$TMP/m13/infra/db/roles/least-privilege.sql"; then
+  printf '%s✗%s M13: the mutation did not apply (the ON ROUTINE revoke lines changed shape)\n' "$RED" "$RST"; FAILED=1
+else
+  expect_fail_run "M13 revoke loop back to ON FUNCTION (procedures not revocable)" "[role-hardening:setup-failed]" \
+    env WASLA_IMAGE="$BASE" bash "$TMP/m13/scripts/container/verify-runtime-role-hardening.sh"
+fi
+
+# ── M14: صلاحيةُ EXECUTE على الإجراءِ تُعادُ بعدَ السحبِ، قبلَ التأكيد ─────────
+# كـM11 لكن على إجراءٍ: التأكيدُ يجبُ أن يقيسَ الإجراءاتِ بـhas_function_privilege
+# ويسمّيَ الإجراءَ نفسَه، لا أن يقتصرَ على الدوالّ.
+farm "$TMP/m14"
+replace "$TMP/m14/infra/db/roles/least-privilege.sql" < <(
+  sed '/^-- 7\. Assertion:/i GRANT EXECUTE ON PROCEDURE public.role_probe_secdef_proc() TO wasla_runtime;' \
+    "$ROOT/infra/db/roles/least-privilege.sql"
+)
+expect_fail_run "M14 an unauthorized procedure EXECUTE is re-granted after the revoke" "effective EXECUTE on SECURITY DEFINER function public.role_probe_secdef_proc()" \
+  env WASLA_IMAGE="$BASE" bash "$TMP/m14/scripts/container/verify-runtime-role-hardening.sh"
+
 "${DOCKER[@]}" image rm -f "$BASE-mut-tsx-script" "$BASE-mut-tsx-binary" >/dev/null 2>&1 || true
 
 if ((FAILED)); then
   printf '%s✗ a mutation survived a gate — the gate is not measuring what it claims%s\n' "$RED" "$RST"
   exit 1
 fi
-printf '%s✓ all twelve mutations fail the gate they must fail (tsx ×2, GRANT-only setup, no contaminant, weakened probe, no PUBLIC revoke, no PUBLIC revoke on sequences, no PUBLIC default-sequence revoke, no SECURITY DEFINER revoke, probe blind to function EXECUTE, unauthorized function EXECUTE re-granted, over-broad assertion)%s\n' "$GRN" "$RST"
+printf '%s✓ all fourteen mutations fail the gate they must fail (tsx ×2, GRANT-only setup, no contaminant, weakened probe, no PUBLIC revoke, no PUBLIC revoke on sequences, no PUBLIC default-sequence revoke, no SECURITY DEFINER revoke, probe blind to function EXECUTE, unauthorized function EXECUTE re-granted, over-broad assertion, procedure revoke back to ON FUNCTION, unauthorized procedure EXECUTE re-granted)%s\n' "$GRN" "$RST"

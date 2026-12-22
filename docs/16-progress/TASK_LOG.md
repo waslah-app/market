@@ -1,3 +1,18 @@
+# 2026-12-22 — CLM-0830 — M2-02 — سحبُ `EXECUTE` عن الإجراءاتِ بـ`ON ROUTINE` (#75)
+
+- **Work Item(s):** M2-02 — والحالة لا تتغيّر.
+- **Status:** Released — يُقرأ الإفراج مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `feat/m2-02-runtime-migrations`
+- **النطاق:** `infra/db/roles/least-privilege.sql` · `scripts/container/fixtures/dirty-runtime-role.sql` · `scripts/container/verify-runtime-role-hardening.sh` · `scripts/container/verify-image-migrations-mutation.sh` · `ROADMAP.md`.
+- **السبب (FACT، مقيسٌ محليًا على PostgreSQL 17.x):** المقطع 5ب يختار `p.prokind IN ('f','p')` ثم ينفّذ `REVOKE ALL ON FUNCTION` في موضعين. على قاعدةٍ فيها إجراءُ `SECURITY DEFINER` يرفض PostgreSQL الأمر (`ERROR 42809: public.p_secdef() is not a function`) فيسقط الإعداد كلّه. لم يكن في التلويث إجراءٌ، فلم يُختبر فرع `'p'` قط.
+- **الإصلاح:** `ON ROUTINE` (PG 11+) في موضعي السحب وفي منح القائمة المسموحة. التلويث صار يحمل `role_probe_secdef_proc()` (إجراء `SECURITY DEFINER` بمنحٍ مباشر وعبر `PUBLIC`) وإبرتُه مطلوبة في الضبط السلبي. طفرتان جديدتان: M13 تعيد `ON FUNCTION` فيجب أن يسقط الإعداد (`[role-hardening:setup-failed]`، والسبب المقيس `42809 ... is not a function`)، وM14 تعيد منح `EXECUTE` على الإجراء قبل التأكيد فيجب أن يسمّيه التأكيد. لم يتغيّر نطاق `SECURITY INVOKER`؛ دوالّ `pg_trgm` باقية.
+- **Evidence (محلّي، ليس CI):** على PostgreSQL 17 محليًا، وبمحاكٍ لـ`docker run` يشغّل `pg-probe.mjs` بـ`PGX_PG_MODULE`: `verify-runtime-role-hardening.sh` نجح (35 مخالفة قبل الإعداد، نظيف بعده، تكرار آمن)، والطفرات M4–M14 أسقطت البوابة كلٌّ بعلامتها. M1–M3 تحتاج بناء الصورة فلم تُشغَّل محليًا.
+- **غير المقيس:** حكم `image-supply-chain` على الرأس المدفوع هو الحاسم؛ لا يُدّعى نجاحٌ قبله. لا تطبيق على أي قاعدة حقيقية.
+- **Risk(s):** none جديد — قاعدة اختبار مؤقتة، لا بيانات إنتاج ولا أسرار.
+- **Deployment:** none.
+- **Next:** دفع الرأس، الفحوص المطلوبة، ثم مراجعة Code Owner مستقلة على الرأس الجديد.
+
 # 2026-12-21 — CLM-0828 — M0-08 — إعادةُ قياسِ العدّاداتِ الحركيّةِ في BASELINE على main (#101)
 
 - **Work Item(s):** M0-08

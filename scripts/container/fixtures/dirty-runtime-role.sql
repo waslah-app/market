@@ -171,6 +171,23 @@ GRANT EXECUTE ON FUNCTION public.role_probe_secdef_public() TO PUBLIC;
 -- Its EXECUTE surviving the setup is the correct outcome, not a defect.
 GRANT EXECUTE ON FUNCTION public.role_probe_plain() TO wasla_runtime;
 
+-- 12هـ: a SECURITY DEFINER *procedure*, EXECUTE held through PUBLIC (the default)
+--      and granted to the role by name as well. The setup selects prokind 'f' and
+--      'p', so it must revoke procedures too — and PostgreSQL refuses
+--      `REVOKE ... ON FUNCTION` on a procedure ("... is not a function"), which made
+--      the whole setup abort on any database holding one (measured on PostgreSQL 17,
+--      CLM-0830). Without this case no test ever exercised the 'p' branch, so the
+--      defect passed every gate. The probe must name it before setup, and the setup
+--      must complete and leave it non-executable for the runtime role.
+CREATE OR REPLACE PROCEDURE public.role_probe_secdef_proc()
+LANGUAGE plpgsql SECURITY DEFINER AS $$
+BEGIN
+  EXECUTE 'DROP TABLE IF EXISTS public.role_probe_never_dropped';
+END $$;
+ALTER PROCEDURE public.role_probe_secdef_proc() OWNER TO wasla_migrator;
+GRANT EXECUTE ON PROCEDURE public.role_probe_secdef_proc() TO PUBLIC;
+GRANT EXECUTE ON PROCEDURE public.role_probe_secdef_proc() TO wasla_runtime;
+
 -- 12د: a future function, to measure the default-privilege path the same way the
 -- table and sequence sections do. Without the file's default-privilege revoke, a
 -- function the migrator creates after setup would hand PUBLIC EXECUTE again.

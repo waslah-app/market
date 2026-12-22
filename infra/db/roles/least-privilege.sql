@@ -236,9 +236,14 @@ BEGIN
        AND p.prosecdef
        AND p.prokind IN ('f', 'p')
   LOOP
-    EXECUTE format('REVOKE ALL ON FUNCTION %I.%I(%s) FROM PUBLIC',
+    -- ON ROUTINE, not ON FUNCTION: the loop selects prokind 'f' and 'p', and
+    -- PostgreSQL refuses `REVOKE ... ON FUNCTION` on a procedure ("... is not a
+    -- function"), which aborted the whole setup on any database holding a SECURITY
+    -- DEFINER procedure (measured on PostgreSQL 17, CLM-0830). ROUTINE (PG 11+)
+    -- names a function or a procedure, so both kinds are revoked by the same line.
+    EXECUTE format('REVOKE ALL ON ROUTINE %I.%I(%s) FROM PUBLIC',
                    fn.nspname, fn.proname, fn.args);
-    EXECUTE format('REVOKE ALL ON FUNCTION %I.%I(%s) FROM wasla_runtime',
+    EXECUTE format('REVOKE ALL ON ROUTINE %I.%I(%s) FROM wasla_runtime',
                    fn.nspname, fn.proname, fn.args);
   END LOOP;
 
@@ -248,7 +253,7 @@ BEGIN
   FOR fn IN
     SELECT name FROM unnest(allowed_functions) AS t(name)
   LOOP
-    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO wasla_runtime', fn.name);
+    EXECUTE format('GRANT EXECUTE ON ROUTINE %s TO wasla_runtime', fn.name);
   END LOOP;
 END
 $$;
