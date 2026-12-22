@@ -1,3 +1,22 @@
+# 2026-12-22 — CLM-0838 — M6-18B — أهدافُ فحصِ الصحّةِ الملتزَمة وتشغيلُه على خدماتٍ حقيقيّة (#108)
+
+- **Work Item(s):** M6-18B
+- **Status:** Released — يُقرأ الإفراج مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `ops/clm-0838-health-targets-real-services-108`
+- **النطاق:** `infra/local/health-targets.txt` · `scripts/ops/health/check-local-health.py` · `scripts/ops/health/test_health_targets.py` · `scripts/ops/health/test_check_local_health_real.py` · `scripts/ops/health/README.md` · `.github/workflows/ci.yml` · `docs/12-testing/2026-12-22-clm-0838-local-health-real-services.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** أُعيدَ فتحُ #108: إغلاقُه بعدَ #110 لم يحقّقِ المعيارَ 1 (أهدافٌ ملتزَمةٌ مشتقّة) ولا 3 (CI على خدمةٍ حقيقيّة). وكانَ #110 نفسُه يُعلِنُ «NOT VERIFIED: لم يُوجَّه إلى خدمةٍ فعليّة».
+- **الإصلاح:** ملفُّ أهدافٍ ملتزَمٌ للخدماتِ الافتراضيّةِ في compose؛ خيارا `--targets-file` و`--base`؛ حارسُ اشتقاقٍ في `verify`؛ وخطوةٌ في `db-integration-shared` تُقلِعُ marketplace/search/delivery من المصدرِ على PostgreSQL 17 بعدَ هجراتِها.
+- **اكتشافٌ أثناءَ العمل:** الحارسُ كشفَ أنّ `search` يملكُ `/search/ready` محميًّا بـ`search:ready:read` (401 بلا رمز)؛ فأُعلِنَ `ready=none` باستثناءٍ يتحقّقُ منه الحارس (يسقطُ إن صارَ المسارُ مفتوحًا).
+- **Tests:** الحارس 13 · التشغيلُ الحقيقيّ 4 (سليمة → 3 و0، متوقّفة → 1، قاعدةٌ مفقودة → 1، و401 لـ`search`) · اختباراتُ المقابسِ الـ25 القائمةُ ناجحة. ضوابطُ سلبيّةٌ مسجّلةٌ في ملفِّ الدليل.
+- **حدٌّ مُعلَن (NOT VERIFIED):** لا تشغيلَ داخلَ حزمةِ compose ولا على خادمٍ مستضاف؛ الخطوةُ داخلَ `db-integration-shared` المطلوبة، لا وظيفةٌ جديدة (لا تغييرَ لقاعدةِ الحماية).
+- **Risk(s):** لا شيفرةَ إنتاجٍ تتغيّر سوى خيارينِ في أداةِ قراءةٍ فقط؛ لا نشر.
+- **Evidence:** `docs/12-testing/2026-12-22-clm-0838-local-health-real-services.md`.
+- **Deployment:** none.
+- **Next:** مراجعةُ مالكِ شيفرةٍ مستقلّ؛ وبعدَ الدمجِ والتحقّقِ من `main` يُغلَقُ #108 بالدليل.
+
+---
+
 # 2026-12-22 — CLM-0837 — M0-53 — لا استبدالَ أوامرَ بالعلامةِ المائلة في أيِّ شِيلّ
 
 - **Work Item(s):** M0-53 — والحالةُ لا تتغيّر.
