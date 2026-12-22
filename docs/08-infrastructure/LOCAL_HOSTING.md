@@ -66,6 +66,14 @@
 `scripts/local/stack-smoke.sh` (سيرُ العملِ `.github/workflows/local-stack.yml`، على كلِّ طلبِ دمجٍ يمسُّ مساراتِه أيّاً كانت قاعدتُه) يقيسُ الادّعاءاتِ ويُسقِطُ الوظيفةَ عندَ أيِّ مخالفةٍ. **ليسَ فحصاً مطلوباً للدمج** — إدراجُه قرارُ المالك — التفصيلُ في
 [`docs/12-testing/2026-12-17-clm-0791-local-stack.md`](../12-testing/2026-12-17-clm-0791-local-stack.md).
 
+### 4.1 فحصُ الصحّةِ بأهدافٍ ملتزَمة (CLM-0838 · CLM-0839 · #108)
+
+أهدافُ الفحصِ لهذه الحزمةِ ملتزَمةٌ في [`infra/local/health-targets.txt`](../../infra/local/health-targets.txt): `marketplace` و`search` و`delivery` بعناوينِ الشبكةِ الداخليّة `http://<name>:8080`، ومشتقّةٌ من هذه الحزمةِ ومن مصدرِ كلِّ خدمة؛ و`scripts/ops/health/test_health_targets.py` في `verify` يُسقِطُ الدمجَ إن انحرفت. من داخلِ الشبكة:
+
+    python3 scripts/ops/health/check-local-health.py --targets-file infra/local/health-targets.txt
+
+ومن المضيفِ (المنافذُ غيرُ منشورةٍ خارجَ الحافّةِ، §2) يُغيَّرُ العنوانُ وحدَه بـ`--base NAME=URL`. الخروجُ 3 يعني «حيٌّ ولا جاهزيّةَ مقيسة» (`marketplace` بلا مسار، و`search` مسارُه يطلبُ رمزَ خدمة) — **ليس نجاحًا**. التشغيلُ على الخدماتِ الحقيقيّةِ على PostgreSQL مقيسٌ في `db-integration-shared` (سليمة/متوقّفة/قاعدةٌ مفقودة) — الدليل [`docs/12-testing/2026-12-22-clm-0838-local-health-real-services.md`](../12-testing/2026-12-22-clm-0838-local-health-real-services.md). **NOT VERIFIED:** التشغيلُ داخلَ `docker compose up` أو على الخادمِ المستضاف.
+
 ## 5. فجواتٌ مفتوحة (لا تُغلَقُ بهذا الملفّ)
 
 | # | الفجوة | المالك |
