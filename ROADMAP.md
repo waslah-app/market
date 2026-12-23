@@ -9,6 +9,8 @@ CLM-0776 (2026-12-15): M0-45 — **CODEOWNERS:** @xuuux-voox المالكُ ال
 
 # WASLA MARKET — Roadmap
 
+CLM-0841 (2026-12-23): M0-08 — **`baseline-measure.yml` يدويٌّ لقياسِ BASELINE (#101):** `workflow_dispatch` فقط يُشغِّلُ `scripts/verify.sh` كاملاً على مُشغِّلِ GitHub ويرفعُ سجلَّه ومُخرَجَ `scripts/baseline.sh --log` أثراً. لا يلتزمُ شيئاً ولا يأخذُ سرّاً ولا يكتب، وليسَ فحصاً مطلوباً. `BASELINE.json` لم يُعدَّل. راجع `docs/16-progress/TASK_LOG.md`.
+
 CLM-0840 (2026-12-23): M8-04 — **رفعُ تثبيتِ CORE إلى `a75c3d61`** بعدَ CORE #186 (ADR 0039): تغيّرَ سطحُ عقدِ CORE في `contracts/openapi/core-v1.yaml` و`contracts/registry.json` و`src/modules/trust/http.ts` (تجميدُ `POST /v1/trust/commands` بـ410). MARKET لا يستدعي هذا المسار، ولا تغييرَ في `db/`. راجع `docs/16-progress/TASK_LOG.md`.
 
 CLM-0838 (2026-12-22): M6-18B — **#108 المعياران 1 و3:** أهدافُ فحصِ الصحّةِ ملتزَمةٌ في `infra/local/health-targets.txt` ومشتقّةٌ من compose ومصدرِ الخدمات بحارسٍ في `verify`، والفحصُ يُشغَّلُ على marketplace/search/delivery الحقيقيّةِ على PostgreSQL في خطوةٍ من `db-integration-shared` المطلوبة (سليمة/متوقّفة/قاعدةٌ مفقودة). لا تشغيلَ على خادمٍ مستضاف.
