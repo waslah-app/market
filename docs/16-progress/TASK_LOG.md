@@ -1,3 +1,16 @@
+# 2026-12-23 — CLM-0843 — `baseline-measure.yml`: رمزُ قراءةٍ للمنصّة
+- **Work Item(s):** M0-08 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `ci/clm-0843-baseline-measure-gh-read`
+- **النطاق:** `.github/workflows/baseline-measure.yml` · `scripts/checks/validate-workflow-supply-chain.sh` (نصُّ الجرد) · `docs/12-testing/BASELINE_FORMAT.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** التشغيلُ اليدويُّ الأوّلُ بعدَ دمجِ #119 (run 51237880241، job 158266906399، `main` `7a7633d2`) انتهى بـ`verify.sh exit: 1`. السجلُّ: «23) نضارةُ الفروعِ على المنصّةِ (M0-44)» و«27) الدمجُ يُغلِقُ الدورة (M0-52)» أخفقتا بـ«تعذّرَ قراءةُ طلباتِ الدمجِ المفتوحةِ من المنصّة — fail-closed». وظيفةُ `verify` في `ci.yml` تمنحُ `pull-requests: read` و`GH_TOKEN: ${{ github.token }}`، والسيرُ الجديدُ لم يمنحهما. أُضيفا على مستوى الوظيفة؛ لا سرَّ مستودعٍ ولا كتابة.
+- **ما لم يُفعل:** لم تُنسَخ أيُّ قيمةٍ من التشغيلِ الأحمرِ إلى `BASELINE.json`.
+- **Risk(s):** none — قراءةٌ فقط.
+- **Deployment:** none.
+- **الدليلُ الحاسم:** تشغيلٌ يدويٌّ بعدَ الدمجِ يُظهِرُ `verify.sh exit: 0`.
+- **Next:** مراجعةُ مالكٍ آخرَ من مالكي الشيفرة.
+---
 # 2026-12-23 — CLM-0841 — `baseline-measure.yml`: قياسُ BASELINE على مُشغِّلٍ حقيقيٍّ (#101)
 - **Work Item(s):** M0-08 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.

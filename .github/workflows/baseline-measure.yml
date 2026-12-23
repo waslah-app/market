@@ -6,7 +6,8 @@
 # 2-core sandbox cannot produce one (vitest workers killed, exit code 9). This
 # run keeps the full log and the generated baseline as artifacts.
 #
-# It changes nothing: it commits nothing, takes no secret, writes nothing, and
+# It changes nothing: it commits nothing, takes no repository secret (only the
+# read-only github.token, as ci.yml verify does), writes nothing, and
 # is not a required check. A human reads the artifact and opens a reviewed PR.
 # A failing verify.sh fails this run after the artifacts are uploaded, so a
 # red measurement is never stored as green.
@@ -31,6 +32,13 @@ jobs:
     name: baseline-measure
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    # Like ci.yml's verify job: the governance gate reads open PRs and
+    # branches (M0-44, M0-52) and fails closed in CI without a read token.
+    permissions:
+      contents: read
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
