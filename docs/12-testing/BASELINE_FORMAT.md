@@ -125,6 +125,7 @@ cp artifacts/baseline/baseline.json docs/12-testing/BASELINE.json   # 3) يُث�
 bash scripts/checks/validate-baseline.sh             # 4) يُبرهَن
 ```
 
+- **مصدرُ السجلِّ (CLM-0841، #101):** سيرُ `baseline-measure.yml` اليدويُّ يُشغِّلُ `scripts/verify.sh` كاملاً على مُشغِّلِ GitHub ويرفعُ `verify.log` ومُخرَجَ `baseline.sh --log` أثراً. لا يلتزمُ `BASELINE.json`؛ تحديثُه PR مستقلٌّ يُراجَعُ ويذكرُ رقمَ التشغيلِ والالتزام. وتشغيلٌ أحمرُ قياسٌ فاشلٌ لا أساس.
 - بلا `--log` تُسجَّل العدَّاداتُ الحركيّةُ `null` و`measured=false` — **ولا تُلفَّق
   ولا تُورَّث من تشغيلٍ سابقٍ**: العددُ المفقودُ يُرى والموروثُ يُصدَّق.
 - شجرةٌ مُعدَّلةٌ عندَ التوليدِ (`dirty=true`) تقتضي `BASELINE_DIRTY_REASON="…"`

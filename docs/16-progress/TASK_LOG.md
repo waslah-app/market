@@ -1,3 +1,16 @@
+# 2026-12-23 — CLM-0841 — `baseline-measure.yml`: قياسُ BASELINE على مُشغِّلٍ حقيقيٍّ (#101)
+- **Work Item(s):** M0-08 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `ci/clm-baseline-verify-dispatch`
+- **النطاق:** `.github/workflows/baseline-measure.yml` (جديد) · `scripts/checks/validate-workflow-supply-chain.sh` (سطرُ الجرد) · `docs/12-testing/BASELINE_FORMAT.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** عدّاداتُ `BASELINE.json` الحركيّةُ من سجلِّ 2026-12-09 (#101). محاولةُ القياسِ في sandbox بنواتين و7GB على `474256bc` أخفقت بيئيّاً (عمّالُ vitest قُتلوا بـexit code 9)، ووظيفتا `verify` و`test` في CI لا تحفظانِ سجلَّ `verify.sh` كاملاً. فالمطلوبُ سجلٌّ كاملٌ من مُشغِّلٍ حقيقيٍّ يُقرأُ قبلَ أيِّ تعديلٍ لـ`BASELINE.json`.
+- **السلوك:** `workflow_dispatch` فقط · `contents: read` · بلا سرّ · node 26.15.0 وpnpm 9.15.9 كـ`ci.yml` · يرفعُ `verify.log` ومُخرَجَ `baseline.sh --log` (30 يوماً) · `verify.sh` الفاشلُ يُفشِلُ التشغيلَ بعدَ الرفع. ليسَ فحصاً مطلوباً ولم يُغيَّرْ أيُّ ruleset.
+- **Risk(s):** none — لا يمسُّ بياناتِ الإنتاجِ ولا الأسرارَ ولا النشر.
+- **Deployment:** none.
+- **الدليلُ الحاسم:** `validate-workflow-supply-chain.sh` (18 سيرَ عملٍ مُعلَناً ومُثبَّتاً) على هذا الطلب؛ والقياسُ نفسُه بعدَ الدمجِ بتشغيلٍ يدويٍّ، ثمَّ PR مستقلٌّ لـ`BASELINE.json` يُراجَع.
+- **Next:** مراجعةُ مالكٍ آخرَ من مالكي الشيفرة.
+---
 # 2026-12-23 — CLM-0840 — رفعُ تثبيتِ CORE إلى `a75c3d61` (CORE #186)
 
 - **Work Item(s):** M8-04 (وظيفةُ `core-e2e`) — والحالةُ لا تتغيّر.
