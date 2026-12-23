@@ -1,3 +1,23 @@
+# 2026-12-24 — CLM-0846 — أساسٌ من أثرِ `baseline-measure` كما هو على `main` `de43a22e` (run 51451233052)
+- **Work Item(s):** M0-08 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `test/clm-0846-baseline-de43a22e`
+- **النطاق:** `docs/12-testing/BASELINE.json` · `docs/12-testing/BASELINE.txt` · `docs/12-testing/baseline-sources/2026-12-23-baseline-measure-run-51451233052-main-de43a22e.txt` · `docs/16-progress/` · `ROADMAP.md`.
+- **القياس:** التشغيلُ اليدويُّ الوحيدُ بعدَ دمجِ #123، وهو run 51451233052 (الوظيفة 158992930840)، على `main` `de43a22eabd822de8be7f30f4623512f4c702779`. النتيجة: **`verify.sh exit: 0`**، ونجحت خطوةُ «the artifact passes gate 4 as-is».
+- **الالتزام:** ملفّاتُ الأثرِ الثلاثةُ كما خرجت، مطابقةٌ بايتًا ببايتٍ (`cmp`)، دونَ أيِّ تحرير:
+  - السجلُّ في مسارِه.
+  - `baseline.json` إلى `BASELINE.json`.
+  - `baseline.txt` إلى `BASELINE.txt`.
+- **النتيجة:**
+  - `tests_passed` 6459، و`test_files_executed` 455.
+  - `governance_suite_cases` من 872 إلى 876، والفاشلُ 0.
+  - `verify_overall` passed، و`dirty` false، والبصمةُ لم تتغيّر (`sha256:a47e2d48…`).
+  - `env` هو بيئةُ المُشغِّل: node v26.15.0 وpnpm 9.15.9.
+- **Risk(s):** none.
+- **Deployment:** none.
+- **Next:** مراجعةُ مالكٍ آخرَ من مالكي الشيفرة.
+---
 # 2026-12-23 — CLM-0845 — `baseline.sh`: سجلٌّ ملوَّنٌ يُعَدّ، وسجلُّ `--log` لا يُعدِّلُ الشجرة (R-122-1، R-122-2)
 - **Work Item(s):** M0-08 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
