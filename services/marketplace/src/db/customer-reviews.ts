@@ -182,33 +182,32 @@ export class PostgresCustomerReviewStore {
     return row === undefined ? undefined : toReview(row);
   }
 
-  async findActiveByReviewer(storeId: string, reviewerPublicId: string): Promise<CustomerReviewRecord | undefined> {
-    const rows = await this.db
-      .select()
-      .from(customerReviews)
-      .where(
-        and(
-          eq(customerReviews.storeId, storeId),
-          eq(customerReviews.reviewerPublicId, reviewerPublicId),
-          eq(customerReviews.status, "active"),
-        ),
-      )
-      .limit(1);
-    const row = rows[0];
-    return row === undefined ? undefined : toReview(row);
-  }
-
   /**
-   * أقدمُ بدايةِ مدّةٍ للعميلِ في هذا المتجرِ عبرَ تقييماتِه كلِّها، النشطةِ والمسحوبة (CLM-0765).
-   * `undefined` = لا تقييمَ سابقاً فالمدّةُ تبدأ الآن. والتقييمُ الجديدُ بعد سحبٍ يرثها.
+   * موقفُ العميلِ في هذا المتجرِ **بجملةٍ واحدةٍ، أي بلقطةٍ واحدة** (R-124-1، CLM-0847):
+   * - `activeExists`: هل له تقييمٌ نشط.
+   * - `earliestWindowStart`: أقدمُ بدايةِ مدّةٍ عبرَ تقييماتِه كلِّها، النشطةِ والمسحوبة (CLM-0765).
+   *   `undefined` = لا تقييمَ سابقاً فالمدّةُ تبدأ الآن، والتقييمُ الجديدُ بعدَ سحبٍ يرثها.
+   *
+   * كانت قراءتين منفصلتين تحتَ READ COMMITTED، فكان كاتبٌ منافسٌ يلتزمُ بينهما يُرى في الثانيةِ
+   * دونَ الأولى، فيُرفَضُ الطلبُ بخطأِ المدّةِ (422) بدلَ «موجود» (409). والجملةُ الواحدةُ تقرأُ
+   * الحقلين من لقطةٍ واحدة: إمّا ترى المنافسَ فتجيبُ 409، وإمّا لا تراه فيحرسُ القيدُ الفريد.
    */
-  async earliestWindowStart(storeId: string, reviewerPublicId: string): Promise<string | undefined> {
+  async reviewerStanding(
+    storeId: string,
+    reviewerPublicId: string,
+  ): Promise<{ readonly activeExists: boolean; readonly earliestWindowStart: string | undefined }> {
     const rows = await this.db
-      .select({ startedAt: sql<Date | string | null>`min(${customerReviews.revisionWindowStartedAt})` })
+      .select({
+        activeExists: sql<boolean | null>`bool_or(${customerReviews.status} = 'active')`,
+        startedAt: sql<Date | string | null>`min(${customerReviews.revisionWindowStartedAt})`,
+      })
       .from(customerReviews)
       .where(and(eq(customerReviews.storeId, storeId), eq(customerReviews.reviewerPublicId, reviewerPublicId)));
     const startedAt = rows[0]?.startedAt;
-    return startedAt === null || startedAt === undefined ? undefined : iso(new Date(startedAt));
+    return {
+      activeExists: rows[0]?.activeExists === true,
+      earliestWindowStart: startedAt === null || startedAt === undefined ? undefined : iso(new Date(startedAt)),
+    };
   }
 
   /** صفحةُ تقييماتِ متجرٍ — الأحدثُ تقديماً أوّلاً، وبمُرشِّحِ حالةٍ اختياريّ. */

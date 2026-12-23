@@ -231,6 +231,27 @@ describe.skipIf(!PG_ENABLED)("ADR-078 · تقييماتُ العملاءِ فو�
     expect(rows[0].n).toBe(1);
   });
 
+  // R-124-1 (CLM-0847): السباقُ الرباعيُّ مكرَّراً 200 مرّةً بلا مدّةٍ مضبوطة (المسارُ الذي كان يرمي
+  // 422 حين يرى الكاتبُ صفَّ منافسِه في قراءةِ المدّةِ ولا يراه في قراءةِ «النشط»). الجوابُ دائماً
+  // `[201, 409, 409, 409]` بـ`CUSTOMER_REVIEW_ALREADY_EXISTS`، ولا 422 إطلاقاً.
+  it("R-124-1: السباقُ الرباعيُّ 200 مرّةً — دائماً `[201, 409, 409, 409]` ولا 422", async () => {
+    await build();
+    await approvedStore();
+    const seen = new Map<string, number>();
+    for (let round = 0; round < 200; round += 1) {
+      const reviewer = `WS-3${String(round).padStart(9, "0")}`;
+      const results = await Promise.all([submit(reviewer), submit(reviewer), submit(reviewer), submit(reviewer)]);
+      const statuses = results.map((r) => r.statusCode).sort();
+      const key = statuses.join(",");
+      seen.set(key, (seen.get(key) ?? 0) + 1);
+      expect(statuses, `round ${round}: ${results.map((r) => r.body).join(" | ")}`).toEqual([201, 409, 409, 409]);
+      for (const r of results.filter((x) => x.statusCode === 409)) expect(r.json().error.code).toBe("CUSTOMER_REVIEW_ALREADY_EXISTS");
+    }
+    expect([...seen.keys()]).toEqual(["201,409,409,409"]);
+    const { rows } = await pg.pool.query(`SELECT count(*)::int AS n, count(DISTINCT reviewer_public_id)::int AS r FROM customer_reviews`);
+    expect(rows[0]).toEqual({ n: 200, r: 200 });
+  }, 180_000);
+
   it("المالكُ وعضوُ الطاقمِ النشطُ `422 CUSTOMER_REVIEW_SELF_REVIEW` ولو بطلبٍ مكتملٍ باسمهم (CLM-0765)؛ ومالكُ متجرٍ آخرَ يُقيِّم", async () => {
     await build();
     await approvedStore();

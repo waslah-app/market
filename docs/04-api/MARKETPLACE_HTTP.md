@@ -107,7 +107,7 @@
 | العمليّة | الصلاحيّة | الفاعل | أهمُّ الأجوبة |
 |---|---|---|---|
 | `GET /stores/{storeSlug}/customer-reviews` | `marketplace:customer-review:read` | — | `200` صفحةٌ، الأحدثُ أوّلاً، `status` اختياريّ · `400` مُرشِّحٌ أو موضعٌ مشوَّه |
-| `POST /stores/{storeSlug}/customer-reviews` | `marketplace:customer-review:write` | المُقيِّمُ من `obo` | `201` · `400` بلا `order_public_id` · `409 CUSTOMER_REVIEW_ALREADY_EXISTS` (للمتجرِ أو للطلبِ نفسِه) · `422 CUSTOMER_REVIEW_SELF_REVIEW` / `STORE_NOT_APPROVED` / `…_PURCHASE_NOT_FOUND` / `…_PURCHASE_NOT_COMPLETED` / `…_PURCHASE_REFUNDED` / `…_WINDOW_CLOSED` (إعادةُ تقديمٍ بعدَ المدّة) · `503` حينَ يتعذّرُ التحقّقُ من الطلب |
+| `POST /stores/{storeSlug}/customer-reviews` | `marketplace:customer-review:write` | المُقيِّمُ من `obo` | `201` · `400` بلا `order_public_id` · `409 CUSTOMER_REVIEW_ALREADY_EXISTS` (للمتجرِ أو للطلبِ نفسِه، وفي التقديمِ المتزامنِ دائمًا 409 لا 422: R-124-1) · `422 CUSTOMER_REVIEW_SELF_REVIEW` / `STORE_NOT_APPROVED` / `…_PURCHASE_NOT_FOUND` / `…_PURCHASE_NOT_COMPLETED` / `…_PURCHASE_REFUNDED` / `…_WINDOW_CLOSED` (إعادةُ تقديمٍ بعدَ المدّة) · `503` حينَ يتعذّرُ التحقّقُ من الطلب |
 | `POST …/{reviewId}/amend` | `write` | المُقيِّمُ وحدَه | `200` · `404` لغيرِه · `409 …_REVISION_STALE` / `…_RETRACTED` · `422 …_REVISION_DISABLED` / `…_WINDOW_CLOSED` |
 | `POST …/{reviewId}/retract` | `write` | المُقيِّمُ وحدَه | كالتعديل؛ السحبُ نهائيّ |
 | `POST …/{reviewId}/admin-revisions` | `marketplace:customer-review:moderate` | المُشرفُ من `obo` | `200` · رمزُ سببٍ إلزاميٌّ من قائمةٍ مقفلة · يعمل بعد المدّةِ وبلا مدّة |

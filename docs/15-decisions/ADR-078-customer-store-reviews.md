@@ -186,3 +186,12 @@ The owner's D-04 states principles. It does **not** approve F1 or the merge.
 | Logs | Fastify's default request log has method, URL and remote address. It has no bodies and no headers, so it has no OBO token. Review URLs contain store and review ids only. | Proxy or edge logs outside this service are out of scope here. |
 | Chain verifiable after erasure | `customer_review_audit_problems()` checks the commitment chain and reports `erasure_residue`. Tests: intact chain after erasure; tampering detected. | Tamper-evident, not tamper-proof (owner or superuser). |
 | No practical recovery | Raw values and salt are nulled in the same transaction. Commitments are SHA-256 over the salt plus the value. | Only backups and copies held outside the database. |
+
+### Concurrent submissions always answer 409, never 422 (R-124-1, CLM-0847, 2026-12-24)
+
+`submitReview` read "an active review exists" (`findActiveByReviewer`) and "the earliest window start" (`earliestWindowStart`) as two statements. Under READ COMMITTED each statement has its own snapshot, so a competing submission that committed between them was visible to the second read but not the first. The window check then ran on the competitor's start. With no window configured that is `422 CUSTOMER_REVIEW_REVISION_DISABLED`, and with an expired window it is `…_WINDOW_CLOSED`. The answer should have been `409 CUSTOMER_REVIEW_ALREADY_EXISTS`.
+
+This was observed in CI (market #124, `db-integration-shared` attempt 1: `[201, 409, 409, 422]`) and reproduced locally on `main` `c2a79f6d`: the 200-round four-way race failed in rounds 4, 6, 7 and 8 across four runs.
+
+Both values now come from one statement (`reviewerStanding`: `bool_or(status = 'active')` and `min(revision_window_started_at)`), so they share one snapshot. Either the competitor is visible and the answer is 409, or it is not and the unique index `ux_customer_reviews_active_reviewer` rejects the second insert with 409. The integration test repeats the four-way race 200 times and requires `[201, 409, 409, 409]` every round; it passed in 3 of 3 local runs. No contract, schema or status code changes.
+
