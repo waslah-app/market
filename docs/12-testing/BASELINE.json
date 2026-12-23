@@ -1,21 +1,21 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2026-12-23T04:51:15Z",
+  "generated_at": "2026-12-23T22:27:56Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "20173e25083158e2c62a72ef08b8f71a525e521f",
-    "branch": "HEAD",
+    "commit": "de43a22eabd822de8be7f30f4623512f4c702779",
+    "branch": "main",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",
-    "tracked_files": 4023
+    "tracked_files": 4024
   },
   "env": {
-    "node": "v20.20.2",
+    "node": "v26.15.0",
     "pnpm": "9.15.9",
     "os": "Linux",
     "arch": "x86_64",
-    "python": "3.14.8"
+    "python": "3.12.3"
   },
   "lock": {
     "path": "pnpm-lock.yaml",
@@ -34,10 +34,10 @@
   },
   "dynamic": {
     "measured": true,
-    "source": "docs/12-testing/baseline-sources/2026-12-23-baseline-measure-run-51247918060-main-20173e25.txt",
+    "source": "docs/12-testing/baseline-sources/2026-12-23-baseline-measure-run-51451233052-main-de43a22e.txt",
     "tests_passed": 6459,
     "test_files_executed": 455,
-    "governance_suite_cases": 872,
+    "governance_suite_cases": 876,
     "governance_suite_failed": 0,
     "verify_overall": "passed"
   },
