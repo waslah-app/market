@@ -1,3 +1,16 @@
+# 2026-12-23 — CLM-0844 — أساسٌ مقيسٌ على `main` `20173e25` من `baseline-measure` (run 51247918060)
+- **Work Item(s):** M0-08 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `test/clm-0844-baseline-20173e25`
+- **النطاق:** `docs/12-testing/BASELINE.json` · `docs/12-testing/BASELINE.txt` · `docs/12-testing/baseline-sources/2026-12-23-baseline-measure-run-51247918060-main-20173e25.txt` · `docs/12-testing/BASELINE_FORMAT.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **القياس:** التشغيلُ اليدويُّ 51247918060 (الوظيفة 158299934034) على `main` `20173e25083158e2c62a72ef08b8f71a525e521f` بعدَ دمجِ #121، و**`verify.sh exit: 0`** في ملخّصِ التشغيل، و«التحقّقُ الموحَّد: كلُّ الفحوصِ المُنفَّذةِ نجحت» مع تنبيهٍ بفحصٍ واحدٍ متخطًّى (`WASLA_LOCAL_PG_URL` غيرُ مضبوطٍ في هذا السير، وهو مقيسٌ في وظائفِ CI المطلوبة).
+- **التوليد:** أثرُ التشغيلِ (`baseline.sh --log verify.log`) لم يجتز البابَ الرابع: `tests_passed` و`test_files_executed` فارغان لأنّ رموزَ ألوانِ ANSI تكسرُ تعبيرَ العدّ، و`dynamic.source` خارجَ الشجرة. فحُفِظَ `verify.log` نفسُه من الأثرِ داخلَ الشجرةِ بعدَ نزعِ رموزِ ANSI وحدَها (كمصدرَي 2026-12-21 و2026-12-22)، ثمّ وُلِّدَ الأساسُ بـ`scripts/baseline.sh --log` على شجرةٍ منفصلةٍ نظيفةٍ عندَ `20173e25`. لم يُحرَّر `BASELINE.json` يدويًّا، ولم تُورَّث أيُّ قيمة. والبصمةُ لم تتغيّر (`sha256:a47e2d48…`)، و`env` هو بيئةُ المولِّد.
+- **النتيجة:** `tests_passed` من 6436 إلى 6459 · `test_files_executed` من 453 إلى 455 · `governance_suite_cases` من 865 إلى 872 · `governance_suite_failed` 0 · `verify_overall` passed · العدّاداتُ الساكنةُ كما هي.
+- **Risk(s):** لا شيء، وثائقُ واختبارٌ فقط.
+- **Deployment:** لا شيء.
+- **Next:** مراجعةُ مالكٍ آخرَ من مالكي الشيفرة. ونزعُ ANSI داخلَ `baseline.sh` نفسِه مقترَحٌ في طلبٍ مستقلّ.
+---
 # 2026-12-23 — CLM-0843 — `baseline-measure.yml`: رمزُ قراءةٍ للمنصّة
 - **Work Item(s):** M0-08 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
