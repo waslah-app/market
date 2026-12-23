@@ -1,4 +1,4 @@
-# فحصُ صحّةِ الخادمِ المحلّيّ (#108 · CLM-0829)
+# فحصُ صحّةِ الخادمِ المحلّيّ (#108 · CLM-0829 · CLM-0838)
 
 قراءةٌ فقط (GET بلا اعتماد)، بلا أسرار، ولا Render.
 
@@ -16,7 +16,16 @@
 - `partners`: `@health=/partners/health,ready=/partners/ready`. يجيبُ `/partners/ready` **200** بجسمِ `{"status":"unavailable"}` عندَ الفشل؛ والفاحصُ يحكمُ عليه إخفاقًا.
 - `search`: `/search/ready` محميٌّ بنطاقٍ داخليّ، والفاحصُ لا يرسلُ اعتمادًا، فيُقرأ 401/403 إخفاقًا (fail-closed). قياسُ جاهزيّتِه **NOT VERIFIED** بهذا الفاحص.
 
-المنافذُ أعلاه أمثلةٌ لا تعريفٌ للاستضافة؛ أهدافُ الخادمِ المحلّيّ تأتي من حزمةِ الاستضافةِ المحلّيّة (#85).
+المنافذُ أعلاه أمثلةٌ لا تعريفٌ للاستضافة.
+
+## الأهدافُ الملتزَمة (CLM-0838)
+
+    python3 scripts/ops/health/check-local-health.py --targets-file infra/local/health-targets.txt
+    # من خارجِ شبكةِ compose: غيّر العنوانَ وحدَه، والمساراتُ تبقى كما التُزِمَت
+    python3 scripts/ops/health/check-local-health.py --targets-file infra/local/health-targets.txt \
+      --base delivery=http://127.0.0.1:8081
+
+`infra/local/health-targets.txt` مشتقٌّ من `infra/local/compose.yaml` (خدماتُ الملفِّ الافتراضيِّ) ومن مصدرِ كلِّ خدمة، و`test_health_targets.py` يُسقِطُ `verify` إن انحرف. `search` مُعلَنٌ `ready=none` لأنّ `/search/ready` يطلبُ رمزَ خدمة.
 
 ## الحكم
 
@@ -41,4 +50,11 @@
 
 `python3 -m unittest scripts/ops/health/test_check_local_health.py -v` — مقابسُ HTTP حقيقيّةٌ بأجسامٍ منقولةٍ من عقودِ الخدماتِ، وتُشغَّلُ في CI ضمنَ وظيفةِ `verify` — وهي سياقٌ مطلوبٌ في قاعدةِ حمايةِ `main` (R110-1)؛ لم تكن `repo-structure` مطلوبةً فلم يكن إخفاقُها يمنعُ الدمج.
 
-**NOT VERIFIED:** التشغيلُ على خدمةٍ فعليّةٍ من Market.
+`test_check_local_health_real.py` — الخدماتُ الثلاثُ الحقيقيّةُ على PostgreSQL حقيقيٍّ في ثلاثِ حالات (سليمة/متوقّفة/قاعدةٌ مفقودة)، في خطوةٍ من وظيفةِ CI `db-integration-shared` (سياقٌ مطلوب). محلّيًّا:
+
+    MARKET_HEALTH_REAL_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/postgres \
+      python3 -m unittest scripts/ops/health/test_check_local_health_real.py -v
+
+بلا المتغيّرِ تُتخطّى صراحةً، ومع `MARKET_HEALTH_REAL_REQUIRE=1` يصيرُ غيابُه إخفاقًا. الدليل: `docs/12-testing/2026-12-22-clm-0838-local-health-real-services.md`.
+
+**NOT VERIFIED:** التشغيلُ داخلَ حزمةِ compose أو على خادمٍ مستضاف.

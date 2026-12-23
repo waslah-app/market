@@ -5,7 +5,16 @@ Targets are passed explicitly, never inferred from a convention:
 
     check-local-health.py [--report FILE] [--timeout S] TARGET [TARGET ...]
 
+    check-local-health.py --targets-file infra/local/health-targets.txt [--base NAME=URL ...]
+
     TARGET = NAME=BASE_URL[@health=PATH][,ready=PATH|none]
+
+`--targets-file` reads one TARGET per line (# comments). The committed file
+infra/local/health-targets.txt is derived from infra/local/compose.yaml and from
+each service's source, and a guard test keeps it so (CLM-0838). `--base NAME=URL`
+replaces only the base URL of a named target (e.g. a host port instead of the
+compose network name); the declared paths are kept. An override that names no
+target is a usage error.
 
 Defaults are `health=/health` and `ready=/ready`. Market services do not share
 one route shape (measured on main 62201af9): `delivery` answers
@@ -197,13 +206,44 @@ def probe(target, timeout=5.0):
     return result
 
 
+def read_targets_file(path):
+    """One TARGET per line; blank lines and lines starting with # are ignored (CLM-0838)."""
+    with open(path, encoding="utf-8") as fh:
+        return [line.strip() for line in fh if line.strip() and not line.lstrip().startswith("#")]
+
+
+def apply_base_overrides(targets, overrides):
+    """--base NAME=URL replaces only the base URL of a named target; paths stay as declared.
+
+    An override naming no target is a usage error, so a typo cannot silently probe nothing.
+    """
+    by_name = {t["name"]: t for t in targets}
+    for spec in overrides:
+        name, sep, url = spec.partition("=")
+        if not sep or not name or not url.startswith(("http://", "https://")):
+            raise ValueError(f"bad --base {spec!r}")
+        if name not in by_name:
+            raise ValueError(f"--base names no target: {name!r}")
+        by_name[name]["base"] = url.rstrip("/")
+    return targets
+
+
 def main(argv):
-    report, timeout, specs = "local-health-report.json", 5.0, []
+    report, timeout, specs, overrides = "local-health-report.json", 5.0, [], []
     args = list(argv)
     while args:
         arg = args.pop(0)
         if arg == "--report" and args:
             report = args.pop(0)
+        elif arg == "--targets-file" and args:
+            path = args.pop(0)
+            try:
+                specs.extend(read_targets_file(path))
+            except OSError as err:
+                print(f"usage error: {err}", file=sys.stderr)
+                return EXIT_USAGE
+        elif arg == "--base" and args:
+            overrides.append(args.pop(0))
         elif arg == "--timeout" and args:
             try:
                 timeout = float(args.pop(0))
@@ -216,7 +256,7 @@ def main(argv):
         print("no targets given", file=sys.stderr)
         return EXIT_USAGE
     try:
-        targets = [parse_target(s) for s in specs]
+        targets = apply_base_overrides([parse_target(s) for s in specs], overrides)
     except ValueError as err:
         print(f"usage error: {err}", file=sys.stderr)
         return EXIT_USAGE

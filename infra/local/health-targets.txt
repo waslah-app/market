@@ -1,0 +1,13 @@
+# أهدافُ فحصِ الصحّةِ لحزمةِ الاستضافةِ المحلّيّة (#108 · CLM-0838).
+# مشتقّةٌ من infra/local/compose.yaml: سطرٌ لكلِّ خدمةِ تشغيلٍ في الملفِّ الافتراضيِّ
+# (بلا profiles)، والعنوانُ اسمُها على الشبكةِ الداخليّةِ ومنفذُها PORT=8080.
+# المساراتُ مأخوذةٌ من مصدرِ كلِّ خدمة (services/<name>/src/http/server.ts)، ويتحقّقُ
+# scripts/ops/health/test_health_targets.py من الاشتقاقَين في verify.
+# مستبعَد: customers (profiles: [core-identity] — يرفضُ الإقلاعَ في الإنتاجِ حتّى ADR-076)،
+# partners (لا أمرَ تشغيل)، migrate/postgres/edge/backup (ليست خدماتِ Market).
+# search يملكُ /search/ready لكنّه يطلبُ رمزَ خدمةٍ (search:ready:read) والفحصُ مجهولُ الهويّةِ بقصد،
+# فيُعلَنُ ready=none؛ والحارسُ يُسقِطُ الاستثناءَ إن صارَ المسارُ مفتوحًا.
+# الاستعمال: python3 scripts/ops/health/check-local-health.py --targets-file infra/local/health-targets.txt
+marketplace=http://marketplace:8080@health=/health,ready=none
+search=http://search:8080@health=/search/health,ready=none
+delivery=http://delivery:8080@health=/delivery/health,ready=/delivery/ready

@@ -288,6 +288,10 @@ jobs:
       # No ruleset or required-check list was changed for this.
       - name: Local health probe tests on real sockets (#108)
         run: python3 -m unittest scripts/ops/health/test_check_local_health.py -v
+      # CLM-0838 (#108 criterion 1): infra/local/health-targets.txt is derived from
+      # infra/local/compose.yaml and each service's source; this guard keeps it so.
+      - name: Local health targets derived from compose and source (#108)
+        run: python3 -m unittest scripts/ops/health/test_health_targets.py -v
       - name: Container image pins — no mutable postgres tag in docker commands
         run: |
           python3 -m unittest scripts/checks/test_validate_container_image_pins.py -v
@@ -681,7 +685,7 @@ jobs:
           set -eu
           for attempt in 1 2 3; do
             echo "apk add: محاولة ${attempt}/3"
-            if apk add --no-cache git bash; then
+            if apk add --no-cache git bash python3 postgresql17-client; then  # python3/psql: CLM-0838
               echo "apk add: نجحت في المحاولة ${attempt}"
               exit 0
             fi
@@ -711,6 +715,17 @@ jobs:
         env:
           DATABASE_URL: postgres://postgres:postgres@postgres:5432/wasla_shared_test
         run: bash scripts/ci/run-shared-db-integration.sh
+      # CLM-0838 (#108 criterion 3): the health probe against real Market services —
+      # marketplace, search and delivery started from source on this job's PostgreSQL
+      # after their own migrations — healthy / stopped service / database missing.
+      # Here, not in a new job: db-integration-shared is already a required context,
+      # so a failure blocks the merge without any ruleset change. The test creates and
+      # drops its own databases (wasla_health_*), apart from wasla_shared_test.
+      - name: Health probe on real services — healthy / stopped / no database (#108)
+        env:
+          MARKET_HEALTH_REAL_DATABASE_URL: postgres://postgres:postgres@postgres:5432/postgres
+          MARKET_HEALTH_REAL_REQUIRE: "1"
+        run: python3 -m unittest scripts/ops/health/test_check_local_health_real.py -v
 
   exit-gate-e2e:
     name: exit-gate-e2e
