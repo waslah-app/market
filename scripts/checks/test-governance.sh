@@ -2350,6 +2350,24 @@ t "عددُ إخفاقاتِ الحزمةِ غيرُ مُسجَّلٍ يُسقِ
 B_NOTPASS="$(_base_root notpassed)"; _base_mut "$B_NOTPASS" 'd["dynamic"]["verify_overall"]=None'
 t "حكمُ التحقّقِ مجهولاً يُسقِط" fail bash "$BASE_SRC" "$B_NOTPASS"
 
+# R-122-1 · R-122-2 (CLM-0845): سجلُّ مُشغِّلٍ ملوَّنٌ غيرُ مُتتبَّعٍ داخلَ الشجرةِ
+# يُعَدُّ كما هو، ولا يجعلُ الشجرةَ «مُعدَّلةً»؛ وملفٌّ آخرُ غيرُ مُتتبَّعٍ يبقى تعديلاً.
+B_ANSI="$(_base_root ansilog)"
+printf '\033[2m Test Files \033[22m \033[1m\033[32m7 passed\033[39m\033[22m\033[90m (7)\033[39m\n\033[2m      Tests \033[22m \033[1m\033[32m99 passed\033[39m\033[22m\033[90m (99)\033[39m\nالنتيجة: 12 ناجح · 0 فاشل\n\033[32m✓ التحقّقُ الموحَّد: كلُّ الفحوصِ المُنفَّذةِ نجحت.\033[0m\n' \
+  > "$B_ANSI/docs/12-testing/baseline-sources/run-ansi.log"
+_base_gen_ansi() { # _base_gen_ansi <root> — يولِّدُ من السجلِّ الملوَّنِ غيرِ المُتتبَّع
+  PYTHONDONTWRITEBYTECODE=1 BASELINE_ROOT="$1" BASELINE_STAMP="2026-08-28T00:00:00Z" \
+    bash "$BASE_GEN" --log docs/12-testing/baseline-sources/run-ansi.log --stdout 2>/dev/null
+}
+_base_gen_ansi "$B_ANSI" > /tmp/gov_base_ansi.json
+t "سجلٌّ ملوَّنٌ (ANSI) يُعَدُّ: 99 اختباراً و7 ملفّات" pass python3 -c 'import json,sys;d=json.load(open(sys.argv[1]))["dynamic"];sys.exit(0 if (d["tests_passed"],d["test_files_executed"],d["verify_overall"])==(99,7,"passed") else 1)' /tmp/gov_base_ansi.json
+t "سجلُّ --log غيرُ المُتتبَّعِ لا يجعلُ الشجرةَ مُعدَّلة" pass python3 -c 'import json,sys;r=json.load(open(sys.argv[1]))["repo"];sys.exit(0 if (r["dirty"],r["dirty_files"])==(False,0) else 1)' /tmp/gov_base_ansi.json
+cp /tmp/gov_base_ansi.json "$B_ANSI/docs/12-testing/BASELINE.json"
+t "أساسٌ من سجلٍّ ملوَّنٍ غيرِ مُتتبَّعٍ يجتازُ البابَ الرابع" pass bash "$BASE_SRC" "$B_ANSI"
+printf 'x\n' > "$B_ANSI/stray.txt"
+_base_gen_ansi "$B_ANSI" > /tmp/gov_base_ansi2.json
+t "ملفٌّ آخرُ غيرُ مُتتبَّعٍ يبقى تعديلاً يُعَدّ" pass python3 -c 'import json,sys;r=json.load(open(sys.argv[1]))["repo"];sys.exit(0 if (r["dirty"],r["dirty_files"])==(True,1) else 1)' /tmp/gov_base_ansi2.json
+
 B_DIRTY="$(_base_root dirtyreason)"
 _base_mut "$B_DIRTY" 'd["repo"]["dirty"]=True; d["repo"]["dirty_files"]=3; d["repo"]["dirty_reason"]=""'
 t "شجرةٌ مُعدَّلةٌ بلا سببٍ مكتوبٍ تُسقِط" fail bash "$BASE_SRC" "$B_DIRTY"

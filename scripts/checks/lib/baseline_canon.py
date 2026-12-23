@@ -75,6 +75,24 @@ def sha256_file(path: str) -> str:
     return h.hexdigest()
 
 
+
+_ANSI = None
+
+
+def strip_ansi(text: str) -> str:
+    """رموزُ ألوانِ الطرفيّةِ تُنزَعُ قبلَ العدّ، في المولِّدِ والحارسِ معاً (R-122-2).
+
+    سجلُّ مُشغِّلِ GitHub ملوَّنٌ («Tests \\x1b[22m \\x1b[1m\\x1b[32m10 passed»)، فتنكسرُ
+    تعابيرُ العدِّ وتخرجُ العدّاداتُ فارغة. والقانونُ واحدٌ هنا كي لا يعدَّ أحدُهما
+    ما لا يعدُّه الآخر.
+    """
+    global _ANSI
+    if _ANSI is None:
+        import re
+
+        _ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+    return _ANSI.sub("", text)
+
 if __name__ == "__main__":  # bash يستدعيه: python3 baseline_canon.py <ملف>
     import sys
 

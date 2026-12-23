@@ -78,7 +78,16 @@ env = {
 }
 
 # ── المستودعُ ─────────────────────────────────────────────────────────────
-dirty_files = [l for l in sh("git", "status", "--porcelain", default="").splitlines() if l.strip()]
+# R-122-1 (CLM-0845): سجلُّ `--log` غيرُ المُتتبَّعِ هو **مُدخَلُ** القياسِ لا تعديلٌ
+# للشجرة: يُحفَظُ في `baseline-sources/` قبلَ الالتزام، فلو عُدَّ لصارت كلُّ شجرةٍ
+# نظيفةٍ «مُعدَّلةً». يُستثنى هو وحدَه وغيرَ مُتتبَّعٍ فقط (`?? <المسار>`)؛ أيُّ ملفٍّ
+# آخرَ، أو السجلُّ نفسُه مُتتبَّعاً ومُعدَّلاً، يبقى تعديلاً يُعَدّ.
+log_rel = os.path.relpath(os.path.abspath(log), root) if log else ""
+dirty_files = [
+    l
+    for l in sh("git", "status", "--porcelain", default="").splitlines()
+    if l.strip() and not (log_rel and l == f"?? {log_rel}")
+]
 repo = {
     "commit": sh("git", "rev-parse", "HEAD"),
     "branch": os.environ.get("CI_COMMIT_REF_NAME") or sh("git", "rev-parse", "--abbrev-ref", "HEAD"),
@@ -166,6 +175,10 @@ dynamic = {
 }
 if log and os.path.exists(log):
     text = open(log, encoding="utf-8", errors="replace").read()
+    # R-122-2 (CLM-0845): سجلُّ مُشغِّلِ GitHub ملوَّنٌ (ANSI) فتنكسرُ تعابيرُ العدّ
+    # («Tests \x1b[22m \x1b[1m\x1b[32m10 passed») وتخرجُ العدّاداتُ فارغة. تُنزَعُ
+    # رموزُ الألوانِ هنا قبلَ العدّ، ولا يُمَسُّ الملفُّ نفسُه.
+    text = canon.strip_ansi(text)
     tp = [int(m) for m in re.findall(r"Tests\s+(\d+) passed", text)]
     tf = [int(m) for m in re.findall(r"Test Files\s+(\d+) passed", text)]
     suite = re.findall(r"النتيجة: (\d+) ناجح · (\d+) فاشل", text)

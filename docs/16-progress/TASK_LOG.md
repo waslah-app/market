@@ -1,3 +1,16 @@
+# 2026-12-23 — CLM-0845 — `baseline.sh`: سجلٌّ ملوَّنٌ يُعَدّ، وسجلُّ `--log` لا يُعدِّلُ الشجرة (R-122-1، R-122-2)
+- **Work Item(s):** M0-08 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `test/clm-0845-baseline-ansi-log-dirty`
+- **النطاق:** `scripts/baseline.sh` · `scripts/checks/lib/baseline_canon.py` · `scripts/checks/validate-baseline.sh` · `scripts/checks/test-governance.sh` · `.github/workflows/baseline-measure.yml` · `scripts/checks/validate-workflow-supply-chain.sh` (نصُّ الجرد) · `docs/12-testing/BASELINE_FORMAT.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** ملاحظتا المراجعِ المنخفضتان على #122. الأولى (R-122-2): أثرُ run 51247918060 لم يجتز البابَ الرابعَ كما هو، لأنّ ANSI أفرغَت العدّادات. والثانية (R-122-1): وضعُ السجلِّ في شجرةٍ نظيفةٍ يجعلُها «مُعدَّلة».
+- **التغيير:** نزعُ ANSI بدالّةٍ مشتركةٍ في المولِّدِ والحارس، واستثناءُ سجلِّ `--log` غيرِ المُتتبَّعِ وحدَه من `dirty_files`. والسيرُ يكتبُ السجلَّ في `baseline-sources/` ويفحصُ الأثرَ بـ`validate-baseline.sh`.
+- **الدليل:** `verify.log` الخامُّ الملوَّنُ من run 51247918060 يعطي بالمولِّدِ الجديدِ 6459 و455 و872 و0 والبصمةَ نفسَها `a47e2d48…`، دونَ أن يُعَدَّ السجلُّ تعديلًا. وأُضيفَت أربعُ حالاتٍ في `test-governance.sh` (القسم [ل]).
+- **Risk(s):** none — قياسٌ واختبارٌ فقط.
+- **Deployment:** none.
+- **Next:** مراجعةُ مالكٍ آخرَ من مالكي الشيفرة، ثمّ تشغيلُ قياسٍ واحدٍ جديدٍ يُثبِتُ أنّ الأثرَ يجتازُ البابَ الرابعَ كما هو.
+---
 # 2026-12-23 — CLM-0844 — أساسٌ مقيسٌ على `main` `20173e25` من `baseline-measure` (run 51247918060)
 - **Work Item(s):** M0-08 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.

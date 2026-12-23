@@ -281,7 +281,9 @@ else:
     # version of this gate looked for the literal total in the log; the total is a
     # sum and never appears literally, so the gate rejected every honest baseline.
     import re as _re
-    _text = open(src_path, encoding="utf-8", errors="replace").read()
+    import baseline_canon as _canon
+    # R-122-2 (CLM-0845): يُعَدُّ كما يعدُّ المولِّد، بعدَ نزعِ رموزِ ANSI.
+    _text = _canon.strip_ansi(open(src_path, encoding="utf-8", errors="replace").read())
     _tp = [int(m) for m in _re.findall(r"Tests\s+(\d+) passed", _text)]
     if not _tp or sum(_tp) != dyn.get("tests_passed"):
         problems.append("البابُ 4: `dynamic.source` لا يُثبِتُ `tests_passed`=%r — مجموعُ «Tests N passed» فيه %r (RISK-0028)." % (dyn.get("tests_passed"), sum(_tp) if _tp else None))
