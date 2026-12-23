@@ -9,6 +9,8 @@ CLM-0776 (2026-12-15): M0-45 — **CODEOWNERS:** @xuuux-voox المالكُ ال
 
 # WASLA MARKET — Roadmap
 
+CLM-0840 (2026-12-23): M8-04 — **رفعُ تثبيتِ CORE إلى `a75c3d61`** بعدَ CORE #186 (ADR 0039): تغيّرَ سطحُ عقدِ CORE في `contracts/openapi/core-v1.yaml` و`contracts/registry.json` و`src/modules/trust/http.ts` (تجميدُ `POST /v1/trust/commands` بـ410). MARKET لا يستدعي هذا المسار، ولا تغييرَ في `db/`. راجع `docs/16-progress/TASK_LOG.md`.
+
 CLM-0838 (2026-12-22): M6-18B — **#108 المعياران 1 و3:** أهدافُ فحصِ الصحّةِ ملتزَمةٌ في `infra/local/health-targets.txt` ومشتقّةٌ من compose ومصدرِ الخدمات بحارسٍ في `verify`، والفحصُ يُشغَّلُ على marketplace/search/delivery الحقيقيّةِ على PostgreSQL في خطوةٍ من `db-integration-shared` المطلوبة (سليمة/متوقّفة/قاعدةٌ مفقودة). لا تشغيلَ على خادمٍ مستضاف.
 
 CLM-0837 (2026-12-22): M0-53 — **لا استبدالَ أوامرَ بالعلامةِ المائلة في أيِّ شِيلّ:** فُحِصَت 312 وحدةً بمحلّلِ `shfmt` (AST)، فلم يوجد فيها أيُّ استبدال. والطفرةُ بالسطرِ القديمِ تسقطُ بموضعَيه. حارسٌ في `verify` بـshfmt مثبَّتِ البصمة. راجع `docs/12-testing/2026-12-22-clm-0837-no-backtick-substitution.md`.

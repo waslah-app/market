@@ -1,3 +1,18 @@
+# 2026-12-23 — CLM-0840 — رفعُ تثبيتِ CORE إلى `a75c3d61` (CORE #186)
+
+- **Work Item(s):** M8-04 (وظيفةُ `core-e2e`) — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `ci/clm-0840-core-pin-a75c3d61`
+- **النطاق:** `.github/workflows/ci.yml` (`WASLA_CORE_SHA`) · `docs/12-testing/CROSS_SYSTEM_E2E.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** دُمِجَ CORE #186 في `a75c3d61eeccbce6b9d685470cad766850ca161c` (ADR 0039، core#185). `git diff --name-only 8e23534b a75c3d61` على سطحِ `pin-fresh.sh` = `contracts/openapi/core-v1.yaml` و`contracts/registry.json` و`src/modules/trust/http.ts`؛ فكان `pin-fresh` سيُسقِطُ `core-e2e` على `main`. لا يستدعي MARKET `POST /v1/trust/commands` (`git grep "trust/commands"` فارغٌ خارجَ الوثائق)، ولا تغييرَ في `db/`.
+- **Risk(s):** none — لا يمسُّ بياناتِ الإنتاجِ ولا الأسرارَ ولا النشر.
+- **Deployment:** none — لا نشرَ ولا ترحيل.
+- **الدليلُ الحاسم:** `core-e2e` أمامَ `a75c3d61` على مُشغِّلِ GitHub في هذا PR.
+- **Next:** مراجعةُ مالكٍ آخرَ من مالكي الشيفرة.
+
+---
+
 # 2026-12-22 — CLM-0838 — M6-18B — أهدافُ فحصِ الصحّةِ الملتزَمة وتشغيلُه على خدماتٍ حقيقيّة (#108)
 
 - **Work Item(s):** M6-18B
