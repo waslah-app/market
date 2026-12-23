@@ -9,6 +9,8 @@ CLM-0776 (2026-12-15): M0-45 — **CODEOWNERS:** @xuuux-voox المالكُ ال
 
 # WASLA MARKET — Roadmap
 
+CLM-0842 (2026-12-23): M8-04 — **رفعُ تثبيتِ CORE إلى `065f6a65`** بعدَ CORE #187: تغيّرَ `contracts/registry.json` (حذفُ إعفاءِ Move Pro المنقول)، فأسقطَ `pin-fresh` وظيفةَ `core-e2e` على `main` `7a7633d2`. لا تغييرَ في `src/` ولا `db/` في CORE. راجع `docs/16-progress/TASK_LOG.md`.
+
 CLM-0841 (2026-12-23): M0-08 — **`baseline-measure.yml` يدويٌّ لقياسِ BASELINE (#101):** `workflow_dispatch` فقط يُشغِّلُ `scripts/verify.sh` كاملاً على مُشغِّلِ GitHub ويرفعُ سجلَّه ومُخرَجَ `scripts/baseline.sh --log` أثراً. لا يلتزمُ شيئاً ولا يأخذُ سرّاً ولا يكتب، وليسَ فحصاً مطلوباً. `BASELINE.json` لم يُعدَّل. راجع `docs/16-progress/TASK_LOG.md`.
 
 CLM-0840 (2026-12-23): M8-04 — **رفعُ تثبيتِ CORE إلى `a75c3d61`** بعدَ CORE #186 (ADR 0039): تغيّرَ سطحُ عقدِ CORE في `contracts/openapi/core-v1.yaml` و`contracts/registry.json` و`src/modules/trust/http.ts` (تجميدُ `POST /v1/trust/commands` بـ410). MARKET لا يستدعي هذا المسار، ولا تغييرَ في `db/`. راجع `docs/16-progress/TASK_LOG.md`.

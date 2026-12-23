@@ -1,3 +1,15 @@
+# 2026-12-23 — CLM-0842 — رفعُ تثبيتِ CORE إلى `065f6a65` (CORE #187)
+- **Work Item(s):** M8-04 (وظيفةُ `core-e2e`) — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `ci/clm-0842-core-pin-065f6a65`
+- **النطاق:** `.github/workflows/ci.yml` (`WASLA_CORE_SHA`) · `docs/12-testing/CROSS_SYSTEM_E2E.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** دُمِجَ CORE #187 في `065f6a653f8adfaf93c7a44a855ceb07bafa5ee1`. `git diff --name-only a75c3d61 065f6a65` على سطحِ `pin-fresh.sh` = `contracts/registry.json` وحدَه (حذفُ إعفاءِ `vendored` لنسخةِ Move Pro)، فأسقطَ `pin-fresh` وظيفةَ `core-e2e` على `main` `7a7633d2` (job 158266551138). لا تغييرَ في `src/` ولا `db/`، ولا عقدَ يستهلكُه MARKET تغيّر.
+- **Risk(s):** none — لا يمسُّ بياناتِ الإنتاجِ ولا الأسرارَ ولا النشر.
+- **Deployment:** none — لا نشرَ ولا ترحيل.
+- **الدليلُ الحاسم:** `core-e2e` أمامَ `065f6a65` على مُشغِّلِ GitHub في هذا PR.
+- **Next:** مراجعةُ مالكٍ آخرَ من مالكي الشيفرة.
+---
 # 2026-12-23 — CLM-0841 — `baseline-measure.yml`: قياسُ BASELINE على مُشغِّلٍ حقيقيٍّ (#101)
 - **Work Item(s):** M0-08 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
