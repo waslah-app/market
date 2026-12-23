@@ -60,32 +60,50 @@ jobs:
         id: verify
         env:
           GH_TOKEN: ${{ github.token }}
+        # R-122-1 · R-122-2 (CLM-0845): the log is written where it is committed,
+        # under docs/12-testing/baseline-sources/, so `dynamic.source` in the
+        # artifact is already an in-tree path; baseline.sh strips ANSI and does
+        # not count this untracked log as a tree modification.
         run: |
           set +e
-          bash scripts/verify.sh > verify.log 2>&1
+          log="docs/12-testing/baseline-sources/$(date -u +%F)-baseline-measure-run-${GITHUB_RUN_ID}-main-${GITHUB_SHA::8}.txt"
+          echo "log=$log" >> "$GITHUB_OUTPUT"
+          bash scripts/verify.sh > "$log" 2>&1
           rc=$?
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
-          tail -n 40 verify.log
+          tail -n 40 "$log"
           exit 0
       - name: baseline from the log
         env:
           BASELINE_OUT: ${{ runner.temp }}/baseline
         run: |
-          bash scripts/baseline.sh --log verify.log
+          bash scripts/baseline.sh --log "${{ steps.verify.outputs.log }}"
           {
             echo "### baseline-measure"
             echo
             echo "- commit: \`$(git rev-parse HEAD)\`"
             echo "- verify.sh exit: ${{ steps.verify.outputs.rc }}"
             echo "- node $(node --version) · pnpm $(pnpm --version) · runner ubuntu-24.04"
+            echo "- log: \`${{ steps.verify.outputs.log }}\`"
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: the artifact passes gate 4 as-is
+        id: gate4
+        env:
+          BASELINE_OUT: ${{ runner.temp }}/baseline
+        run: |
+          cp "$BASELINE_OUT/baseline.json" docs/12-testing/BASELINE.json
+          set +e
+          bash scripts/checks/validate-baseline.sh
+          rc=$?
+          echo "- validate-baseline.sh on the artifact: $rc" >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
       - name: upload the log and the baseline
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: baseline-measure-${{ github.sha }}
           path: |
-            verify.log
+            ${{ steps.verify.outputs.log }}
             ${{ runner.temp }}/baseline/
           retention-days: 30
           if-no-files-found: error
