@@ -34,11 +34,10 @@ jobs:
     timeout-minutes: 60
     # Like ci.yml's verify job: the governance gate reads open PRs and
     # branches (M0-44, M0-52) and fails closed in CI without a read token.
+    # GH_TOKEN is set on the verify.sh step only, not on install (R-121-1).
     permissions:
       contents: read
       pull-requests: read
-    env:
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -59,6 +58,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: full verify.sh (log kept)
         id: verify
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set +e
           bash scripts/verify.sh > verify.log 2>&1
