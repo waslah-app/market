@@ -1682,6 +1682,14 @@ t "تحقُّقُ الإثباتِ بـGH_TOKEN مكرَّرٍ فارغٍ يُر
   _wf_sed '/- name: "تحقُّقٌ من الإثباتِ"/,/^        run: |/ s|^          GH_TOKEN: ${{ github.token }}$|&\n          GH_TOKEN: ""|' ci.yml
 t "ذكرُ exit و&& في تعليقٍ داخلَ خطوةِ التحقّقِ يمرّ" pass \
   _wf_sed 's|^            # gh صامتٌ|            # تعليقٌ: exit و\&\& هنا ليسا أمرًا\n            # gh صامتٌ|' ci.yml
+# (38)–(40) CLM-0849 (ملاحظةُ المراجعة 126-N1): ذيلُ تعليقٍ على سطرِ أمرٍ يذكرُ exit أو && كانَ يُرفَضُ كذبًا
+# (قِيسَ على main `fcbac2c1`). يُجرَّدُ الذيلُ الآن؛ والأمرُ الحقيقيُّ قبلَه، أو `#` داخلَ اقتباسٍ، يبقى مرفوضًا.
+t "ذيلُ تعليقٍ يذكرُ exit و&& على سطرِ أمرٍ في خطوةِ التحقّقِ يمرّ" pass \
+  _wf_sed 's|\[\[ "\$count" -ge 1 \]\]|[[ "$count" -ge 1 ]]  # تعليقٌ: exit و\&\& هنا ليسا أمرًا|' ci.yml
+t "&& حقيقيٌّ قبلَ ذيلِ تعليقٍ يُرفَض" fail \
+  _wf_sed 's|\[\[ "\$count" -ge 1 \]\]|[[ "$count" -ge 1 ]] \&\& true  # تعليق|' ci.yml
+t "# داخلَ اقتباسٍ لا يُخفي && بعدَه" fail \
+  _wf_sed 's|\[\[ "\$count" -ge 1 \]\]|[[ "$count" -ge 1 ]]\n            echo "x #" \&\& true|' ci.yml
 # (25)–(30) CLM-0811: لا اعتمادَ كوسيطٍ لـ`env` — `env -C … DATABASE_URL=…` يضعُه في /proc/<pid>/cmdline.
 # قِيسَ على main `221d658f`: `scripts/ci/core-e2e/up.sh:111,113` (DATABASE_URL · TELEGRAM_BOT_TOKEN).
 _argv_case() { local f rc; f="$(mktemp --suffix=.sh)"; printf '%s\n' "$1" >"$f"; bash scripts/checks/validate-no-secret-argv.sh "$f"; rc=$?; rm -f "$f"; return "$rc"; }
