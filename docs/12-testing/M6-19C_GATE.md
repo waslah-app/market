@@ -87,3 +87,18 @@ Gate 7 now reads the step up to its own boundary and rejects:
 `test-governance.sh` cases (31)–(37) cover each form, plus one passing case for a comment that only mentions them. The rules come from the guard on branch `fix/clm-0576-attestation-verify-gate` (`attest_verify_step.py`), adapted to main's inline step. The branch itself is unchanged.
 
 Gate status is unchanged. This is a stricter check of the same step, not a new claim about verification. Verification evidence remains the `image-supply-chain` job.
+
+## Gate 7 — trailing comments (2026-12-24, CLM-0849, review note 126-N1)
+
+On `main` `fcbac2c1`, a trailing comment that mentions `exit` or `&&` on a command line in the verify step was rejected. The reason: comments were stripped only when they took the whole line. A false rejection invites disabling the guard later.
+
+**Change.** Gate 7 now scans each line character by character, tracking quotes, and cuts at the first `#` that is outside quotes and follows whitespace. It strips nothing when the line has `$(`, a backtick, or an unclosed quote, so doubt still resolves to rejection.
+
+**Cases** in `test-governance.sh`:
+
+- (38) The trailing comment passes.
+- (39) `&& true` before a comment is rejected.
+- (40) `echo "x #" && true` is rejected: a quoted `#` does not hide the `&&`.
+
+Gate status is unchanged.
+

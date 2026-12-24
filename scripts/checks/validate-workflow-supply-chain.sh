@@ -211,7 +211,27 @@ for f in "${ON_DISK[@]}"; do
       # الخطوةُ وحدَها: حتّى أوّلِ سطرٍ غيرِ فارغٍ بإزاحةٍ لا تتجاوزُ شرطةَ الخطوة (لا تدخلُ الوظيفةُ التالية).
       VS_OWN="$(awk -v d="$((VS_IND - 2))" 'NR == 1 { print; next } /^[[:space:]]*$/ { print; next }
         { match($0, /^ */); if (RLENGTH <= d) exit; print }' <<< "$VERIFY_STEP")"
-      VS_CODE="$(sed -E 's/^[[:space:]]*#.*$//' <<< "$VS_OWN")"
+      # CLM-0849 (126-N1): ذيلُ التعليقِ يُجرَّدُ أيضًا. يُمسَحُ السطرُ حرفًا حرفًا مع تتبُّعِ الاقتباس، ويُقطَعُ عند أوّلِ
+      # `#` خارجَ اقتباسٍ يسبقُه فراغ. فـ`echo "x #" && true` لا يُجرَّدُ ويبقى مرفوضًا. وعند `$(` أو علامةِ
+      # backtick أو اقتباسٍ غيرِ مُغلَقٍ لا يُجرَّدُ شيء، فيبقى اتّجاهُ الشكِّ مغلقًا.
+      VS_CODE="$(awk '
+        {
+          line = $0; q = ""; cut = 0; n = length(line)
+          for (i = 1; i <= n; i++) {
+            c = substr(line, i, 1)
+            if (q == "") {
+              if (c == "\\") { i++; continue }
+              if (c == "\"" || c == "'\''") { q = c; continue }
+              if (c == "`" || (c == "$" && substr(line, i + 1, 1) == "(")) { cut = -1; break }
+              if (c == "#" && (i == 1 || substr(line, i - 1, 1) ~ /[ \t]/)) { cut = i; break }
+            } else if (q == "\"") {
+              if (c == "\\") { i++; continue }
+              if (c == "\"") q = ""
+            } else if (c == "'\''") q = ""
+          }
+          if (cut > 0 && q == "") print substr(line, 1, cut - 1); else print line
+        }
+      ' <<< "$VS_OWN")"
       grep -Eq "^ {${VS_IND}}(if|working-directory):" <<< "$VS_OWN" \
         && fail "$f: خطوةُ تحقُّقِ الإثباتِ مشروطةٌ (if: أو working-directory:) — قد لا تجري فتمرُّ الوظيفة."
       grep -Eq '&&' <<< "$VS_CODE" \
