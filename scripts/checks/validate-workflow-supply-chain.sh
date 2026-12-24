@@ -203,6 +203,29 @@ for f in "${ON_DISK[@]}"; do
         && fail "$f: خطوةُ تحقُّقِ الإثباتِ مُقنَّعةٌ (|| أو continue-on-error أو ; true) — فشلُ التحقّقِ يجبُ أن يُسقِطَ الوظيفة."
       grep -Eq 'GH_TOKEN:' <<< "$VERIFY_STEP" \
         || fail "$f: خطوةُ تحقُّقِ الإثباتِ بلا GH_TOKEN — gh يرفضُ بلا رمزٍ فلا يجري التحقّقُ أصلاً."
+      # CLM-0848 (2026-12-24): صيغٌ تتخطّى ما سبقَ والخطوةُ لا تتحقّق (قِيسَت طفراتٍ على main `4a2c7f1c`،
+      # وكلُّها مرّت قبلَ هذا): `if:` على الخطوة، و`&&` (فشلُ ما قبلَه لا يُسقِطُ bash -e)، و`exit`
+      # قبلَ إتمامِ الحلقة، ومفتاحٌ مكرَّر (YAML يأخذُ الأخيرَ فيُنفَّذُ غيرُ ما قِيس). مأخوذٌ من حارسِ
+      # الفرع fix/clm-0576-attestation-verify-gate (attest_verify_step.py) ومُكيَّفٌ لصيغةِ main المضمَّنة.
+      VS_IND="$(awk 'NR==1 { match($0, /^ */); print RLENGTH + 2; exit }' <<< "$VERIFY_STEP")"
+      # الخطوةُ وحدَها: حتّى أوّلِ سطرٍ غيرِ فارغٍ بإزاحةٍ لا تتجاوزُ شرطةَ الخطوة (لا تدخلُ الوظيفةُ التالية).
+      VS_OWN="$(awk -v d="$((VS_IND - 2))" 'NR == 1 { print; next } /^[[:space:]]*$/ { print; next }
+        { match($0, /^ */); if (RLENGTH <= d) exit; print }' <<< "$VERIFY_STEP")"
+      VS_CODE="$(sed -E 's/^[[:space:]]*#.*$//' <<< "$VS_OWN")"
+      grep -Eq "^ {${VS_IND}}(if|working-directory):" <<< "$VS_OWN" \
+        && fail "$f: خطوةُ تحقُّقِ الإثباتِ مشروطةٌ (if: أو working-directory:) — قد لا تجري فتمرُّ الوظيفة."
+      grep -Eq '&&' <<< "$VS_CODE" \
+        && fail "$f: خطوةُ تحقُّقِ الإثباتِ فيها && — فشلُ ما قبلَه لا يُسقِطُ الخطوةَ تحتَ bash -e."
+      grep -Eq '(^|[[:space:];(])exit([[:space:];)]|$)' <<< "$VS_CODE" \
+        && fail "$f: خطوةُ تحقُّقِ الإثباتِ فيها exit — الخروجُ قبلَ إتمامِ التحقّقِ يُمرِّرُ ما لم يُتحقَّقْ منه."
+      VS_DUP="$(awk -v k="$VS_IND" '
+        { match($0, /^ */); ind = RLENGTH }
+        ind == k && /^ *[A-Za-z_-]+:/ { sub(/^ */, ""); sub(/:.*/, ""); if (seen["s" $0]++) print "step:" $0; inenv = ($0 == "env") ; next }
+        ind <= k { inenv = 0 }
+        inenv && ind == k + 2 && /^ *[A-Za-z_][A-Za-z0-9_]*:/ { sub(/^ */, ""); sub(/:.*/, ""); if (seen["e" $0]++) print "env:" $0 }
+      ' <<< "$(tail -n +2 <<< "$VS_OWN")")"
+      [[ -n "$VS_DUP" ]] \
+        && fail "$f: خطوةُ تحقُّقِ الإثباتِ فيها مفتاحٌ مكرَّر ($(tr '\n' ' ' <<< "$VS_DUP")) — YAML يأخذُ الأخيرَ فيُنفَّذُ غيرُ ما قِيس."
     fi
   fi
 done

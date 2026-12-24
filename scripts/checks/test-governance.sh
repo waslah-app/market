@@ -1666,6 +1666,22 @@ t "تحقُّقُ الإثباتِ بلا GH_TOKEN يُرفَض" fail \
   _wf_sed '/GH_TOKEN: ${{ github.token }}/d' ci.yml
 t "تحقُّقُ الإثباتِ بـcontinue-on-error يُرفَض" fail \
   _wf_sed 's|      - name: "تحقُّقٌ من الإثباتِ"|      - name: "تحقُّقٌ من الإثباتِ"\n        continue-on-error: true|' ci.yml
+# (31)–(37) CLM-0848: صيغٌ تتخطّى (17)–(19) والخطوةُ لا تتحقّق. كلُّها مرّت على main `4a2c7f1c` قبلَ هذا.
+# مأخوذةٌ من حارسِ الفرع fix/clm-0576-attestation-verify-gate (attest_verify_step.py) ومُكيَّفةٌ لصيغةِ main.
+t "تحقُّقُ الإثباتِ المشروطُ بـif: يُرفَض" fail \
+  _wf_sed 's|      - name: "تحقُّقٌ من الإثباتِ"|      - name: "تحقُّقٌ من الإثباتِ"\n        if: ${{ false }}|' ci.yml
+t "تحقُّقُ الإثباتِ بـworking-directory يُرفَض" fail \
+  _wf_sed 's|      - name: "تحقُّقٌ من الإثباتِ"|      - name: "تحقُّقٌ من الإثباتِ"\n        working-directory: /tmp|' ci.yml
+t "تحقُّقُ الإثباتِ المُقنَّعُ بـ&& true يُرفَض" fail \
+  _wf_sed 's|\[\[ "\$count" -ge 1 \]\]|[[ "$count" -ge 1 ]] \&\& true|' ci.yml
+t "تحقُّقُ الإثباتِ بـexit 0 قبلَ إتمامِ الحلقةِ يُرفَض" fail \
+  _wf_sed 's|^            echo "verified: |            exit 0\n            echo "verified: |' ci.yml
+t "تحقُّقُ الإثباتِ بمفتاحِ run مكرَّرٍ يُرفَض" fail \
+  _wf_sed '/- name: "تحقُّقٌ من الإثباتِ"/,/^          done$/ s|^          done$|          done\n        run: echo skipped|' ci.yml
+t "تحقُّقُ الإثباتِ بـGH_TOKEN مكرَّرٍ فارغٍ يُرفَض" fail \
+  _wf_sed '/- name: "تحقُّقٌ من الإثباتِ"/,/^        run: |/ s|^          GH_TOKEN: ${{ github.token }}$|&\n          GH_TOKEN: ""|' ci.yml
+t "ذكرُ exit و&& في تعليقٍ داخلَ خطوةِ التحقّقِ يمرّ" pass \
+  _wf_sed 's|^            # gh صامتٌ|            # تعليقٌ: exit و\&\& هنا ليسا أمرًا\n            # gh صامتٌ|' ci.yml
 # (25)–(30) CLM-0811: لا اعتمادَ كوسيطٍ لـ`env` — `env -C … DATABASE_URL=…` يضعُه في /proc/<pid>/cmdline.
 # قِيسَ على main `221d658f`: `scripts/ci/core-e2e/up.sh:111,113` (DATABASE_URL · TELEGRAM_BOT_TOKEN).
 _argv_case() { local f rc; f="$(mktemp --suffix=.sh)"; printf '%s\n' "$1" >"$f"; bash scripts/checks/validate-no-secret-argv.sh "$f"; rc=$?; rm -f "$f"; return "$rc"; }
