@@ -65,3 +65,25 @@ No SLSA level above Build L0 is claimed. No image signing, SBOM signing or binar
 **Owner gate decision (2026-10-08, CLM-0497):** the Program Owner approved the M6-19C gate («وافق على بوابات M6-18C وM6-19B وM6-19C»). Status stays `Ready for Gate`: the board dependency **M6-19A is not Completed** and the same owner message keeps M6-19A blocked. Promotion to `Completed` takes effect when M6-19A completes, without a new gate decision.
 
 Evidence: [`ci-evidence/2026-10-08T021500Z-clm-0497-bot-preflight-e2e-owner-decisions/`](ci-evidence/2026-10-08T021500Z-clm-0497-bot-preflight-e2e-owner-decisions/README.md) §8.
+
+---
+
+## Gate 7 — verify-step bypass forms (2026-12-24, CLM-0848)
+
+Mutations on `main` `4a2c7f1c` showed five forms that passed gate 7 (exit 0) while the verify step would not verify:
+
+1. `if: ${{ false }}` on the step.
+2. `[[ … ]] && true`. A failure before `&&` does not stop `bash -e`.
+3. `exit 0` before the loop ends.
+4. A duplicate `run:` key.
+5. A duplicate, empty `GH_TOKEN`. YAML keeps the last value.
+
+Gate 7 now reads the step up to its own boundary and rejects:
+
+- `if:` and `working-directory:` on the step.
+- `&&` and `exit` outside comments.
+- Any duplicate key in the step or in its `env`.
+
+`test-governance.sh` cases (31)–(37) cover each form, plus one passing case for a comment that only mentions them. The rules come from the guard on branch `fix/clm-0576-attestation-verify-gate` (`attest_verify_step.py`), adapted to main's inline step. The branch itself is unchanged.
+
+Gate status is unchanged. This is a stricter check of the same step, not a new claim about verification. Verification evidence remains the `image-supply-chain` job.
