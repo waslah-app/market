@@ -186,13 +186,14 @@ export class MarketplaceCustomerReviewService {
       }
       assertStoreReviewable(store.state);
       await this.assertOutsider(stores, store, reviewerPublicId);
+      // «نشطٌ قائم» و«أقدمُ بدايةٍ» من جملةٍ واحدة، أي لقطةٍ واحدة (R-124-1): لو قُرئا منفصلَين لرأى
+      // الكاتبُ صفَّ منافسٍ مُلتزَمٍ في الثانيةِ دونَ الأولى فرُفِضَ بالمدّة (422) لا بـ«موجود» (409).
+      const standing = await stores.customerReviews.reviewerStanding(store.storeId, reviewerPublicId);
       // تقييمٌ نشطٌ قائمٌ جوابُه «موجود» قبل أيِّ حكمٍ على المدّة — والقيدُ الفريدُ حارسُه الثاني في السباق.
-      if ((await stores.customerReviews.findActiveByReviewer(store.storeId, reviewerPublicId)) !== undefined) {
-        throw customerReviewAlreadyExists();
-      }
+      if (standing.activeExists) throw customerReviewAlreadyExists();
       const now = this.deps.clock.now();
       // سحبٌ ثمّ تقديمٌ لا يفتح المدّة: أقدمُ بدايةٍ للعميلِ في المتجرِ تُورَث، وانقضاؤها يمنع.
-      const inherited = await stores.customerReviews.earliestWindowStart(store.storeId, reviewerPublicId);
+      const inherited = standing.earliestWindowStart;
       assertResubmissionWindow({
         windowHours: this.deps.reviewRevisionWindowHours,
         inheritedWindowStartedAt: inherited,

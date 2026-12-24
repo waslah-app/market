@@ -1,3 +1,17 @@
+# 2026-12-24 — CLM-0847 — تقديمٌ متزامنٌ لتقييمِ عميلٍ: دائمًا 409 لا 422 (R-124-1)
+- **Work Item(s):** M5-16 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `fix/clm-0847-review-race-409`
+- **النطاق:** `services/marketplace/src/app/customer-reviews.ts` · `services/marketplace/src/db/customer-reviews.ts` · `services/marketplace/src/__tests__/customer-reviews.integration.test.ts` · `docs/15-decisions/ADR-078-customer-store-reviews.md` · `docs/04-api/MARKETPLACE_HTTP.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** ملاحظةُ المراجعِ MEDIUM على #124. في المحاولةِ الأولى من `db-integration-shared` جاءت النتيجةُ `[201, 409, 409, 422]`. وكان `submitReview` يقرأُ «نشطٌ قائم» و«أقدمُ بداية» بجملتين منفصلتين تحتَ READ COMMITTED، فيرى الكاتبُ منافسًا التزمَ بينهما في الثانيةِ دونَ الأولى، فيُرفَضُ بـ`422 CUSTOMER_REVIEW_REVISION_DISABLED` بدلَ 409.
+- **إعادةُ الإنتاج (FACT):** على PostgreSQL 18 محلّيًّا وnode v26.15.0، أسقطَ اختبارُ السباقِ الرباعيِّ المكرَّرِ 200 مرّةً شيفرةَ `main` في كلِّ تشغيل: الجولاتُ 8 و4 و7 و6، بـ`REVISION_DISABLED`.
+- **الإصلاح:** الخيارُ (أ) من المراجع. جملةٌ واحدةٌ (`reviewerStanding`) تحسبُ `bool_or(status = 'active')` و`min(revision_window_started_at)` من لقطةٍ واحدة. وحُذفت القراءتان القديمتان `findActiveByReviewer` و`earliestWindowStart`، ولم يكن لهما مستعمِلٌ آخر.
+- **الدليل:** الاختبارُ الجديدُ نجحَ في 3 تشغيلاتٍ من 3، أي 600 سباقٍ رباعيّ، كلُّها `[201, 409, 409, 409]`. نجحَت مجموعةُ التكاملِ كاملةً (221 ناجحًا و2 متخطّيان)، ومجموعةُ الوحدة (452)، و`tsc --noEmit`. ولم يُعدَّل الاختبارُ القائمُ ليقبلَ 422.
+- **Risk(s):** none — لا عقدَ ولا مخطّطَ ولا رمزَ حالةٍ جديد.
+- **Deployment:** none.
+- **Next:** مراجعةُ مالكٍ آخرَ من مالكي الشيفرة، ثمّ مسحُ مساراتٍ أخرى من نمطِ «اقرأ ثمّ اقرأ ثمّ اكتب» (NOT VERIFIED).
+---
 # 2026-12-24 — CLM-0846 — أساسٌ من أثرِ `baseline-measure` كما هو على `main` `de43a22e` (run 51451233052)
 - **Work Item(s):** M0-08 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
