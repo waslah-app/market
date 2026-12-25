@@ -1,3 +1,22 @@
+# 2026-12-26 — CLM-0850 — أساسٌ من أثرِ `baseline-measure` كما هو على `main` `1f63f467` (run 51860024204)
+- **Work Item(s):** M0-08 — والحالةُ لا تتغيّر. (#101)
+- **Status:** Released (CLM-0850) — يُقرأُ الإفراجُ مع دمجِ هذا الطلب.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `test/clm-0850-baseline-edffb991` (الاسمُ من الرأسِ الأوّل؛ القياسُ الآنَ على `1f63f467`)
+- **النطاق:** `docs/12-testing/BASELINE.json` · `docs/12-testing/BASELINE.txt` · `docs/12-testing/baseline-sources/2026-12-25-baseline-measure-run-51860024204-main-1f63f467.txt` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** الأساسُ على main (`de43a22e`) متأخّرٌ عن الرأس، وتغيّرت بعدَه ملفّاتُ اختبار (`customer-reviews.integration.test.ts` و`validate-workflow-supply-chain.sh`) (#101، الخيار A). الرأسُ الأوّلُ لهذا الطلب حملَ أثرَ run 51853479615 على `edffb991`؛ ثمّ تغيّرَ main بدمجِ #129 (`1f63f467`، CLM-0851)، فأُعيدَ القياسُ على main الجديدِ بالسيرِ نفسِه (مراجعةُ الجولة 8).
+- **القياس:** تشغيلٌ يدويٌّ واحدٌ، run 51860024204 (الوظيفة 160332591836)، على `main` `1f63f4675375f2c1ee53fb143f395a117a7e9214`. النتيجة: **`verify.sh exit: 0`**، ونجحت خطوةُ «the artifact passes gate 4 as-is».
+- **الأثر:** `baseline-measure-1f63f467…` (id 17877333279، 61454 بايت، `sha256:017993232ad1a2bd7f490b57832084dfde56ffb7bea70cf59946496d920194e1`).
+- **الالتزام:** ملفّاتُ الأثرِ الثلاثةُ كما خرجت، مطابقةٌ بايتًا ببايتٍ (`cmp`)، دونَ أيِّ تحرير: `baseline.json` `7bc1cb8e…` · `baseline.txt` `ddc4eff3…` · السجلّ `f9499d8c…`. وحُذِفَ سجلُّ run 51853479615 الذي لم يبلغْ main.
+- **النتيجة:**
+  - `tests_passed` 6459، و`test_files_executed` 455 (بلا تغيير).
+  - `governance_suite_cases` من 876 إلى 886، والفاشلُ 0.
+  - `verify_overall` passed، و`dirty` false، والبصمةُ لم تتغيّر (`sha256:a47e2d48…`).
+  - مجموعاتُ التكاملِ على PostgreSQL مُتخطّاةٌ داخلَ `verify.sh` (تعملُ في مصفوفةِ `ci.yml`)؛ خارجَ العدّ — NOT VERIFIED هنا.
+- **Risk(s):** none.
+- **Deployment:** none.
+- **Next:** مراجعةُ مالكٍ آخرَ من مالكي الشيفرة. #101 يبقى مفتوحًا: الأساسُ يتقادمُ مع كلِّ دمج (الخيار B قرارُ مالك).
+---
 # 2026-12-26 — CLM-0851 — رفعُ تثبيتِ CORE إلى `da9e2c5e` (CORE #199، XPIN-01)
 - **Work Item(s):** M8-04 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
