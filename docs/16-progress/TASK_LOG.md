@@ -1,3 +1,21 @@
+# 2026-12-26 — CLM-0850 — أساسٌ من أثرِ `baseline-measure` كما هو على `main` `edffb991` (run 51853479615)
+- **Work Item(s):** M0-08 — والحالةُ لا تتغيّر. (#101)
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `test/clm-0850-baseline-edffb991`
+- **النطاق:** `docs/12-testing/BASELINE.json` · `docs/12-testing/BASELINE.txt` · `docs/12-testing/baseline-sources/2026-12-25-baseline-measure-run-51853479615-main-edffb991.txt` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** الأساسُ السابقُ (`de43a22e`) متأخّرٌ 11 commit عن main، تغيّرت فيها ملفّاتُ اختبار (`customer-reviews.integration.test.ts` و`validate-workflow-supply-chain.sh`)؛ فعدّاداتُه ليست قياسًا للرأسِ الحاليّ (#101، الخيار A).
+- **القياس:** تشغيلٌ يدويٌّ واحدٌ، run 51853479615 (الوظيفة 160311541440)، على `main` `edffb9918e72c6d9b921ee238ffbf2ab4f7bd472`. النتيجة: **`verify.sh exit: 0`**، ونجحت خطوةُ «the artifact passes gate 4 as-is».
+- **الالتزام:** ملفّاتُ الأثرِ الثلاثةُ كما خرجت، مطابقةٌ بايتًا ببايتٍ (`cmp`)، دونَ أيِّ تحرير.
+- **النتيجة:**
+  - `tests_passed` 6459، و`test_files_executed` 455 (بلا تغيير).
+  - `governance_suite_cases` من 876 إلى 886، والفاشلُ 0.
+  - `verify_overall` passed، و`dirty` false، والبصمةُ لم تتغيّر (`sha256:a47e2d48…`).
+  - مجموعاتُ التكاملِ على PostgreSQL مُتخطّاةٌ داخلَ `verify.sh` (تعملُ في مصفوفةِ `ci.yml`)؛ خارجَ العدّ — NOT VERIFIED هنا.
+- **Risk(s):** none.
+- **Deployment:** none.
+- **Next:** مراجعةُ مالكٍ آخرَ من مالكي الشيفرة. #101 يبقى مفتوحًا: الأساسُ يتقادمُ مع كلِّ دمج (الخيار B قرارُ مالك).
+---
 # 2026-12-24 — CLM-0849 — البابُ 7: ذيلُ التعليقِ لا يُرفَضُ كذبًا (126-N1)
 - **Work Item(s):** M6-19C — والحالةُ لا تتغيّر (Ready for Gate).
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
