@@ -1,3 +1,15 @@
+# 2026-12-26 — CLM-0851 — رفعُ تثبيتِ CORE إلى `da9e2c5e` (CORE #199، XPIN-01)
+- **Work Item(s):** M8-04 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `ci/clm-0851-core-pin-da9e2c5e`
+- **النطاق:** `.github/workflows/ci.yml` (سطرُ `WASLA_CORE_SHA` وحدَه) · `docs/12-testing/CROSS_SYSTEM_E2E.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** `core-e2e` فشلَ على #128 ([run 51855556620](https://github.com/waslah-app/market/actions/runs/51855556620)): `core-pin: pinned 065f6a65 · CORE origin/main da9e2c5e`. `git diff --name-only 065f6a65 da9e2c5e -- contracts docs/contracts schemas` = `contracts/registry.json` وحدَه (`e88bbdf`، CORE #199: مرجعا اختبارٍ لـTools `tests/consumer-ownership.test.ts`). وسطحُ `pin-fresh.sh` الكاملُ (`contracts db src/modules/*/http.ts src/platform/http src/platform/eventing src/app.ts`) = الملفُّ نفسُه. 35 commit بينَ التثبيتين.
+- **الدليلُ الحاسم:** `core-e2e` أمامَ `da9e2c5e` على مُشغِّلِ GitHub في هذا PR.
+- **Risk(s):** none.
+- **Deployment:** none.
+- **Next:** مراجعةُ مالكٍ آخر، ثمّ تحديثُ #128 من main وإعادةُ القياسِ إن تغيّر main.
+---
 # 2026-12-24 — CLM-0849 — البابُ 7: ذيلُ التعليقِ لا يُرفَضُ كذبًا (126-N1)
 - **Work Item(s):** M6-19C — والحالةُ لا تتغيّر (Ready for Gate).
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
