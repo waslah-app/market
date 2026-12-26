@@ -29,6 +29,17 @@ export const DEEP_LINK_ACTIONS: readonly DeepLinkAction[] = [
 ] as const;
 
 /** Is this string one of the contract's deep-link actions? */
+/**
+ * Parameter names that would reach `Object.prototype` accessors when copied
+ * into a plain object with `params[key] = value` (CodeQL
+ * js/remote-property-injection). They are refused, never silently dropped.
+ */
+const RESERVED_PARAM_KEYS: ReadonlySet<string> = new Set(["__proto__", "constructor", "prototype"]);
+
+export function isReservedParamKey(key: string): boolean {
+  return RESERVED_PARAM_KEYS.has(key);
+}
+
 export function isDeepLinkAction(value: string): value is DeepLinkAction {
   return (DEEP_LINK_ACTIONS as readonly string[]).includes(value);
 }
@@ -68,6 +79,13 @@ export function encodeDeepLinkPayload(
     );
   }
   for (const [key, value] of entries) {
+    if (isReservedParamKey(key)) {
+      // The decoder refuses these names, so a link built with one could never
+      // be opened: refuse it here rather than hand out a dead link.
+      throw channelError("CHANNEL_INVALID_DEEP_LINK", "اسم معامل رابط عميق محجوز", {
+        details: { key },
+      });
+    }
     if (typeof value !== "string" || key.length === 0) {
       throw channelError(
         "CHANNEL_INVALID_DEEP_LINK",
@@ -132,7 +150,13 @@ export function decodeDeepLinkPayload(payload: string): DecodedDeepLink {
           details: { pair },
         });
       }
-      params[decodeURIComponent(pair.slice(0, eq))] = decodeURIComponent(pair.slice(eq + 1));
+      const key = decodeURIComponent(pair.slice(0, eq));
+      if (key === "__proto__" || key === "constructor" || key === "prototype") {
+        throw channelError("CHANNEL_INVALID_DEEP_LINK", "اسم معامل رابط عميق محجوز", {
+          details: { key },
+        });
+      }
+      params[key] = decodeURIComponent(pair.slice(eq + 1));
     }
   }
 

@@ -40,3 +40,6 @@ CodeQL ليس فحصًا مطلوبًا (Required Check) في الـruleset. إ�
   (`github.event.pull_request.head.sha || github.sha`)، ثم تسمّي `scripts/ci/checkout-branch-identity.sh` الفرع المحلي على
   الالتزام نفسه (حراس الحوكمة يقرؤون `git rev-parse --abbrev-ref HEAD`). يمنع `scripts/checks/validate-checkout-ref.py`
   عودة النمط في أي سير عمل، وحالاته CK1–CK13 في `test-governance.sh`. الإنذارات تُغلق آليًا في تحليل `main` بعد الدمج؛ لم يُرفض أي إنذار.
+- **CLM-0867 (2026-12-26):** `js/remote-property-injection` (#74 `bot-runtime/src/http/app.ts`، #75 `channel-core/src/domain/deep-link.ts`).
+  فكُّ الرابطِ العميقِ يرفضُ أسماءَ `__proto__` و`constructor` و`prototype` بعدَ فكِّ ترميزِ النسبة، والترميزُ يرفضُها، و`readStringMap`
+  يبني بـ`Object.fromEntries`. الإنذارانِ يُغلقانِ آليًّا بعدَ الدمجِ أو يبقيانِ مفتوحَين ويُقرأُ سببُهما؛ لم يُرفض أيُّ إنذار.

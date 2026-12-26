@@ -144,16 +144,19 @@ function asObject(raw: unknown, message: string): Record<string, unknown> {
 function readStringMap(raw: unknown): Record<string, string> | undefined {
   if (raw === undefined || raw === null) return undefined;
   const object = asObject(raw, "params يجب أن يكون كائناً من نصوص");
-  const params: Record<string, string> = {};
-  for (const [key, value] of Object.entries(object)) {
+  const entries = Object.entries(object);
+  for (const [key, value] of entries) {
     if (typeof value !== "string") {
       throw channelError("CHANNEL_INVALID_DEEP_LINK", "قيم params يجب أن تكون نصوصاً", {
         details: { key },
       });
     }
-    params[key] = value;
   }
-  return params;
+  // Object.fromEntries defines own properties, so no key — "__proto__"
+  // included — reaches an Object.prototype setter (CodeQL
+  // js/remote-property-injection). Reserved names are refused by the
+  // deep-link encoder, the single place that turns params into a link.
+  return Object.fromEntries(entries) as Record<string, string>;
 }
 
 /** Contract button (snake_case) → neutral button intent (camelCase). */
