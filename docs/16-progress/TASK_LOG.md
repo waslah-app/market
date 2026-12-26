@@ -1,3 +1,17 @@
+# 2026-12-26 — CLM-0862 — بيئاتُ الرصدِ المتقاعدةُ لا تُقلِع (OBS-L1)
+- **Work Item(s):** M6-18B — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** fix/obs-l1-retired-targets-fail-closed
+- **النطاق:** `services/observability/src/config.ts` · `src/__tests__/config.test.ts` · `infra/observability/` · `scripts/checks/validate-observability-targets.sh` · `docs/15-decisions/ADR-068-observability-targets-per-environment.md` · `docs/12-testing/2026-12-26-clm-0862-observability-retired-targets.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** ملاحظةُ المراجعِ OBS-L1 (LOW): `render-oregon-legacy` متقاعدٌ في التعليقِ وحدَه، ويُقلِعُ ويجمعُ من 14 نطاقًا محذوفًا.
+- **التغيير:** سطرُ `status retired`؛ `loadTargets` و`prometheus-entrypoint.sh` يرفضانِ البدءَ قبلَ أيِّ اتّصال؛ `readTargets` للقراءةِ بلا رفض؛ القاعدة 8 في الحارس. `render-singapore` بلا تغيير (D4).
+- **الدليل:** `config.test.ts` 14/14 (على `main` 7 تفشل)؛ الحارسُ ✓ و11/11 طفرة؛ `tsc --strict` نظيف.
+- **Evidence:** `docs/12-testing/2026-12-26-clm-0862-observability-retired-targets.md`؛ ومحلّيًّا `bash scripts/checks/validate-observability-targets.sh` ⇒ `self-test: 11/11 mutations caught`.
+- **Risk(s):** none — لا تغييرَ في مصفوفةِ المخاطر.
+- **Deployment:** none.
+- **Next:** مراجعةٌ مستقلّة.
+---
 # 2026-12-26 — CLM-0854 — CI يسحبُ بـSHA الحدثِ لا باسمِ فرعٍ متحرّك (CodeQL، R3-S1)
 - **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
