@@ -1548,6 +1548,24 @@
       "note_ar": "لا يُشتَقُّ منها سلوكٌ آخرُ في هذا المستودعِ: قيمتُها لا تُبدِّلُ مخازنَ ولا تُخفِّفُ فرضاً، وإنّما تمنعُ اختياراً خطراً طُلِبَ صراحةً (ADR-035 · RISK-0015)."
     },
     {
+      "name": "OBS_BIND_HOST",
+      "type": "string",
+      "required": "optional",
+      "default": "127.0.0.1",
+      "secret": false,
+      "scopes": [
+        "runtime"
+      ],
+      "description_ar": "عنوانُ ربطِ مجمِّعِ الرصدِ. الافتراضيُّ loopback؛ ربطٌ غيرُ loopback يشترطُ `OTLP_INGEST_TOKEN` وإلّا يسقطُ الإقلاع (R5-S2).",
+      "owner_item": "M2-08",
+      "readers": [
+        {
+          "file": "services/observability/src/ingest.ts",
+          "mode": "bag"
+        }
+      ]
+    },
+    {
       "name": "ORDERS_BASE_URL",
       "type": "http_url",
       "required": "optional",
@@ -1657,6 +1675,42 @@
         {
           "file": "packages/observability/src/tracing.ts",
           "mode": "direct"
+        }
+      ]
+    },
+    {
+      "name": "OTLP_INGEST_TOKEN",
+      "type": "secret_material",
+      "required": "conditional",
+      "default": null,
+      "secret": true,
+      "scopes": [
+        "runtime"
+      ],
+      "description_ar": "رمزُ Bearer لمستقبِلِ OTLP في مجمِّعِ الرصد، 24 حرفًا على الأقلّ. إلزاميٌّ حينَ يكونُ `OBS_BIND_HOST` غيرَ loopback، ويُقارَنُ بزمنٍ ثابت — لا يُسجَّلُ ولا يُلتزَم (R5-S2).",
+      "owner_item": "M2-08",
+      "readers": [
+        {
+          "file": "services/observability/src/ingest.ts",
+          "mode": "bag"
+        }
+      ]
+    },
+    {
+      "name": "OTLP_MAX_BODY_BYTES",
+      "type": "positive_int",
+      "required": "optional",
+      "default": "1048576",
+      "secret": false,
+      "scopes": [
+        "runtime"
+      ],
+      "description_ar": "الحدُّ الأقصى لجسمِ طلبِ OTLP بالبايت؛ ما زادَ يُرفَضُ بـ413 (R5-S2).",
+      "owner_item": "M2-08",
+      "readers": [
+        {
+          "file": "services/observability/src/ingest.ts",
+          "mode": "bag"
         }
       ]
     },
