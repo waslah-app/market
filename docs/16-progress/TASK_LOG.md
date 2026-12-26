@@ -9,6 +9,7 @@
 - **الدليل:** `vitest run` في `services/observability`: 22/22 (منها `ingest.test.ts` 11/11 على خادمِ HTTP حقيقيّ: 401 بلا رمز وبرمزٍ خاطئ، 413، 400، 200)، و`tsc --noEmit` نظيف.
 - **Risk(s):** none — لا تغييرَ في مصفوفةِ المخاطر؛ تنبيهٌ تشغيليّ: نشرٌ يعتمدُ الربطَ العامَّ يحتاجُ `OBS_BIND_HOST` و`OTLP_INGEST_TOKEN` و`OTEL_EXPORTER_OTLP_HEADERS` في المُرسِلين؛ لا نشرَ حيًّا معروفًا للمجمِّع (`render.yaml` LEGACY-ONLY).
 - **الأساس:** `test_files_tracked` 612 → 613 (ملفُّ `ingest.test.ts`) والبصمةُ من `scripts/baseline.sh` على الرأس؛ العدّاداتُ الحركيّةُ كما قِيسَت على main (سابقةُ #75 `0962b16c`). والسجلُّ يُسجِّلُ ثلاثةَ متغيّراتٍ في `env-registry.json` مع إعادةِ توليدِ `.env.example` و`registry.generated.ts`، ويُعلِنُ `ingest.ts` في `fetch-exceptions`.
+- **Evidence:** PR https://github.com/waslah-app/market/pull/134 — تشغيلُ verify الأحمرُ قبلَ الجرد https://github.com/waslah-app/market/actions/runs/51912289566 (`missing: OTLP_INGEST_TOKEN`)؛ ومحلّيًّا `bash scripts/checks/validate-secret-inventory.sh` ⇒ 6/6، و`validate-secret-rotation.sh` ⇒ 39 سرًّا · 18 BLOCKED.
 - **جردُ الأسرار (CLM-0859):** `OTLP_INGEST_TOKEN` في `infra/secrets/secret-inventory.json` بحالة `BLOCKED — NOT PROVISIONED` (لا مجمِّعَ منشورٌ يربطُ خارجَ loopback)؛ `validate-secret-inventory.sh` و`validate-secret-rotation.sh` و`validate-environments.sh` خضراء.
 - **Deployment:** none.
 - **Next:** مراجعةٌ مستقلّة.
