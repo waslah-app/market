@@ -1,3 +1,16 @@
+# 2026-12-26 — CLM-0852 — فحصُ الشيفرةِ بـCodeQL (توجيهُ المالك 2026-12-26، البند الرابع)
+- **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** `ci/clm-0852-codeql`
+- **النطاق:** `.github/workflows/codeql.yml` · `scripts/checks/validate-workflow-supply-chain.sh` (سطرُ `DECLARED` وحدَه) · `docs/governance/CODE_SCANNING.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** `GET /repos/waslah-app/market/code-scanning/default-setup` = `not-configured`، و`/code-scanning/analyses` = 404 «no analysis found» (2026-12-26).
+- **التغيير:** سيرُ عملٍ جديدٌ بـ`permissions: {}`، ومهمّةُ `analyze` وحدَها بـ`contents: read` و`security-events: write`؛ `actions/checkout@3d3c42e5…` و`github/codeql-action@536ab0cf…` (v4.39.7)؛ `build-mode: none`؛ `security-extended`؛ بلا تصفيةِ نتائج.
+- **الدليلُ الحاسم:** تشغيلاتُ `CodeQL (<lang>)` على هذا الطلب، ثمّ تحليلاتٌ على `refs/heads/main` بعدَ الدمج.
+- **Risk(s):** none.
+- **Deployment:** none.
+- **Next:** مراجعةُ مالكٍ آخر، ثمّ قراءةُ `/code-scanning/analyses` بعدَ الدمج.
+---
 # 2026-12-26 — CLM-0850 — أساسٌ من أثرِ `baseline-measure` كما هو على `main` `1f63f467` (run 51860024204)
 - **Work Item(s):** M0-08 — والحالةُ لا تتغيّر. (#101)
 - **Status:** Released (CLM-0850) — يُقرأُ الإفراجُ مع دمجِ هذا الطلب.
