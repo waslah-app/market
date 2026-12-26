@@ -174,5 +174,59 @@ class ProbeOptions(unittest.TestCase):
         self.assertEqual(clh.main(["--targets-file", self._file("# only comments\n")]), clh.EXIT_USAGE)
 
 
+_spec_ch = importlib.util.spec_from_file_location(
+    "ch", pathlib.Path(__file__).with_name("check-health.py"))
+
+
+def _load_check_health():
+    mod = importlib.util.module_from_spec(_spec_ch)
+    _spec_ch.loader.exec_module(mod)
+    return mod
+
+
+class RetiredEnvironmentRefused(unittest.TestCase):
+    """138-L1: check-health.py must refuse a `status retired` environment before any connection."""
+
+    def _run_main(self, ch, env):
+        from unittest import mock
+        import socket
+        ch.ENVIRONMENT = env
+        with mock.patch.object(ch.urllib.request, "urlopen") as urlopen, \
+             mock.patch.object(socket, "socket", side_effect=AssertionError("socket opened")) as sock, \
+             mock.patch.object(socket, "create_connection", side_effect=AssertionError("connection attempted")) as conn, \
+             tempfile.TemporaryDirectory() as d, \
+             mock.patch.object(ch.sys, "argv", ["check-health.py", f"{d}/r.json"]):
+            with self.assertRaises(SystemExit) as cm:
+                ch.main()
+            self.assertFalse(urlopen.called, "urlopen called for a refused environment")
+            self.assertFalse(sock.called or conn.called, "a socket was opened")
+            self.assertFalse(pathlib.Path(f"{d}/r.json").exists(), "a report was written")
+        return str(cm.exception)
+
+    def test_render_oregon_legacy_is_refused_without_network(self):
+        ch = _load_check_health()
+        self.assertIn("retired", self._run_main(ch, "render-oregon-legacy"))
+
+    def _with_targets(self, body):
+        ch = _load_check_health()
+        d = tempfile.mkdtemp()
+        pathlib.Path(d, "x-env.targets").write_text(body, encoding="utf-8")
+        ch.TARGETS_DIR = d
+        return ch
+
+    def test_unknown_status_fails_closed(self):
+        ch = self._with_targets("environment x-env\nstatus paused\nalertmanager none\nservice wasla-a https://a.invalid\n")
+        self.assertIn("active or retired", self._run_main(ch, "x-env"))
+
+    def test_duplicate_or_malformed_status_fails_closed(self):
+        for extra in ("status active\nstatus retired\n", "status\n", "status retired now\n"):
+            ch = self._with_targets(f"environment x-env\n{extra}alertmanager none\nservice wasla-a https://a.invalid\n")
+            self.assertIn("status", self._run_main(ch, "x-env"))
+
+    def test_active_environment_still_loads(self):
+        ch = self._with_targets("environment x-env\nstatus active\nalertmanager none\nservice wasla-a https://a.invalid\n")
+        self.assertEqual(ch.load_targets("x-env"), [("a", "https://a.invalid")])
+
+
 if __name__ == "__main__":
     unittest.main()

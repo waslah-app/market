@@ -21,6 +21,7 @@ and the SLOs defined in M6-18A.
 | Prometheus metrics | `@wasla/observability` | Implemented (request count, latency, in-progress) |
 | /metrics endpoint | `@wasla/observability` | Implemented (Prometheus text format) |
 | OpenTelemetry tracing | `@wasla/observability` | Opt-in (OTEL_EXPORTER_OTLP_ENDPOINT) |
+| Collector OTLP ingest | `services/observability` | Loopback by default; network bind needs `OTLP_INGEST_TOKEN` (Bearer via `OTEL_EXPORTER_OTLP_HEADERS`); 1 MiB cap (CLM-0856) |
 | Health checks | Per-service `/health` | Implemented (all 16 services) |
 | Alert rules | This document | Defined (pending Prometheus deployment) |
 | Runbooks | This document | Defined |
@@ -247,6 +248,8 @@ and can be deployed when a monitoring infrastructure is provisioned.
 
 1. Deploy Prometheus + Alertmanager (e.g., on Render or external)
 2. Configure scrape targets for all 16 services' `/metrics` endpoints
+   (one `infra/observability/targets/<env>.targets` file per environment, ADR-068; a file with
+   `status retired` — today `render-oregon-legacy` — refuses to boot the collector or Prometheus, CLM-0862 · OBS-L1)
 3. Load alert rules from this document
 4. Simulate each alert condition:
    - Stop a service → `critical_service_down`
