@@ -1,3 +1,16 @@
+# 2026-12-26 — CLM-0855 — تمرينُ النسخِ يستدعي psql بلا shell (CodeQL #40 و#81)
+- **Work Item(s):** M2-06 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** fix/codeql-40-81-drill-shell
+- **النطاق:** `scripts/m2-06-backup-restore-drill.mjs` · `docs/governance/CODE_SCANNING.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** CodeQL على `main`: `js/incomplete-sanitization` (#40، high) و`js/indirect-command-line-injection` (#81، medium) في السطر 67. كان `runSql` يبني سطرَ shell من `POOLER_URL` والـSQL، ويهرّبُ `"` وحدَها، فيبقى `$(…)` والـbackticks قابلةً للتنفيذ. ومثلُه `applySchema` و`createDatabase` و`dropDatabase` و`rm -f`.
+- **التغيير:** كلُّ استدعاءٍ صارَ `execFileSync("psql", [url, …, "-c", sql])` بلا shell، و`rmSync(dumpPath, {force: true})`. لم يبقَ `execSync` في الملف.
+- **الدليلُ الحاسم:** على PostgreSQL 18 محلّيٍّ قابلٍ للحذف (لا Supabase): التمرينُ 13/13 قبلَ التغييرِ وبعدَه. `POOLER_URL` بكلمةِ مرورٍ `x$(touch${IFS}/tmp/pwned-old)` أنشأَ الملفَّ قبلَ التغيير، ولم يُنشئْه بعدَه.
+- **Risk(s):** none.
+- **Deployment:** none.
+- **Next:** قراءةُ `/code-scanning/alerts` بعدَ الدمج.
+---
 # 2026-12-26 — CLM-0854 — CI يسحبُ بـSHA الحدثِ لا باسمِ فرعٍ متحرّك (CodeQL، R3-S1)
 - **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
