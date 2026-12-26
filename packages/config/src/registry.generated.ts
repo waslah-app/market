@@ -32,7 +32,7 @@ export interface EnvVarSpec {
   readonly ownerItem: string;
 }
 
-/** كلُّ متغيّرٍ مقروءٍ في الشجرةِ: 128 متغيّراً. */
+/** كلُّ متغيّرٍ مقروءٍ في الشجرةِ: 131 متغيّراً. */
 export const ENV_REGISTRY: readonly EnvVarSpec[] = [
   {
     name: "BILLING_DATABASE_URL",
@@ -595,6 +595,16 @@ export const ENV_REGISTRY: readonly EnvVarSpec[] = [
     ownerItem: "M1-03",
   },
   {
+    name: "OBS_BIND_HOST",
+    type: "string",
+    required: "optional",
+    secret: false,
+    default: "127.0.0.1",
+    scopes: ["runtime"],
+    readerCount: 1,
+    ownerItem: "M2-08",
+  },
+  {
     name: "ORDERS_BASE_URL",
     type: "http_url",
     required: "optional",
@@ -650,6 +660,26 @@ export const ENV_REGISTRY: readonly EnvVarSpec[] = [
     required: "optional",
     secret: false,
     default: null,
+    scopes: ["runtime"],
+    readerCount: 1,
+    ownerItem: "M2-08",
+  },
+  {
+    name: "OTLP_INGEST_TOKEN",
+    type: "secret_material",
+    required: "conditional",
+    secret: true,
+    default: null,
+    scopes: ["runtime"],
+    readerCount: 1,
+    ownerItem: "M2-08",
+  },
+  {
+    name: "OTLP_MAX_BODY_BYTES",
+    type: "positive_int",
+    required: "optional",
+    secret: false,
+    default: "1048576",
     scopes: ["runtime"],
     readerCount: 1,
     ownerItem: "M2-08",
@@ -1374,12 +1404,15 @@ export const ENV_VAR_NAMES = [
   "NEGOTIATIONS_SERVICE_URL",
   "NEGOTIATION_DATABASE_URL",
   "NODE_ENV",
+  "OBS_BIND_HOST",
   "ORDERS_BASE_URL",
   "ORDERS_SERVICE_URL",
   "ORDER_DATABASE_URL",
   "ORDER_SERVICE_TIMEOUT_MS",
   "ORDER_SERVICE_URL",
   "OTEL_EXPORTER_OTLP_ENDPOINT",
+  "OTLP_INGEST_TOKEN",
+  "OTLP_MAX_BODY_BYTES",
   "PARTNERS_DATABASE_URL",
   "PARTNERS_SERVICE_HOST",
   "PARTNERS_SERVICE_PORT",

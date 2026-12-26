@@ -765,6 +765,7 @@ const ownerScoped = (...scopes: string[]) => ({
 | `packages/core-client/src/http.ts` | حدٌّ خارجيٌّ إلى WASLA CORE (مستودعٌ ونظامٌ مستقلّان — Move ADR 0339 · ADR-076): يحملُ اعتمادَ خدمةِ CORE (`Authorization: Bearer` لخدمةِ `wasla-market` يُصدرُه CORE) لا موقِّعَ خدماتِ MARKET الداخليّ؛ يرفضُ `http://` في الإنتاج — **CLM-0703 · M8-02** |
 | `services/delivery/src/core-bridge/main.ts` | حدٌّ خارجيٌّ مع WASLA CORE (ADR-077): مستقبِلُ webhook يقبلُ `core.fulfillment.*` بتوقيعِ CORE (HMAC-SHA256 على الجسمِ الخامِ بـ`WASLA_CORE_WEBHOOK_SECRET`) لا بموقِّعِ MARKET الداخليّ — التوقيعُ الخاطئُ 401 قبلَ أيِّ كتابة؛ ونداؤه الصادرُ يمرُّ عبرَ `@wasla/core-client` وحدَه — **CLM-0704 · M8-03** |
 | `services/marketplace/src/http/delivery-store-order-verifier.ts` | نحو delivery: موقَّعٌ (`signRequest` — customer-review.test.ts وصفُ «المُحوِّلُ» يقرأُ ترويسةَ التوقيعِ والمسارَ `GET /store-orders/{id}`) · `MARKETPLACE_DELIVERY_STORE_ORDER_SCOPES` = `delivery:store-order:read` حصراً · **لا منحَ إنتاجٍ** (`PRODUCTION_GRANTS[marketplace]` أُزيلَ في متابعة 2026-12-22)، فلا يُركَّبُ في جذرِ التركيبِ الإنتاجيّ، ويُوقَّعُ في حزمةِ delivery-e2e وحدَها بالبدائيِّ المُسيَّجِ `serviceAuthHeaders`. يقيمُ في `http/` لا `infrastructure/` لأنّ حارسَ الشكلِ في purity.test.ts يحصرُ طبقاتِ marketplace في `domain/ db/ app/ http/` (كحالِ core-review-signal-sender.ts). وبلا مُتحقِّقٍ مُركَّبٍ (حالُ الإنتاج) يُرفَضُ التقديمُ `503` ولا يُقبَلُ تقييمٌ بلا تحقّقٍ من شراءٍ مكتمل. |
+| `services/observability/src/ingest.ts` | مستقبِلُ OTLP الواردُ في مجمِّعِ الرصد (معالجُ طلبٍ داخلَ `http.createServer` في index.ts · لا نداءَ صادرٍ): يحرسُهُ Bearer `OTLP_INGEST_TOKEN` حينَ يُربَطُ خارجَ loopback، لا موقِّعُ الخدمةِ — **R5-S2 · CLM-0856** |
 
 <!-- fetch-exceptions:end -->
 
@@ -1549,3 +1550,14 @@ TOTAL_ROUTES: 0
 22 اختباراً في [`packages/service-auth/src/__tests__/edge-controls.test.ts`](../../packages/service-auth/src/__tests__/edge-controls.test.ts):
 - 429 بعد استنفادِ السعةِ · التعبئةُ حتميّةٌ معَ الساعةِ المُحقونة · لا تسرُّبَ رمزٍ أو سرٍّ ·
   الطلباتُ الشرعيّةُ تمرُّ · الأجسامُ المتداخلةُ تُنقَّحُ.
+
+## 8. مستقبِلُ OTLP في مجمِّعِ الرصد (`M2-08` · `CLM-0856` · R5-S2)
+
+المجمِّعُ `services/observability` ليسَ خلفَ `@wasla/service-auth`، فضبطُه في [`ingest.ts`](../../services/observability/src/ingest.ts):
+
+- **الربط:** `OBS_BIND_HOST` افتراضُه `127.0.0.1`. عنوانٌ غيرُ loopback بلا `OTLP_INGEST_TOKEN` ⇒ يرفضُ الإقلاع (fail closed).
+- **المصادقة:** إن ضُبطَ `OTLP_INGEST_TOKEN` (24 حرفًا فأكثر) فـ`POST /v1/traces` يطلبُ `Authorization: Bearer <token>` بمقارنةٍ ثابتةِ الزمن؛ المُرسِلونَ يضبطونَه بـ`OTEL_EXPORTER_OTLP_HEADERS`.
+- **الحجم:** `OTLP_MAX_BODY_BYTES` (1 MiB افتراضًا) ⇒ 413 قبلَ أن يصلَ الجسمُ إلى المستقبِل.
+- **حدّ:** صفحاتُ القراءةِ (`/` و`/api/v1/traces`) بلا مصادقة؛ حمايتُها الربطُ على loopback. ربطٌ شبكيٌّ يكشفُها، فلا يُفعَّلُ إلّا خلفَ شبكةٍ داخليّة.
+
+البرهان: 11 اختبارًا في [`ingest.test.ts`](../../services/observability/src/__tests__/ingest.test.ts) على خادمِ HTTP حقيقيّ.
