@@ -35,6 +35,15 @@ def load_targets(env_name: str) -> list:
     lines = [l.split() for l in open(path, encoding="utf-8") if l.strip() and not l.lstrip().startswith("#")]
     if [l[1] for l in lines if l[0] == "environment"] != [env_name]:
         raise SystemExit(f"targets file does not declare environment {env_name}")
+    # 138-L1 · OBS-L1: same rule as services/observability/src/config.ts — at most one
+    # `status <active|retired>` line; retired, unknown or malformed fails closed BEFORE any urlopen.
+    status = [l for l in lines if l[0] == "status"]
+    if len(status) > 1 or any(len(l) != 2 for l in status):
+        raise SystemExit(f"targets file for {env_name}: malformed status line — refusing to probe")
+    if status and status[0][1] not in ("active", "retired"):
+        raise SystemExit(f"targets file for {env_name}: status must be active or retired (got {status[0][1]}) — refusing to probe")
+    if status and status[0][1] == "retired":
+        raise SystemExit(f"environment {env_name} is retired (status retired) — refusing to probe its hosts")
     return [(l[1].removeprefix("wasla-"), l[2]) for l in lines if l[0] == "service"]
 
 
