@@ -40,3 +40,10 @@ CodeQL ليس فحصًا مطلوبًا (Required Check) في الـruleset. إ�
   (`github.event.pull_request.head.sha || github.sha`)، ثم تسمّي `scripts/ci/checkout-branch-identity.sh` الفرع المحلي على
   الالتزام نفسه (حراس الحوكمة يقرؤون `git rev-parse --abbrev-ref HEAD`). يمنع `scripts/checks/validate-checkout-ref.py`
   عودة النمط في أي سير عمل، وحالاته CK1–CK13 في `test-governance.sh`. الإنذارات تُغلق آليًا في تحليل `main` بعد الدمج؛ لم يُرفض أي إنذار.
+
+## إصلاح py/redos #1 (2026-12-26 · CLM-0857)
+
+- `scripts/checks/lib/app_api_routes.py:57` — `LITERAL` صارَ `([\"'`])((?:\\.|(?!\1|\\).)*)\1`؛ الشرطةُ المائلةُ لا تُطابَقُ إلّا بادئةَ هروب.
+- الدليل: النمطُ القديمُ لم يُنهِ `services/delivery/src/__tests__/schema-drift.test.ts` في 30 ث؛ الجديدُ خطّيٌّ ومطابقٌ للقديمِ على `apps/*/src`، وخرجُ `validate-app-api-routes.sh` متطابق.
+- الاختبار: `scripts/checks/test_app_api_routes_redos.py` (4) في الفحص 24b من `verify-governance.sh`. يُغلَقُ آليًّا بتحليلِ main التالي؛ لا رفضَ لتنبيه.
+- **المراجعةُ الثانية:** على `d141f788` نبّهَ CodeQL على البديلِ ذي النظرِ السلبيّ (#87) وعلى النمطِ القديمِ في الاختبار (#88). الآنَ لكلِّ تنصيصٍ بديلٌ بفرعَين منفصلَين بلا نظرٍ ولا مرجعٍ خلفيّ، خلفَ الغلافِ `_Literal`. والاختبارُ يقارنُ بماسحٍ مرجعيٍّ بلا تعابيرَ نمطيّة. NOT VERIFIED حتّى يعملَ CodeQL على الرأسِ الجديد.
