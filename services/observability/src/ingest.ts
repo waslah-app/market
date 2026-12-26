@@ -7,6 +7,9 @@
 //   (>= 24 chars), otherwise boot fails closed.
 // - OTLP_INGEST_TOKEN set → POST /v1/traces needs `Authorization: Bearer <token>`
 //   (OpenTelemetry exporters send it via OTEL_EXPORTER_OTLP_HEADERS).
+// - 134-M1 (reviewer cycle 6): the same token guards every read route
+//   (`/`, `/metrics`, `/api/v1/*`) — traces may carry sensitive attributes.
+//   Only `GET /healthz` (counters, no trace data) and CORS preflight stay open.
 // - Body cap: OTLP_MAX_BODY_BYTES (default 1 MiB) → 413.
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -48,9 +51,35 @@ export function isAuthorized(header: string | undefined, token: string | null): 
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
+/** Routes reachable without the token when one is set (liveness probes). */
+export const PUBLIC_READ_PATHS: ReadonlySet<string> = new Set(['/healthz']);
+
+/**
+ * 134-M1: read access policy. No token (loopback-only boot) → open, as before.
+ * Token set → every non-OPTIONS request outside PUBLIC_READ_PATHS needs the bearer.
+ * POST /v1/traces keeps its own check in handleTraceIngest.
+ */
+export function readAllowed(method: string | undefined, path: string, header: string | undefined, token: string | null): boolean {
+  if (token === null || method === 'OPTIONS') return true;
+  if (method === 'GET' && PUBLIC_READ_PATHS.has(path)) return true;
+  return isAuthorized(header, token);
+}
+
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify(body));
+}
+
+/**
+ * 134-M1: request guard used by index.ts before routing. Returns true when the
+ * request may proceed; otherwise it has already answered 401.
+ */
+export function guardRead(req: IncomingMessage, res: ServerResponse, path: string, cfg: IngestConfig): boolean {
+  if (req.method === 'POST') return true; // POST /v1/traces is checked in handleTraceIngest
+  if (readAllowed(req.method, path, req.headers.authorization, cfg.token)) return true;
+  res.setHeader('WWW-Authenticate', 'Bearer');
+  sendJson(res, 401, { status: 'error', message: 'unauthorized' });
+  return false;
 }
 
 /** POST /v1/traces: auth first, then a capped body, then the receiver. */

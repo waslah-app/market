@@ -3,6 +3,7 @@
 // Uses the existing wasla Dockerfile and build pipeline (ADR-041).
 //
 // Endpoints:
+//   (134-M1: when OTLP_INGEST_TOKEN is set, every route except GET /healthz needs the Bearer token)
 //   GET  /                — HTML dashboard
 //   GET  /healthz         — health check
 //   GET  /metrics         — collector's own Prometheus metrics
@@ -18,7 +19,7 @@ import { alertEvaluator } from './alerts.js';
 import { otlpReceiver } from './otlp.js';
 import { renderDashboard } from './dashboard.js';
 import { targets } from './config.js';
-import { handleTraceIngest, resolveIngestConfig } from './ingest.js';
+import { guardRead, handleTraceIngest, resolveIngestConfig } from './ingest.js';
 
 // Fail closed at boot: no environment → no collector (CLM-0499 · ADR-068).
 const TARGETS = targets();
@@ -40,6 +41,9 @@ const server = http.createServer(async (req, res) => {
     res.end();
     return;
   }
+
+  // 134-M1: with a token set, reads need it too (only /healthz stays open).
+  if (!guardRead(req, res, path, INGEST)) return;
 
   try {
     if (req.method === 'GET' && path === '/') {

@@ -1,3 +1,17 @@
+# 2026-12-26 — CLM-0860 — مساراتُ القراءةِ في مجمِّعِ الرصدِ تطلبُ الرمزَ (134-M1)
+- **Work Item(s):** M2-08 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** fix/134-m1-observability-read-auth (فوقَ `fix/r5-s2-observability-bind`؛ يُدمَجُ بعدَ market#134)
+- **النطاق:** `services/observability/src/{index,ingest}.ts` · `src/__tests__/ingest.test.ts` · `docs/07-security/SERVICE_AUTH_ENFORCEMENT.md` · `docs/08-infrastructure/OBSERVABILITY_OPERATING_MODEL.md` · `docs/12-testing/2026-12-26-clm-0860-observability-read-auth.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** نتيجةُ المراجعِ 134-M1 (MEDIUM): الرمزُ يحمي `POST /v1/traces` فقط، ومساراتُ `GET` بلا مصادقةٍ مع CORS `*`.
+- **التغيير:** `readAllowed` و`guardRead` في `ingest.ts`؛ `index.ts` يستدعي `guardRead` قبلَ التوجيه. الرمزُ مضبوطٌ ⇒ كلُّ مسارٍ غيرِ POST عدا `GET /healthz` وOPTIONS يطلبُ `Bearer` ⇒ وإلّا 401. بلا رمزٍ يبقى السلوكُ كما كان.
+- **الدليل:** `ingest.test.ts` 17/17 محلّيًّا، وطفرةُ «الحارسُ يسمحُ دائمًا» ⇒ 3 إخفاقات؛ `tsc --strict` على `ingest.ts` نظيف.
+- **Evidence:** `docs/12-testing/2026-12-26-clm-0860-observability-read-auth.md`؛ تقريرُ المراجعِ للدورةِ السادسةِ (134-M1) ومراجعةُ market#134 https://github.com/waslah-app/market/pull/134#pullrequestreview-6513316225
+- **Risk(s):** none — لا تغييرَ في مصفوفةِ المخاطر.
+- **Deployment:** none.
+- **Next:** مراجعةٌ مستقلّة؛ الدمجُ بعدَ market#134 وبتفويضٍ صريح.
+---
 # 2026-12-26 — CLM-0856 + CLM-0858 + CLM-0859 — مستقبِلُ OTLP في مجمِّعِ الرصدِ: loopback افتراضيًّا ورمزٌ للشبكةِ وحدُّ حجم (R5-S2)
 - **Work Item(s):** M2-08 · M2-04 (CLM-0858: سجلُّ الإعدادِ والأساس) · M2-03 (CLM-0859: جردُ الأسرار) — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.

@@ -1558,6 +1558,6 @@ TOTAL_ROUTES: 0
 - **الربط:** `OBS_BIND_HOST` افتراضُه `127.0.0.1`. عنوانٌ غيرُ loopback بلا `OTLP_INGEST_TOKEN` ⇒ يرفضُ الإقلاع (fail closed).
 - **المصادقة:** إن ضُبطَ `OTLP_INGEST_TOKEN` (24 حرفًا فأكثر) فـ`POST /v1/traces` يطلبُ `Authorization: Bearer <token>` بمقارنةٍ ثابتةِ الزمن؛ المُرسِلونَ يضبطونَه بـ`OTEL_EXPORTER_OTLP_HEADERS`.
 - **الحجم:** `OTLP_MAX_BODY_BYTES` (1 MiB افتراضًا) ⇒ 413 قبلَ أن يصلَ الجسمُ إلى المستقبِل.
-- **حدّ:** صفحاتُ القراءةِ (`/` و`/api/v1/traces`) بلا مصادقة؛ حمايتُها الربطُ على loopback. ربطٌ شبكيٌّ يكشفُها، فلا يُفعَّلُ إلّا خلفَ شبكةٍ داخليّة.
+- **القراءة (134-M1 · `CLM-0860`):** إن ضُبطَ الرمزُ فكلُّ مسارٍ غيرِ `POST` يطلبُه أيضًا عبرَ `guardRead`: `/` و`/metrics` و`/api/v1/traces` و`/api/v1/targets` و`/api/v1/alerts` ⇒ 401 مع `WWW-Authenticate: Bearer` بلا رمز. المفتوحُ وحدَه `GET /healthz` (عدّاداتٌ بلا بياناتِ آثار) وطلبُ CORS المسبق. بلا رمزٍ (loopback) يبقى السلوكُ كما كان.
 
-البرهان: 11 اختبارًا في [`ingest.test.ts`](../../services/observability/src/__tests__/ingest.test.ts) على خادمِ HTTP حقيقيّ.
+البرهان: 17 اختبارًا في [`ingest.test.ts`](../../services/observability/src/__tests__/ingest.test.ts) على خادمِ HTTP حقيقيّ.
