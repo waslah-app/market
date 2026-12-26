@@ -1559,5 +1559,6 @@ TOTAL_ROUTES: 0
 - **المصادقة:** إن ضُبطَ `OTLP_INGEST_TOKEN` (24 حرفًا فأكثر) فـ`POST /v1/traces` يطلبُ `Authorization: Bearer <token>` بمقارنةٍ ثابتةِ الزمن؛ المُرسِلونَ يضبطونَه بـ`OTEL_EXPORTER_OTLP_HEADERS`.
 - **الحجم:** `OTLP_MAX_BODY_BYTES` (1 MiB افتراضًا) ⇒ 413 قبلَ أن يصلَ الجسمُ إلى المستقبِل.
 - **القراءة (134-M1 · `CLM-0860`):** إن ضُبطَ الرمزُ فكلُّ مسارٍ غيرِ `POST` يطلبُه أيضًا عبرَ `guardRead`: `/` و`/metrics` و`/api/v1/traces` و`/api/v1/targets` و`/api/v1/alerts` ⇒ 401 مع `WWW-Authenticate: Bearer` بلا رمز. المفتوحُ وحدَه `GET /healthz` (عدّاداتٌ بلا بياناتِ آثار) وطلبُ CORS المسبق. بلا رمزٍ (loopback) يبقى السلوكُ كما كان.
+- **POST (136-L1 · `CLM-0861`):** المستثنى من `guardRead` هو `POST /v1/traces` وحدَه (له فحصُه في `handleTraceIngest`)؛ أيُّ مسارِ POST آخرَ يطلبُ الرمز، فلا يُضافُ مسارٌ مفتوحٌ دونَ قصد.
 
-البرهان: 17 اختبارًا في [`ingest.test.ts`](../../services/observability/src/__tests__/ingest.test.ts) على خادمِ HTTP حقيقيّ.
+البرهان: 18 اختبارًا في [`ingest.test.ts`](../../services/observability/src/__tests__/ingest.test.ts) على خادمِ HTTP حقيقيّ.

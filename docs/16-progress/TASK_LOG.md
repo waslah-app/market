@@ -1,3 +1,17 @@
+# 2026-12-26 — CLM-0861 — حارسُ المجمِّعِ يستثني `POST /v1/traces` وحدَه (136-L1)
+- **Work Item(s):** M2-08 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** fix/136-l1-guard-post-scope (فوقَ `fix/134-m1-observability-read-auth`؛ يُدمَجُ بعدَ market#134 ثمّ #136)
+- **النطاق:** `services/observability/src/{index,ingest}.ts` · `src/__tests__/ingest.test.ts` · `docs/07-security/SERVICE_AUTH_ENFORCEMENT.md` · `docs/12-testing/2026-12-26-clm-0861-observability-post-scope.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** نتيجةُ المراجعِ 136-L1 (LOW): `guardRead` يمرّرُ كلَّ POST بلا شرط.
+- **التغيير:** `TRACE_INGEST_PATH`؛ الاستثناءُ في `readAllowed` لـ`POST /v1/traces` وحدَه؛ أيُّ POST آخرَ يطلبُ الرمز.
+- **الدليل:** `ingest.test.ts` 18/18 محلّيًّا؛ الاختباراتُ الجديدةُ على شيفرةِ #136 ⇒ 2 تفشل؛ `tsc --strict` نظيف.
+- **Evidence:** `docs/12-testing/2026-12-26-clm-0861-observability-post-scope.md`؛ مراجعةُ market#136 https://github.com/waslah-app/market/pull/136#pullrequestreview-6514556430
+- **Risk(s):** none — لا تغييرَ في مصفوفةِ المخاطر.
+- **Deployment:** none.
+- **Next:** مراجعةٌ مستقلّة؛ الدمجُ بعدَ #134 و#136 وبتفويضٍ صريح.
+---
 # 2026-12-26 — CLM-0860 — مساراتُ القراءةِ في مجمِّعِ الرصدِ تطلبُ الرمزَ (134-M1)
 - **Work Item(s):** M2-08 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.

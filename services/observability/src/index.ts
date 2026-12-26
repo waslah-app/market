@@ -19,7 +19,7 @@ import { alertEvaluator } from './alerts.js';
 import { otlpReceiver } from './otlp.js';
 import { renderDashboard } from './dashboard.js';
 import { targets } from './config.js';
-import { guardRead, handleTraceIngest, resolveIngestConfig } from './ingest.js';
+import { TRACE_INGEST_PATH, guardRead, handleTraceIngest, resolveIngestConfig } from './ingest.js';
 
 // Fail closed at boot: no environment → no collector (CLM-0499 · ADR-068).
 const TARGETS = targets();
@@ -172,7 +172,7 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    if (req.method === 'POST' && path === '/v1/traces') {
+    if (req.method === 'POST' && path === TRACE_INGEST_PATH) {
       handleTraceIngest(req, res, INGEST, json => otlpReceiver.receiveTraces(json));
       return;
     }
