@@ -1,5 +1,5 @@
-# 2026-12-26 — CLM-0856 + CLM-0858 — مستقبِلُ OTLP في مجمِّعِ الرصدِ: loopback افتراضيًّا ورمزٌ للشبكةِ وحدُّ حجم (R5-S2)
-- **Work Item(s):** M2-08 · M2-04 (CLM-0858: سجلُّ الإعدادِ والأساس) — والحالةُ لا تتغيّر.
+# 2026-12-26 — CLM-0856 + CLM-0858 + CLM-0859 — مستقبِلُ OTLP في مجمِّعِ الرصدِ: loopback افتراضيًّا ورمزٌ للشبكةِ وحدُّ حجم (R5-S2)
+- **Work Item(s):** M2-08 · M2-04 (CLM-0858: سجلُّ الإعدادِ والأساس) · M2-03 (CLM-0859: جردُ الأسرار) — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
 - **Owner:** @vvxuu (agent:perplexity)
 - **Branch:** fix/r5-s2-observability-bind
@@ -9,6 +9,7 @@
 - **الدليل:** `vitest run` في `services/observability`: 22/22 (منها `ingest.test.ts` 11/11 على خادمِ HTTP حقيقيّ: 401 بلا رمز وبرمزٍ خاطئ، 413، 400، 200)، و`tsc --noEmit` نظيف.
 - **Risk(s):** none — لا تغييرَ في مصفوفةِ المخاطر؛ تنبيهٌ تشغيليّ: نشرٌ يعتمدُ الربطَ العامَّ يحتاجُ `OBS_BIND_HOST` و`OTLP_INGEST_TOKEN` و`OTEL_EXPORTER_OTLP_HEADERS` في المُرسِلين؛ لا نشرَ حيًّا معروفًا للمجمِّع (`render.yaml` LEGACY-ONLY).
 - **الأساس:** `test_files_tracked` 612 → 613 (ملفُّ `ingest.test.ts`) والبصمةُ من `scripts/baseline.sh` على الرأس؛ العدّاداتُ الحركيّةُ كما قِيسَت على main (سابقةُ #75 `0962b16c`). والسجلُّ يُسجِّلُ ثلاثةَ متغيّراتٍ في `env-registry.json` مع إعادةِ توليدِ `.env.example` و`registry.generated.ts`، ويُعلِنُ `ingest.ts` في `fetch-exceptions`.
+- **جردُ الأسرار (CLM-0859):** `OTLP_INGEST_TOKEN` في `infra/secrets/secret-inventory.json` بحالة `BLOCKED — NOT PROVISIONED` (لا مجمِّعَ منشورٌ يربطُ خارجَ loopback)؛ `validate-secret-inventory.sh` و`validate-secret-rotation.sh` و`validate-environments.sh` خضراء.
 - **Deployment:** none.
 - **Next:** مراجعةٌ مستقلّة.
 ---
