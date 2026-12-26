@@ -20,3 +20,11 @@
 
 ## حدود
 - لم يُشغَّل المجمِّعُ ولا Prometheus حيًّا؛ لم يُتّصَل بأيِّ نطاقِ Render.
+
+## 138-L1 (الدورة التاسعة، CLM-0864) — 2026-12-26، محلّيًّا
+- **المشكلة:** `scripts/ops/health/check-health.py` لا يقرأُ سطرَ `status`، فيحاولُ الاتّصالَ بالنطاقاتِ الأربعةَ عشرَ للبيئةِ المتقاعدة.
+- **التغيير:** `load_targets()` يطبّقُ قاعدةَ `config.ts`؛ `retired` أو قيمةٌ مجهولة أو سطرٌ مكرّرٌ أو مشوّه ⇒ `SystemExit` قبلَ أيِّ `urlopen`. القاعدة 8 تشغّلُ `check-health.py` والمقابسُ و`getaddrinfo` محجوبة، مع طفرةِ «health probe ignores retired».
+- `test_health_targets.py`: 17/17؛ منها `render-oregon-legacy` ⇒ `SystemExit` و`urlopen` (mock) لم يُستدعَ ولا مقبسٌ فُتح ولا تقريرٌ كُتب. بإزالةِ الرفضِ (`if False:`) ⇒ يفشل.
+- `config.test.ts` (138-I2): اختبارُ الإقلاعِ يثبتُ ألّا `net.Socket.prototype.connect` ولا `dns.lookup`؛ 14/14، وباتّصالٍ مُدسوسٍ في `loadTargets` ⇒ يفشل.
+- الحارس: ✓ و12/12 طفرة.
+- القبول: `WASLA_OBS_ENVIRONMENT=render-oregon-legacy unshare -rn python3 scripts/ops/health/check-health.py` ⇒ رمزُ خروجٍ 1، رسالةُ `retired`، بلا تقرير.

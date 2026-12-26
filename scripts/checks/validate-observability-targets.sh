@@ -10,7 +10,8 @@
 #   5. environments disagree on the service set, or Dockerfile.prometheus does not ship targets/;
 #   6. the entrypoint starts without WASLA_OBS_ENVIRONMENT (must fail closed);
 #   8. (OBS-L1) a file whose header says RETIRED lacks `status retired`, or a retired environment's
-#      entrypoint does not refuse to start (collector side: config.test.ts);
+#      entrypoint or scripts/ops/health/check-health.py does not refuse to start, the probe run with
+#      every socket blocked (138-L1; collector side: config.test.ts);
 #   7. scripts/ops/health/check-health.py carries a hostname. (Until CLM-0786 this rule also
 #      required service-health.yml to probe the paging owner; that scheduled Render probe was
 #      retired by owner decision on 2026-12-17 — docs/08-infrastructure/RENDER_RETIREMENT_2026-12-17.md.)
@@ -44,6 +45,18 @@ def check(root):
             r0 = subprocess.run(["sh", os.path.join(obs, "prometheus-entrypoint.sh")], capture_output=True, text=True,
                                 env={"PATH": os.environ["PATH"], "WASLA_OBS_ENVIRONMENT": env, "WASLA_OBS_CONFIG_DIR": obs})
             if r0.returncode == 0 or "retired" not in r0.stderr: errs.append(f"{env}: retired environment's entrypoint does not refuse to start")
+            # 138-L1: the health probe must refuse it too — run with every socket blocked, so a regression
+            # fails here without reaching the network.
+            hc_py = os.path.join(root, "scripts/ops/health/check-health.py")
+            probe = ("import socket,sys,runpy,ssl,urllib.request\n"
+                     "def _no(*a,**k): raise SystemExit('NETWORK-ATTEMPT')\n"
+                     "socket.socket=_no; socket.create_connection=_no; socket.getaddrinfo=_no\n"
+                     "sys.argv=['check-health.py','/dev/null']\n"
+                     "runpy.run_path(%r, run_name='__main__')\n" % hc_py)
+            r1 = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True,
+                                env={"PATH": os.environ["PATH"], "WASLA_OBS_ENVIRONMENT": env})
+            if r1.returncode == 0 or "NETWORK-ATTEMPT" in r1.stderr or "retired" not in r1.stderr:
+                errs.append(f"{env}: retired environment's health probe (check-health.py) does not refuse before connecting")
         names[env] = [n for n, _ in svc]
         listed = [re.sub(r"^https://", "", u) for _, u in svc]
         for h in listed: hosts.setdefault(h, []).append(env)
@@ -119,6 +132,7 @@ cases = [
     ("default environment", edit("infra/observability/prometheus-entrypoint.sh", ': "${WASLA_OBS_ENVIRONMENT:?', f'WASLA_OBS_ENVIRONMENT="${{WASLA_OBS_ENVIRONMENT:-{other}}}"; : "${{WASLA_OBS_ENVIRONMENT:?')),
     ("hostname in health probe", edit("scripts/ops/health/check-health.py", "ENVIRONMENT = ", "X = 'https://wasla-orders.onrender.com'\nENVIRONMENT = ")),
     ("retired status dropped", edit("infra/observability/targets/render-oregon-legacy.targets", "status retired\n", "")),
+    ("health probe ignores retired", edit("scripts/ops/health/check-health.py", 'if status and status[0][1] == "retired":', 'if False:')),
     ("entrypoint ignores retired", edit("infra/observability/prometheus-entrypoint.sh", "  retired) [", "  retired) true || [")),
     ("declared environment mismatch", edit(SG, "environment render-singapore", "environment render-oregon-legacy")),
 ]

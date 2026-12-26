@@ -1,4 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
+import net from 'node:net';
+import dns from 'node:dns';
 import { readFileSync, readdirSync } from 'node:fs';
 import { loadTargets, readTargets, parseTargets, TARGETS_DIR, SLI_THRESHOLDS, SCRAPE_INTERVAL_MS } from '../config.js';
 
@@ -38,13 +40,18 @@ describe('observability targets', () => {
   });
 
   // OBS-L1: a retired environment must not boot (its deleted hosts could be re-registered).
-  it('render-oregon-legacy is marked retired and fails closed at boot, with no fetch', () => {
+  it('render-oregon-legacy is marked retired and fails closed at boot, with no fetch and no socket', () => {
+    // 138-I2: not only fetch — no socket connect and no DNS lookup either.
     const spy = vi.spyOn(globalThis, 'fetch');
+    const sock = vi.spyOn(net.Socket.prototype, 'connect');
+    const look = vi.spyOn(dns, 'lookup');
     try {
       expect(readTargets({ WASLA_OBS_ENVIRONMENT: 'render-oregon-legacy' }).retired).toBe(true);
       expect(() => loadTargets({ WASLA_OBS_ENVIRONMENT: 'render-oregon-legacy' })).toThrow(/retired/);
       expect(spy).not.toHaveBeenCalled();
-    } finally { spy.mockRestore(); }
+      expect(sock).not.toHaveBeenCalled();
+      expect(look).not.toHaveBeenCalled();
+    } finally { spy.mockRestore(); sock.mockRestore(); look.mockRestore(); }
   });
 
   it('render-singapore is not retired (owner decision D4 pending; unchanged)', () => {
