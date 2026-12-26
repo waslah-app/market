@@ -11,6 +11,19 @@
 - **Deployment:** none.
 - **Next:** إصلاحُ `actions/cache-poisoning/poisonable-step` في `ci.yml` أولًا.
 ---
+# 2026-12-26 — CLM-0854 — CI يسحبُ بـSHA الحدثِ لا باسمِ فرعٍ متحرّك (CodeQL، R3-S1)
+- **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** fix/clm-0854-ci-checkout-event-sha
+- **النطاق:** `.github/workflows/ci.yml` · `.github/workflows/baseline-measure.yml` · `scripts/ci/checkout-branch-identity.sh` · `scripts/checks/validate-checkout-ref.py` · `scripts/checks/lib/gov-cases-checkout-identity.sh` · `scripts/checks/test-governance.sh` (سطرُ الاستدعاء) · `docs/00-rules/GIT_RULES.md` §9.0 · `docs/governance/CODE_SCANNING.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** CodeQL على `main` `1375325f`: 17 × `actions/cache-poisoning/poisonable-step` و3 × `actions/untrusted-checkout/medium` في `ci.yml` (#19–#38). الجذرُ واحد: `actions/checkout` بـ`ref: ${{ github.head_ref || github.ref_name }}` في `doc-coverage` و`governance-guard` و`verify`، و`ci.yml` يقبلُ `workflow_dispatch`. الاسمُ قد يتقدّمُ بعدَ إطلاقِ الحدث فيُفحَصُ التزامٌ غيرُ الذي أُطلقَ عليه.
+- **التغيير:** `ref: ${{ github.event.pull_request.head.sha || github.sha }}` (وفي `baseline-measure.yml` ‏`github.sha`)، ثمّ خطوةُ `checkout-branch-identity` تسمّي الفرعَ المحلّيَّ على الالتزامِ نفسِه (لا جلبَ ولا سحب؛ HEAD يجبُ أن يساويَ SHA الحدث). على `merge_group` يبقى `merge-queue-identity.sh` كما هو. لم يُخفَّف أيُّ فحص.
+- **الدليلُ الحاسم:** حالاتُ CK1–CK13 في `test-governance.sh` (CK3–CK5 طفراتٌ تُسقِطُ الحارس، CK8–CK13 تناقضاتٌ تُسقِطُ السكربت)؛ وفحوصُ هذا الطلبِ نفسِه (تسحبُ بالطريقةِ الجديدة)؛ ثمّ إغلاقُ الإنذاراتِ الـ20 آليًّا في تحليلِ `main` بعدَ الدمج.
+- **Risk(s):** none.
+- **Deployment:** none.
+- **Next:** قراءةُ `/code-scanning/alerts` بعدَ الدمج.
+---
 # 2026-12-26 — CLM-0852 — فحصُ الشيفرةِ بـCodeQL (توجيهُ المالك 2026-12-26، البند الرابع)
 - **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
