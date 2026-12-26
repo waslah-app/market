@@ -54,7 +54,10 @@ APP_CALL = re.compile(
     r"\b(\w+)\.(get|post|put|patch|delete|del)\s*(?:<(?:[^<>]|<[^<>]*>)*>)?\(\s*", re.S
 )
 FETCH_CALL = re.compile(r"(?<![\w.])fetch\(\s*", re.S)
-LITERAL = re.compile(r"([\"'`])((?:\\.|(?!\1).)*)\1", re.S)
+# CodeQL py/redos #1: the old body `(?:\\.|(?!\1).)*` let a backslash match either
+# branch, so an unterminated `"\a\a\a…` backtracked exponentially. A backslash now
+# only starts an escape; the other branch excludes it. Same matches on valid JS/TS.
+LITERAL = re.compile(r"([\"'`])((?:\\.|(?!\1|\\).)*)\1", re.S)
 IDENT = re.compile(r"([A-Za-z_$][\w$]*)\s*[,)]")
 
 

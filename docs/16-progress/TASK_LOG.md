@@ -1,3 +1,16 @@
+# 2026-12-26 — CLM-0857 — LITERAL في عقدِ المسارِ بلا تراجعٍ أُسّيّ (CodeQL py/redos #1)
+- **Work Item(s):** M3-08 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** fix/codeql-1-app-api-routes-redos
+- **النطاق:** `scripts/checks/lib/app_api_routes.py` · `scripts/checks/test_app_api_routes_redos.py` · `scripts/checks/verify-governance.sh` · `docs/governance/CODE_SCANNING.md` · `docs/12-testing/` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** `(?:\\.|(?!\1).)*` يُطابقُ الشرطةَ المائلةَ بفرعَين، فنصٌّ غيرُ مغلقٍ من `\x` يتراجعُ أُسّيًّا (0.17 ث عند 20 زوجًا، ×4 لكلِّ زوجَين). والقديمُ لم يُنهِ `services/delivery/src/__tests__/schema-drift.test.ts` في 30 ث (الحارسُ لا يقرؤه اليومَ؛ يقرأُ `apps/*/src`).
+- **التغيير:** `(?:\\.|(?!\1|\\).)*`. الفحصُ 24b في `verify-governance.sh` يشغّلُ الاختبار.
+- **الدليل:** `test_app_api_routes_redos.py` 4/4 في 0.07 ث (20000 زوجٍ < 0.5 ث؛ حالاتُ هروب؛ تطابقُ القديمِ والجديدِ على كلِّ ملفّاتِ `apps/*/src`؛ ملفُّ schema-drift < 1 ث). على main: اختبارُ الملفِّ لم ينتهِ في 30 ث. خرجُ `validate-app-api-routes.sh` قبلُ وبعدُ متطابقٌ حرفًا.
+- **Risk(s):** none.
+- **Deployment:** none.
+- **Next:** قراءةُ `/code-scanning/alerts` بعدَ الدمج.
+---
 # 2026-12-26 — CLM-0854 — CI يسحبُ بـSHA الحدثِ لا باسمِ فرعٍ متحرّك (CodeQL، R3-S1)
 - **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
