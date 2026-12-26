@@ -11,6 +11,35 @@
 - **Deployment:** none.
 - **Next:** إصلاحُ `actions/cache-poisoning/poisonable-step` في `ci.yml` أولًا.
 ---
+# 2026-12-26 — CLM-0861 + CLM-0866 — حارسُ المجمِّعِ يستثني `POST /v1/traces` وحدَه (136-L1)
+- **Work Item(s):** M2-08 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** fix/136-l1-guard-post-scope (فوقَ `fix/134-m1-observability-read-auth`؛ يُدمَجُ بعدَ market#134 ثمّ #136)
+- **النطاق:** `services/observability/src/{index,ingest}.ts` · `src/__tests__/ingest.test.ts` · `docs/07-security/SERVICE_AUTH_ENFORCEMENT.md` · `docs/12-testing/2026-12-26-clm-0861-observability-post-scope.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** نتيجةُ المراجعِ 136-L1 (LOW): `guardRead` يمرّرُ كلَّ POST بلا شرط.
+- **التغيير:** `TRACE_INGEST_PATH`؛ الاستثناءُ في `readAllowed` لـ`POST /v1/traces` وحدَه؛ أيُّ POST آخرَ يطلبُ الرمز.
+- **الدليل:** `ingest.test.ts` 18/18 محلّيًّا؛ الاختباراتُ الجديدةُ على شيفرةِ #136 ⇒ 2 تفشل؛ `tsc --strict` نظيف.
+- **Evidence:** `docs/12-testing/2026-12-26-clm-0861-observability-post-scope.md`؛ مراجعةُ market#136 https://github.com/waslah-app/market/pull/136#pullrequestreview-6514556430
+- **CLM-0866 (حجزٌ ثانٍ على فرعِ #136، WORK_CLAIM_RULE §6):** market#137 دُمِجَ في فرعِ `fix/134-m1-observability-read-auth` لا في `main`، فصارت `docs/12-testing/2026-12-26-clm-0861-observability-post-scope.md` في نطاقِ هذا الفرع؛ الحجزُ الثاني يغطّيها ولا يُوسَّعُ سطرُ CLM-0860.
+- **Risk(s):** none — لا تغييرَ في مصفوفةِ المخاطر.
+- **Deployment:** none.
+- **Next:** مراجعةٌ مستقلّة؛ الدمجُ بعدَ #134 و#136 وبتفويضٍ صريح.
+---
+# 2026-12-26 — CLM-0860 — مساراتُ القراءةِ في مجمِّعِ الرصدِ تطلبُ الرمزَ (134-M1)
+- **Work Item(s):** M2-08 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** fix/134-m1-observability-read-auth (فوقَ `fix/r5-s2-observability-bind`؛ يُدمَجُ بعدَ market#134)
+- **النطاق:** `services/observability/src/{index,ingest}.ts` · `src/__tests__/ingest.test.ts` · `docs/07-security/SERVICE_AUTH_ENFORCEMENT.md` · `docs/08-infrastructure/OBSERVABILITY_OPERATING_MODEL.md` · `docs/12-testing/2026-12-26-clm-0860-observability-read-auth.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** نتيجةُ المراجعِ 134-M1 (MEDIUM): الرمزُ يحمي `POST /v1/traces` فقط، ومساراتُ `GET` بلا مصادقةٍ مع CORS `*`.
+- **التغيير:** `readAllowed` و`guardRead` في `ingest.ts`؛ `index.ts` يستدعي `guardRead` قبلَ التوجيه. الرمزُ مضبوطٌ ⇒ كلُّ مسارٍ غيرِ POST عدا `GET /healthz` وOPTIONS يطلبُ `Bearer` ⇒ وإلّا 401. بلا رمزٍ يبقى السلوكُ كما كان.
+- **الدليل:** `ingest.test.ts` 17/17 محلّيًّا، وطفرةُ «الحارسُ يسمحُ دائمًا» ⇒ 3 إخفاقات؛ `tsc --strict` على `ingest.ts` نظيف.
+- **Evidence:** `docs/12-testing/2026-12-26-clm-0860-observability-read-auth.md`؛ تقريرُ المراجعِ للدورةِ السادسةِ (134-M1) ومراجعةُ market#134 https://github.com/waslah-app/market/pull/134#pullrequestreview-6513316225
+- **Risk(s):** none — لا تغييرَ في مصفوفةِ المخاطر.
+- **Deployment:** none.
+- **Next:** مراجعةٌ مستقلّة؛ الدمجُ بعدَ market#134 وبتفويضٍ صريح.
+---
 # 2026-12-26 — CLM-0864 — فحصُ الصحّةِ يرفضُ البيئةَ المتقاعدة (138-L1)
 - **Work Item(s):** M6-18C — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
