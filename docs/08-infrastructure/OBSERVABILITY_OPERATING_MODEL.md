@@ -21,6 +21,7 @@ and the SLOs defined in M6-18A.
 | Prometheus metrics | `@wasla/observability` | Implemented (request count, latency, in-progress) |
 | /metrics endpoint | `@wasla/observability` | Implemented (Prometheus text format) |
 | OpenTelemetry tracing | `@wasla/observability` | Opt-in (OTEL_EXPORTER_OTLP_ENDPOINT) |
+| Collector OTLP ingest | `services/observability` | Loopback by default; network bind needs `OTLP_INGEST_TOKEN` (Bearer via `OTEL_EXPORTER_OTLP_HEADERS`); 1 MiB cap (CLM-0856) |
 | Health checks | Per-service `/health` | Implemented (all 16 services) |
 | Alert rules | This document | Defined (pending Prometheus deployment) |
 | Runbooks | This document | Defined |

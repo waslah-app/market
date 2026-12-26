@@ -9,7 +9,7 @@
 //   GET  /api/v1/targets  — scrape targets status (Prometheus-compatible)
 //   GET  /api/v1/alerts   — alert states (Prometheus-compatible)
 //   GET  /api/v1/traces   — recent OTLP traces
-//   POST /v1/traces       — OTLP HTTP/JSON trace receiver
+//   POST /v1/traces       — OTLP HTTP/JSON trace receiver (R5-S2: see ingest.ts)
 
 import http from 'node:http';
 import { readPortEnv } from '@wasla/config';
@@ -18,18 +18,22 @@ import { alertEvaluator } from './alerts.js';
 import { otlpReceiver } from './otlp.js';
 import { renderDashboard } from './dashboard.js';
 import { targets } from './config.js';
+import { handleTraceIngest, resolveIngestConfig } from './ingest.js';
 
 // Fail closed at boot: no environment → no collector (CLM-0499 · ADR-068).
 const TARGETS = targets();
 
 const PORT = readPortEnv(process.env, 'PORT', 3000);
 
+// R5-S2: loopback by default; a network bind needs OTLP_INGEST_TOKEN (fail closed at boot).
+const INGEST = resolveIngestConfig(process.env);
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || '/', `http://localhost:${PORT}`);
   const path = url.pathname;
 
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 
   if (req.method === 'OPTIONS') {
     res.writeHead(204);
@@ -165,19 +169,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'POST' && path === '/v1/traces') {
-      let body = '';
-      req.on('data', chunk => { body += chunk; if (body.length > 5e6) req.destroy(); });
-      req.on('end', () => {
-        try {
-          const json = JSON.parse(body);
-          const result = otlpReceiver.receiveTraces(json);
-          res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ status: 'success', ...result }));
-        } catch (err: any) {
-          res.writeHead(400, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ status: 'error', message: err.message }));
-        }
-      });
+      handleTraceIngest(req, res, INGEST, json => otlpReceiver.receiveTraces(json));
       return;
     }
 
@@ -190,11 +182,11 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, INGEST.host, () => {
   console.log('===========================================================');
   console.log('  WASLA Observability Collector — M2-08 Stage B');
   console.log('  ADR-041 · Node.js collector · %d services', TARGETS.services.length);
-  console.log('  Listening on :%d', PORT);
+  console.log('  Listening on %s:%d · trace ingest %s', INGEST.host, PORT, INGEST.token ? 'token required' : 'loopback, no token');
   console.log('===========================================================');
   console.log('');
   console.log('  Dashboard:  http://localhost:%d/', PORT);
