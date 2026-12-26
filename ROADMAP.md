@@ -9,6 +9,8 @@ CLM-0776 (2026-12-15): M0-45 — **CODEOWNERS:** @xuuux-voox المالكُ ال
 
 # WASLA MARKET — Roadmap
 
+CLM-0868 (2026-12-26): M1-09 — حجزٌ ثانٍ لفرعِ CLM-0867 (139-D1): سطرُ حقنِ الخصائصِ في `THREAT_MODEL.md` §3.2 وسجلُّ اختبارِ CLM-0867.
+
 CLM-0867 (2026-12-26): M0-06 — **أسماءُ معاملاتِ الرابطِ العميقِ المحجوزةُ تُرفَض** (CodeQL `js/remote-property-injection` #74، #75): `__proto__` و`constructor` و`prototype` تُرفَضُ في فكِّ الرابطِ وترميزِه، و`readStringMap` يبني بـ`Object.fromEntries`. الحالةُ لا تتغيّر.
 
 CLM-0862 (2026-12-26): M6-18B — **بيئاتُ الرصدِ المتقاعدةُ لا تُقلِع** (OBS-L1): `status retired` في `render-oregon-legacy.targets` ⇒ `loadTargets` و`prometheus-entrypoint.sh` يرفضانِ البدءَ قبلَ أيِّ اتّصال؛ القاعدة 8 في `validate-observability-targets.sh` (11/11 طفرة).

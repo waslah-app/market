@@ -28,7 +28,6 @@ export const DEEP_LINK_ACTIONS: readonly DeepLinkAction[] = [
   "verify_partner",
 ] as const;
 
-/** Is this string one of the contract's deep-link actions? */
 /**
  * Parameter names that would reach `Object.prototype` accessors when copied
  * into a plain object with `params[key] = value` (CodeQL
@@ -40,6 +39,7 @@ export function isReservedParamKey(key: string): boolean {
   return RESERVED_PARAM_KEYS.has(key);
 }
 
+/** Is this string one of the contract's deep-link actions? */
 export function isDeepLinkAction(value: string): value is DeepLinkAction {
   return (DEEP_LINK_ACTIONS as readonly string[]).includes(value);
 }
@@ -140,7 +140,7 @@ export function decodeDeepLinkPayload(payload: string): DecodedDeepLink {
     });
   }
 
-  const params: Record<string, string> = {};
+  const pairs: Array<[string, string]> = [];
   if (separator !== -1) {
     for (const pair of decoded.slice(separator + 1).split("&")) {
       if (pair.length === 0) continue;
@@ -151,14 +151,17 @@ export function decodeDeepLinkPayload(payload: string): DecodedDeepLink {
         });
       }
       const key = decodeURIComponent(pair.slice(0, eq));
-      if (key === "__proto__" || key === "constructor" || key === "prototype") {
+      if (isReservedParamKey(key)) {
         throw channelError("CHANNEL_INVALID_DEEP_LINK", "اسم معامل رابط عميق محجوز", {
           details: { key },
         });
       }
-      params[key] = decodeURIComponent(pair.slice(eq + 1));
+      pairs.push([key, decodeURIComponent(pair.slice(eq + 1))]);
     }
   }
+  // Object.fromEntries defines own properties: no decoded key reaches an
+  // Object.prototype setter (CodeQL js/remote-property-injection).
+  const params: Record<string, string> = Object.fromEntries(pairs);
 
   return { action, params };
 }
