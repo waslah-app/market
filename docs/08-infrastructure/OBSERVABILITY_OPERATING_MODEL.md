@@ -248,6 +248,8 @@ and can be deployed when a monitoring infrastructure is provisioned.
 
 1. Deploy Prometheus + Alertmanager (e.g., on Render or external)
 2. Configure scrape targets for all 16 services' `/metrics` endpoints
+   (one `infra/observability/targets/<env>.targets` file per environment, ADR-068; a file with
+   `status retired` — today `render-oregon-legacy` — refuses to boot the collector or Prometheus, CLM-0862 · OBS-L1)
 3. Load alert rules from this document
 4. Simulate each alert condition:
    - Stop a service → `critical_service_down`

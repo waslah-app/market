@@ -23,6 +23,8 @@ export interface ObservabilityTargets {
   /** Alertmanager host when this environment owns paging; null = shadow mode. */
   alertmanager: string | null;
   services: ServiceTarget[];
+  /** OBS-L1: `status retired` — the file is a historical record; loadTargets refuses it. */
+  retired: boolean;
 }
 
 export const TARGETS_DIR = fileURLToPath(new URL('../../../infra/observability/targets/', import.meta.url));
@@ -32,6 +34,7 @@ const ENV_NAME = /^[a-z0-9-]+$/;
 export function parseTargets(text: string, expectedEnvironment: string): ObservabilityTargets {
   let environment: string | undefined;
   let alertmanager: string | undefined;
+  let status: string | undefined;
   const services: ServiceTarget[] = [];
   for (const raw of text.split('\n')) {
     const line = raw.trim();
@@ -39,6 +42,10 @@ export function parseTargets(text: string, expectedEnvironment: string): Observa
     const [kind, a, b, ...rest] = line.split(/\s+/);
     if (kind === 'environment' && a && !b) environment = a;
     else if (kind === 'alertmanager' && a && !b) alertmanager = a;
+    else if (kind === 'status' && a && !b && status === undefined) {
+      if (a !== 'active' && a !== 'retired') throw new Error(`targets: status must be active or retired (got ${a})`);
+      status = a;
+    }
     else if (kind === 'service' && a && b && rest.length === 0) {
       if (!/^https:\/\/[a-z0-9.-]+$/.test(b)) throw new Error(`targets: service ${a} url must be https://<host> (got ${b})`);
       if (services.some(s => s.name === a)) throw new Error(`targets: duplicate service ${a}`);
@@ -48,10 +55,11 @@ export function parseTargets(text: string, expectedEnvironment: string): Observa
   if (environment !== expectedEnvironment) throw new Error(`targets: file declares environment ${environment}, expected ${expectedEnvironment}`);
   if (!alertmanager) throw new Error('targets: missing alertmanager line (use «alertmanager none»)');
   if (services.length === 0) throw new Error('targets: no services');
-  return { environment, alertmanager: alertmanager === 'none' ? null : alertmanager, services };
+  return { environment, alertmanager: alertmanager === 'none' ? null : alertmanager, services, retired: status === 'retired' };
 }
 
-export function loadTargets(env: NodeJS.ProcessEnv = process.env, dir: string = TARGETS_DIR): ObservabilityTargets {
+/** Reads and parses one environment's file, retired or not (guards and tests). No network. */
+export function readTargets(env: NodeJS.ProcessEnv = process.env, dir: string = TARGETS_DIR): ObservabilityTargets {
   const name = env.WASLA_OBS_ENVIRONMENT;
   if (!name) throw new Error('WASLA_OBS_ENVIRONMENT is not set — refusing to guess which environment to scrape');
   if (!ENV_NAME.test(name)) throw new Error('WASLA_OBS_ENVIRONMENT must match [a-z0-9-]+');
@@ -62,6 +70,16 @@ export function loadTargets(env: NodeJS.ProcessEnv = process.env, dir: string = 
     throw new Error(`no targets file for environment ${name}`);
   }
   return parseTargets(text, name);
+}
+
+/**
+ * The collector's loader: as readTargets, but a `status retired` environment fails closed
+ * at boot, before any scrape (OBS-L1) — its hosts are deleted and may be re-registered by anyone.
+ */
+export function loadTargets(env: NodeJS.ProcessEnv = process.env, dir: string = TARGETS_DIR): ObservabilityTargets {
+  const t = readTargets(env, dir);
+  if (t.retired) throw new Error(`environment ${t.environment} is retired (status retired) — refusing to scrape its hosts`);
+  return t;
 }
 
 let cached: ObservabilityTargets | undefined;

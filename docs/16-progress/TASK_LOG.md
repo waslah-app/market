@@ -26,6 +26,34 @@
 - **Deployment:** none.
 - **Next:** مراجعةٌ مستقلّة؛ الدمجُ بعدَ market#134 وبتفويضٍ صريح.
 ---
+# 2026-12-26 — CLM-0864 — فحصُ الصحّةِ يرفضُ البيئةَ المتقاعدة (138-L1)
+- **Work Item(s):** M6-18C — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** fix/obs-l1-retired-targets-fail-closed
+- **النطاق:** `scripts/ops/health/check-health.py` · `scripts/ops/health/test_health_targets.py` · `docs/16-progress/` · `ROADMAP.md`؛ والقاعدة 8 في `validate-observability-targets.sh` واختبارُ الإقلاع في `config.test.ts` وسجلُّ الاختبار تحتَ CLM-0862.
+- **السبب:** ملاحظةُ المراجعِ 138-L1 (LOW، الدورة التاسعة): `check-health.py` يقرأُ ملفَّ الأهدافِ دونَ سطرِ `status`، فيحاولُ الاتّصالَ بالنطاقاتِ الأربعةَ عشرَ للبيئةِ المتقاعدة.
+- **التغيير:** `load_targets()` يطبّقُ قاعدةَ `config.ts`: سطرُ `status` واحدٌ على الأكثر، `active` أو `retired`؛ `retired` أو قيمةٌ مجهولةٌ أو مشوّهة ⇒ `SystemExit` قبلَ أيِّ `urlopen`. القاعدة 8 تشغّلُ `check-health.py` للبيئةِ المتقاعدةِ والمقابسُ كلُّها محجوبة، وطفرةٌ جديدة. اختبارُ إقلاعِ المجمِّع يثبتُ أيضًا ألّا `net.Socket.connect` ولا `dns.lookup` (138-I2).
+- **الدليل:** `test_health_targets.py` 17/17، وبإزالةِ الرفضِ يفشل؛ الحارسُ ✓ و12/12 طفرة؛ `config.test.ts` 14/14، وباتّصالٍ مُدسوسٍ في `loadTargets` يفشلُ اختبارُ الإقلاع؛ تشغيلُ `check-health.py` لـ`render-oregon-legacy` في فضاءِ شبكةٍ معزول (`unshare -rn`) ⇒ رمزُ خروجٍ 1 بلا تقرير.
+- **Evidence:** `docs/12-testing/2026-12-26-clm-0862-observability-retired-targets.md` (قسمُ 138-L1)؛ ومحلّيًّا `bash scripts/checks/validate-observability-targets.sh` ⇒ `self-test: 12/12 mutations caught`.
+- **Risk(s):** none — لا تغييرَ في مصفوفةِ المخاطر.
+- **Deployment:** none.
+- **Next:** مراجعةٌ مستقلّة.
+---
+# 2026-12-26 — CLM-0862 + CLM-0863 — بيئاتُ الرصدِ المتقاعدةُ لا تُقلِع (OBS-L1)
+- **Work Item(s):** M6-18B · M2-08 (CLM-0863: نموذجُ تشغيلِ الرصد) — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** fix/obs-l1-retired-targets-fail-closed
+- **النطاق:** `services/observability/src/config.ts` · `src/__tests__/config.test.ts` · `infra/observability/` · `scripts/checks/validate-observability-targets.sh` · `docs/15-decisions/ADR-068-observability-targets-per-environment.md` · `docs/12-testing/2026-12-26-clm-0862-observability-retired-targets.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** ملاحظةُ المراجعِ OBS-L1 (LOW): `render-oregon-legacy` متقاعدٌ في التعليقِ وحدَه، ويُقلِعُ ويجمعُ من 14 نطاقًا محذوفًا.
+- **التغيير:** سطرُ `status retired`؛ `loadTargets` و`prometheus-entrypoint.sh` يرفضانِ البدءَ قبلَ أيِّ اتّصال؛ `readTargets` للقراءةِ بلا رفض؛ القاعدة 8 في الحارس. `render-singapore` بلا تغيير (D4). سطرٌ في `docs/08-infrastructure/OBSERVABILITY_OPERATING_MODEL.md` (CLM-0863).
+- **الدليل:** `config.test.ts` 14/14 (على `main` 7 تفشل)؛ الحارسُ ✓ و11/11 طفرة؛ `tsc --strict` نظيف.
+- **Evidence:** `docs/12-testing/2026-12-26-clm-0862-observability-retired-targets.md`؛ ومحلّيًّا `bash scripts/checks/validate-observability-targets.sh` ⇒ `self-test: 11/11 mutations caught`.
+- **Risk(s):** none — لا تغييرَ في مصفوفةِ المخاطر.
+- **Deployment:** none.
+- **Next:** مراجعةٌ مستقلّة.
+---
 # 2026-12-26 — CLM-0856 + CLM-0858 + CLM-0859 — مستقبِلُ OTLP في مجمِّعِ الرصدِ: loopback افتراضيًّا ورمزٌ للشبكةِ وحدُّ حجم (R5-S2)
 - **Work Item(s):** M2-08 · M2-04 (CLM-0858: سجلُّ الإعدادِ والأساس) · M2-03 (CLM-0859: جردُ الأسرار) — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
