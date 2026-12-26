@@ -7,7 +7,7 @@
 - **السبب:** ملاحظةُ المراجعِ R5-S2: `POST /v1/traces` بلا مصادقة، و`server.listen(PORT)` على كلِّ الواجهات، وحدُّ الجسمِ 5e6 حرفًا يقطعُ الاتّصالَ بلا ردّ.
 - **التغيير:** `ingest.ts` جديد: `OBS_BIND_HOST` افتراضُه `127.0.0.1`؛ عنوانٌ غيرُ loopback بلا `OTLP_INGEST_TOKEN` (≥24) ⇒ رفضُ الإقلاع؛ الرمزُ مضبوطٌ ⇒ `Authorization: Bearer` بمقارنةٍ ثابتةِ الزمن؛ `OTLP_MAX_BODY_BYTES` (1 MiB) ⇒ 413 قبلَ الاستقبال.
 - **الدليل:** `vitest run` في `services/observability`: 22/22 (منها `ingest.test.ts` 11/11 على خادمِ HTTP حقيقيّ: 401 بلا رمز وبرمزٍ خاطئ، 413، 400، 200)، و`tsc --noEmit` نظيف.
-- **Risk(s):** نشرٌ يعتمدُ الربطَ العامَّ يحتاجُ `OBS_BIND_HOST` و`OTLP_INGEST_TOKEN` و`OTEL_EXPORTER_OTLP_HEADERS` في المُرسِلين؛ لا نشرَ حيًّا معروفًا للمجمِّع (`render.yaml` LEGACY-ONLY).
+- **Risk(s):** none — لا تغييرَ في مصفوفةِ المخاطر؛ تنبيهٌ تشغيليّ: نشرٌ يعتمدُ الربطَ العامَّ يحتاجُ `OBS_BIND_HOST` و`OTLP_INGEST_TOKEN` و`OTEL_EXPORTER_OTLP_HEADERS` في المُرسِلين؛ لا نشرَ حيًّا معروفًا للمجمِّع (`render.yaml` LEGACY-ONLY).
 - **Deployment:** none.
 - **Next:** مراجعةٌ مستقلّة.
 ---
