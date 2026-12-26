@@ -7,7 +7,7 @@
 - **السبب:** CodeQL على `main` `192c7598`: `js/remote-property-injection` في `deep-link.ts:135` (#75) و`bot-runtime/src/http/app.ts:154` (#74). في فكِّ الرابط كان `params["__proto__"] = v` يصيبُ مُعيِّنَ النموذجِ الأوّليِّ فتختفي القيمةُ بلا خطأ؛ و`constructor`/`prototype` تُقبَلُ في الترميز.
 - **التغيير:** `decodeDeepLinkPayload` يرفضُ `__proto__` و`constructor` و`prototype` (ومنها المرمَّزةُ بالنسبة) بـ`CHANNEL_INVALID_DEEP_LINK` عبرَ `isReservedParamKey`، ويبني المعاملاتِ بـ`Object.fromEntries` (139-L1: الكتابةُ الديناميكيّةُ فتحت CodeQL #89)؛ `encodeDeepLinkPayload` يرفضُها كي لا يُصدِرَ رابطًا لا يُفَكّ؛ `readStringMap` يبني الكائنَ بـ`Object.fromEntries` (خصائصُ ذاتيّةٌ، لا مُعيِّن). لا تخفيفَ لأيِّ فحص.
 - **الدليل:** قبلَ الإصلاح 4 حالاتِ فكٍّ تفشل؛ بعدَه `channel-core` 110/110 و`bot-runtime` 215/215 و`telegram-adapter` 132/132 وtsc نظيف (محلّيًّا Node 20). طفرةُ إزالةِ رفضِ الترميز ⇒ حالتانِ تفشلان. مفتاحُ `__proto__` في جسمِ JSON يرفضُه محلّلُ Fastify قبلَ المعالج (503 بالتصميم في `errors.ts`) — اختبارٌ يثبّتُ ذلك.
-- **Risk(s):** none.
+- **Risk(s):** none — لا تغييرَ في مصفوفةِ المخاطر.
 - **Deployment:** none.
 - **Next:** مراجعةٌ مستقلّة، ثمّ قراءةُ `/code-scanning/alerts` بعدَ الدمج.
 ---
