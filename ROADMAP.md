@@ -11,6 +11,8 @@ CLM-0776 (2026-12-15): M0-45 — **CODEOWNERS:** @xuuux-voox المالكُ ال
 
 CLM-0862 (2026-12-26): M6-18B — **بيئاتُ الرصدِ المتقاعدةُ لا تُقلِع** (OBS-L1): `status retired` في `render-oregon-legacy.targets` ⇒ `loadTargets` و`prometheus-entrypoint.sh` يرفضانِ البدءَ قبلَ أيِّ اتّصال؛ القاعدة 8 في `validate-observability-targets.sh` (11/11 طفرة).
 
+CLM-0863 (2026-12-26): M2-08 — حجزٌ ثانٍ لفرعِ CLM-0862: `OBSERVABILITY_OPERATING_MODEL.md` يذكرُ أنّ ملفَّ أهدافٍ بـ`status retired` لا يُقلِع.
+
 CLM-0850 (2026-12-26): M0-08 — **أساسٌ من أثرِ السيرِ كما هو على `main` `1f63f467`** (بعدَ #129): run 51860024204، بـ`verify.sh exit: 0` واجتيازِ البابِ الرابعِ في السير. الملفّاتُ مطابقةٌ للأثرِ بايتًا ببايت: 6459 اختبارًا و455 ملفًّا و886 حالةَ حوكمة (كانت 876) بلا إخفاق؛ يعالجُ تقادمَ الأساسِ (#101). حلَّ محلَّ أثرِ run 51853479615 على `edffb991` في الرأسِ السابقِ لهذا الطلب.
 CLM-0851 (2026-12-26): M8-04 — **رفعُ تثبيتِ CORE إلى `da9e2c5e`** بعدَ CORE #199 و#200 (XPIN-01): تغيّرَ `contracts/registry.json` وحدَه على سطحِ `pin-fresh.sh` (مرجعا اختبارٍ لـTools #54)، فأسقطَ الحارسُ `core-e2e` على كلِّ طلبات MARKET. الدليلُ: `core-e2e` أمامَ `da9e2c5e` في هذا الطلب.
 CLM-0852 (2026-12-26): M0-06 — **فحصُ الشيفرةِ بـCodeQL** (`.github/workflows/codeql.yml`) للغاتِ `actions` و`javascript-typescript` و`python`، بصلاحيّةِ `security-events: write` لمهمّةِ التحليلِ وحدَها وأفعالٍ مثبّتةٍ بـSHA كامل. ليسَ فحصًا مطلوبًا. الدليلُ: تحليلاتٌ على `refs/heads/main` بعدَ الدمج (`docs/governance/CODE_SCANNING.md`).
