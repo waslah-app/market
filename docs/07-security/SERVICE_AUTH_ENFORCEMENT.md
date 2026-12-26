@@ -1549,3 +1549,14 @@ TOTAL_ROUTES: 0
 22 اختباراً في [`packages/service-auth/src/__tests__/edge-controls.test.ts`](../../packages/service-auth/src/__tests__/edge-controls.test.ts):
 - 429 بعد استنفادِ السعةِ · التعبئةُ حتميّةٌ معَ الساعةِ المُحقونة · لا تسرُّبَ رمزٍ أو سرٍّ ·
   الطلباتُ الشرعيّةُ تمرُّ · الأجسامُ المتداخلةُ تُنقَّحُ.
+
+## 8. مستقبِلُ OTLP في مجمِّعِ الرصد (`M2-08` · `CLM-0856` · R5-S2)
+
+المجمِّعُ `services/observability` ليسَ خلفَ `@wasla/service-auth`، فضبطُه في [`ingest.ts`](../../services/observability/src/ingest.ts):
+
+- **الربط:** `OBS_BIND_HOST` افتراضُه `127.0.0.1`. عنوانٌ غيرُ loopback بلا `OTLP_INGEST_TOKEN` ⇒ يرفضُ الإقلاع (fail closed).
+- **المصادقة:** إن ضُبطَ `OTLP_INGEST_TOKEN` (24 حرفًا فأكثر) فـ`POST /v1/traces` يطلبُ `Authorization: Bearer <token>` بمقارنةٍ ثابتةِ الزمن؛ المُرسِلونَ يضبطونَه بـ`OTEL_EXPORTER_OTLP_HEADERS`.
+- **الحجم:** `OTLP_MAX_BODY_BYTES` (1 MiB افتراضًا) ⇒ 413 قبلَ أن يصلَ الجسمُ إلى المستقبِل.
+- **حدّ:** صفحاتُ القراءةِ (`/` و`/api/v1/traces`) بلا مصادقة؛ حمايتُها الربطُ على loopback. ربطٌ شبكيٌّ يكشفُها، فلا يُفعَّلُ إلّا خلفَ شبكةٍ داخليّة.
+
+البرهان: 11 اختبارًا في [`ingest.test.ts`](../../services/observability/src/__tests__/ingest.test.ts) على خادمِ HTTP حقيقيّ.

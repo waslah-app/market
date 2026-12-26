@@ -1,3 +1,16 @@
+# 2026-12-26 — CLM-0856 — مستقبِلُ OTLP في مجمِّعِ الرصدِ: loopback افتراضيًّا ورمزٌ للشبكةِ وحدُّ حجم (R5-S2)
+- **Work Item(s):** M2-08 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** fix/r5-s2-observability-bind
+- **النطاق:** `services/observability/src/{index,ingest}.ts` · `src/__tests__/ingest.test.ts` · `docs/07-security/SERVICE_AUTH_ENFORCEMENT.md` · `docs/08-infrastructure/OBSERVABILITY_OPERATING_MODEL.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** ملاحظةُ المراجعِ R5-S2: `POST /v1/traces` بلا مصادقة، و`server.listen(PORT)` على كلِّ الواجهات، وحدُّ الجسمِ 5e6 حرفًا يقطعُ الاتّصالَ بلا ردّ.
+- **التغيير:** `ingest.ts` جديد: `OBS_BIND_HOST` افتراضُه `127.0.0.1`؛ عنوانٌ غيرُ loopback بلا `OTLP_INGEST_TOKEN` (≥24) ⇒ رفضُ الإقلاع؛ الرمزُ مضبوطٌ ⇒ `Authorization: Bearer` بمقارنةٍ ثابتةِ الزمن؛ `OTLP_MAX_BODY_BYTES` (1 MiB) ⇒ 413 قبلَ الاستقبال.
+- **الدليل:** `vitest run` في `services/observability`: 22/22 (منها `ingest.test.ts` 11/11 على خادمِ HTTP حقيقيّ: 401 بلا رمز وبرمزٍ خاطئ، 413، 400، 200)، و`tsc --noEmit` نظيف.
+- **Risk(s):** نشرٌ يعتمدُ الربطَ العامَّ يحتاجُ `OBS_BIND_HOST` و`OTLP_INGEST_TOKEN` و`OTEL_EXPORTER_OTLP_HEADERS` في المُرسِلين؛ لا نشرَ حيًّا معروفًا للمجمِّع (`render.yaml` LEGACY-ONLY).
+- **Deployment:** none.
+- **Next:** مراجعةٌ مستقلّة.
+---
 # 2026-12-26 — CLM-0854 — CI يسحبُ بـSHA الحدثِ لا باسمِ فرعٍ متحرّك (CodeQL، R3-S1)
 - **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
