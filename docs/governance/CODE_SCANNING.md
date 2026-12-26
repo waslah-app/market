@@ -35,6 +35,10 @@ CodeQL ليس فحصًا مطلوبًا (Required Check) في الـruleset. إ�
 
 ## إصلاحات النتائج
 
+- **CLM-0855 (2026-12-26):** `js/incomplete-sanitization` (#40) و`js/indirect-command-line-injection` (#81) في
+  `scripts/m2-06-backup-restore-drill.mjs:67`: `psql` كانَ يُستدعى بسطرِ shell مبنيٍّ من `POOLER_URL` والـSQL. صارَ كلُّ استدعاءٍ
+  `execFileSync` بمصفوفةِ وسائطَ بلا shell. الدليل: حقنُ `$(…)` نُفِّذَ قبلَ التغييرِ ولم يُنفَّذ بعدَه، والتمرينُ 13/13 على PostgreSQL محلّيٍّ في الحالتين.
+  الإنذاران يُغلقانِ آليًا في تحليل `main` بعد الدمج؛ لم يُرفض أي إنذار.
 - **CLM-0854 (2026-12-26):** `actions/cache-poisoning/poisonable-step` (17) و`actions/untrusted-checkout/medium` (3) في `ci.yml`
   جذرها واحد: `actions/checkout` باسم فرع متحرك (`github.head_ref || github.ref_name`). صار السحب بـSHA الحدث
   (`github.event.pull_request.head.sha || github.sha`)، ثم تسمّي `scripts/ci/checkout-branch-identity.sh` الفرع المحلي على
