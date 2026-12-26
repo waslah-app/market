@@ -64,3 +64,15 @@ legacy Prometheus's alerts.
   `scripts/deploy/dr-drill.py`, test harnesses) is **not** a runtime source of
   targets. It is listed in the Phase 4 report as Phase 5 acceptance work, to be
   migrated to this registry without a mass replace.
+
+## Amendment — 2026-12-26 (CLM-0862 · OBS-L1)
+
+- A targets file may carry `status <active|retired>` (optional, default `active`).
+- `status retired` makes the collector (`loadTargets` in `services/observability/src/config.ts`) and
+  `prometheus-entrypoint.sh` refuse to start for that environment, before any scrape. `readTargets` and the
+  entrypoint's render-only mode still read the file (guards, no network).
+- `render-oregon-legacy` is marked `status retired`: its hosts were deleted (CLM-0505) and could be re-registered
+  by a third party (HYPOTHESIS, not tested). The file stays as a historical record (addition, not erasure).
+- `render-singapore` is unchanged until the owner decides its fate (D4).
+- Guard: `validate-observability-targets.sh` rule 8 — a file whose header says RETIRED must carry `status retired`,
+  and a retired environment's entrypoint must refuse to start; two new self-test mutations.

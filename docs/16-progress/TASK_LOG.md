@@ -11,6 +11,50 @@
 - **Deployment:** none.
 - **Next:** إصلاحُ `actions/cache-poisoning/poisonable-step` في `ci.yml` أولًا.
 ---
+# 2026-12-26 — CLM-0864 — فحصُ الصحّةِ يرفضُ البيئةَ المتقاعدة (138-L1)
+- **Work Item(s):** M6-18C — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** fix/obs-l1-retired-targets-fail-closed
+- **النطاق:** `scripts/ops/health/check-health.py` · `scripts/ops/health/test_health_targets.py` · `docs/16-progress/` · `ROADMAP.md`؛ والقاعدة 8 في `validate-observability-targets.sh` واختبارُ الإقلاع في `config.test.ts` وسجلُّ الاختبار تحتَ CLM-0862.
+- **السبب:** ملاحظةُ المراجعِ 138-L1 (LOW، الدورة التاسعة): `check-health.py` يقرأُ ملفَّ الأهدافِ دونَ سطرِ `status`، فيحاولُ الاتّصالَ بالنطاقاتِ الأربعةَ عشرَ للبيئةِ المتقاعدة.
+- **التغيير:** `load_targets()` يطبّقُ قاعدةَ `config.ts`: سطرُ `status` واحدٌ على الأكثر، `active` أو `retired`؛ `retired` أو قيمةٌ مجهولةٌ أو مشوّهة ⇒ `SystemExit` قبلَ أيِّ `urlopen`. القاعدة 8 تشغّلُ `check-health.py` للبيئةِ المتقاعدةِ والمقابسُ كلُّها محجوبة، وطفرةٌ جديدة. اختبارُ إقلاعِ المجمِّع يثبتُ أيضًا ألّا `net.Socket.connect` ولا `dns.lookup` (138-I2).
+- **الدليل:** `test_health_targets.py` 17/17، وبإزالةِ الرفضِ يفشل؛ الحارسُ ✓ و12/12 طفرة؛ `config.test.ts` 14/14، وباتّصالٍ مُدسوسٍ في `loadTargets` يفشلُ اختبارُ الإقلاع؛ تشغيلُ `check-health.py` لـ`render-oregon-legacy` في فضاءِ شبكةٍ معزول (`unshare -rn`) ⇒ رمزُ خروجٍ 1 بلا تقرير.
+- **Evidence:** `docs/12-testing/2026-12-26-clm-0862-observability-retired-targets.md` (قسمُ 138-L1)؛ ومحلّيًّا `bash scripts/checks/validate-observability-targets.sh` ⇒ `self-test: 12/12 mutations caught`.
+- **Risk(s):** none — لا تغييرَ في مصفوفةِ المخاطر.
+- **Deployment:** none.
+- **Next:** مراجعةٌ مستقلّة.
+---
+# 2026-12-26 — CLM-0862 + CLM-0863 — بيئاتُ الرصدِ المتقاعدةُ لا تُقلِع (OBS-L1)
+- **Work Item(s):** M6-18B · M2-08 (CLM-0863: نموذجُ تشغيلِ الرصد) — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** fix/obs-l1-retired-targets-fail-closed
+- **النطاق:** `services/observability/src/config.ts` · `src/__tests__/config.test.ts` · `infra/observability/` · `scripts/checks/validate-observability-targets.sh` · `docs/15-decisions/ADR-068-observability-targets-per-environment.md` · `docs/12-testing/2026-12-26-clm-0862-observability-retired-targets.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** ملاحظةُ المراجعِ OBS-L1 (LOW): `render-oregon-legacy` متقاعدٌ في التعليقِ وحدَه، ويُقلِعُ ويجمعُ من 14 نطاقًا محذوفًا.
+- **التغيير:** سطرُ `status retired`؛ `loadTargets` و`prometheus-entrypoint.sh` يرفضانِ البدءَ قبلَ أيِّ اتّصال؛ `readTargets` للقراءةِ بلا رفض؛ القاعدة 8 في الحارس. `render-singapore` بلا تغيير (D4). سطرٌ في `docs/08-infrastructure/OBSERVABILITY_OPERATING_MODEL.md` (CLM-0863).
+- **الدليل:** `config.test.ts` 14/14 (على `main` 7 تفشل)؛ الحارسُ ✓ و11/11 طفرة؛ `tsc --strict` نظيف.
+- **Evidence:** `docs/12-testing/2026-12-26-clm-0862-observability-retired-targets.md`؛ ومحلّيًّا `bash scripts/checks/validate-observability-targets.sh` ⇒ `self-test: 11/11 mutations caught`.
+- **Risk(s):** none — لا تغييرَ في مصفوفةِ المخاطر.
+- **Deployment:** none.
+- **Next:** مراجعةٌ مستقلّة.
+---
+# 2026-12-26 — CLM-0856 + CLM-0858 + CLM-0859 — مستقبِلُ OTLP في مجمِّعِ الرصدِ: loopback افتراضيًّا ورمزٌ للشبكةِ وحدُّ حجم (R5-S2)
+- **Work Item(s):** M2-08 · M2-04 (CLM-0858: سجلُّ الإعدادِ والأساس) · M2-03 (CLM-0859: جردُ الأسرار) — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** fix/r5-s2-observability-bind
+- **النطاق:** `services/observability/src/{index,ingest}.ts` · `src/__tests__/ingest.test.ts` · `docs/07-security/SERVICE_AUTH_ENFORCEMENT.md` · `docs/08-infrastructure/OBSERVABILITY_OPERATING_MODEL.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** ملاحظةُ المراجعِ R5-S2: `POST /v1/traces` بلا مصادقة، و`server.listen(PORT)` على كلِّ الواجهات، وحدُّ الجسمِ 5e6 حرفًا يقطعُ الاتّصالَ بلا ردّ.
+- **التغيير:** `ingest.ts` جديد: `OBS_BIND_HOST` افتراضُه `127.0.0.1`؛ عنوانٌ غيرُ loopback بلا `OTLP_INGEST_TOKEN` (≥24) ⇒ رفضُ الإقلاع؛ الرمزُ مضبوطٌ ⇒ `Authorization: Bearer` بمقارنةٍ ثابتةِ الزمن؛ `OTLP_MAX_BODY_BYTES` (1 MiB) ⇒ 413 قبلَ الاستقبال.
+- **الدليل:** `vitest run` في `services/observability`: 22/22 (منها `ingest.test.ts` 11/11 على خادمِ HTTP حقيقيّ: 401 بلا رمز وبرمزٍ خاطئ، 413، 400، 200)، و`tsc --noEmit` نظيف.
+- **Risk(s):** none — لا تغييرَ في مصفوفةِ المخاطر؛ تنبيهٌ تشغيليّ: نشرٌ يعتمدُ الربطَ العامَّ يحتاجُ `OBS_BIND_HOST` و`OTLP_INGEST_TOKEN` و`OTEL_EXPORTER_OTLP_HEADERS` في المُرسِلين؛ لا نشرَ حيًّا معروفًا للمجمِّع (`render.yaml` LEGACY-ONLY).
+- **الأساس:** `test_files_tracked` 612 → 613 (ملفُّ `ingest.test.ts`) والبصمةُ من `scripts/baseline.sh` على الرأس؛ العدّاداتُ الحركيّةُ كما قِيسَت على main (سابقةُ #75 `0962b16c`). والسجلُّ يُسجِّلُ ثلاثةَ متغيّراتٍ في `env-registry.json` مع إعادةِ توليدِ `.env.example` و`registry.generated.ts`، ويُعلِنُ `ingest.ts` في `fetch-exceptions`.
+- **Evidence:** PR https://github.com/waslah-app/market/pull/134 — تشغيلُ verify الأحمرُ قبلَ الجرد https://github.com/waslah-app/market/actions/runs/51912289566 (`missing: OTLP_INGEST_TOKEN`)؛ ومحلّيًّا `bash scripts/checks/validate-secret-inventory.sh` ⇒ 6/6، و`validate-secret-rotation.sh` ⇒ 39 سرًّا · 18 BLOCKED.
+- **جردُ الأسرار (CLM-0859):** `OTLP_INGEST_TOKEN` في `infra/secrets/secret-inventory.json` بحالة `BLOCKED — NOT PROVISIONED` (لا مجمِّعَ منشورٌ يربطُ خارجَ loopback)؛ `validate-secret-inventory.sh` و`validate-secret-rotation.sh` و`validate-environments.sh` خضراء.
+- **Deployment:** none.
+- **Next:** مراجعةٌ مستقلّة.
+---
 # 2026-12-26 — CLM-0854 — CI يسحبُ بـSHA الحدثِ لا باسمِ فرعٍ متحرّك (CodeQL، R3-S1)
 - **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.

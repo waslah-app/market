@@ -16,6 +16,13 @@ TF="$CONF/targets/$WASLA_OBS_ENVIRONMENT.targets"
 [ -f "$TF" ] || { echo "no targets file for environment '$WASLA_OBS_ENVIRONMENT' ($TF)" >&2; exit 1; }
 DECL=$(awk '$1=="environment"{print $2}' "$TF")
 [ "$DECL" = "$WASLA_OBS_ENVIRONMENT" ] || { echo "targets file declares environment '$DECL', expected '$WASLA_OBS_ENVIRONMENT'" >&2; exit 1; }
+# OBS-L1: `status retired` — refuse to start (render-only is allowed: the guard reads the file, no network).
+ST=$(awk '$1=="status"{print $2}' "$TF")
+case "$ST" in
+  ''|active) ;;
+  retired) [ "${WASLA_OBS_RENDER_ONLY:-0}" = "1" ] || { echo "environment '$WASLA_OBS_ENVIRONMENT' is retired (status retired) — refusing to scrape its hosts" >&2; exit 1; } ;;
+  *) echo "targets file has an invalid status '$ST' (use active or retired)" >&2; exit 1 ;;
+esac
 AM=$(awk '$1=="alertmanager"{print $2}' "$TF")
 [ -n "$AM" ] || { echo "targets file has no 'alertmanager' line (use 'alertmanager none')" >&2; exit 1; }
 N=$(awk '$1=="service"' "$TF" | wc -l)
