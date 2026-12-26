@@ -22,7 +22,7 @@
  * possible without any environment at all.
  */
 
-import Fastify, { type FastifyInstance } from "fastify";
+import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 
 import {
   START_COMMAND,
@@ -318,9 +318,15 @@ export function createBotApp(options: CreateBotAppOptions): FastifyInstance {
   //
   // `OPEN` here means service-auth does not gate this route: its authentication
   // is the Telegram webhook secret (ADR-007 rule 1), not a service token.
-  app.post("/channel/:bot/webhook", { config: OPEN }, async (request, reply) => {
+  //
+  // Step 1 runs in the route's `onRequest` hook (140-L1): Fastify parses the body
+  // after `onRequest`, so an unauthenticated call is refused (401) before its body
+  // is read, and a malformed body from it is never answered as a body error.
+  const webhookSecretFirst = async (request: FastifyRequest): Promise<void> => {
     assertWebhookSecret(request.headers, options.webhookSecret);
+  };
 
+  app.post("/channel/:bot/webhook", { config: OPEN, onRequest: webhookSecretFirst }, async (request, reply) => {
     const { bot: rawBot } = request.params as { bot: string };
     const bot = assertServedBot(rawBot, deps.bot);
 

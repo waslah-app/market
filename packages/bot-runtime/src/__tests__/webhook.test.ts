@@ -46,6 +46,55 @@ describe("POST /channel/:bot/webhook — authentication", () => {
     expect(response.json().code).toBe("CHANNEL_UNAUTHORIZED_WEBHOOK");
   });
 
+  // 140-L1: the secret is checked before the body is parsed (onRequest), as the
+  // route's ordering comment requires. An unauthenticated caller with a body the
+  // JSON parser rejects is refused for its identity, never answered about its body.
+  it("rejects a missing secret with 401 before parsing a malformed body", async () => {
+    const { app, channel, outbox } = harnessFor("customer");
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/channel/customer/webhook",
+      headers: { "content-type": "application/json" },
+      payload: "{not json",
+    });
+
+    expect(response.statusCode).toBe(401);
+    expect(response.json().code).toBe("CHANNEL_UNAUTHORIZED_WEBHOOK");
+    expect(channel.sent).toHaveLength(0);
+    expect(outbox.types()).toHaveLength(0);
+  });
+
+  it("rejects a wrong secret with 401 before parsing an empty JSON body", async () => {
+    const { app } = harnessFor("driver");
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/channel/driver/webhook",
+      headers: { [WEBHOOK_SECRET_HEADER]: "wrong-secret-value-x", "content-type": "application/json" },
+      payload: "",
+    });
+
+    expect(response.statusCode).toBe(401);
+    expect(response.json().code).toBe("CHANNEL_UNAUTHORIZED_WEBHOOK");
+  });
+
+  it("with the right secret, a malformed body is a body error, not an authentication error", async () => {
+    const { app, outbox } = harnessFor("customer");
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/channel/customer/webhook",
+      headers: authHeaders(),
+      payload: "{not json",
+    });
+
+    expect(response.statusCode).not.toBe(401);
+    expect(response.statusCode).not.toBe(202);
+    expect(response.json().code).not.toBe("CHANNEL_UNAUTHORIZED_WEBHOOK");
+    expect(outbox.types()).toHaveLength(0);
+  });
+
   it("fails closed when the deployment forgot to configure a secret", async () => {
     const { app } = harnessFor("partner", { withoutSecret: true });
 

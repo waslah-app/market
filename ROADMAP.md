@@ -9,6 +9,8 @@ CLM-0776 (2026-12-15): M0-45 — **CODEOWNERS:** @xuuux-voox المالكُ ال
 
 # WASLA MARKET — Roadmap
 
+CLM-0870 (2026-12-26): M1-09 — **سرُّ webhook قبلَ تحليلِ الجسم** (140-L1): `assertWebhookSecret` في `onRequest` للمسار، فطلبٌ بلا سرٍّ وبجسمٍ تالفٍ يعود 401. ومعه سجلُّ تفويضاتِ المالك. الحالةُ لا تتغيّر.
+
 CLM-0862 (2026-12-26): M6-18B — **بيئاتُ الرصدِ المتقاعدةُ لا تُقلِع** (OBS-L1): `status retired` في `render-oregon-legacy.targets` ⇒ `loadTargets` و`prometheus-entrypoint.sh` يرفضانِ البدءَ قبلَ أيِّ اتّصال؛ القاعدة 8 في `validate-observability-targets.sh` (11/11 طفرة).
 
 CLM-0864 (2026-12-26): M6-18C — حجزٌ ثالثٌ لفرعِ CLM-0862 (138-L1): `scripts/ops/health/check-health.py` يرفضُ بيئةً بـ`status retired` (أو بـ`status` مجهول) قبلَ أيِّ `urlopen`؛ القاعدة 8 تشغّلُه والمقابسُ محجوبة.
