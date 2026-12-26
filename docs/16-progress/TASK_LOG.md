@@ -1,4 +1,4 @@
-# 2026-12-26 — CLM-0861 — حارسُ المجمِّعِ يستثني `POST /v1/traces` وحدَه (136-L1)
+# 2026-12-26 — CLM-0861 + CLM-0865 — حارسُ المجمِّعِ يستثني `POST /v1/traces` وحدَه (136-L1)
 - **Work Item(s):** M2-08 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
 - **Owner:** @vvxuu (agent:perplexity)
@@ -8,6 +8,7 @@
 - **التغيير:** `TRACE_INGEST_PATH`؛ الاستثناءُ في `readAllowed` لـ`POST /v1/traces` وحدَه؛ أيُّ POST آخرَ يطلبُ الرمز.
 - **الدليل:** `ingest.test.ts` 18/18 محلّيًّا؛ الاختباراتُ الجديدةُ على شيفرةِ #136 ⇒ 2 تفشل؛ `tsc --strict` نظيف.
 - **Evidence:** `docs/12-testing/2026-12-26-clm-0861-observability-post-scope.md`؛ مراجعةُ market#136 https://github.com/waslah-app/market/pull/136#pullrequestreview-6514556430
+- **CLM-0865 (حجزٌ ثانٍ على فرعِ #136، WORK_CLAIM_RULE §6):** market#137 دُمِجَ في فرعِ `fix/134-m1-observability-read-auth` لا في `main`، فصارت `docs/12-testing/2026-12-26-clm-0861-observability-post-scope.md` في نطاقِ هذا الفرع؛ الحجزُ الثاني يغطّيها ولا يُوسَّعُ سطرُ CLM-0860.
 - **Risk(s):** none — لا تغييرَ في مصفوفةِ المخاطر.
 - **Deployment:** none.
 - **Next:** مراجعةٌ مستقلّة؛ الدمجُ بعدَ #134 و#136 وبتفويضٍ صريح.
