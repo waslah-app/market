@@ -32,3 +32,11 @@ GitHub Security (`/security/code-scanning`) وكل إغلاق لتنبيه يُ�
 وجود سير العمل ليس دليلًا على أن الفحص يعمل. الدليل هو تحليل فعلي ظاهر في
 `GET /repos/waslah-app/market/code-scanning/analyses` لكل لغة أعلاه، على `refs/heads/main` بعد الدمج.
 CodeQL ليس فحصًا مطلوبًا (Required Check) في الـruleset. إضافته إلى الفحوص المطلوبة قرار منفصل.
+
+## إصلاحات النتائج
+
+- **CLM-0854 (2026-12-26):** `actions/cache-poisoning/poisonable-step` (17) و`actions/untrusted-checkout/medium` (3) في `ci.yml`
+  جذرها واحد: `actions/checkout` باسم فرع متحرك (`github.head_ref || github.ref_name`). صار السحب بـSHA الحدث
+  (`github.event.pull_request.head.sha || github.sha`)، ثم تسمّي `scripts/ci/checkout-branch-identity.sh` الفرع المحلي على
+  الالتزام نفسه (حراس الحوكمة يقرؤون `git rev-parse --abbrev-ref HEAD`). يمنع `scripts/checks/validate-checkout-ref.py`
+  عودة النمط في أي سير عمل، وحالاته CK1–CK13 في `test-governance.sh`. الإنذارات تُغلق آليًا في تحليل `main` بعد الدمج؛ لم يُرفض أي إنذار.

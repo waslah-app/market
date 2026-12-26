@@ -124,9 +124,18 @@ jobs:
           # `pull_request` يخرجُ افتراضاً على **دمجٍ مؤقَّتٍ بـHEAD منفصلٍ**،
           # فيُجيب `git rev-parse --abbrev-ref HEAD` بـ`HEAD` وترفضُ
           # `validate-work-claims.sh` بحقٍّ: «الحجزُ يرتبطُ بفرعٍ مُسمّى».
-          # فهذا استرجاعُ التكافؤِ لا تخفيفُ شرطٍ — والفحصُ لم يُمَسّ.
-          ref: ${{ github.head_ref || github.ref_name }}
+          # (CLM-0854 · R3-S1) يُسحَبُ **التزامُ الحدثِ بـSHA ثابت** لا باسمِ
+          # فرعٍ متحرّك، ثمّ تسمّي الخطوةُ التاليةُ الفرعَ المحلّيَّ عليه.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
+      # CLM-0854: names the local branch on the commit checked out above (no fetch, no tree
+      # change; HEAD must equal the event SHA). On merge_group, merge-queue-identity does it.
+      - name: checkout-branch-identity
+        if: github.event_name != 'merge_group'
+        env:
+          CI_BRANCH: ${{ github.head_ref || github.ref_name }}
+          CI_EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: bash scripts/ci/checkout-branch-identity.sh
       # Merge Queue (CLM-0781): on `merge_group` there is no PR branch checked out. This names
       # the local branch after the queued PR's head (same commit, verified) and exports the
       # group's base, so the claim and state guards judge exactly what the queue will merge.
@@ -174,9 +183,18 @@ jobs:
           # `pull_request` يخرجُ افتراضاً على **دمجٍ مؤقَّتٍ بـHEAD منفصلٍ**،
           # فيُجيب `git rev-parse --abbrev-ref HEAD` بـ`HEAD` وترفضُ
           # `validate-work-claims.sh` بحقٍّ: «الحجزُ يرتبطُ بفرعٍ مُسمّى».
-          # فهذا استرجاعُ التكافؤِ لا تخفيفُ شرطٍ — والفحصُ لم يُمَسّ.
-          ref: ${{ github.head_ref || github.ref_name }}
+          # (CLM-0854 · R3-S1) يُسحَبُ **التزامُ الحدثِ بـSHA ثابت** لا باسمِ
+          # فرعٍ متحرّك، ثمّ تسمّي الخطوةُ التاليةُ الفرعَ المحلّيَّ عليه.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
+      # CLM-0854: names the local branch on the commit checked out above (no fetch, no tree
+      # change; HEAD must equal the event SHA). On merge_group, merge-queue-identity does it.
+      - name: checkout-branch-identity
+        if: github.event_name != 'merge_group'
+        env:
+          CI_BRANCH: ${{ github.head_ref || github.ref_name }}
+          CI_EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: bash scripts/ci/checkout-branch-identity.sh
       # Merge Queue (CLM-0781): on `merge_group` there is no PR branch checked out. This names
       # the local branch after the queued PR's head (same commit, verified) and exports the
       # group's base, so the claim and state guards judge exactly what the queue will merge.
@@ -279,9 +297,18 @@ jobs:
           # `pull_request` يخرجُ افتراضاً على **دمجٍ مؤقَّتٍ بـHEAD منفصلٍ**،
           # فيُجيب `git rev-parse --abbrev-ref HEAD` بـ`HEAD` وترفضُ
           # `validate-work-claims.sh` بحقٍّ: «الحجزُ يرتبطُ بفرعٍ مُسمّى».
-          # فهذا استرجاعُ التكافؤِ لا تخفيفُ شرطٍ — والفحصُ لم يُمَسّ.
-          ref: ${{ github.head_ref || github.ref_name }}
+          # (CLM-0854 · R3-S1) يُسحَبُ **التزامُ الحدثِ بـSHA ثابت** لا باسمِ
+          # فرعٍ متحرّك، ثمّ تسمّي الخطوةُ التاليةُ الفرعَ المحلّيَّ عليه.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
+      # CLM-0854: names the local branch on the commit checked out above (no fetch, no tree
+      # change; HEAD must equal the event SHA). On merge_group, merge-queue-identity does it.
+      - name: checkout-branch-identity
+        if: github.event_name != 'merge_group'
+        env:
+          CI_BRANCH: ${{ github.head_ref || github.ref_name }}
+          CI_EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: bash scripts/ci/checkout-branch-identity.sh
       # R110-1 (#108): the probe's real-socket tests run inside `verify`, a required
       # context of the main ruleset, so a change that breaks the probe blocks the merge.
       # In `repo-structure`, which is not a required context, a failure would not.
