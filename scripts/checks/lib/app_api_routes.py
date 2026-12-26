@@ -55,9 +55,61 @@ APP_CALL = re.compile(
 )
 FETCH_CALL = re.compile(r"(?<![\w.])fetch\(\s*", re.S)
 # CodeQL py/redos #1: the old body `(?:\\.|(?!\1).)*` let a backslash match either
-# branch, so an unterminated `"\a\a\a…` backtracked exponentially. A backslash now
-# only starts an escape; the other branch excludes it. Same matches on valid JS/TS.
-LITERAL = re.compile(r"([\"'`])((?:\\.|(?!\1|\\).)*)\1", re.S)
+# branch, so an unterminated `"\a\a\a…` backtracked exponentially. One alternative
+# per quote kind, each `(?:\\.|[^q\\])*` with disjoint branches: no lookahead, no
+# backreference, linear. `_Literal` keeps the old interface (group 1 = quote,
+# group 2 = body, span/start/end) so callers are unchanged.
+_LITERAL_RE = re.compile(
+    r'"((?:\\.|[^"\\])*)"|\'((?:\\.|[^\'\\])*)\'|`((?:\\.|[^`\\])*)`', re.S
+)
+
+
+class _LiteralMatch:
+    __slots__ = ("_m",)
+
+    def __init__(self, m):
+        self._m = m
+
+    def group(self, i=0):
+        if i == 0:
+            return self._m.group(0)
+        if i == 1:
+            return self._m.group(0)[0]
+        if i == 2:
+            return next(g for g in self._m.groups() if g is not None)
+        raise IndexError(i)
+
+    def span(self):
+        return self._m.span()
+
+    def start(self):
+        return self._m.start()
+
+    def end(self):
+        return self._m.end()
+
+
+class _Literal:
+    @staticmethod
+    def _wrap(m):
+        return _LiteralMatch(m) if m else None
+
+    def match(self, s, *a):
+        return self._wrap(_LITERAL_RE.match(s, *a))
+
+    def search(self, s, *a):
+        return self._wrap(_LITERAL_RE.search(s, *a))
+
+    def finditer(self, s, *a):
+        return (_LiteralMatch(m) for m in _LITERAL_RE.finditer(s, *a))
+
+    def sub(self, repl, s, count=0):
+        if not isinstance(repl, str):
+            raise TypeError("LITERAL.sub takes a string replacement")
+        return _LITERAL_RE.sub(repl.replace("\\", "\\\\"), s, count)
+
+
+LITERAL = _Literal()
 IDENT = re.compile(r"([A-Za-z_$][\w$]*)\s*[,)]")
 
 
