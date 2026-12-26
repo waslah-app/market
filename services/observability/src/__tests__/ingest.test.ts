@@ -94,6 +94,10 @@ describe('read routes (134-M1)', () => {
       expect(readAllowed('GET', p, `Bearer ${TOKEN}`, TOKEN)).toBe(true);
     }
     expect(readAllowed('POST', '/healthz', undefined, TOKEN)).toBe(false);
+    // 136-L1: only POST /v1/traces is exempt (it has its own check).
+    expect(readAllowed('POST', '/v1/traces', undefined, TOKEN)).toBe(true);
+    expect(readAllowed('POST', '/other', undefined, TOKEN)).toBe(false);
+    expect(readAllowed('POST', '/other', `Bearer ${TOKEN}`, TOKEN)).toBe(true);
   });
 
   describe('over HTTP with OBS_BIND_HOST=0.0.0.0 and a token', () => {
@@ -129,6 +133,11 @@ describe('read routes (134-M1)', () => {
     it('wrong token → 401; right token → 200', async () => {
       expect((await fetch(`${base}/api/v1/traces`, { headers: { authorization: 'Bearer wrong' } })).status).toBe(401);
       expect((await fetch(`${base}/api/v1/traces`, { headers: { authorization: `Bearer ${TOKEN}` } })).status).toBe(200);
+    });
+    it('136-L1: POST /other without Authorization → 401', async () => {
+      const r = await fetch(`${base}/other`, { method: 'POST', body: '{}' });
+      expect(r.status).toBe(401);
+      expect(await r.text()).not.toContain('secret-attr');
     });
     it('GET /healthz stays open', async () => {
       expect((await fetch(`${base}/healthz`)).status).toBe(200);

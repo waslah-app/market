@@ -52,15 +52,21 @@ export function isAuthorized(header: string | undefined, token: string | null): 
 }
 
 /** Routes reachable without the token when one is set (liveness probes). */
+/** The one POST route; it carries its own token check in handleTraceIngest. */
+export const TRACE_INGEST_PATH = '/v1/traces';
+
 export const PUBLIC_READ_PATHS: ReadonlySet<string> = new Set(['/healthz']);
 
 /**
  * 134-M1: read access policy. No token (loopback-only boot) → open, as before.
- * Token set → every non-OPTIONS request outside PUBLIC_READ_PATHS needs the bearer.
- * POST /v1/traces keeps its own check in handleTraceIngest.
+ * Token set → every non-OPTIONS request outside PUBLIC_READ_PATHS needs the bearer,
+ * except POST /v1/traces, which keeps its own check in handleTraceIngest (136-L1:
+ * any other POST route is guarded here, so a new one cannot be left open).
  */
 export function readAllowed(method: string | undefined, path: string, header: string | undefined, token: string | null): boolean {
   if (token === null || method === 'OPTIONS') return true;
+  // 136-L1: only the OTLP receiver is exempt here — handleTraceIngest checks it.
+  if (method === 'POST' && path === TRACE_INGEST_PATH) return true;
   if (method === 'GET' && PUBLIC_READ_PATHS.has(path)) return true;
   return isAuthorized(header, token);
 }
@@ -75,7 +81,6 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
  * request may proceed; otherwise it has already answered 401.
  */
 export function guardRead(req: IncomingMessage, res: ServerResponse, path: string, cfg: IngestConfig): boolean {
-  if (req.method === 'POST') return true; // POST /v1/traces is checked in handleTraceIngest
   if (readAllowed(req.method, path, req.headers.authorization, cfg.token)) return true;
   res.setHeader('WWW-Authenticate', 'Bearer');
   sendJson(res, 401, { status: 'error', message: 'unauthorized' });
