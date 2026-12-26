@@ -198,6 +198,14 @@ refactor(identity): extract phone normalization
 SHA ولا مسارًا محليًا، وله اختبار سالب داخلي (`--self-test`). يسري الحكم على سيرَي عمل البوابة
 نفسيهما، وبصمتهما تُدرج في طلب سابق لتغيير الملفين — فلا يبيّض طلبٌ نفسَه.
 
+### 9.0 السحب بـSHA الحدث لا باسم فرع (2026-12-26 · `CLM-0854`)
+
+لا يحمل `ref:` في أي خطوة `actions/checkout` اسم فرع متحرّكًا (`github.head_ref` · `github.ref_name` · `head.ref`):
+الاسم قد يتقدّم بعد إطلاق الحدث فيُفحص التزام غير الذي أُطلق عليه (CodeQL: `actions/untrusted-checkout` و`actions/cache-poisoning/poisonable-step`).
+يُسحب بـ`github.event.pull_request.head.sha || github.sha`، ومن يحتاج فرعًا مسمّى (حرّاس الحوكمة) يسمّيه بعده
+`scripts/ci/checkout-branch-identity.sh` على الالتزام نفسه، وعلى `merge_group` ‏`scripts/ci/merge-queue-identity.sh`.
+الحارس `scripts/checks/validate-checkout-ref.py` يفحص كل `.github/workflows/*.yml`، وحالاته CK1–CK13 في `test-governance.sh`.
+
 ### 9.1 مصدر الفاحص نفسه (2026-12-08)
 
 القاعدة في §9 كانت تحمي سير العمل ولا تحمي **الفاحص الذي يحكم عليه**. صار مفتاح `verifier` في

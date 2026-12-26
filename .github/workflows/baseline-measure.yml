@@ -41,9 +41,16 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.ref_name }}
+          # CLM-0854: the event commit by SHA, not the moving branch name; the next step names
+          # the local branch on it (verify.sh reads `git rev-parse --abbrev-ref HEAD`).
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
+      - name: checkout-branch-identity
+        env:
+          CI_BRANCH: ${{ github.ref_name }}
+          CI_EXPECTED_SHA: ${{ github.sha }}
+        run: bash scripts/ci/checkout-branch-identity.sh
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
