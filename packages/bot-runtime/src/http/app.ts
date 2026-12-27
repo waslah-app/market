@@ -295,8 +295,8 @@ export function createBotApp(options: CreateBotAppOptions): FastifyInstance {
   const { deps } = options;
   const app = Fastify({ logger: options.logger ?? false });
 
-  app.setErrorHandler((error, _request, reply) => {
-    sendChannelError(reply, error);
+  app.setErrorHandler((error, request, reply) => {
+    sendChannelError(reply, error, request);
   });
 
   // Before routes: so the classification guard sees every route registered after it.

@@ -19,8 +19,8 @@
  * The pooler must have createdb=true to create restore-target databases.
  */
 
-import { execFileSync, execSync } from "node:child_process";
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
 const POOLER_URL = process.env.POOLER_URL;
@@ -64,7 +64,8 @@ function ensureDirs() {
 }
 
 function runSql(url, sql) {
-  const result = execSync(`psql "${url}" -v ON_ERROR_STOP=1 -t -A -c "${sql.replace(/"/g, '\\"')}"`, {
+  // CodeQL #40/#81: argv without a shell — the URL and SQL are never parsed by /bin/sh.
+  const result = execFileSync("psql", [url, "-v", "ON_ERROR_STOP=1", "-t", "-A", "-c", sql], {
     encoding: "utf8",
     timeout: 30000,
     stdio: ["pipe", "pipe", "pipe"],
@@ -151,7 +152,7 @@ function getCatalogSnapshot(url) {
 function applySchema(url, schemaPath) {
   // Use stdin pipe to handle large schema SQL with complex quoting
   const schema = readFileSync(schemaPath, "utf8");
-  execSync(`psql "${url}" -v ON_ERROR_STOP=1`, {
+  execFileSync("psql", [url, "-v", "ON_ERROR_STOP=1"], {
     input: schema,
     encoding: "utf8",
     stdio: ["pipe", "pipe", "pipe"],
@@ -169,7 +170,7 @@ function createDatabase(dbName) {
   // Use the pooler connection to create a new database
   const createSql = `CREATE DATABASE "${dbName}";`;
   try {
-    execSync(`psql "${POOLER_URL}" -v ON_ERROR_STOP=1 -c "${createSql}"`, {
+    execFileSync("psql", [POOLER_URL, "-v", "ON_ERROR_STOP=1", "-c", createSql], {
       stdio: ["pipe", "pipe", "pipe"],
       timeout: 15000,
     });
@@ -185,7 +186,7 @@ function dropDatabase(dbName) {
   // Use WITH (FORCE) to handle Supabase pooler keeping connections alive
   const dropSql = `DROP DATABASE IF EXISTS "${dbName}" WITH (FORCE);`;
   try {
-    execSync(`psql "${POOLER_URL}" -v ON_ERROR_STOP=1 -c "${dropSql}"`, {
+    execFileSync("psql", [POOLER_URL, "-v", "ON_ERROR_STOP=1", "-c", dropSql], {
       stdio: ["pipe", "pipe", "pipe"],
       timeout: 15000,
     });
@@ -299,7 +300,7 @@ function drillService(service) {
   dropDatabase(restoreDb);
 
   // Clean up dump file
-  try { execSync(`rm -f ${dumpPath}`); } catch {}
+  rmSync(dumpPath, { force: true });
 
   const passed = catalogMatch && tablesMatch && allRowsMatch;
 

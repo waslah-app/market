@@ -496,6 +496,9 @@ fi
 if [[ -f scripts/checks/validate-app-api-routes.sh ]]; then
   run_check "24) عقدُ المسارِ بين التطبيقِ والخدمةِ (M3-08)" \
     bash scripts/checks/validate-app-api-routes.sh
+  # CodeQL py/redos #1 (CLM-0857): LITERAL خطّيٌّ ويطابقُ النمطَ القديمَ على apps/*/src.
+  run_check "24b) LITERAL بلا تراجعٍ أُسّيّ (CodeQL #1)" \
+    python3 -m unittest scripts/checks/test_app_api_routes_redos.py
 else
   SKIPPED+=("24) عقدُ المسارِ بين التطبيقِ والخدمةِ — السكربت غير موجود")
 fi

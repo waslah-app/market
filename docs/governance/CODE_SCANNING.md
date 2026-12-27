@@ -35,6 +35,10 @@ CodeQL ليس فحصًا مطلوبًا (Required Check) في الـruleset. إ�
 
 ## إصلاحات النتائج
 
+- **CLM-0855 (2026-12-26):** `js/incomplete-sanitization` (#40) و`js/indirect-command-line-injection` (#81) في
+  `scripts/m2-06-backup-restore-drill.mjs:67`: `psql` كانَ يُستدعى بسطرِ shell مبنيٍّ من `POOLER_URL` والـSQL. صارَ كلُّ استدعاءٍ
+  `execFileSync` بمصفوفةِ وسائطَ بلا shell. الدليل: حقنُ `$(…)` نُفِّذَ قبلَ التغييرِ ولم يُنفَّذ بعدَه، والتمرينُ 13/13 على PostgreSQL محلّيٍّ في الحالتين.
+  الإنذاران يُغلقانِ آليًا في تحليل `main` بعد الدمج؛ لم يُرفض أي إنذار.
 - **CLM-0854 (2026-12-26):** `actions/cache-poisoning/poisonable-step` (17) و`actions/untrusted-checkout/medium` (3) في `ci.yml`
   جذرها واحد: `actions/checkout` باسم فرع متحرك (`github.head_ref || github.ref_name`). صار السحب بـSHA الحدث
   (`github.event.pull_request.head.sha || github.sha`)، ثم تسمّي `scripts/ci/checkout-branch-identity.sh` الفرع المحلي على
@@ -43,3 +47,10 @@ CodeQL ليس فحصًا مطلوبًا (Required Check) في الـruleset. إ�
 - **CLM-0867 (2026-12-26):** `js/remote-property-injection` (#74 `bot-runtime/src/http/app.ts`، #75 `channel-core/src/domain/deep-link.ts`).
   فكُّ الرابطِ العميقِ يرفضُ أسماءَ `__proto__` و`constructor` و`prototype` بعدَ فكِّ ترميزِ النسبة، والترميزُ يرفضُها، و`readStringMap`
   يبني بـ`Object.fromEntries`. الإنذارانِ يُغلقانِ آليًّا بعدَ الدمجِ أو يبقيانِ مفتوحَين ويُقرأُ سببُهما؛ لم يُرفض أيُّ إنذار.
+
+## إصلاح py/redos #1 (2026-12-26 · CLM-0857)
+
+- `scripts/checks/lib/app_api_routes.py:57` — `LITERAL` صارَ `([\"'`])((?:\\.|(?!\1|\\).)*)\1`؛ الشرطةُ المائلةُ لا تُطابَقُ إلّا بادئةَ هروب.
+- الدليل: النمطُ القديمُ لم يُنهِ `services/delivery/src/__tests__/schema-drift.test.ts` في 30 ث؛ الجديدُ خطّيٌّ ومطابقٌ للقديمِ على `apps/*/src`، وخرجُ `validate-app-api-routes.sh` متطابق.
+- الاختبار: `scripts/checks/test_app_api_routes_redos.py` (4) في الفحص 24b من `verify-governance.sh`. يُغلَقُ آليًّا بتحليلِ main التالي؛ لا رفضَ لتنبيه.
+- **المراجعةُ الثانية:** على `d141f788` نبّهَ CodeQL على البديلِ ذي النظرِ السلبيّ (#87) وعلى النمطِ القديمِ في الاختبار (#88). الآنَ لكلِّ تنصيصٍ بديلٌ بفرعَين منفصلَين بلا نظرٍ ولا مرجعٍ خلفيّ، خلفَ الغلافِ `_Literal`. والاختبارُ يقارنُ بماسحٍ مرجعيٍّ بلا تعابيرَ نمطيّة. NOT VERIFIED حتّى يعملَ CodeQL على الرأسِ الجديد.
