@@ -28,6 +28,17 @@ export const DEEP_LINK_ACTIONS: readonly DeepLinkAction[] = [
   "verify_partner",
 ] as const;
 
+/**
+ * Parameter names that would reach `Object.prototype` accessors when copied
+ * into a plain object with `params[key] = value` (CodeQL
+ * js/remote-property-injection). They are refused, never silently dropped.
+ */
+const RESERVED_PARAM_KEYS: ReadonlySet<string> = new Set(["__proto__", "constructor", "prototype"]);
+
+export function isReservedParamKey(key: string): boolean {
+  return RESERVED_PARAM_KEYS.has(key);
+}
+
 /** Is this string one of the contract's deep-link actions? */
 export function isDeepLinkAction(value: string): value is DeepLinkAction {
   return (DEEP_LINK_ACTIONS as readonly string[]).includes(value);
@@ -68,6 +79,13 @@ export function encodeDeepLinkPayload(
     );
   }
   for (const [key, value] of entries) {
+    if (isReservedParamKey(key)) {
+      // The decoder refuses these names, so a link built with one could never
+      // be opened: refuse it here rather than hand out a dead link.
+      throw channelError("CHANNEL_INVALID_DEEP_LINK", "اسم معامل رابط عميق محجوز", {
+        details: { key },
+      });
+    }
     if (typeof value !== "string" || key.length === 0) {
       throw channelError(
         "CHANNEL_INVALID_DEEP_LINK",
@@ -122,7 +140,7 @@ export function decodeDeepLinkPayload(payload: string): DecodedDeepLink {
     });
   }
 
-  const params: Record<string, string> = {};
+  const pairs: Array<[string, string]> = [];
   if (separator !== -1) {
     for (const pair of decoded.slice(separator + 1).split("&")) {
       if (pair.length === 0) continue;
@@ -132,9 +150,18 @@ export function decodeDeepLinkPayload(payload: string): DecodedDeepLink {
           details: { pair },
         });
       }
-      params[decodeURIComponent(pair.slice(0, eq))] = decodeURIComponent(pair.slice(eq + 1));
+      const key = decodeURIComponent(pair.slice(0, eq));
+      if (isReservedParamKey(key)) {
+        throw channelError("CHANNEL_INVALID_DEEP_LINK", "اسم معامل رابط عميق محجوز", {
+          details: { key },
+        });
+      }
+      pairs.push([key, decodeURIComponent(pair.slice(eq + 1))]);
     }
   }
+  // Object.fromEntries defines own properties: no decoded key reaches an
+  // Object.prototype setter (CodeQL js/remote-property-injection).
+  const params: Record<string, string> = Object.fromEntries(pairs);
 
   return { action, params };
 }
