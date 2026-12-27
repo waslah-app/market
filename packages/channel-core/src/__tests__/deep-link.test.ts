@@ -18,6 +18,25 @@ function expectCode(run: () => unknown, code: string): void {
 }
 
 describe("deep link payloads", () => {
+  // CodeQL js/remote-property-injection (#75): a parameter name is user data
+  // and must not reach Object.prototype accessors. `__proto__=x` used to be
+  // dropped silently (the assignment hits the setter, not an own property).
+  it.each(["__proto__", "constructor", "prototype"])("rejects the reserved parameter name %s", (name) => {
+    const payload = Buffer.from(`open_app?${name}=x`, "utf8").toString("base64url");
+
+    expectCode(() => decodeDeepLinkPayload(payload), "CHANNEL_INVALID_DEEP_LINK");
+  });
+
+  it.each(["constructor", "prototype"])("refuses to encode the reserved parameter name %s", (name) => {
+    expectCode(() => encodeDeepLinkPayload("open_app", { [name]: "x" }), "CHANNEL_INVALID_DEEP_LINK");
+  });
+
+  it("rejects an encoded reserved parameter name", () => {
+    const payload = Buffer.from("open_app?%5F%5Fproto%5F%5F=x", "utf8").toString("base64url");
+
+    expectCode(() => decodeDeepLinkPayload(payload), "CHANNEL_INVALID_DEEP_LINK");
+  });
+
   it("round-trips an action with parameters", () => {
     const payload = encodeDeepLinkPayload("track_order", { order: "ORD-42", ref: "sms" });
 

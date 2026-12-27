@@ -73,6 +73,41 @@ describe("POST /channel/:bot/deep-links", () => {
     expect(response.json().code).toBe("CHANNEL_INVALID_DEEP_LINK");
   });
 
+  // CodeQL js/remote-property-injection (#74). A "__proto__" key never reaches
+  // readStringMap: Fastify's JSON parser (secure-json-parse, protoAction
+  // "error") rejects the body first, and errors.ts maps every non-ChannelError
+  // to the fixed 503 catch-all by design. This test pins that, so a parser
+  // change cannot silently reopen the path.
+  it("a __proto__ params key is refused by the JSON parser before the handler", async () => {
+    const { app } = harnessFor("customer");
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/channel/customer/deep-links",
+      headers: { ...authHeaders(), "content-type": "application/json" },
+      payload: '{"action":"open_app","params":{"__proto__":"x"}}',
+    });
+
+    expect(response.statusCode).toBe(503);
+    expect(response.json()).toEqual({ code: "CHANNEL_INTERNAL_ERROR", message: expect.any(String) });
+  });
+
+  // The other two reserved names do parse; the deep-link encoder refuses them
+  // (it would otherwise hand out a link its own decoder rejects).
+  it.each(["constructor", "prototype"])("rejects the reserved params key %s", async (name) => {
+    const { app } = harnessFor("customer");
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/channel/customer/deep-links",
+      headers: { ...authHeaders(), "content-type": "application/json" },
+      payload: `{"action":"open_app","params":{"${name}":"x"}}`,
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json().code).toBe("CHANNEL_INVALID_DEEP_LINK");
+  });
+
   it("rejects non-string params", async () => {
     const { app } = harnessFor("customer");
 
