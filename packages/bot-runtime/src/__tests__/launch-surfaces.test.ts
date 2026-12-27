@@ -75,8 +75,8 @@ describe("POST /channel/:bot/deep-links", () => {
 
   // CodeQL js/remote-property-injection (#74). A "__proto__" key never reaches
   // readStringMap: Fastify's JSON parser (secure-json-parse, protoAction
-  // "error") rejects the body first, and errors.ts maps every non-ChannelError
-  // to the fixed 503 catch-all by design. This test pins that, so a parser
+  // "error") rejects the body first, and errors.ts maps that parser failure to
+  // the route's validation code (139-L2). This test pins that, so a parser
   // change cannot silently reopen the path.
   it("a __proto__ params key is refused by the JSON parser before the handler", async () => {
     const { app } = harnessFor("customer");
@@ -88,8 +88,8 @@ describe("POST /channel/:bot/deep-links", () => {
       payload: '{"action":"open_app","params":{"__proto__":"x"}}',
     });
 
-    expect(response.statusCode).toBe(503);
-    expect(response.json()).toEqual({ code: "CHANNEL_INTERNAL_ERROR", message: expect.any(String) });
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({ code: "CHANNEL_INVALID_DEEP_LINK", message: expect.any(String) });
   });
 
   // The other two reserved names do parse; the deep-link encoder refuses them

@@ -1,3 +1,18 @@
+# 2026-12-26 — CLM-0869 — أخطاءُ محلّلِ JSON في `bot-runtime` تُرَدُّ بـ400 (139-L2)
+- **Work Item(s):** M1-09 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** fix/clm-0869-json-parse-400 (فوقَ `fix/clm-0867-codeql-prototype-keys`؛ يُدمَجُ بعدَ market#139 وبتفويضٍ صريح)
+- **النطاق:** `packages/bot-runtime/src/http/{errors,app}.ts` · `src/__tests__/{json-parse-errors,launch-surfaces}.test.ts` · `docs/12-testing/2026-12-26-clm-0869-bot-json-parse-400.md` · `docs/02-architecture/CHANNEL_BOTS.md` §6 · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** ملاحظةُ المراجعِ 139-L2 (LOW): جسمٌ يرفضُه محلّلُ JSON يُرَدُّ بـ503.
+- **التغيير:** `FST_ERR_CTP_INVALID_JSON_BODY` و`FST_ERR_CTP_EMPTY_JSON_BODY` على مسارٍ موثَّق ⇒ 400 ورمزُ تحقّقِ المسار برسالةٍ ثابتة؛ ما سواها يبقى 503.
+- **الدليل:** قبلَ الإصلاحِ 7 حالاتٍ تفشل؛ بعدَه `bot-runtime` 228/228 وtsc نظيف.
+- **الأساس:** `test_files_tracked` 613 → 614 (ملفُّ `json-parse-errors.test.ts`) والبصمةُ مُعادٌ حسابُها بـ`baseline_canon.py`؛ لا عدّادَ آخرَ تغيّر.
+- **Evidence:** `docs/12-testing/2026-12-26-clm-0869-bot-json-parse-400.md`.
+- **Risk(s):** none — لا تغييرَ في مصفوفةِ المخاطر.
+- **Deployment:** none.
+- **Next:** مراجعةٌ مستقلّة؛ الدمجُ بعدَ #139 وبتفويضٍ صريحٍ من المالك.
+---
 # 2026-12-26 — CLM-0867 + CLM-0868 — أسماءُ معاملاتِ الرابطِ العميقِ المحجوزةُ تُرفَض (CodeQL #74، #75)
 - **Work Item(s):** M0-06 · M1-09 (CLM-0868: نموذجُ التهديدِ وسجلُّ الاختبار) — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.

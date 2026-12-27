@@ -9,6 +9,8 @@ CLM-0776 (2026-12-15): M0-45 — **CODEOWNERS:** @xuuux-voox المالكُ ال
 
 # WASLA MARKET — Roadmap
 
+CLM-0869 (2026-12-26): M1-09 — **أخطاءُ محلّلِ JSON في `bot-runtime` تُرَدُّ بـ400** (139-L2): رمزُ التحقّقِ الموثَّقُ لكلِّ مسار، وما سواها يبقى 503 `CHANNEL_INTERNAL_ERROR`. الحالةُ لا تتغيّر.
+
 CLM-0868 (2026-12-26): M1-09 — حجزٌ ثانٍ لفرعِ CLM-0867 (139-D1): سطرُ حقنِ الخصائصِ في `THREAT_MODEL.md` §3.2 وسجلُّ اختبارِ CLM-0867.
 
 CLM-0867 (2026-12-26): M0-06 — **أسماءُ معاملاتِ الرابطِ العميقِ المحجوزةُ تُرفَض** (CodeQL `js/remote-property-injection` #74، #75): `__proto__` و`constructor` و`prototype` تُرفَضُ في فكِّ الرابطِ وترميزِه، و`readStringMap` يبني بـ`Object.fromEntries`. الحالةُ لا تتغيّر.

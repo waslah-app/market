@@ -135,6 +135,16 @@ POST {IDENTITY_SERVICE_URL}/identity/resolve
 
 **فجوة معروفة (مقصودة، لا سهو):** عقد الهوية يستقبل `telegram_user_id` و`telegram_username`، أي أنه **مصوغ بشكل Telegram**، بينما `InboundActor` في النواة محايد ولا يحمل `username` أصلاً. النتيجة: (أ) لا نرسل `telegram_username`؛ (ب) قناة غير Telegram ستحتاج تعديل عقد الهوية. القرار: لا يُصلَح في المرحلة 03 لأن إصلاحه يعني تغيير عقد خدمة قائمة، ومحلّه المرحلة التي تُدخل قناة ثانية (Web/WhatsApp) — مذكور في [HANDOFF](../16-progress/HANDOFF_NEXT_STEPS.md) حتى لا يُكتشَف متأخراً.
 
+**جسمٌ يرفضُه محلّلُ JSON (CLM-0869، 139-L2):** خطأُ عميلٍ لا خطأُ خادم. `http/errors.ts` يحوّلُ رمزَي Fastify `FST_ERR_CTP_INVALID_JSON_BODY` و`FST_ERR_CTP_EMPTY_JSON_BODY` إلى رمزِ التحقّقِ الموثَّقِ للمسار (400) برسالةٍ ثابتة:
+
+| المسار | الرمز |
+|---|---|
+| `POST /channel/:bot/webhook` | `CHANNEL_INVALID_UPDATE` |
+| `POST /channel/messages` | `CHANNEL_INVALID_MESSAGE` |
+| `POST /channel/:bot/deep-links` | `CHANNEL_INVALID_DEEP_LINK` |
+
+ومنه مفتاحُ `__proto__` الذي يرفضُه `secure-json-parse`. وكلُّ خطأٍ آخرَ ليس `ChannelError` يبقى 503 `CHANNEL_INTERNAL_ERROR` برسالةٍ ثابتة.
+
 ---
 
 ## 7. التركيب — المكان الوحيد الذي يسمّي مُهيّئاً
