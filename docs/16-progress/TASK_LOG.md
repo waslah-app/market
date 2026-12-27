@@ -11,6 +11,34 @@
 - **Deployment:** none.
 - **Next:** قراءةُ `/code-scanning/alerts` بعدَ الدمج.
 ---
+# 2026-12-26 — CLM-0855 — تمرينُ النسخِ يستدعي psql بلا shell (CodeQL #40 و#81)
+- **Work Item(s):** M2-06 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** fix/codeql-40-81-drill-shell
+- **النطاق:** `scripts/m2-06-backup-restore-drill.mjs` · `docs/governance/CODE_SCANNING.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** CodeQL على `main`: `js/incomplete-sanitization` (#40، high) و`js/indirect-command-line-injection` (#81، medium) في السطر 67. كان `runSql` يبني سطرَ shell من `POOLER_URL` والـSQL، ويهرّبُ `"` وحدَها، فيبقى `$(…)` والـbackticks قابلةً للتنفيذ. ومثلُه `applySchema` و`createDatabase` و`dropDatabase` و`rm -f`.
+- **التغيير:** كلُّ استدعاءٍ صارَ `execFileSync("psql", [url, …, "-c", sql])` بلا shell، و`rmSync(dumpPath, {force: true})`. لم يبقَ `execSync` في الملف.
+- **الدليلُ الحاسم:** على PostgreSQL 18 محلّيٍّ قابلٍ للحذف (لا Supabase): التمرينُ 13/13 قبلَ التغييرِ وبعدَه. `POOLER_URL` بكلمةِ مرورٍ `x$(touch${IFS}/tmp/pwned-old)` أنشأَ الملفَّ قبلَ التغيير، ولم يُنشئْه بعدَه.
+- **Risk(s):** none.
+- **Deployment:** none.
+- **Next:** قراءةُ `/code-scanning/alerts` بعدَ الدمج.
+---
+# 2026-12-26 — CLM-0869 — أخطاءُ محلّلِ JSON في `bot-runtime` تُرَدُّ بـ400 (139-L2)
+- **Work Item(s):** M1-09 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** fix/clm-0869-json-parse-400 (فوقَ `fix/clm-0867-codeql-prototype-keys`؛ يُدمَجُ بعدَ market#139 وبتفويضٍ صريح)
+- **النطاق:** `packages/bot-runtime/src/http/{errors,app}.ts` · `src/__tests__/{json-parse-errors,launch-surfaces}.test.ts` · `docs/12-testing/2026-12-26-clm-0869-bot-json-parse-400.md` · `docs/02-architecture/CHANNEL_BOTS.md` §6 · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** ملاحظةُ المراجعِ 139-L2 (LOW): جسمٌ يرفضُه محلّلُ JSON يُرَدُّ بـ503.
+- **التغيير:** `FST_ERR_CTP_INVALID_JSON_BODY` و`FST_ERR_CTP_EMPTY_JSON_BODY` على مسارٍ موثَّق ⇒ 400 ورمزُ تحقّقِ المسار برسالةٍ ثابتة؛ ما سواها يبقى 503.
+- **الدليل:** قبلَ الإصلاحِ 7 حالاتٍ تفشل؛ بعدَه `bot-runtime` 228/228 وtsc نظيف.
+- **الأساس:** `test_files_tracked` 613 → 614 (ملفُّ `json-parse-errors.test.ts`) والبصمةُ مُعادٌ حسابُها بـ`baseline_canon.py`؛ لا عدّادَ آخرَ تغيّر.
+- **Evidence:** `docs/12-testing/2026-12-26-clm-0869-bot-json-parse-400.md`.
+- **Risk(s):** none — لا تغييرَ في مصفوفةِ المخاطر.
+- **Deployment:** none.
+- **Next:** مراجعةٌ مستقلّة؛ الدمجُ بعدَ #139 وبتفويضٍ صريحٍ من المالك.
+---
 # 2026-12-26 — CLM-0867 + CLM-0868 — أسماءُ معاملاتِ الرابطِ العميقِ المحجوزةُ تُرفَض (CodeQL #74، #75)
 - **Work Item(s):** M0-06 · M1-09 (CLM-0868: نموذجُ التهديدِ وسجلُّ الاختبار) — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
