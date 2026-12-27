@@ -1,3 +1,16 @@
+# 2026-12-26 — CLM-0867 + CLM-0868 — أسماءُ معاملاتِ الرابطِ العميقِ المحجوزةُ تُرفَض (CodeQL #74، #75)
+- **Work Item(s):** M0-06 · M1-09 (CLM-0868: نموذجُ التهديدِ وسجلُّ الاختبار) — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** fix/clm-0867-codeql-prototype-keys
+- **النطاق:** `packages/channel-core/src/domain/deep-link.ts` · `src/__tests__/deep-link.test.ts` · `packages/bot-runtime/src/http/app.ts` · `src/__tests__/launch-surfaces.test.ts` · `docs/governance/CODE_SCANNING.md` · `docs/07-security/THREAT_MODEL.md` · `docs/12-testing/2026-12-26-clm-0867-deep-link-reserved-keys.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** CodeQL على `main` `192c7598`: `js/remote-property-injection` في `deep-link.ts:135` (#75) و`bot-runtime/src/http/app.ts:154` (#74). في فكِّ الرابط كان `params["__proto__"] = v` يصيبُ مُعيِّنَ النموذجِ الأوّليِّ فتختفي القيمةُ بلا خطأ؛ و`constructor`/`prototype` تُقبَلُ في الترميز.
+- **التغيير:** `decodeDeepLinkPayload` يرفضُ `__proto__` و`constructor` و`prototype` (ومنها المرمَّزةُ بالنسبة) بـ`CHANNEL_INVALID_DEEP_LINK` عبرَ `isReservedParamKey`، ويبني المعاملاتِ بـ`Object.fromEntries` (139-L1: الكتابةُ الديناميكيّةُ فتحت CodeQL #89)؛ `encodeDeepLinkPayload` يرفضُها كي لا يُصدِرَ رابطًا لا يُفَكّ؛ `readStringMap` يبني الكائنَ بـ`Object.fromEntries` (خصائصُ ذاتيّةٌ، لا مُعيِّن). لا تخفيفَ لأيِّ فحص.
+- **الدليل:** قبلَ الإصلاح 4 حالاتِ فكٍّ تفشل؛ بعدَه `channel-core` 110/110 و`bot-runtime` 215/215 و`telegram-adapter` 132/132 وtsc نظيف (محلّيًّا Node 20). طفرةُ إزالةِ رفضِ الترميز ⇒ حالتانِ تفشلان. مفتاحُ `__proto__` في جسمِ JSON يرفضُه محلّلُ Fastify قبلَ المعالج (503 بالتصميم في `errors.ts`) — اختبارٌ يثبّتُ ذلك.
+- **Risk(s):** none — لا تغييرَ في مصفوفةِ المخاطر.
+- **Deployment:** none.
+- **Next:** مراجعةٌ مستقلّة، ثمّ قراءةُ `/code-scanning/alerts` بعدَ الدمج.
+---
 # 2026-12-26 — CLM-0861 + CLM-0866 — حارسُ المجمِّعِ يستثني `POST /v1/traces` وحدَه (136-L1)
 - **Work Item(s):** M2-08 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
