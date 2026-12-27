@@ -47,3 +47,10 @@ CodeQL ليس فحصًا مطلوبًا (Required Check) في الـruleset. إ�
 - **CLM-0867 (2026-12-26):** `js/remote-property-injection` (#74 `bot-runtime/src/http/app.ts`، #75 `channel-core/src/domain/deep-link.ts`).
   فكُّ الرابطِ العميقِ يرفضُ أسماءَ `__proto__` و`constructor` و`prototype` بعدَ فكِّ ترميزِ النسبة، والترميزُ يرفضُها، و`readStringMap`
   يبني بـ`Object.fromEntries`. الإنذارانِ يُغلقانِ آليًّا بعدَ الدمجِ أو يبقيانِ مفتوحَين ويُقرأُ سببُهما؛ لم يُرفض أيُّ إنذار.
+
+## إصلاح py/redos #1 (2026-12-26 · CLM-0857)
+
+- `scripts/checks/lib/app_api_routes.py:57` — `LITERAL` صارَ `([\"'`])((?:\\.|(?!\1|\\).)*)\1`؛ الشرطةُ المائلةُ لا تُطابَقُ إلّا بادئةَ هروب.
+- الدليل: النمطُ القديمُ لم يُنهِ `services/delivery/src/__tests__/schema-drift.test.ts` في 30 ث؛ الجديدُ خطّيٌّ ومطابقٌ للقديمِ على `apps/*/src`، وخرجُ `validate-app-api-routes.sh` متطابق.
+- الاختبار: `scripts/checks/test_app_api_routes_redos.py` (4) في الفحص 24b من `verify-governance.sh`. يُغلَقُ آليًّا بتحليلِ main التالي؛ لا رفضَ لتنبيه.
+- **المراجعةُ الثانية:** على `d141f788` نبّهَ CodeQL على البديلِ ذي النظرِ السلبيّ (#87) وعلى النمطِ القديمِ في الاختبار (#88). الآنَ لكلِّ تنصيصٍ بديلٌ بفرعَين منفصلَين بلا نظرٍ ولا مرجعٍ خلفيّ، خلفَ الغلافِ `_Literal`. والاختبارُ يقارنُ بماسحٍ مرجعيٍّ بلا تعابيرَ نمطيّة. NOT VERIFIED حتّى يعملَ CodeQL على الرأسِ الجديد.
