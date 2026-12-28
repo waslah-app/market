@@ -1,3 +1,13 @@
+# 2026-12-28 — CLM-0876 — partners: `verifyKey` بمقارنةٍ ثابتةِ الزمن + اختبارُ انحدار
+- **Work Item(s):** —
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** sec/clm-0876-partners-timing-safe
+- **النطاق:** `services/partners/src/domain/credentials.ts` · `services/partners/src/__tests__/credentials.unit.test.ts` · `docs/12-testing/2026-12-28-clm-0876-partners-verifykey.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **التغيير:** `timingSafeEqual` بدلَ `===`، ورفضُ تجزئةٍ مخزّنةٍ ليست 64 حرفاً سداسيّاً صغيراً.
+- **الدليل:** vitest 5.1.2: الجديدُ 13/13، والقديمُ يفشلُ في حالةٍ واحدة (FACT). لا مستدعيَ إنتاجيّاً للدالّة، والشدّةُ Info.
+- **Deployment:** none.
+---
 # 2026-12-28 — CLM-0874 — approval-freshness-retrigger: تشغيلاتُ هذا الطلبِ وحدَها (AF-ISO-02)
 - **Work Item(s):** M0-05 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.

@@ -5,7 +5,7 @@
  * (SHA-256), and revocable independently of the user account.
  */
 
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
 const KEY_BYTES = 32;
 const PREFIX_LENGTH = 8;
@@ -22,8 +22,17 @@ export function hashKey(plaintext: string): string {
   return createHash("sha256").update(plaintext).digest("hex");
 }
 
+/**
+ * Constant-time comparison of SHA-256 hex digests (CLM-0876). A stored hash that is not
+ * exactly 64 lowercase hex chars never matches; lengths are checked before timingSafeEqual,
+ * which throws on unequal lengths.
+ */
 export function verifyKey(plaintext: string, storedHash: string): boolean {
-  return hashKey(plaintext) === storedHash;
+  if (typeof storedHash !== "string" || !/^[0-9a-f]{64}$/.test(storedHash)) return false;
+  const actual = Buffer.from(hashKey(plaintext), "hex");
+  const expected = Buffer.from(storedHash, "hex");
+  if (actual.length !== expected.length) return false;
+  return timingSafeEqual(actual, expected);
 }
 
 export function keyMatchesPrefix(plaintext: string, prefix: string): boolean {
