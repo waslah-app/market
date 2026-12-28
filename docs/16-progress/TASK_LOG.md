@@ -1,3 +1,14 @@
+# 2026-12-28 — CLM-0877 — CODEOWNERS: حذفُ مسارٍ ميّتٍ واحد (`/docs/04-api/auth.md`)
+- **Work Item(s):** M0-45 (حواجزُ الحوكمة) — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** gov/clm-0877-codeowners-dead-path
+- **النطاق:** `CODEOWNERS` · `docs/02-architecture/COMPONENT_OWNERSHIP_REGISTER.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **التغيير:** حذفُ سطرٍ واحدٍ لملفٍّ غيرِ موجود. المالكون لا يتغيّرون (القاعدةُ `*` تسمّي الأربعةَ أنفسَهم).
+- **Evidence:** فحصُ كلِّ نمطٍ في `CODEOWNERS` بـ`git ls-files` على `a0f39e9f`: نمطٌ واحدٌ بلا تطابق (FACT).
+- **Risk(s):** none — لا يتغيّرُ مالكُ أيِّ ملفٍّ ولا أيُّ قاعدة.
+- **Deployment:** none.
+---
 # 2026-12-28 — CLM-0874 — approval-freshness-retrigger: تشغيلاتُ هذا الطلبِ وحدَها (AF-ISO-02)
 - **Work Item(s):** M0-05 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
