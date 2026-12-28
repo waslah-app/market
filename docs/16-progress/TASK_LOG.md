@@ -1,3 +1,16 @@
+# 2026-12-27 — CLM-0871 — نقلُ approval-freshness من Core فحصاً غيرَ مطلوب (P1-1)
+- **Work Item(s):** M0-05 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** gates/approval-freshness-port-p1-1
+- **النطاق:** `.github/workflows/approval-freshness.yml` · `.github/workflows/approval-freshness-retrigger.yml` · `scripts/checks/validate-workflow-supply-chain.sh` · `docs/00-rules/REVIEW_POLICY.md` · `docs/16-progress/` (ومنها صفُّ M0-05 في `LAUNCH_EXECUTION_BOARD.md`) · `ROADMAP.md`.
+- **السبب:** R4-G1 (مقيسٌ في core#203): GitHub يُبقي الموافقةَ بعدَ دفعٍ لا يغيّرُ الـdiff. السيرورةُ موجودةٌ في Core وحدَه، فموافقةٌ قديمةٌ قد تُدمِجُ في Market بلا إنذار.
+- **التغيير:** سيرا العملِ منقولانِ من `waslah-app/core@fb3a15b5`، ومعلَنانِ في جردِ سلسلةِ التوريد. الفرقُ المقصودُ الوحيدُ: طلبٌ بلا موافقةٍ بعدُ ينجحُ بإشعار (الفحصُ يقيسُ النضارةَ لا الوجود).
+- **الدليل:** محاكاةٌ محلّيّةٌ للسكربتِ نفسِه بسبعِ حالاتٍ أعطت الحكمَ المصمَّم. `validate-workflow-supply-chain.sh` ناجحٌ بـ21 سيرَ عمل. القياسُ الحيُّ (فشلٌ بعدَ دفعٍ على رأسٍ معتمد، ثمّ نجاحٌ بموافقةٍ جديدة) في الطلبِ نفسِه.
+- **Risk(s):** none — ليسَ فحصاً مطلوباً.
+- **Deployment:** none.
+- **Next:** بعدَ القياسِ الحيِّ يُرفعُ للمالكِ قرارُ ترقيتِه (D13)، ولا يُنفَّذ.
+---
 # 2026-12-26 — CLM-0857 — LITERAL في عقدِ المسارِ بلا تراجعٍ أُسّيّ (CodeQL py/redos #1)
 - **Work Item(s):** M3-08 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
