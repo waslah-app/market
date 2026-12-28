@@ -3,7 +3,7 @@
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
 - **Owner:** @vvxuu (agent:perplexity)
 - **Branch:** sec/clm-0876-partners-timing-safe
-- **النطاق:** `services/partners/src/domain/credentials.ts` · `services/partners/src/__tests__/credentials.unit.test.ts` · `docs/12-testing/2026-12-28-clm-0876-partners-verifykey.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **النطاق:** `services/partners/src/domain/credentials.ts` · `services/partners/src/__tests__/credentials.unit.test.ts` · `docs/12-testing/2026-12-28-clm-0876-partners-verifykey.md` · `docs/07-security/THREAT_MODEL.md` · `docs/16-progress/` · `ROADMAP.md`.
 - **التغيير:** `timingSafeEqual` بدلَ `===`، ورفضُ تجزئةٍ مخزّنةٍ ليست 64 حرفاً سداسيّاً صغيراً.
 - **Evidence:** vitest 5.1.2: الجديدُ 13/13، والقديمُ يفشلُ في حالةٍ واحدة (FACT). لا مستدعيَ إنتاجيّاً للدالّة، والشدّةُ Info.
 - **Risk(s):** none — تقويةٌ لدالّةٍ بلا مستدعٍ إنتاجيٍّ، ولا خطرَ مسجّلاً يتغيّر.
