@@ -1,3 +1,16 @@
+# 2026-12-29 — CLM-0879 — `risk-0056-apply` يرفضُ كلَّ الأوضاعِ قبلَ أيِّ اتّصال (F056-N1) — بانتظارِ قرارِ المالك
+- **Work Item(s):** M6-18B — والحالةُ لا تتغيّر (Blocked).
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ops/clm-0879-risk-0056-refuse-all-modes (مكدّسٌ على CLM-0875)
+- **النطاق:** `.github/workflows/risk-0056-apply.yml` · `docs/14-runbooks/DB_BACKUP_SECRETS.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** مراجعةُ skyosv10-art (F056-N1، MEDIUM): `mode: preflight` على `main` يتّصلُ بقاعدةِ الإنتاجِ `ppixaauyqoykrogwdxtv` للقراءة، وهي ممنوعةٌ في هذا التسليم؛ CLM-0875 رفضَ `apply` فقط. اختيرَ «رفضُ preflight» من خيارَيِ المراجعةِ بدلَ الحذف، لأنّ الحذفَ يتركُ مراجعَ في سيرِ البرهانِ والسكربتات (STATE_SYNC_RULE).
+- **التغيير:** خطوةٌ أولى في `guard` بلا شرطٍ تفشلُ لكلِّ وضع، قبلَ checkout؛ القيمةُ عبرَ `env` لا استيفاءً في `run`. `backup` و`apply` يحتاجانِ نجاحَ `guard`.
+- **Evidence:** فحصٌ بنيويٌّ محلّيٌّ (Python/YAML): الخطوةُ 1 في `guard` بلا `if` وتنتهي بـ`exit 1`، وكلُّ وظيفةٍ أخرى تعتمدُ على `guard` — PASS (FACT). التشغيلُ الفعليُّ NOT VERIFIED (لا تشغيلَ يدويَّ لتجنّبِ أيِّ مسارِ إنتاج).
+- **Risk(s):** RISK-0056 — لا تغييرَ في الحالة؛ لا مسارَ إنتاجيَّ حتى قرارٍ جديد.
+- **Deployment:** none.
+- **Next:** قرارُ المالكِ بالدمجِ أو بالحذفِ الكامل.
+---
 # 2026-12-28 — CLM-0875 — db-backup: تحقّقٌ بلا احتفاظٍ، لا أثرَ في Actions (قرارُ المالكِ D-1)
 - **Work Item(s):** M6-18B — والحالةُ لا تتغيّر (Blocked).
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
