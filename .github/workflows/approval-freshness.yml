@@ -18,7 +18,7 @@
 # approval-freshness-retrigger.yml, which re-runs THIS run, so the one `approval-freshness` check on the head is
 # replaced, not duplicated. Separate files on purpose: a job skipped by `if:` still reports a check run under its
 # name with conclusion "skipped", which a required check would accept.
-# Arrival (DIR-2026-12-27-09 §3; PR isolation from the review of trust#139): the latest of
+# Arrival (DIR-2026-12-27-09 §3; PR isolation from the review relayed on 2026-12-28, not from skyosv10-art's review of trust#139): the latest of
 #   (a) the earliest check_suite.created_at on the SHA (when the SHA reached GitHub; server-side),
 #   (b) the latest created_at of a `pull_request` run of THIS workflow on the SHA whose pull_requests[] lists THIS PR,
 #   (c) the created_at of THIS run, which must be a `pull_request` run on the PR's current head (its payload is this
@@ -72,7 +72,7 @@ jobs:
           suite=$(gh api --paginate "repos/$REPO/commits/$head/check-suites?per_page=100" --jq '.check_suites[].created_at' | sort | head -n1)
           [ -n "$suite" ] || { echo "::error::cannot determine when $head reached GitHub"; exit 1; }
           # DIR-09 §3: arrival to THIS PR, not to GitHub (see the header).
-          # Review of #139 (skyosv10-art, 2026-12-28): the SHA alone does not identify the PR, so the evidence is
+          # PR isolation (review relayed on 2026-12-28; not part of skyosv10-art's review of trust#139): the SHA alone does not identify the PR, so the evidence is
           #   (c) this run: its payload is THIS PR's event; it must be a pull_request run on the current head, and
           #   (b) only runs whose pull_requests[] lists THIS PR (pull_requests[] is the live set of open PRs for the
           #       run's branch and SHA, so it is used as a filter only, never as proof by absence).

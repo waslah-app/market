@@ -1,3 +1,16 @@
+# 2026-12-28 — CLM-0873 — تصحيحُ نسبةِ ملاحظةِ عزلِ الطلب (approval-freshness)
+- **Work Item(s):** M0-05 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** docs/af-isolation-attribution
+- **النطاق:** `.github/workflows/approval-freshness.yml` (تعليقاتٌ فقط) · `.github/approval-freshness-selftest.sh` (تعليقٌ فقط) · `docs/00-rules/REVIEW_POLICY.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** طلبُ المراجعِ 2026-12-28: ملاحظةُ عزلِ الطلبِ لم تكن في مراجعتِه على trust#139، وCLM-0872 نسبَها إليه.
+- **التغيير:** تصحيحُ النسبةِ في التعليقاتِ والوثائق؛ كتلةُ `run:` لم تتغيّر.
+- **الدليل:** الاختبارُ الذاتيُّ 16/16.
+- **Risk(s):** none.
+- **Deployment:** none.
+- **Next:** —
+---
 # 2026-12-28 — CLM-0872 — approval-freshness: وقتُ الوصولِ إلى هذا الطلب (DIR-09 §3)
 - **Work Item(s):** M0-05 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
@@ -5,7 +18,7 @@
 - **Branch:** gates/approval-freshness-arrival-to-pr
 - **النطاق:** `.github/workflows/approval-freshness.yml` · `.github/workflows/approval-freshness-selftest.yml` · `.github/approval-freshness-selftest.sh` · `scripts/checks/validate-workflow-supply-chain.sh` · `docs/00-rules/REVIEW_POLICY.md` · `docs/16-progress/` · `ROADMAP.md`.
 - **السبب:** CLM-0871 قاسَ الوصولَ بأقدمِ check_suite، أي وصولَ الـSHA إلى GitHub لا إلى الطلب؛ فموافقةٌ سابقةٌ لدخولِ رأسٍ دُفعَ في فرعٍ آخرَ أوّلاً (أو أُعيدَ الفرعُ إليه) تمرّ. FACT بقراءةِ الكود؛ إمكانيّةُ الوصولِ حيّاً NOT VERIFIED.
-- **التغيير:** الأحدثُ بين أقدمِ check_suite، وأحدثِ تشغيلِ pull_request للـSHA تذكرُ pull_requests[] فيه هذا الطلب، وهذا التشغيلِ نفسِه (pull_request على الرأسِ الحاليّ؛ عزلُ الطلبِ بعد مراجعةِ trust#139) (إعادةُ التشغيلِ تُبقي created_at)؛ لا تشغيلَ → فشل. صلاحيّةٌ إضافيّة: actions: read.
+- **التغيير:** الأحدثُ بين أقدمِ check_suite، وأحدثِ تشغيلِ pull_request للـSHA تذكرُ pull_requests[] فيه هذا الطلب، وهذا التشغيلِ نفسِه (pull_request على الرأسِ الحاليّ؛ عزلُ الطلبِ بعد مراجعةِ 2026-12-28 (لا مراجعةِ trust#139)) (إعادةُ التشغيلِ تُبقي created_at)؛ لا تشغيلَ → فشل. صلاحيّةٌ إضافيّة: actions: read.
 - **الدليل:** `.github/approval-freshness-selftest.sh` محليّاً: 16 حالةً منها عزلُ الطلب: main 8/16، الإصلاحُ الأوّل 12/16، هذه 16/16 (FACT). `validate-workflow-supply-chain.sh` ناجح.
 - **Risk(s):** none — ليسَ فحصاً مطلوباً.
 - **Deployment:** none.
