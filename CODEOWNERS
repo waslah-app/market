@@ -44,7 +44,6 @@
 /packages/auth-sdk/              @skyosv10-art @reeveero-tech @uxxxug @xuuux-voox
 /packages/contracts/             @skyosv10-art @reeveero-tech @uxxxug @xuuux-voox   # مشاركة مع جميع الفرق (identity-contracts)
 /docs/03-domain/                 @skyosv10-art @reeveero-tech @uxxxug @xuuux-voox   # identity.md
-/docs/04-api/auth.md             @skyosv10-art @reeveero-tech @uxxxug @xuuux-voox
 /docs/15-decisions/              @skyosv10-art @reeveero-tech @uxxxug @xuuux-voox   # ADR-identity
 
 # ───────────────────────────────────────────────────────────
