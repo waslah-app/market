@@ -58,7 +58,7 @@ case_ "suite predates the PR: approval between fails" 1 "$OK"                   
 case_ "suite predates the PR: approval after passes"  0 "[$(A bob APPROVED $T1105)]" "$T10" "$T11@1"
 # Branch reset back to h1: a second pull_request run at 11:00; the retrigger may re-run the 10:00 one (this run).
 case_ "reset back to an older head: old approval fails" 1 "$OK" "$T10" "$T10@1 $T11@1" "pull_request h1 $T10"
-# PR isolation (review of trust#139): the same SHA h1 is also the head of PR #2.
+# PR isolation (review relayed on 2026-12-28): the same SHA h1 is also the head of PR #2.
 case_ "another PR's later run on the SHA does not move this PR's arrival" 0 "$OK" "$T10" "$T10@1 $T11@2" "pull_request h1 $T10"
 case_ "another PR's earlier run cannot stand in for this PR"             1 "$OK" "$T09" "$T09@2 $T11@1" "pull_request h1 $T11"
 case_ "only another PR's run is listed: this run still decides"          1 "$OK" "$T09" "$T09@2"        "pull_request h1 $T11"
