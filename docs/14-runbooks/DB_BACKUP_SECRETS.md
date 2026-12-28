@@ -63,6 +63,17 @@
 | Gaps between successful recovery points: 10:19:57Z → 23:59:34Z = **13.7 h**; 23:59:34Z → 10:13Z (no run for the 06:00Z slot) = **10.2 h and still open**. Both exceed the 6 h target. | same listing |
 | Verdict: the scheduled path works end-to-end with the secrets; the **schedule's frequency** does not hold 6 h (fix proposed in the CLM-0772 PR: `23 */3 * * *`). | — |
 
+### 0.5 CLM-0875 (2026-12-28, owner decision D-1) — backups verified, **not retained**
+
+| Fact | Evidence |
+|---|---|
+| `db-backup.yml` no longer uploads its encrypted copy as a GitHub Actions artifact. Each run still dumps, encrypts, decrypts, restores and compares (fail-closed, `backup.sh`), then deletes the ciphertext from the runner. | `.github/workflows/db-backup.yml` step `No copy retained (CLM-0875 · D-1)` |
+| A successful run after CLM-0875 is **not a recovery point**. `rpo-from-history.py` counts only runs that stored a `db-backup-*` artifact; others are listed under `runs_success_without_stored_copy`. The measured RPO therefore grows from the last stored copy, and the weekly drill fails once the 7-day window has none. | `scripts/ops/dr-drill/rpo-from-history.py` |
+| `dr-restore-drill.yml` and `dr-replacement-restore.yml` restore the newest run that still holds one unexpired copy (copies stored before CLM-0875, until their 30/90-day retention ends). | pick step in both workflows |
+| `risk-0056-apply.yml` refuses `mode: apply` in `guard` (no stored pre-migration recovery point); `preflight` is unchanged. | guard step `Refuse apply without a retained pre-migration backup` |
+| Copies uploaded before CLM-0875 are **not deleted** by this change. Deletion, and any rotation of `BACKUP_PASSPHRASE`, wait for an off-GitHub destination proven restorable (D-1). | owner decision D-1 |
+| **Open:** the retained destination (public-key encryption so the runner cannot decrypt, WORM/Object Lock, separate failure domain) is designed separately and needs owner approval for any account, cost or secret. | — |
+
 ## 1. Secret inventory (names are exact; values are never written anywhere)
 
 ### 1.1 Needed for the automatic backup — **add these two first**

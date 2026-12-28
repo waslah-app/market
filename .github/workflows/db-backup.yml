@@ -19,9 +19,11 @@ name: Database backup (RISK-0055 mitigation)
 #
 # Security:
 #   - No secrets in git or logs (connection string masked, passphrase never printed)
-#   - Dump is compressed then GPG-encrypted before upload
+#   - Dump is compressed then GPG-encrypted on the runner
 #   - No unencrypted dump leaves the runner
-#   - Artifact retention: 30 days (90 days for pre-migration backups, §24-F)
+#   - CLM-0875 (owner decision D-1, 2026-12-28): NOTHING is uploaded. The run proves the
+#     pipeline (dump → encrypt → decrypt → restore → compare) and retains no copy until the
+#     off-GitHub destination exists. Earlier artifacts keep their 30/90-day retention.
 #
 # Validation:
 #   - Empty or invalid dump fails the workflow
@@ -38,7 +40,7 @@ name: Database backup (RISK-0055 mitigation)
 # Not claimed:
 #   - This is NOT PITR (no WAL replay, no point-in-time granularity)
 #   - RPO is 6h, not the 5min target of ADR-052 T1
-#   - Retention is 30 days (GitHub Actions artifact limit), not 7+ years
+#   - Retention: none since CLM-0875 (was 30 days as an Actions artifact)
 #   - Does not replace Supabase managed backups when PITR is enabled
 
 on:
@@ -81,8 +83,11 @@ on:
         default: ""
     outputs:
       artifact:
-        description: "Name of the encrypted backup artifact"
+        description: "Name the backup would have had. CLM-0875: nothing is uploaded under it."
         value: ${{ jobs.backup.outputs.artifact }}
+      retained:
+        description: "CLM-0875: always 'false' — this workflow stores no copy."
+        value: ${{ jobs.backup.outputs.retained }}
     secrets:
       SUPABASE_DB_URL:
         required: true
@@ -111,6 +116,7 @@ jobs:
     timeout-minutes: 30
     outputs:
       artifact: ${{ steps.name.outputs.artifact }}
+      retained: 'false'
     env:
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
@@ -199,16 +205,25 @@ jobs:
             echo "artifact=db-backup-${TS}" >> "$GITHUB_OUTPUT"; echo "days=30" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Upload encrypted backup artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ${{ steps.name.outputs.artifact }}
-          path: |
-            ${{ steps.backup.outputs.encrypted_file }}
-            ${{ steps.backup.outputs.integrity_file }}
-            out/backup-manifest.json
-          if-no-files-found: error
-          retention-days: ${{ steps.name.outputs.days }}
+      # CLM-0875 (owner decision D-1, 2026-12-28): the encrypted copy is NO LONGER stored as a
+      # GitHub Actions artifact. The run still takes the dump, encrypts it, decrypts it, restores
+      # it and compares every table (fail-closed, backup.sh), so the pipeline stays proven — but
+      # it retains no copy. A retained copy needs the off-GitHub destination (public-key
+      # encryption, WORM/Object Lock, separate failure domain) that is designed separately and
+      # is owner-gated. Copies uploaded before this change are not deleted here (D-1: deletion
+      # only after the new destination is proven restorable).
+      - name: No copy retained (CLM-0875 · D-1)
+        env:
+          ARTIFACT: ${{ steps.name.outputs.artifact }}
+        run: |
+          rm -rf out/*.gpg
+          echo "::warning::backup VERIFIED but NOT RETAINED — no artifact uploaded (CLM-0875, owner decision D-1). This run is not a recovery point."
+          {
+            echo "### db-backup: verified, not retained"
+            echo ""
+            echo "Dump → encrypt → decrypt → restore → compare passed. No copy was stored (CLM-0875 · D-1)."
+            echo "This run is **not** a recovery point. Name it would have had: \`${ARTIFACT}\`."
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # §24-E: a failed backup opens (or comments on) one GitHub issue — free, visible,
   # and independent of Telegram/Prometheus. It runs only when the backup job failed

@@ -1,3 +1,16 @@
+# 2026-12-28 — CLM-0875 — db-backup: تحقّقٌ بلا احتفاظٍ، لا أثرَ في Actions (قرارُ المالكِ D-1)
+- **Work Item(s):** M6-18B — والحالةُ لا تتغيّر (Blocked).
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ops/clm-0875-backup-off-actions-artifacts
+- **النطاق:** `.github/workflows/db-backup.yml` · `.github/workflows/dr-restore-drill.yml` · `.github/workflows/dr-replacement-restore.yml` · `.github/workflows/risk-0056-apply.yml` · `scripts/ops/dr-drill/rpo-from-history.py` · `scripts/checks/validate-workflow-supply-chain.sh` · `docs/14-runbooks/DB_BACKUP_SECRETS.md` · `docs/15-decisions/ADR-080-backup-verified-not-retained-on-actions.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** قرارُ المالكِ D-1 (2026-12-28): إيقافُ حفظِ النسخِ أثراً في GitHub Actions، والحذفُ والتدويرُ بعدَ خطّةٍ تحفظُ الاستعادة.
+- **التغيير:** حُذفت خطوةُ الرفع؛ تبقى السلسلةُ كاملةً فاشلةً-مُغلَقاً ثمّ يُحذفُ النصُّ المشفّرُ من المُشغِّل. RPO يُحسبُ من النسخِ المحفوظةِ وحدَها. التدريبانِ يختارانِ أحدثَ نسخةٍ محفوظةٍ غيرِ منتهية. `risk-0056-apply` يرفضُ apply في guard.
+- **Evidence:** YAML صالحٌ لكلِّ الملفّات، و`validate-workflow-supply-chain.sh` وdoc-gate محليّاً (FACT). سلوكُ التشغيلِ الفعليِّ NOT VERIFIED حتى أوّلِ تشغيلٍ بعدَ الدمج.
+- **Risk(s):** RISK-0055 يتّسعُ مؤقّتاً: لا نقطةَ استعادةٍ جديدةً حتى الوجهةِ البديلة؛ النسخُ السابقةُ تنتهي بانتهاءِ احتفاظِها (30/90 يوماً).
+- **Deployment:** none.
+- **Next:** تصميمُ الوجهةِ خارجَ GitHub (تشفيرٌ بمفتاحٍ عامٍّ، WORM، مجالُ فشلٍ منفصل) واختبارُ استعادةِ كلِّ المخطّطات.
+---
 # 2026-12-28 — CLM-0874 — approval-freshness-retrigger: تشغيلاتُ هذا الطلبِ وحدَها (AF-ISO-02)
 - **Work Item(s):** M0-05 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
