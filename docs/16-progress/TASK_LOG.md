@@ -5,8 +5,8 @@
 - **Branch:** gates/approval-freshness-arrival-to-pr
 - **النطاق:** `.github/workflows/approval-freshness.yml` · `.github/workflows/approval-freshness-selftest.yml` · `.github/approval-freshness-selftest.sh` · `scripts/checks/validate-workflow-supply-chain.sh` · `docs/00-rules/REVIEW_POLICY.md` · `docs/16-progress/` · `ROADMAP.md`.
 - **السبب:** CLM-0871 قاسَ الوصولَ بأقدمِ check_suite، أي وصولَ الـSHA إلى GitHub لا إلى الطلب؛ فموافقةٌ سابقةٌ لدخولِ رأسٍ دُفعَ في فرعٍ آخرَ أوّلاً (أو أُعيدَ الفرعُ إليه) تمرّ. FACT بقراءةِ الكود؛ إمكانيّةُ الوصولِ حيّاً NOT VERIFIED.
-- **التغيير:** الأحدثُ بين أقدمِ check_suite وأحدثِ تشغيلِ pull_request لهذا الـworkflow للـSHA (إعادةُ التشغيلِ تُبقي created_at)؛ لا تشغيلَ → فشل. صلاحيّةٌ إضافيّة: actions: read.
-- **الدليل:** `.github/approval-freshness-selftest.sh` محليّاً: النسخةُ السابقةُ 7/10، والمُصلحةُ 10/10 (FACT). `validate-workflow-supply-chain.sh` ناجح.
+- **التغيير:** الأحدثُ بين أقدمِ check_suite، وأحدثِ تشغيلِ pull_request للـSHA تذكرُ pull_requests[] فيه هذا الطلب، وهذا التشغيلِ نفسِه (pull_request على الرأسِ الحاليّ؛ عزلُ الطلبِ بعد مراجعةِ trust#139) (إعادةُ التشغيلِ تُبقي created_at)؛ لا تشغيلَ → فشل. صلاحيّةٌ إضافيّة: actions: read.
+- **الدليل:** `.github/approval-freshness-selftest.sh` محليّاً: 16 حالةً منها عزلُ الطلب: main 8/16، الإصلاحُ الأوّل 12/16، هذه 16/16 (FACT). `validate-workflow-supply-chain.sh` ناجح.
 - **Risk(s):** none — ليسَ فحصاً مطلوباً.
 - **Deployment:** none.
 - **Next:** قرارُ الترقيةِ للمالك (D13)، ولا يُنفَّذ.
