@@ -1,3 +1,16 @@
+# 2026-12-28 — CLM-0874 — approval-freshness-retrigger: تشغيلاتُ هذا الطلبِ وحدَها (AF-ISO-02)
+- **Work Item(s):** M0-05 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** gates/af-iso-02-retrigger-own-pr
+- **النطاق:** `.github/workflows/approval-freshness-retrigger.yml` · `.github/workflows/approval-freshness-retrigger-selftest.yml` · `.github/approval-freshness-retrigger-selftest.sh` · `scripts/checks/validate-workflow-supply-chain.sh` · `docs/00-rules/REVIEW_POLICY.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** AF-ISO-02 (مراجعةُ 2026-12-28): على SHA مشتركٍ كانت مراجعةُ طلبٍ تعيدُ تشغيلَ الطلبِ الآخر، حتى المغلق (FACT، tools#66 على `dda65007`).
+- **التغيير:** ترشيحُ التشغيلاتِ بـ`select(any(.pull_requests[]?; .number == PR))` ورقمُ الطلبِ يُتحقَّقُ منه بـ`^[1-9][0-9]*$`؛ `approval-freshness.yml` بلا تغيير.
+- **الدليل:** `.github/approval-freshness-retrigger-selftest.sh` محليّاً: 7 حالات، السابقُ 3/7، هذا 7/7 (FACT). `validate-workflow-supply-chain.sh` ناجح.
+- **Risk(s):** none — ليسَ فحصاً مطلوباً.
+- **Deployment:** none.
+- **Next:** قياسُ أيِّ check-run يعتمدُه الـruleset على SHA مشتركٍ في core#213.
+---
 # 2026-12-28 — CLM-0873 — تصحيحُ نسبةِ ملاحظةِ عزلِ الطلب (approval-freshness)
 - **Work Item(s):** M0-05 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
