@@ -1,3 +1,16 @@
+# 2026-12-29 — CLM-0882 — سجلُّ الفحصِ البنيويِّ لرفضِ risk-0056-apply (CLM-0879)
+- **Work Item(s):** M6-18B — والحالةُ لا تتغيّر (Blocked).
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ops/clm-0879-risk-0056-refuse-all-modes (حجزٌ ثانٍ على الفرعِ نفسِه، WORK_CLAIM_RULE §6)
+- **النطاق:** `docs/12-testing/2026-12-29-clm-0879-risk-0056-refuse-all-modes.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** بوّابةُ التوثيق: تغييرُ `.github/**` يستلزمُ سجلَّ اختبارٍ أو قاعدةَ حوكمة.
+- **التغيير:** سجلٌّ بمخرجاتِ الفحصِ البنيويِّ حرفيّاً، وحالةُ التشغيلِ الفعليِّ NOT RUN عمداً.
+- **Evidence:** مخرجاتُ `yaml.safe_load` المنسوخةُ في السجلّ (FACT).
+- **Risk(s):** RISK-0056 — لا تغيير.
+- **Deployment:** none.
+- **Next:** —.
+---
 # 2026-12-29 — CLM-0879 — `risk-0056-apply` يرفضُ كلَّ الأوضاعِ قبلَ أيِّ اتّصال (F056-N1) — بانتظارِ قرارِ المالك
 - **Work Item(s):** M6-18B — والحالةُ لا تتغيّر (Blocked).
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
