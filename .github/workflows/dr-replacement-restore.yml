@@ -173,7 +173,10 @@ jobs:
             # has no artifact. Take the newest successful run on main that still holds one
             # unexpired db-backup-* artifact (copies stored before CLM-0875, until they expire).
             RUN=""
-            for id in $(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/db-backup.yml/runs?branch=main&status=success&per_page=100" --jq '.workflow_runs[].id'); do
+            # CLM-0878 (F001-N1): candidates come from the repo artifact list, ALL pages, newest first —
+            # not from the newest 100 db-backup runs, which stop holding a copy ~12.5 days after
+            # CLM-0875 while stored copies live 30 days. Each candidate is still checked below.
+            for id in $(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/artifacts?per_page=100" --jq '.artifacts[] | select(.name|startswith("db-backup-")) | select(.expired|not) | select(.workflow_run.head_branch=="main") | "\(.created_at) \(.workflow_run.id)"' | sort -r | awk '!seen[$2]++ {print $2}'); do
               n=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${id}/artifacts" --jq '[.artifacts[] | select(.name|startswith("db-backup-")) | select(.expired|not)] | length')
               if [ "$n" = "1" ]; then RUN="$id"; break; fi
             done

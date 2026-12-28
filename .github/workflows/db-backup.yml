@@ -7,7 +7,9 @@ name: Database backup (RISK-0055 mitigation)
 # scheduled, encrypted, restore-tested logical backup as a mitigation layer
 # without upgrading the Supabase plan.
 #
-# RPO: ~6 hours target (cron every 3h at :23, CLM-0772). RTO: measured per restore test.
+# RPO: none since CLM-0875 — the run verifies but retains no copy, so it adds no recovery point
+# (the former ~6 h target, cron every 3h at :23, CLM-0772, returns only with an off-GitHub
+# destination). Measured history: rpo-from-history.py. RTO: measured per restore test.
 # This does NOT close RISK-0055 — it moves it from "no mechanism" to
 # "scheduled logical backup with restore proof".
 #
@@ -39,7 +41,8 @@ name: Database backup (RISK-0055 mitigation)
 #
 # Not claimed:
 #   - This is NOT PITR (no WAL replay, no point-in-time granularity)
-#   - RPO is 6h, not the 5min target of ADR-052 T1
+#   - No RPO while no copy is retained (CLM-0875); the former 6 h target was never the
+#     5 min target of ADR-052 T1 (CLM-0878 · F001-N2)
 #   - Retention: none since CLM-0875 (was 30 days as an Actions artifact)
 #   - Does not replace Supabase managed backups when PITR is enabled
 

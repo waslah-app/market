@@ -1,3 +1,16 @@
+# 2026-12-29 — CLM-0878 — التدريبان يختاران أحدثَ نسخةٍ محفوظةٍ من كلِّ صفحاتِ الآثار (F001-N1 · F001-N2)
+- **Work Item(s):** M6-18B — والحالةُ لا تتغيّر (Blocked).
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ops/clm-0878-drill-pick-paginate (مكدّسٌ على CLM-0875)
+- **النطاق:** `.github/workflows/dr-restore-drill.yml` · `.github/workflows/dr-replacement-restore.yml` · `.github/workflows/db-backup.yml` (تعليقُ الترويسةِ فقط) · `scripts/ops/dr-drill/pick-run-selftest.sh` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** مراجعةُ skyosv10-art (F001-N1، LOW): حلقةُ CLM-0875 تقرأُ أحدثَ 100 تشغيلٍ فقط (`per_page=100` بلا ترقيم)؛ بعدَ ~12.5 يوماً بلا حفظٍ تفشلُ مُغلقةً مع وجودِ نسخةٍ صالحة. F001-N2 (INFO): ترويسةُ db-backup ما زالت تقولُ «RPO 6h».
+- **التغيير:** المرشّحونَ من قائمةِ آثارِ المستودعِ بكلِّ صفحاتِها (`--paginate`) مرتّبةً بالأحدث، ويبقى فحصُ كلِّ مرشّحٍ كما هو. الترويسةُ: لا RPO ما دامت لا نسخةَ محفوظة.
+- **Evidence:** `pick-run-selftest.sh`: الحلقةُ القديمةُ لا تجدُ تشغيلاً (تفشل) والجديدةُ تختارُ أحدثَ نسخةٍ محفوظة — PASS محلّياً (FACT). قراءةٌ حيّةٌ للقائمةِ الحاليّة: 42 أثراً `db-backup-*` غيرَ منتهٍ كلُّها من main، أحدثُها التشغيلُ 52289405508 (FACT). سلوكُ التشغيلِ بعدَ الدمجِ NOT VERIFIED.
+- **Risk(s):** RISK-0055 — لا تغييرَ في الحالة؛ يزيلُ فشلاً مُغلقاً زائفاً فقط.
+- **Deployment:** none.
+- **Next:** وجهةٌ خارجَ GitHub بقرارِ المالك.
+---
 # 2026-12-28 — CLM-0875 — db-backup: تحقّقٌ بلا احتفاظٍ، لا أثرَ في Actions (قرارُ المالكِ D-1)
 - **Work Item(s):** M6-18B — والحالةُ لا تتغيّر (Blocked).
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
