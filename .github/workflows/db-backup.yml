@@ -165,10 +165,18 @@ jobs:
           PY
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        # CLM-0888 (SC-INST-01): install steps run third-party code; job-level secrets are emptied here.
+        env:
+          BACKUP_PASSPHRASE: ""
+          SUPABASE_DB_URL: ""
         with:
           node-version: ${{ env.NODE_VERSION }}
 
       - name: Enable pinned pnpm and install (snapshot-dump.mjs needs `pg`)
+        # CLM-0888 (SC-INST-01): install steps run third-party code; job-level secrets are emptied here.
+        env:
+          BACKUP_PASSPHRASE: ""
+          SUPABASE_DB_URL: ""
         run: |
           # Node >=25 no longer bundles corepack: install the pinned release first (CLM-0754).
           npm install -g corepack@0.37.0
