@@ -271,3 +271,12 @@ override:ws@8 | expires:2027-03-05 | owner:@uxxxug | يرفع ws إلى ^8.23.0 
 - الحارس: `scripts/checks/validate-container-image-pins.py`، واختباراتُه `scripts/checks/test_validate_container_image_pins.py`، ويعملانِ في وظيفةِ `verify` المطلوبة. حاوياتُ الخدمةِ (`image:`) يحرسُها `tools/doc-gate/action-pins.mjs`.
 - السبب: فشلُ تحقّقِ الاستعادةِ في 2026-12-16 (التشغيل 49899259476) عندَ سحبِ `postgres:17` بالوسم. الأدلّة: `docs/12-testing/2026-12-22-clm-0835-postgres-image-digest.md`.
 - خارجَ النطاقِ (معلَن): الصورةُ الممرَّرةُ عبرَ متغيّرِ shell. تحديثُ البصمةِ يكونُ بطلبٍ مراجَعٍ فقط.
+
+---
+
+## 14. التنزيلاتُ في السيور: لا ملفَّ بلا فحصِ بصمةٍ أو توقيع (CLM-0884)
+
+- كلُّ `curl -o/--output/-O` و`wget` و`Invoke-WebRequest -OutFile` في كتلِ `run:` تحتَ `.github/` يتبعُه، في الكتلةِ نفسِها، سطرٌ يذكرُ الملفَّ نفسَه مع `sha256sum -c` أو `Get-FileHash` أو `gpg --verify`. تمريرُ التنزيلِ مباشرةً إلى shell أو gpg أو tar ممنوع.
+- الاستثناء: `-o /dev/null` لفحصِ رمزِ HTTP، أو تعليقُ `# download-hash-exempt: <سبب>` بسببٍ لا يقلُّ عن 10 أحرف، ويُطبَعُ في السجلّ.
+- الحارس: `scripts/checks/download-hash-check.py` (`--self-test` ثمّ الشجرة) في وظيفةِ `verify`. الأدلّة: `docs/12-testing/2026-12-29-clm-0884-download-hash-check.md`.
+- خارجَ النطاقِ (معلَن): التنزيلُ داخلَ سكربتٍ يستدعيه السير. `pgdg-apt.sh` يفحصُ مفتاحَه بالبصمة (CLM-0883).

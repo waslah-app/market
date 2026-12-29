@@ -1,3 +1,16 @@
+# 2026-12-29 — CLM-0884 — لا تنزيلَ في سيرِ عملٍ بلا فحصِ بصمةٍ أو توقيع (F007-G)
+- **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ops/clm-0884-download-hash-check
+- **النطاق:** .github/workflows/ci.yml · scripts/checks/download-hash-check.py · docs/00-rules/SECURITY_RULES.md (§14) · docs/12-testing/2026-12-29-clm-0884-download-hash-check.md · docs/16-progress/ · ROADMAP.md.
+- **السبب:** توجيهُ skyosv10-art للجولة 9، F007-G (LOW): لا شيءَ يمنعُ آلياً أن يعودَ تنزيلٌ بلا فحصِ sha256 إلى `.github/workflows/`.
+- **التغيير:** `scripts/checks/download-hash-check.py` يقرأُ كلَّ كتلِ `run:` تحتَ `.github/`. كلُّ `curl -o/-O/--output`، و`wget`، و`Invoke-WebRequest -OutFile` يجبُ أن يتبعَه في الكتلةِ نفسِها سطرٌ يذكرُ الملفَّ نفسَه مع `sha256sum -c` أو `Get-FileHash` أو `gpg --verify`. وتمريرُ التنزيلِ إلى shell أو gpg أو tar يُرفضُ دائماً. الاستثناءُ: `-o /dev/null`، أو تعليقُ `# download-hash-exempt: <سبب>` مع سببٍ لا يقلُّ عن 10 أحرف. خطوةٌ في `verify`.
+- **Evidence:** الاختبارُ الذاتيُّ محلّياً 29 PASS / 0 FAIL (FACT). ثماني طفراتٍ كلُّها مكشوفة. على `main` الحاليِّ (f78ac27c) يرفضُ الفحصُ المواضعَ الخمسةَ لمفتاحِ PGDG (`curl … | sudo gpg --dearmor`)، وهي ما يصلحُه CLM-0883 (#153). على فرعِ #153: 0 مرفوض. تنزيلُ shfmt في `ci.yml` مفحوصٌ أصلاً.
+- **Risk(s):** لا جديد. ترتيبٌ: خطوةُ `verify` في هذا الطلبِ تفشلُ حتى يُدمَجَ #153، ثمّ يُدمَجُ `main` في الفرعِ بلا force-push.
+- **Deployment:** none.
+- **Next:** دمجُ #153 أوّلاً.
+---
 # 2026-12-29 — CLM-0881 — وثائقُ مُختارِ نسخةِ التدريب: دليلُ التشغيلِ وسجلُّ الاختبار (CLM-0880)
 - **Work Item(s):** M6-18B — والحالةُ لا تتغيّر (Blocked).
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
