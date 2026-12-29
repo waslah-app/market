@@ -4,7 +4,7 @@
 #   bash scripts/ops/db-backup/pgdg-apt-selftest.sh [path/to/pgdg-apt.sh]
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
-ROOT=$(cd "$HERE/../../.." && pwd)
+ROOT=$(git -C "$HERE" rev-parse --show-toplevel)
 S="${1:-$HERE/pgdg-apt.sh}"
 REAL="$HERE/fixtures/pgdg-ACCC4CF8.asc"
 T=$(mktemp -d)
