@@ -4,8 +4,10 @@ name: RISK-0056 apply (PRODUCTION — manual, gated)
 #   · workflow_dispatch only, from `main` only (guard + Environment branch policy);
 #   · the operator types the FULL commit SHA and the sha256 of the schema manifest —
 #     a run on any other commit or manifest stops before any database is touched;
-#   · a fail-closed, restore-verified, pre-migration backup (90-day retention) is in
-#     `needs` — the apply job cannot start unless that backup succeeded in THIS run;
+#   · a fail-closed, restore-verified, pre-migration backup is in `needs` — the apply job
+#     cannot start unless that backup succeeded in THIS run. CLM-0875 (D-1): that backup is
+#     no longer retained, so `apply` is refused in `guard` until the off-GitHub destination
+#     exists; `preflight` is unchanged;
 #   · Environment `production-migration`: required reviewer, self-review prevented,
 #     `main` only. The database secret exists ONLY in that environment:
 #     PRODUCTION_MIGRATION_DB_URL (session pooler, port 5432);
@@ -51,6 +53,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
+      # CLM-0875 (owner decision D-1, 2026-12-28): db-backup.yml verifies but no longer RETAINS
+      # the pre-migration copy, so `apply` would run with no stored recovery point. Refused here,
+      # in guard, so neither the backup job (production read) nor the apply job starts.
+      # `preflight` (read-only) is unchanged. Re-enabled only with the off-GitHub destination.
+      - name: Refuse apply without a retained pre-migration backup (CLM-0875 · D-1)
+        if: ${{ inputs.mode == 'apply' }}
+        run: |
+          echo "::error::apply refused: the pre-migration backup is verified but not retained since CLM-0875 (owner decision D-1). No production migration without a stored recovery point."
+          exit 1
       - name: Refuse anything but the typed commit on main
         env:
           CONFIRM_SHA: ${{ inputs.confirm_sha }}
@@ -104,9 +115,15 @@ jobs:
           [ "$(git rev-parse HEAD)" = "$GITHUB_SHA" ] || exit 1
           echo "secret present (value not printed) · backup job: ${{ needs.backup.result }}"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        # CLM-0888 (SC-INST-01): install steps run third-party code; job-level secrets are emptied here.
+        env:
+          RISK0056_DB_URL: ""
         with:
           node-version: ${{ env.NODE_VERSION }}
       - name: Enable pinned pnpm and install
+        # CLM-0888 (SC-INST-01): install steps run third-party code; job-level secrets are emptied here.
+        env:
+          RISK0056_DB_URL: ""
         run: |
           # Node >=25 no longer bundles corepack: install the pinned release first (CLM-0754).
           npm install -g corepack@0.37.0

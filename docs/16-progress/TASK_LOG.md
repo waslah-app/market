@@ -1,3 +1,200 @@
+# 2026-12-29 — CLM-0890 — مانيفستُ النسخِ الاحتياطيِّ لا يدّعي RPO
+- **Work Item(s):** M6-18B — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** ops/clm-0890-manifest-rpo-note
+- **النطاق:** scripts/ops/db-backup/backup.sh · scripts/checks/validate-db-backup-schedule.py · docs/14-runbooks/DB_BACKUP_SECRETS.md · docs/12-testing/2026-12-29-clm-0890-manifest-rpo-note.md · docs/16-progress/ · ROADMAP.md.
+- **السبب (FACT على `2bad0b1b`):** `backup.sh` يكتبُ في المانيفست `rpo_note: "Scheduled every 3 h at :23 against a 6 h target"`، و`db-backup.yml` يقولُ «RPO: none since CLM-0875 — the run verifies but retains no copy». تناقضٌ في سجلِّ دليل.
+- **التغيير:** `rpo_note` = «No RPO … CLM-0875 … Not PITR»؛ وفحصٌ `manifest_problems` يرفضُ أيَّ «N h target» ويطلبُ «No RPO» وCLM-0875.
+- **Evidence:** الفحصُ فشلَ على main قبلَ الإصلاح (exit 1) ونجحَ بعده؛ self-test 8 طفرات مرفوضة (3 جديدة)؛ إرجاعُ الإصلاحِ يُفشلُ الفحص (طفرة). NOT RUN: لم يُشغَّلْ أيُّ سيرِ نسخ.
+- **Risk(s):** نصٌّ في مانيفستٍ فقط؛ لا يغيّرُ ما يُنسخُ أو يُحفظ.
+- **Deployment:** none.
+- **Next:** مراجعةُ Code Owner على الرأس.
+---
+# 2026-12-29 — CLM-0888 — لا سرَّ في بيئةِ خطوةِ تثبيت (SC-INST-01)
+- **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** sec/clm-0888-install-steps-no-secrets
+- **النطاق:** .github/workflows/{db-backup,db-backup-proof,dr-replacement-restore,risk-0056-apply,risk-0056-apply-proof,risk-0067-dr-calibration,ci}.yml · scripts/checks/validate-install-steps-no-secrets.py · docs/00-rules/SECURITY_RULES.md · docs/14-runbooks/DB_BACKUP_SECRETS.md (§15) · docs/12-testing/2026-12-29-clm-0888-install-steps-no-secrets.md · docs/16-progress/ · ROADMAP.md.
+- **السبب (FACT على `2bad0b1b`):** `env:` على مستوى الوظيفة يُورَّثُ لكلِّ خطوة. خطواتُ التثبيت (`actions/setup-node`، `npm install -g corepack@0.37.0`، `corepack prepare`، `pnpm install --frozen-lockfile`) تشغّلُ شيفرةَ طرفٍ ثالثٍ (lifecycle scripts)، وكانت تحملُ رابطَ قاعدةِ الإنتاجِ وكلمةَ مرورِ التشفيرِ في `db-backup.yml`، وروابطَ DR والاختبارِ والترحيلِ في خمسةِ سيورٍ أخرى. CLM-0883 أفرغها لخطوةِ apt وحدَها.
+- **التغيير:**
+  - (1) 12 خطوةَ تثبيتٍ في 6 سيور: كلُّ اسمٍ سرّيٍّ موروثٍ صار `""` في `env:` الخطوة. لا خطوةَ تثبيتٍ تحتاجُ سرّاً.
+  - (2) `validate-install-steps-no-secrets.py` (اختبارٌ ذاتيٌّ ثمّ الشجرة) في `ci.yml`.
+- **Evidence:** الاختبارُ الذاتيّ 17 PASS / 0 FAIL. الشجرةُ قبلَ الإصلاح: 18 مخالفةً في 12 خطوة؛ بعدَه 0. طفرتان (إعادةُ حقنِ السرّ، حذفُ تجاوزٍ واحد) مكشوفتان. `check-apply-workflow.py` وsupply-chain وguard-pipelines وdownload-hash-check وactionlint ناجحة.
+- **Status of the risk:** PARTIAL MITIGATION — لا يُغلقُ الخطر. يبقى SC-INST-02 (HIGH، OPEN): (1) قراءةُ الأسرارِ من ذاكرةِ `Runner.Worker` بـ`sudo` (أسلوبُ tj-actions، CVE-2025-30066)؛ (2) شيفرةٌ تُزرَعُ في `node_modules` أثناءَ التثبيت ثمّ تعملُ في خطوةِ السرّ (`db-backup.yml` قربَ السطر 207 ← `snapshot-dump.mjs` ← `require("pg")`). الخيارات (لا يُنفَّذُ أيٌّ منها هنا): تثبيتٌ في job بلا أسرار، `--ignore-scripts`، تقليلُ شيفرةِ الطرفِ الثالث، harden-runner.
+- **Risk(s):** لا يُثبتُ أنّ سرّاً تسرّب (NOT VERIFIED، ولا دليلَ على ذلك).
+- **Deployment:** none.
+- **Next:** مراجعةُ Code Owner على الرأس.
+---
+# 2026-12-29 — CLM-0887 — حارسُ التنزيلات: `&&` على سطرِ التحقّق، وbusybox (DHC-03)
+- **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ops/clm-0887-download-hash-dhc03
+- **النطاق:** scripts/checks/download-hash-check.py · docs/00-rules/SECURITY_RULES.md (§14) · docs/12-testing/2026-12-29-clm-0887-download-hash-dhc03.md · docs/16-progress/ · ROADMAP.md.
+- **السبب:** توجيهُ skyosv10-art للجولة 9د (DHC-03، LOW): `sha256sum -c … && exit 0` ثمّ استعمالُ الملفِّ يمرّ، و`| busybox sh` يمرّ، على `d8a3207c`.
+- **التغيير:**
+  - (1) أيُّ `&&` على سطرِ التحقّقِ يُحيِّدُه، كـ`||`.
+  - (2) `busybox` قبلَ المفسِّر في الأنبوب (`| busybox sh|ash|tar`)، وفي الاستعمالِ قبلَ التحقّق (`busybox sh FILE`)؛ وأُضيفَ ash وhsh.
+  - (3) هذه آخرُ جولةِ ترقيع: أيُّ تجاوزٍ بعدَها يُوثَّقُ قيداً في رأسِ الملفّ.
+- **Evidence:** الاختبارُ الذاتيُّ 108 PASS / 0 FAIL. الحالاتُ الجديدةُ على كودِ `d8a3207c`: 9 FAIL، و5 ضوابطَ ناجحة. 29 طفرةً كلُّها مكشوفة. الشجرة: 0 غيرُ مفحوص.
+- **Risk(s):** لا جديد. لا `&&` على أيِّ سطرِ تحقّقٍ في الشجرةِ اليوم.
+- **Deployment:** none.
+- **Next:** مراجعةٌ على الرأس.
+---
+# 2026-12-29 — CLM-0886 — حارسُ التنزيلات: الأنبوبُ إلى مفسِّر، وbacktick، والتحقّقُ المُحيَّد، والاستعمالُ قبلَ التحقّق (DHC-02)
+- **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ops/clm-0886-download-hash-dhc02
+- **النطاق:** scripts/checks/download-hash-check.py · docs/00-rules/SECURITY_RULES.md (§14) · docs/12-testing/2026-12-29-clm-0886-download-hash-dhc02.md · docs/16-progress/ · ROADMAP.md.
+- **السبب:** توجيهُ skyosv10-art للجولة 9ج (DHC-02، LOW): عشرةُ أنماطٍ ما زالت تمرُّ على `77d0147e`.
+- **التغيير:**
+  - (1) الأنبوبُ إلى مفسِّرٍ بمسارٍ مطلقٍ أو `env` أو `sudo -u` أو `xargs … sh`، وإلى perl وruby وphp و`eval` و`"$SHELL"` و`source` و`.`: فشلٌ دائم.
+  - (2) backtick فيها `curl` أو `wget`: فشلٌ دائم.
+  - (3) التحقّقُ مع `||`، أو `&` في آخرِه، أو منفيّاً، أو بعدَ `set +e`: لا يُحتسَب.
+  - (4) الاستعمالُ قبلَ التحقّقِ فشل.
+- **Evidence:** الاختبارُ الذاتيُّ 96 PASS / 0 FAIL محلياً. الحالاتُ الجديدةُ على كودِ `77d0147e`: 35 FAIL، و7 ضوابطَ ناجحة. 25 طفرةً كلُّها مكشوفة. الشجرةُ على `7ee59b3e`: 0 غيرُ مفحوص.
+- **Risk(s):** لا جديد. `if ! …; then exit 1; fi` و`|| exit 1` صحيحانِ لكنّهما مرفوضانِ عمداً كما طلبَ المراجع.
+- **Deployment:** none.
+- **Next:** مراجعةٌ على الرأس.
+---
+# 2026-12-29 — CLM-0885 — حارسُ التنزيلات: سدُّ عشرةِ تجاوزاتٍ وتوثيقُ الحدود (DHC-01)
+- **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ops/clm-0884-download-hash-check
+- **النطاق:** scripts/checks/download-hash-check.py · docs/00-rules/SECURITY_RULES.md (§14) · docs/12-testing/2026-12-29-clm-0884-download-hash-check.md · docs/16-progress/ · ROADMAP.md.
+- **السبب:** مراجعةُ skyosv10-art لـ#154 (6538539609، الجولة 9ب، LOW): الحارسُ في `f1460218` لم يلتقط أياً من عشرةِ أنماطِ تنزيلٍ جرّبها.
+- **التغيير:**
+  - (أ) `curl`/`wget` مع `>` أو `>>` أو `&>` أو `| tee` أو `| sudo tee` تنزيل؛ و`<(curl` و`$(curl` فشلٌ دائم.
+  - (ب) سطرُ التحقّقِ الذي فيه `|| true` أو `|| :` أو ينتهي بـ`; true` لا يُقبل.
+  - (ج) اسمُ الملفِّ يُطابَقُ كلمةً كاملة.
+  - (د) بصمةٌ مولَّدةٌ من الملفِّ نفسِه في الكتلةِ نفسِها تُسقِطُه.
+  - (هـ) الحدودُ موثّقةٌ في رأسِ الملفِّ وفي §14.
+- **Evidence:** الاختبارُ الذاتيُّ 54 PASS / 0 FAIL محلياً (كان 29). الحالاتُ الجديدةُ على كودِ `f1460218`: 15 FAIL. 19 طفرةً كلُّها مكشوفة. الشجرةُ بعدَ دمجِ #153: 0 غيرُ مفحوص.
+- **Risk(s):** لا جديد.
+- **Deployment:** none.
+- **Next:** مراجعةٌ جديدةٌ على الرأسِ الجديد.
+---
+# 2026-12-29 — CLM-0884 — لا تنزيلَ في سيرِ عملٍ بلا فحصِ بصمةٍ أو توقيع (F007-G)
+- **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ops/clm-0884-download-hash-check
+- **النطاق:** .github/workflows/ci.yml · scripts/checks/download-hash-check.py · docs/00-rules/SECURITY_RULES.md (§14) · docs/12-testing/2026-12-29-clm-0884-download-hash-check.md · docs/16-progress/ · ROADMAP.md.
+- **السبب:** توجيهُ skyosv10-art للجولة 9، F007-G (LOW): لا شيءَ يمنعُ آلياً أن يعودَ تنزيلٌ بلا فحصِ sha256 إلى `.github/workflows/`.
+- **التغيير:** `scripts/checks/download-hash-check.py` يقرأُ كلَّ كتلِ `run:` تحتَ `.github/`. كلُّ `curl -o/-O/--output`، و`wget`، و`Invoke-WebRequest -OutFile` يجبُ أن يتبعَه في الكتلةِ نفسِها سطرٌ يذكرُ الملفَّ نفسَه مع `sha256sum -c` أو `Get-FileHash` أو `gpg --verify`. وتمريرُ التنزيلِ إلى shell أو gpg أو tar يُرفضُ دائماً. الاستثناءُ: `-o /dev/null`، أو تعليقُ `# download-hash-exempt: <سبب>` مع سببٍ لا يقلُّ عن 10 أحرف. خطوةٌ في `verify`.
+- **Evidence:** الاختبارُ الذاتيُّ محلّياً 29 PASS / 0 FAIL (FACT). ثماني طفراتٍ كلُّها مكشوفة. على `main` الحاليِّ (f78ac27c) يرفضُ الفحصُ المواضعَ الخمسةَ لمفتاحِ PGDG (`curl … | sudo gpg --dearmor`)، وهي ما يصلحُه CLM-0883 (#153). على فرعِ #153: 0 مرفوض. تنزيلُ shfmt في `ci.yml` مفحوصٌ أصلاً.
+- **Risk(s):** لا جديد. ترتيبٌ: خطوةُ `verify` في هذا الطلبِ تفشلُ حتى يُدمَجَ #153، ثمّ يُدمَجُ `main` في الفرعِ بلا force-push.
+- **Deployment:** none.
+- **Next:** دمجُ #153 أوّلاً.
+---
+# 2026-12-29 — CLM-0883 — بصمةُ مفتاحِ PGDG مثبّتةٌ ومفحوصة (SC-PG-01)
+- **Work Item(s):** M6-18B — والحالةُ لا تتغيّر (Blocked).
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ops/clm-0883-pgdg-key-fingerprint
+- **النطاق:** .github/workflows/db-backup.yml · .github/workflows/dr-restore-drill.yml · .github/workflows/db-backup-proof.yml · .github/workflows/dr-isolated-restore-proof.yml · .github/workflows/dr-replacement-restore.yml · .github/workflows/ci.yml · scripts/ops/db-backup/pgdg-apt.sh · scripts/ops/db-backup/pgdg-apt-selftest.sh · scripts/ops/db-backup/fixtures/pgdg-ACCC4CF8.asc · docs/14-runbooks/DB_BACKUP_SECRETS.md · docs/12-testing/2026-12-29-clm-0883-pgdg-key-fingerprint.md · docs/16-progress/ · ROADMAP.md.
+- **السبب:** توجيهُ skyosv10-art للجولة 9، SC-PG-01 (MEDIUM). خمسةُ سيورٍ تنزّلُ `ACCC4CF8.asc` وتمرّرُه إلى `/etc/apt/trusted.gpg.d/` بلا فحصِ بصمة، فيصيرُ المفتاحُ موثوقاً لكلِّ مصادرِ apt، في وظائفَ تحملُ `SUPABASE_DB_URL` و`BACKUP_PASSPHRASE`.
+- **التغيير:** `scripts/ops/db-backup/pgdg-apt.sh` ينزّلُ المفتاحَ إلى ملفٍّ عبرَ https، ويشترطُ مفتاحاً رئيسياً واحداً بصمتُه `B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8`، وإلّا `exit 1`. ثمّ يثبّتُه في `/usr/share/keyrings/`، ومصدرُ apt بـ`signed-by=` عبرَ https. السيورُ الخمسةُ تستدعيه. وفي خطوةِ التثبيتِ تُفرَّغُ أسرارُ الوظيفة (`env: KEY: ""`). اختبارُه الذاتيُّ في `verify`.
+- **Evidence:** `pgdg-apt-selftest.sh` محلّياً 14 PASS / 0 FAIL (FACT). الطفرات: حذفُ مقارنةِ البصمة (4 FAIL)، وقبولُ أكثرَ من مفتاح (1)، وأخذُ البصمةِ من أيِّ سطر (4)، وفشلُ gpg يُنتجُ نجاحاً (3)، وبلا signed-by (1)، وتجاهلُ نتيجةِ الفحصِ في التثبيت (3) — كلُّها مكشوفة. و`exit 1`→`true` طفرةٌ مكافئة (set -e يُسقطُ الخطوةَ التالية). البصمةُ من ثلاثِ قنوات: postgresql.org، وkeyserver.ubuntu.com، وpostgresql-common في salsa.debian.org (مطابقٌ بايتاً).
+- **Risk(s):** RISK-0055 — لا تغيير. حدٌّ: إذا دوّرت PGDG مفتاحَها فشلت السيورُ fail-closed حتى يُحدَّثَ `PGDG_FPR` في طلبٍ مُراجَع (الدليل §5b).
+- **Deployment:** none.
+- **Next:** سجلُّ تشغيلِ نسخٍ مجدولٍ بعدَ الدمج يُظهرُ «key fingerprint verified».
+---
+# 2026-12-29 — CLM-0881 — وثائقُ مُختارِ نسخةِ التدريب: دليلُ التشغيلِ وسجلُّ الاختبار (CLM-0880)
+- **Work Item(s):** M6-18B — والحالةُ لا تتغيّر (Blocked).
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ops/clm-0878-drill-pick-paginate (حجزٌ ثالثٌ على الفرعِ نفسِه، WORK_CLAIM_RULE §6)
+- **النطاق:** `docs/14-runbooks/DB_BACKUP_SECRETS.md` · `docs/12-testing/2026-12-29-clm-0880-dr-backup-picker.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** بوّابةُ التوثيقِ على a18de04b: تغييرُ `dr-*.yml` يستلزمُ دليلَ تشغيل، وتغييرُ `.github/**` و`scripts/**` يستلزمُ سياسةَ اختبار.
+- **التغيير:** سطرٌ في §5 من الدليلِ يصفُ شروطَ قبولِ المرشّح؛ وسجلُّ اختبارٍ بالحالاتِ العشرين واختبارِ الطفراتِ والتشغيلِ الحيّ.
+- **Evidence:** وثائقُ فقط؛ الأرقامُ منقولةٌ من تشغيلِ `pick-run-selftest.sh` المحلّيِّ في CLM-0880 (FACT).
+- **Risk(s):** RISK-0055 — لا تغيير.
+- **Deployment:** none.
+- **Next:** —.
+---
+# 2026-12-29 — CLM-0880 — مُختارُ نسخةِ التدريبِ: فحصُ الأصلِ لكلِّ مرشّحٍ واختبارٌ في `verify` (F150-01 · F150-02)
+- **Work Item(s):** M6-18B — والحالةُ لا تتغيّر (Blocked).
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ops/clm-0878-drill-pick-paginate (حجزٌ ثانٍ على فرعِ CLM-0878 وفقَ WORK_CLAIM_RULE §6)
+- **النطاق:** `.github/workflows/ci.yml` (خطوةٌ في `verify`) · `scripts/ops/dr-drill/pick-backup-run.sh` · ويعدّلُ في نطاقِ CLM-0878 `.github/workflows/dr-restore-drill.yml` و`.github/workflows/dr-replacement-restore.yml` و`scripts/ops/dr-drill/pick-run-selftest.sh` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** REQUEST_CHANGES من skyosv10-art على af128356. F150-01 (MEDIUM): مرشّحو CLM-0878 من قائمةِ الآثارِ بلا فحصٍ لسيرِ العملِ المنتِجِ ولا للنجاحِ ولا للمستودعِ المصدر (`head_branch` = main ليس دليلَ أصل)، و`break` يوقفُ البحثَ عند أوّلِ مرشّح. F150-02 (LOW): الاختبارُ الذاتيُّ غيرُ مربوطٍ بـCI ويحملُ نسخةً من الفلتر.
+- **التغيير:** الاختيارُ كلُّه في `pick-backup-run.sh` يستدعيه السيرانِ معاً. لكلِّ مرشّحٍ ولـ`INPUT_RUN` (`GET actions/runs/{id}`): `path` = `.github/workflows/db-backup.yml`، و`conclusion` = success، و`head_branch` = main، و`event` ∈ {schedule, workflow_dispatch}، و`head_repository.id` = `repository.id` = معرّفُ هذا المستودع، وأثرٌ واحدٌ غيرُ منتهٍ. من يفشلْ يُتخطَّ إلى التالي. وفلترُ القائمةِ يشترطُ `head_repository_id == repository_id`. والاختبارُ الذاتيُّ يشغّلُ السكربتَ نفسَه على `gh` وهميّ، ويتحقّقُ أنّ السيرَين يستدعيانه بلا حلقةٍ مضمّنة، وهو خطوةٌ في `verify`.
+- **Evidence:** `pick-run-selftest.sh` محلّياً 20 PASS / 0 FAIL (FACT). مرشّحٌ أحدثُ يفشلُ في واحدٍ من: fork في القائمة، أو fork في التشغيلِ وحدَه، أو path، أو failure، أو event، أو branch، أو أثرين — في كلِّ حالةٍ يُتخطّى فيُختارُ 1039. و`INPUT_RUN` السيّئُ يُرفض. اختبارُ الطفرات: حذفُ فحصِ معرّفِ المستودع، أو فحصِ الحدث، أو الترقيم، أو التخطّي يُفشلُ الاختبار (FACT). وحذفُ فلترِ القائمةِ وحدَه لا يُفشلُه لأنّ فحصَ التشغيلِ يلتقطُ الحالةَ نفسَها (طبقتان، FACT). تشغيلٌ حيٌّ للقراءةِ فقط على `waslah-app/market` اختارَ 52289405508 · `db-backup-20261228T115418Z` (FACT). سلوكُ التدريبِ بعدَ الدمجِ NOT VERIFIED.
+- **Risk(s):** RISK-0055 — لا تغييرَ في الحالة؛ يمنعُ دخولَ أثرٍ غريبٍ إلى سيرٍ يحملُ أسرارَ الإنتاج.
+- **Deployment:** none.
+- **Next:** إعادةُ توجيهِ هذا الطلبِ إلى `main` بعدَ دمجِ CLM-0875، ثمّ مراجعةٌ جديدة.
+---
+# 2026-12-29 — CLM-0878 — التدريبان يختاران أحدثَ نسخةٍ محفوظةٍ من كلِّ صفحاتِ الآثار (F001-N1 · F001-N2)
+- **Work Item(s):** M6-18B — والحالةُ لا تتغيّر (Blocked).
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ops/clm-0878-drill-pick-paginate (مكدّسٌ على CLM-0875)
+- **النطاق:** `.github/workflows/dr-restore-drill.yml` · `.github/workflows/dr-replacement-restore.yml` · `.github/workflows/db-backup.yml` (تعليقُ الترويسةِ فقط) · `scripts/ops/dr-drill/pick-run-selftest.sh` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** مراجعةُ skyosv10-art (F001-N1، LOW): حلقةُ CLM-0875 تقرأُ أحدثَ 100 تشغيلٍ فقط (`per_page=100` بلا ترقيم)؛ بعدَ ~12.5 يوماً بلا حفظٍ تفشلُ مُغلقةً مع وجودِ نسخةٍ صالحة. F001-N2 (INFO): ترويسةُ db-backup ما زالت تقولُ «RPO 6h».
+- **التغيير:** المرشّحونَ من قائمةِ آثارِ المستودعِ بكلِّ صفحاتِها (`--paginate`) مرتّبةً بالأحدث، ويبقى فحصُ كلِّ مرشّحٍ كما هو. الترويسةُ: لا RPO ما دامت لا نسخةَ محفوظة.
+- **Evidence:** `pick-run-selftest.sh`: الحلقةُ القديمةُ لا تجدُ تشغيلاً (تفشل) والجديدةُ تختارُ أحدثَ نسخةٍ محفوظة — PASS محلّياً (FACT). قراءةٌ حيّةٌ للقائمةِ الحاليّة: 42 أثراً `db-backup-*` غيرَ منتهٍ كلُّها من main، أحدثُها التشغيلُ 52289405508 (FACT). سلوكُ التشغيلِ بعدَ الدمجِ NOT VERIFIED.
+- **Risk(s):** RISK-0055 — لا تغييرَ في الحالة؛ يزيلُ فشلاً مُغلقاً زائفاً فقط.
+- **Deployment:** none.
+- **Next:** وجهةٌ خارجَ GitHub بقرارِ المالك.
+---
+# 2026-12-28 — CLM-0875 — db-backup: تحقّقٌ بلا احتفاظٍ، لا أثرَ في Actions (قرارُ المالكِ D-1)
+- **Work Item(s):** M6-18B — والحالةُ لا تتغيّر (Blocked).
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ops/clm-0875-backup-off-actions-artifacts
+- **النطاق:** `.github/workflows/db-backup.yml` · `.github/workflows/dr-restore-drill.yml` · `.github/workflows/dr-replacement-restore.yml` · `.github/workflows/risk-0056-apply.yml` · `scripts/ops/dr-drill/rpo-from-history.py` · `scripts/checks/validate-workflow-supply-chain.sh` · `docs/14-runbooks/DB_BACKUP_SECRETS.md` · `docs/15-decisions/ADR-080-backup-verified-not-retained-on-actions.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** قرارُ المالكِ D-1 (2026-12-28): إيقافُ حفظِ النسخِ أثراً في GitHub Actions، والحذفُ والتدويرُ بعدَ خطّةٍ تحفظُ الاستعادة.
+- **التغيير:** حُذفت خطوةُ الرفع؛ تبقى السلسلةُ كاملةً فاشلةً-مُغلَقاً ثمّ يُحذفُ النصُّ المشفّرُ من المُشغِّل. RPO يُحسبُ من النسخِ المحفوظةِ وحدَها. التدريبانِ يختارانِ أحدثَ نسخةٍ محفوظةٍ غيرِ منتهية. `risk-0056-apply` يرفضُ apply في guard.
+- **Evidence:** YAML صالحٌ لكلِّ الملفّات، و`validate-workflow-supply-chain.sh` وdoc-gate محليّاً (FACT). سلوكُ التشغيلِ الفعليِّ NOT VERIFIED حتى أوّلِ تشغيلٍ بعدَ الدمج.
+- **Risk(s):** RISK-0055 يتّسعُ مؤقّتاً: لا نقطةَ استعادةٍ جديدةً حتى الوجهةِ البديلة؛ النسخُ السابقةُ تنتهي بانتهاءِ احتفاظِها (30/90 يوماً).
+- **Deployment:** none.
+- **Next:** تصميمُ الوجهةِ خارجَ GitHub (تشفيرٌ بمفتاحٍ عامٍّ، WORM، مجالُ فشلٍ منفصل) واختبارُ استعادةِ كلِّ المخطّطات.
+---
+# 2026-12-28 — CLM-0874 — approval-freshness-retrigger: تشغيلاتُ هذا الطلبِ وحدَها (AF-ISO-02)
+- **Work Item(s):** M0-05 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** gates/af-iso-02-retrigger-own-pr
+- **النطاق:** `.github/workflows/approval-freshness-retrigger.yml` · `.github/workflows/approval-freshness-retrigger-selftest.yml` · `.github/approval-freshness-retrigger-selftest.sh` · `scripts/checks/validate-workflow-supply-chain.sh` · `docs/00-rules/REVIEW_POLICY.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** AF-ISO-02 (مراجعةُ 2026-12-28): على SHA مشتركٍ كانت مراجعةُ طلبٍ تعيدُ تشغيلَ الطلبِ الآخر، حتى المغلق (FACT، tools#66 على `dda65007`).
+- **التغيير:** ترشيحُ التشغيلاتِ بـ`select(any(.pull_requests[]?; .number == PR))` ورقمُ الطلبِ يُتحقَّقُ منه بـ`^[1-9][0-9]*$`؛ `approval-freshness.yml` بلا تغيير.
+- **الدليل:** `.github/approval-freshness-retrigger-selftest.sh` محليّاً: 7 حالات، السابقُ 3/7، هذا 7/7 (FACT). `validate-workflow-supply-chain.sh` ناجح.
+- **Risk(s):** none — ليسَ فحصاً مطلوباً.
+- **Deployment:** none.
+- **Next:** قياسُ أيِّ check-run يعتمدُه الـruleset على SHA مشتركٍ في core#213.
+---
+# 2026-12-28 — CLM-0873 — تصحيحُ نسبةِ ملاحظةِ عزلِ الطلب (approval-freshness)
+- **Work Item(s):** M0-05 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** docs/af-isolation-attribution
+- **النطاق:** `.github/workflows/approval-freshness.yml` (تعليقاتٌ فقط) · `.github/approval-freshness-selftest.sh` (تعليقٌ فقط) · `docs/00-rules/REVIEW_POLICY.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** طلبُ المراجعِ 2026-12-28: ملاحظةُ عزلِ الطلبِ لم تكن في مراجعتِه على trust#139، وCLM-0872 نسبَها إليه.
+- **التغيير:** تصحيحُ النسبةِ في التعليقاتِ والوثائق؛ كتلةُ `run:` لم تتغيّر.
+- **الدليل:** الاختبارُ الذاتيُّ 16/16.
+- **Risk(s):** none.
+- **Deployment:** none.
+- **Next:** —
+---
+# 2026-12-28 — CLM-0872 — approval-freshness: وقتُ الوصولِ إلى هذا الطلب (DIR-09 §3)
+- **Work Item(s):** M0-05 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** gates/approval-freshness-arrival-to-pr
+- **النطاق:** `.github/workflows/approval-freshness.yml` · `.github/workflows/approval-freshness-selftest.yml` · `.github/approval-freshness-selftest.sh` · `scripts/checks/validate-workflow-supply-chain.sh` · `docs/00-rules/REVIEW_POLICY.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** CLM-0871 قاسَ الوصولَ بأقدمِ check_suite، أي وصولَ الـSHA إلى GitHub لا إلى الطلب؛ فموافقةٌ سابقةٌ لدخولِ رأسٍ دُفعَ في فرعٍ آخرَ أوّلاً (أو أُعيدَ الفرعُ إليه) تمرّ. FACT بقراءةِ الكود؛ إمكانيّةُ الوصولِ حيّاً NOT VERIFIED.
+- **التغيير:** الأحدثُ بين أقدمِ check_suite، وأحدثِ تشغيلِ pull_request للـSHA تذكرُ pull_requests[] فيه هذا الطلب، وهذا التشغيلِ نفسِه (pull_request على الرأسِ الحاليّ؛ عزلُ الطلبِ بعد مراجعةِ 2026-12-28 (لا مراجعةِ trust#139)) (إعادةُ التشغيلِ تُبقي created_at)؛ لا تشغيلَ → فشل. صلاحيّةٌ إضافيّة: actions: read.
+- **الدليل:** `.github/approval-freshness-selftest.sh` محليّاً: 16 حالةً منها عزلُ الطلب: main 8/16، الإصلاحُ الأوّل 12/16، هذه 16/16 (FACT). `validate-workflow-supply-chain.sh` ناجح.
+- **Risk(s):** none — ليسَ فحصاً مطلوباً.
+- **Deployment:** none.
+- **Next:** قرارُ الترقيةِ للمالك (D13)، ولا يُنفَّذ.
+---
 # 2026-12-27 — CLM-0871 — نقلُ approval-freshness من Core فحصاً غيرَ مطلوب (P1-1)
 - **Work Item(s):** M0-05 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.

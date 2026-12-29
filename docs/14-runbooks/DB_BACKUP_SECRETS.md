@@ -63,6 +63,20 @@
 | Gaps between successful recovery points: 10:19:57Z → 23:59:34Z = **13.7 h**; 23:59:34Z → 10:13Z (no run for the 06:00Z slot) = **10.2 h and still open**. Both exceed the 6 h target. | same listing |
 | Verdict: the scheduled path works end-to-end with the secrets; the **schedule's frequency** does not hold 6 h (fix proposed in the CLM-0772 PR: `23 */3 * * *`). | — |
 
+### 0.5 CLM-0875 (2026-12-28, owner decision D-1) — backups verified, **not retained**
+
+| Fact | Evidence |
+|---|---|
+| `db-backup.yml` no longer uploads its encrypted copy as a GitHub Actions artifact. Each run still dumps, encrypts, decrypts, restores and compares (fail-closed, `backup.sh`), then deletes the ciphertext from the runner. | `.github/workflows/db-backup.yml` step `No copy retained (CLM-0875 · D-1)` |
+| A successful run after CLM-0875 is **not a recovery point**. `rpo-from-history.py` counts only runs that stored a `db-backup-*` artifact; others are listed under `runs_success_without_stored_copy`. The measured RPO therefore grows from the last stored copy, and the weekly drill fails once the 7-day window has none. | `scripts/ops/dr-drill/rpo-from-history.py` |
+| Since CLM-0888 no install step (`actions/setup-node`, `npm install -g corepack`, `pnpm install`) in `db-backup.yml`, `db-backup-proof.yml`, `dr-replacement-restore.yml`, `risk-0056-apply.yml`, `risk-0056-apply-proof.yml` or `risk-0067-dr-calibration.yml` inherits `SUPABASE_DB_URL` or `BACKUP_PASSPHRASE`: each blanks them in its step `env:`. `scripts/checks/validate-install-steps-no-secrets.py` (ci.yml) rejects a regression. | SECURITY_RULES §15 |
+| Since CLM-0890 the manifest written by `scripts/ops/db-backup/backup.sh` says `rpo_note: "No RPO …"` instead of the former 3 h / 6 h target text, so the evidence file no longer contradicts the workflow. `validate-db-backup-schedule.py` rejects any `N h target` in that note. | `scripts/checks/validate-db-backup-schedule.py` |
+| `dr-restore-drill.yml` and `dr-replacement-restore.yml` restore the newest run that still holds one unexpired copy (copies stored before CLM-0875, until their 30/90-day retention ends). | pick step in both workflows |
+| Both workflows pick that run with one script, `scripts/ops/dr-drill/pick-backup-run.sh` (CLM-0878, CLM-0880). Candidates come from the repository artifact list, all pages, newest first. A candidate (or a dispatched `backup_run_id`) is used only if its run is `.github/workflows/db-backup.yml`, `conclusion` success, branch `main`, event `schedule` or `workflow_dispatch`, from this repository (not a fork), with exactly one unexpired `db-backup-*` artifact. Otherwise it is skipped and the next one is tried. If none passes, the drill fails closed with the owner action. | `pick-backup-run.sh` · `pick-run-selftest.sh` (step in `verify`) |
+| `risk-0056-apply.yml` refuses `mode: apply` in `guard` (no stored pre-migration recovery point); `preflight` is unchanged. | guard step `Refuse apply without a retained pre-migration backup` |
+| Copies uploaded before CLM-0875 are **not deleted** by this change. Deletion, and any rotation of `BACKUP_PASSPHRASE`, wait for an off-GitHub destination proven restorable (D-1). | owner decision D-1 |
+| **Open:** the retained destination (public-key encryption so the runner cannot decrypt, WORM/Object Lock, separate failure domain) is designed separately and needs owner approval for any account, cost or secret. | — |
+
 ## 1. Secret inventory (names are exact; values are never written anywhere)
 
 ### 1.1 Needed for the automatic backup — **add these two first**
@@ -145,6 +159,21 @@ A valid shape is not a proof that the credentials work; only a green backup (§4
 | Loss of `BACKUP_PASSPHRASE` with no offline copy | All stored backups are unrecoverable. Set a new one and take a backup immediately. |
 
 **Storage note (owner decision):** today the only backup copy is the GitHub Actions artifact of a **public** repository (encrypted, 30-day retention). There is no off-site copy outside GitHub and no PITR (RISK-0055, ADR-058 temporary RPO exception has passed its 2026-11-02 expiry). Options: (a) keep artifacts only (cheapest, single provider); (b) add a second encrypted copy to object storage with a write-only key (one more secret, needs a design PR); (c) Supabase PITR (cost; meets the 5 min RPO of ADR-052).
+
+## 5b. PGDG signing key (CLM-0883 · SC-PG-01)
+
+Every workflow that installs `postgresql-client` calls `scripts/ops/db-backup/pgdg-apt.sh install`. The script:
+- downloads `ACCC4CF8.asc` over https;
+- requires exactly one primary key with fingerprint `B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8`, and otherwise fails the job;
+- installs the key in `/usr/share/keyrings/`, used only by the PGDG source (`signed-by=`).
+
+The job's secrets are set to `""` in that step's environment.
+
+| Event | Action |
+|---|---|
+| Backup or drill fails with `PGDG signing key fingerprint check failed` | Do **not** bypass the check. Confirm the new fingerprint from three independent channels: postgresql.org, keyserver.ubuntu.com, and Debian `postgresql-common` (`pgdg/apt.postgresql.org.asc`). Then update `PGDG_FPR` and `fixtures/pgdg-ACCC4CF8.asc` in one reviewed PR. Until it merges there is no new backup, so watch the RPO. |
+
+**Limitation:** emptying the variables keeps them out of the install step's processes. It does not isolate the runner: a package that runs as root could still affect later steps. The fingerprint check is what blocks a substituted key.
 
 ## 5a. Docker-free restore test for a throw-away local database (CLM-0766)
 

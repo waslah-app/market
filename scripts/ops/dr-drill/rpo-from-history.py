@@ -8,6 +8,12 @@ successful, restore-verified backup. It is measured from the GitHub Actions run 
 Usage: rpo-from-history.py <out.json> [days=7]
 Env:   GH_TOKEN, GITHUB_REPOSITORY (read-only `actions: read`)
 Fails (exit 1) if the window has no successful backup.
+
+CLM-0875 (owner decision D-1, 2026-12-28): db-backup.yml no longer stores its encrypted copy
+as an Actions artifact. A run that succeeded but stored no `db-backup-*` artifact is a verified
+pipeline, not a recovery point: it is counted in `runs_success_without_stored_copy` and NOT in
+the RPO gaps. RPO is the gap between stored copies only, so it grows honestly until the
+off-GitHub destination exists, and this script fails once the window has no stored copy.
 """
 import datetime as dt, json, os, subprocess, sys
 
@@ -26,9 +32,19 @@ for line in raw.splitlines():
         continue
     runs.append({"id": int(rid), "event": ev, "conclusion": concl, "started": p(start), "finished": p(upd)})
 runs.sort(key=lambda r: r["started"])
-ok = [r for r in runs if r["conclusion"] == "success"]
+def stored(run_id):
+    """True when the run uploaded a db-backup-* artifact (expired or not: it existed then)."""
+    names = subprocess.run(
+        ["gh", "api", f"repos/{repo}/actions/runs/{run_id}/artifacts?per_page=100",
+         "--jq", ".artifacts[].name"], check=True, capture_output=True, text=True).stdout.split()
+    return any(n.startswith("db-backup-") for n in names)
+
+succeeded = [r for r in runs if r["conclusion"] == "success"]
+ok = [r for r in succeeded if stored(r["id"])]
+unstored = [r for r in succeeded if r not in ok]
 if not ok:
-    print(f"RPO FAIL · no successful db-backup run on main in the last {days} days"); sys.exit(1)
+    print(f"RPO FAIL · no successful db-backup run on main with a stored copy in the last {days} days "
+          f"({len(unstored)} successful run(s) stored none — CLM-0875)"); sys.exit(1)
 # a backup's recovery point is when its dump was taken ≈ run start (dump is the first data step)
 pts = [r["started"] for r in ok]
 gaps = [(b - a).total_seconds() for a, b in zip(pts, pts[1:])]
@@ -46,6 +62,7 @@ h = lambda x: round(x / 3600, 2)
 res = {
     "window_days": days, "measured_at": now.isoformat(),
     "runs_completed": len(runs), "runs_success": len(ok),
+    "runs_success_without_stored_copy": [{"id": r["id"], "at": r["started"].isoformat()} for r in unstored],
     "runs_failed": [{"id": r["id"], "at": r["started"].isoformat()} for r in runs if r["conclusion"] != "success"],
     "cron_nominal_interval_hours": CRON_EVERY_H,
     "cron_timezone": "UTC",
