@@ -271,3 +271,25 @@ override:ws@8 | expires:2027-03-05 | owner:@uxxxug | يرفع ws إلى ^8.23.0 
 - الحارس: `scripts/checks/validate-container-image-pins.py`، واختباراتُه `scripts/checks/test_validate_container_image_pins.py`، ويعملانِ في وظيفةِ `verify` المطلوبة. حاوياتُ الخدمةِ (`image:`) يحرسُها `tools/doc-gate/action-pins.mjs`.
 - السبب: فشلُ تحقّقِ الاستعادةِ في 2026-12-16 (التشغيل 49899259476) عندَ سحبِ `postgres:17` بالوسم. الأدلّة: `docs/12-testing/2026-12-22-clm-0835-postgres-image-digest.md`.
 - خارجَ النطاقِ (معلَن): الصورةُ الممرَّرةُ عبرَ متغيّرِ shell. تحديثُ البصمةِ يكونُ بطلبٍ مراجَعٍ فقط.
+
+---
+
+## 14. التنزيلاتُ في السيور: لا ملفَّ بلا فحصِ بصمةٍ أو توقيع (CLM-0884 · CLM-0885)
+
+- **ما يُعدُّ تنزيلاً** في كتلِ `run:` تحتَ `.github/`:
+  - `curl -o/--output/-O`؛
+  - `curl` أو `wget` مع `>` أو `>>` أو `&>` أو `| tee [-a]` أو `| sudo tee`؛
+  - أيُّ `wget`؛
+  - `Invoke-WebRequest -OutFile`.
+- **الشرط:** يتبعُه، في الكتلةِ نفسِها، سطرٌ يذكرُ الملفَّ نفسَه **كلمةً كاملة** مع `sha256sum -c` أو `Get-FileHash` أو `gpg --verify`، ولا يحتوي `|| true` أو `|| :`، ولا ينتهي بـ`; true`.
+- **مرفوضٌ دائماً:**
+  - تمريرُ التنزيلِ إلى shell أو gpg أو tar أو python أو node أو bun؛
+  - التنزيلُ داخلَ `<( )` أو `$( )`؛
+  - بصمةٌ مولَّدةٌ من الملفِّ نفسِه في الكتلةِ نفسِها (`sha256sum FILE > X`).
+- **الاستثناء:** `-o /dev/null` و`> /dev/null` و`| tee /dev/null`، أو تعليقُ `# download-hash-exempt: <سبب>` بسببٍ لا يقلُّ عن 10 أحرف، ويُطبَعُ في السجلّ.
+- **الحارس:** `scripts/checks/download-hash-check.py` (`--self-test` ثمّ الشجرة) في وظيفةِ `verify`. الأدلّة: `docs/12-testing/2026-12-29-clm-0884-download-hash-check.md`.
+- **حدودٌ معلنة (غيرُ مغطّاة):**
+  - `gh release download` و`actions/download-artifact`، والتنزيلُ بـpython أو node أو أيِّ لغةٍ أخرى.
+  - `scripts/` لا تُفحَص، ولا أيُّ سكربتٍ يستدعيه السير. `pgdg-apt.sh` يفحصُ مفتاحَه بالبصمة (CLM-0883).
+  - `gpg --verify` يُقبَلُ تحقّقاً، لكنّ الحارسَ لا يُثبتُ أنّ مفتاحَ التوقيعِ مثبّت.
+  - مصدرُ البصمةِ المتوقَّعةِ لا يُفحَص: بصمةٌ منسوخةٌ من خادمِ الملفِّ نفسِه تمرّ. هذا بندُ مراجعة.

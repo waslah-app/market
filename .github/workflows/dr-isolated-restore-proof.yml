@@ -77,8 +77,8 @@ jobs:
 
       - name: Install PostgreSQL ${{ env.PG_VERSION }} client tools (same as db-backup.yml)
         run: |
-          sudo sh -c 'echo "deb http://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list'
-          curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --dearmor -o /etc/apt/trusted.gpg.d/postgresql.gpg
+          # CLM-0883 · SC-PG-01: the key fingerprint is pinned and checked; signed-by, not the global apt keyring.
+          bash scripts/ops/db-backup/pgdg-apt.sh install
           sudo apt-get update -qq
           sudo apt-get install -y -qq "postgresql-client-${PG_VERSION}" >/dev/null
           BIN="/usr/lib/postgresql/${PG_VERSION}/bin"
