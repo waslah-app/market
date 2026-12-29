@@ -1,16 +1,18 @@
 name: RISK-0056 apply (PRODUCTION — manual, gated)
 
 # CLM-0420 · §24-A — the ONLY path that writes the 14 schemas to production.
-#   · workflow_dispatch only, from `main` only (guard + Environment branch policy);
+#   · workflow_dispatch only, from `main` only (enforced by the guard job; no Environment rule exists);
 #   · the operator types the FULL commit SHA and the sha256 of the schema manifest —
 #     a run on any other commit or manifest stops before any database is touched;
 #   · a fail-closed, restore-verified, pre-migration backup is in `needs` — the apply job
 #     cannot start unless that backup succeeded in THIS run. CLM-0875 (D-1): that backup is
 #     no longer retained, so `apply` is refused in `guard` until the off-GitHub destination
 #     exists; `preflight` is unchanged;
-#   · Environment `production-migration`: required reviewer, self-review prevented,
-#     `main` only. The database secret exists ONLY in that environment:
-#     PRODUCTION_MIGRATION_DB_URL (session pooler, port 5432);
+#   · Environment `production-migration` does not exist (CLM-0891, 2026-12-29:
+#     `gh api repos/waslah-app/market/environments` → total_count=0). Its rules are
+#     pending owner decision O-9; until then it gives NO reviewer, NO self-review rule and
+#     NO branch rule — GitHub would create it unruled on first run. The intended secret
+#     PRODUCTION_MIGRATION_DB_URL (session pooler, port 5432) is not set anywhere today;
 #   · lock_timeout is set and read back on the migration's only session
 #     (lock-timeout-preload.mjs); first failure stops the run.
 # `mode: preflight` runs the guards and a read-only inventory and writes nothing.
