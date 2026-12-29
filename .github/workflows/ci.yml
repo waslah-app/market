@@ -328,6 +328,13 @@ jobs:
       # fingerprint; the self-test also fails if a workflow trusts a downloaded key globally again.
       - name: PGDG key fingerprint pin self-test (CLM-0883)
         run: bash scripts/ops/db-backup/pgdg-apt-selftest.sh
+      # CLM-0884 (F007-G): no workflow downloads a file (curl -o/-O, wget, Invoke-WebRequest -OutFile)
+      # without verifying that same file later in the same run block; piping a download into a shell,
+      # gpg or tar always fails. Self-test first, then the live tree.
+      - name: Downloads are hash- or signature-verified (CLM-0884)
+        run: |
+          python3 scripts/checks/download-hash-check.py --self-test
+          python3 scripts/checks/download-hash-check.py .
       - name: Container image pins — no mutable postgres tag in docker commands
         run: |
           python3 -m unittest scripts/checks/test_validate_container_image_pins.py -v
