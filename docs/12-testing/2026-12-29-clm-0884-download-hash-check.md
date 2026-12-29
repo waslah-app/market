@@ -76,3 +76,69 @@ The `verify` step in this PR therefore fails until #153 is merged. After that, `
   - It reads `run:` scalars by indentation.
   - A download inside a script file that a workflow calls is not scanned. `pgdg-apt.sh` checks its own key by fingerprint.
 - The same-file match is by basename. A verification line that names the file but checks a different digest source is not detected.
+
+## DHC-01 (CLM-0885, review 6538539609)
+
+The review of `f1460218` listed ten ways to download a file that the guard did not catch. Each rule below has its own self-test cases and its own mutation.
+
+### Self-test, before and after
+
+The same fixture list was run against the `f1460218` code (`dhc-v1`) and against the new code.
+
+| Code | Fixture cases | PASS | FAIL |
+|---|---|---|---|
+| `f1460218` | 51 (the CLI cases need the new module) | 36 | 15 |
+| this branch | 54 | 54 | 0 |
+
+Cases that fail on `f1460218` and pass now:
+- curl -O then sha256sum -c naming only a sums file (c: not the file as a word)
+- (a) curl > FILE without a hash
+- (a) curl >> FILE without a hash
+- (a) curl | tee FILE
+- (a) curl | sudo tee -a FILE
+- (a) bash <(curl)
+- (a) sh -c "$(curl)"
+- (b) sha256sum -c … || true
+- (b) sha256sum -c … || :
+- (b) sha256sum -c …; true
+- (c) short basename -o t is not matched by any 't'
+- (c) basename as a prefix of another name
+- (d) self-generated checksum, one line
+- (d) self-generated checksum, two lines
+- (d) Get-FileHash | Out-File
+
+Two `wget` cases already failed on `f1460218`; the old code treats every `wget` as a download.
+
+One old expectation changed. `curl -O …/tool.tgz` followed by `sha256sum -c tool.tgz.sha256` used to pass. Under (c), `tool.tgz` no longer matches inside `tool.tgz.sha256`, so this case now fails. A new pass case pipes `"<hash>  tool.tgz"` into `sha256sum -c`.
+
+The two limit cases are kept as expected-0 tests: `gh release download` and `python urlretrieve`. If these ever start failing, the documented limits have changed.
+
+### Mutations
+
+Each mutation is a one-line change to the script. The self-test was run against each one.
+
+| ID | Mutation | Self-test | Result |
+|---|---|---|---|
+| M1 | verify line before the download accepted | 1 FAIL | killed |
+| M2 | same-file requirement dropped | 4 FAIL | killed |
+| M3 | pipe rule dropped | 2 FAIL | killed |
+| M4 | exemption without reason accepted | 1 FAIL | killed |
+| M5 | curl -o /dev/null exception dropped | 1 FAIL | killed |
+| M6 | CLI always exits 0 | 1 FAIL | killed |
+| M7 | continuation lines not joined | 2 FAIL | killed |
+| M8 | Get-FileHash not accepted | 1 FAIL | killed |
+| M9 | tee target dropped (a) | 2 FAIL | killed |
+| M10 | > / >> target dropped (a) | 3 FAIL | killed |
+| M11 | <( ) / $( ) rule dropped (a) | 3 FAIL | killed |
+| M12 | neutered-verification rule dropped (b) | 3 FAIL | killed |
+| M13 | "; true" alternative dropped (b) | 1 FAIL | killed |
+| M14 | "|| :" alternative dropped (b) | 1 FAIL | killed |
+| M15 | substring match instead of whole word (c) | 3 FAIL | killed |
+| M16 | self-generated checksum rule dropped (d) | 3 FAIL | killed |
+| M17 | Get-FileHash | Out-File self-generation dropped (d) | 1 FAIL | killed |
+| M18 | > /dev/null becomes a download | 1 FAIL | killed |
+| M19 | | tee /dev/null becomes a download | 1 FAIL | killed |
+
+### Tree after #153
+
+On the merge of `origin/main` at `5470ab64` into this branch, the guard reports: 24 files, 1 verified download, 0 exempt, 0 unverified.

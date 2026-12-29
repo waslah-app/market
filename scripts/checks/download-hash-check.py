@@ -1,27 +1,42 @@
 #!/usr/bin/env python3
-"""download-hash-check.py — no file is downloaded in a workflow without verifying it (F007-G).
+"""download-hash-check.py — no file is downloaded in a workflow without verifying it (F007-G, DHC-01).
 
-Rule (every `run:` block in .github/**/*.yml / *.yaml):
+Rule (every `run:` block in .github/**/*.yml / *.yaml; backslash/backtick continuations joined):
   A download is
     - curl with -o FILE / --output FILE / -O (also combined, e.g. -fsSLo FILE),
+    - curl or wget without -o but with `> FILE`, `>> FILE`, `&> FILE`, `| tee [-a] FILE`, `| sudo tee FILE`,
     - wget (any form),
-    - Invoke-WebRequest / iwr with -OutFile FILE,
-    - curl or wget piped into a shell, gpg, tar, python or node (used without ever being a file).
-  It passes only if a LATER line of the same `run:` block verifies the same file (its basename
-  appears on that line) with one of: sha256sum -c, shasum -a 256 -c, Get-FileHash, gpg --verify,
-  cosign verify-blob, minisign -V. A piped download can never be verified, so it always fails.
+    - Invoke-WebRequest / iwr with -OutFile FILE.
+  Always a failure (never verifiable):
+    - curl or wget piped into sh, bash, gpg, tar, python, node or bun;
+    - curl or wget inside `<( )` or `$( )` (process or command substitution).
+  A download passes only if a LATER line of the same `run:` block
+    - names the same file as a whole word (not a substring), and
+    - runs one of: sha256sum -c, shasum -a 256 -c, Get-FileHash, gpg --verify, cosign verify-blob, minisign -V, and
+    - cannot be neutralised: no `|| true`, no `|| :`, no trailing `; true`.
+  A download also fails if the same block writes a checksum FROM that file
+  (`sha256sum FILE > X`, `sha256sum FILE | tee X`, `Get-FileHash FILE | Out-File X`): a self-generated checksum.
 
 Exceptions:
-  - `-o /dev/null` (status-code probes) is not a download.
-  - A line ending in `# download-hash-exempt: <reason>` (reason >= 10 characters) is accepted and
+  - `-o /dev/null`, `> /dev/null`, `| tee /dev/null` (status-code probes) are not downloads.
+  - A logical line ending in `# download-hash-exempt: <reason>` (reason >= 10 characters) is accepted and
     printed. Without a reason it is a failure.
+
+Limits (not covered; documented, some kept as self-test cases so a change is visible):
+  - `gh release download`, `actions/download-artifact`, and downloads written in python, node or any
+    other language (urlretrieve, fetch, requests) are not detected.
+  - Only `run:` blocks under `.github/` are read. Scripts under `scripts/` that workflows call are not scanned.
+  - `gpg --verify` is accepted as verification, but this check does not prove the signing key is pinned.
+  - Where the expected digest comes from is not checked: a digest copied from the same server as the file
+    passes this check. Its provenance is a review question.
+  - A text scan by indentation, not a full YAML parse.
 
 Usage:
   python3 <path>/download-hash-check.py [ROOT]      # default ROOT = git top level of this file
   python3 <path>/download-hash-check.py --self-test
   (market: scripts/checks/, move-pro: scripts/)
 Exit: 0 = clean, 1 = unverified download, 2 = usage error.
-Identical file in wasla-market and wasla-move-pro (F007-G, skyosv10-art round 9).
+Byte-identical file in wasla-market and wasla-move-pro (F007-G / DHC-01, skyosv10-art rounds 9 and 9b).
 """
 import os
 import re
@@ -34,6 +49,11 @@ VERIFY = re.compile(
 )
 EXEMPT = re.compile(r"#\s*download-hash-exempt:\s*(.*)$")
 PIPE_USE = re.compile(r"\b(curl|wget)\b[^|#]*\|\s*(sudo\s+(-\S+\s+)*)?(ba|z|da)?sh\b|\b(curl|wget)\b[^|#]*\|\s*(sudo\s+(-\S+\s+)*)?(gpg|tar|python3?|node|bun)\b")
+SUBST_USE = re.compile(r"[<$]\(\s*(sudo\s+(-\S+\s+)*)?(curl|wget)\b")
+# (b) a verification that cannot fail
+NEUTERED = re.compile(r"\|\|\s*(true|:)(\s|;|\)|$)|;\s*true\s*$")
+# (d) a checksum written from the downloaded file (sha256sum FILE > X, shasum … FILE | tee X, Get-FileHash … | Out-File)
+SELF_SUM = re.compile(r"(sha\d*sum|shasum)\b(?![^|>]*\s(-c|--check)\b)[^|>]*(>|\|\s*(sudo\s+)?tee\b)|Get-FileHash\b[^|]*\|\s*(Out-File|Set-Content|Add-Content)", re.I)
 RUN_KEY = re.compile(r"^(\s*)(-\s+)?run:\s*(.*)$")
 
 
@@ -83,6 +103,20 @@ def logical_lines(body, first):
     return out
 
 
+def redirect_target(args):
+    """(a) `curl URL > FILE`, `>> FILE`, `&> FILE`, `| tee [-a] FILE`, `| sudo tee FILE`.
+    Returns the file, None if there is no such target, '' for /dev/null."""
+    t = re.search(r"\|\s*(sudo\s+(-\S+\s+)*)?tee\s+(-\S+\s+)*(\"[^\"]+\"|'[^']+'|[^\s|;&)]+)", args)
+    if t:
+        f = t.group(4).strip("\"'")
+        return "" if f == "/dev/null" else f
+    r = re.search(r"(?<![0-9>&])(?:&>|>>?)\s*(\"[^\"]+\"|'[^']+'|[^\s|;&)]+)", args)
+    if r:
+        f = r.group(1).strip("\"'")
+        return "" if f == "/dev/null" else f
+    return None
+
+
 def output_file(line):
     """Return the output file of a download on this line, '' if not a download, None for -o /dev/null."""
     code = EXEMPT.sub("", line)
@@ -97,12 +131,18 @@ def output_file(line):
         if re.search(r"\s-[A-Za-z]*O\b|\s--remote-name\b", args):
             u = re.findall(r"https?://\S+", args)
             return u[-1].rstrip("\"'").split("/")[-1] if u else "?"
+        r = redirect_target(args)
+        if r is not None:
+            return r
     m = re.search(r"\bwget\b(.*)", code)
     if m:
         args = m.group(1)
-        o = re.search(r"(?:\s-O\s*|\s--output-document[=\s]+)(\"[^\"]+\"|'[^']+'|\S+)", args)
+        o = re.search(r"(?:\s-[A-Za-z]*O\s*|\s--output-document[=\s]+)(\"[^\"]+\"|'[^']+'|\S+)", args)
         if o:
             f = o.group(1).strip("\"'")
+            if f == "-":  # wget -O- : stdout; a file only through > or tee
+                r = redirect_target(args)
+                return r if r else ""
             return None if f == "/dev/null" else f
         u = re.findall(r"https?://\S+", args)
         return u[-1].rstrip("\"'").split("/")[-1] if u else "?"
@@ -126,9 +166,11 @@ def check_text(name, text):
         ll = logical_lines(body, first)
         for idx, (no, line) in enumerate(ll):
             ex = EXEMPT.search(line)
-            is_pipe = bool(PIPE_USE.search(re.sub(r"(^|\s)#.*$", "", line)))
+            code = re.sub(r"(^|\s)#.*$", "", line)
+            is_pipe = bool(PIPE_USE.search(code))
+            is_subst = bool(SUBST_USE.search(code))
             out = output_file(line)
-            if not is_pipe and not out:
+            if not is_pipe and not is_subst and not out:
                 continue
             if ex:
                 reason = ex.group(1).strip()
@@ -137,12 +179,20 @@ def check_text(name, text):
                     continue
                 bad.append(f"{name}:{no}: download-hash-exempt without a reason (>= 10 chars)")
                 continue
+            if is_subst:
+                bad.append(f"{name}:{no}: download inside <( ) or $( ) — never verifiable: {line.strip()[:120]}")
+                continue
             if is_pipe:
                 bad.append(f"{name}:{no}: download piped into an interpreter/extractor — never verifiable: {line.strip()[:120]}")
                 continue
             b = base(out)
             later = [l for _, l in ll[idx + 1:]]
-            if b and any(VERIFY.search(l) and b in l for l in later):
+            word = re.compile(r"(?<![\w.-])" + re.escape(b) + r"(?![\w.-])") if b else None  # (c)
+            selfgen = word and any(SELF_SUM.search(l) and word.search(l) for _, l in ll)  # (d)
+            good = word and any(VERIFY.search(l) and word.search(l) and not NEUTERED.search(l) for l in later)  # (b)
+            if selfgen:
+                bad.append(f"{name}:{no}: '{out}' is checked against a checksum generated from the file itself in the same run block")
+            elif good:
                 ok += 1
             else:
                 bad.append(f"{name}:{no}: '{out}' is downloaded but never verified later in the same run block (sha256sum -c / Get-FileHash / gpg --verify)")
@@ -175,7 +225,8 @@ def self_test():
         ("combined flags -fsSLo", 1, W + "      - run: curl -fsSLo tool https://x/tool\n"),
         ("--output= form", 1, W + "      - run: curl --output=tool https://x/tool\n"),
         ("curl -O (remote name)", 1, W + "      - run: curl -fsSLO https://x/tool.tgz\n"),
-        ("curl -O then sha256sum -c", 0, W + "      - run: |\n          curl -fsSLO https://x/tool.tgz\n          sha256sum -c tool.tgz.sha256\n"),
+        ("curl -O then sha256sum -c naming only a sums file (c: not the file as a word)", 1, W + "      - run: |\n          curl -fsSLO https://x/tool.tgz\n          sha256sum -c tool.tgz.sha256\n"),
+        ("curl -O then sha256sum -c of the same file", 0, W + "      - run: |\n          curl -fsSLO https://x/tool.tgz\n          echo \"abc  tool.tgz\" | sha256sum -c\n"),
         ("continuation line, verified", 0, W + "      - run: |\n          sudo curl -fsSL -o /usr/share/k/key.asc \\\n            https://x/key.asc\n          gpg --verify key.asc.sig /usr/share/k/key.asc\n"),
         ("continuation line, unverified (old move-pro ci.yml:1356)", 1, W + "      - run: |\n          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \\\n            https://www.postgresql.org/media/keys/ACCC4CF8.asc\n"),
         ("variable path verified (market shfmt)", 0, W + "      - run: |\n          curl -fsSL -o \"$RUNNER_TEMP/shfmt\" \"https://x/shfmt\"\n          echo \"${SHFMT_SHA256}  $RUNNER_TEMP/shfmt\" | sha256sum -c -\n"),
@@ -192,6 +243,32 @@ def self_test():
         ("exempt without a reason", 1, W + "      - run: curl -fsSL -o tool https://x/tool # download-hash-exempt:\n"),
         ("commented-out download", 0, W + "      - run: |\n          # curl -fsSL -o tool https://x/tool\n          echo hi\n"),
         ("-o only on a continuation line", 1, W + "      - run: |\n          curl -fsSL \\\n            -o tool https://x/tool\n          chmod +x tool\n"),
+        # DHC-01 (skyosv10-art round 9b): each of these was accepted by f1460218
+        ("(a) curl > FILE without a hash", 1, W + "      - run: |\n          curl -fsSL https://x/tool > tool\n          chmod +x tool\n"),
+        ("(a) curl >> FILE without a hash", 1, W + "      - run: curl -fsSL https://x/tool >> tool\n"),
+        ("(a) curl > FILE then sha256sum -c", 0, W + "      - run: |\n          curl -fsSL https://x/tool > tool\n          echo \"abc  tool\" | sha256sum -c\n"),
+        ("(a) curl | tee FILE", 1, W + "      - run: curl -fsSL https://x/tool | tee tool > /dev/null\n"),
+        ("(a) curl | sudo tee -a FILE", 1, W + "      - run: curl -fsSL https://x/i | sudo tee -a /usr/local/bin/i\n"),
+        ("(a) wget -qO- > FILE", 1, W + "      - run: wget -qO- https://x/tool > tool\n"),
+        ("(a) curl 2>/dev/null is not a download", 0, W + "      - run: curl -fsS https://api/x 2>/dev/null | jq .\n"),
+        ("(a) curl > /dev/null is not a download", 0, W + "      - run: curl -fsS https://x/health > /dev/null\n"),
+        ("(a) curl | tee /dev/null is not a download", 0, W + "      - run: curl -fsS https://x/health | tee /dev/null\n"),
+        ("(a) curl >&2 is not a download", 0, W + "      - run: curl -fsS https://api/x >&2\n"),
+        ("(a) bash <(curl)", 1, W + "      - run: bash <(curl -fsSL https://x/install.sh)\n"),
+        ("(a) sh -c \"$(curl)\"", 1, W + "      - run: sh -c \"$(curl -fsSL https://x/install.sh)\"\n"),
+        ("(a) var=$(wget -qO- …)", 1, W + "      - run: v=$(wget -qO- https://x/v)\n"),
+        ("(a) $(curl localhost) with a reasoned exemption", 0, W + "      - run: |\n          body=$(curl -fsS -X POST http://localhost:8079 \\\n            -d '[\"PING\"]' 2>/dev/null || true) # download-hash-exempt: readiness probe to a local service, reply only compared to PONG\n"),
+        ("(b) sha256sum -c … || true", 1, W + "      - run: |\n          curl -fsSL -o age.tgz https://x/age.tgz\n          echo \"0000  age.tgz\" | sha256sum -c || true\n"),
+        ("(b) sha256sum -c … || :", 1, W + "      - run: |\n          curl -fsSL -o age.tgz https://x/age.tgz\n          echo \"0000  age.tgz\" | sha256sum -c || :\n"),
+        ("(b) sha256sum -c …; true", 1, W + "      - run: |\n          curl -fsSL -o age.tgz https://x/age.tgz\n          echo \"0000  age.tgz\" | sha256sum -c; true\n"),
+        ("(c) short basename -o t is not matched by any 't'", 1, W + "      - run: |\n          curl -fsSL -o t https://x/t\n          echo \"abc  tool\" | sha256sum -c\n"),
+        ("(c) basename as a prefix of another name", 1, W + "      - run: |\n          curl -fsSL -o age https://x/age\n          echo \"abc  age.tgz\" | sha256sum -c\n"),
+        ("(d) self-generated checksum, one line", 1, W + "      - run: |\n          curl -fsSL -o age.tgz https://x/age.tgz\n          sha256sum age.tgz > s; sha256sum -c s && echo age.tgz\n"),
+        ("(d) self-generated checksum, two lines", 1, W + "      - run: |\n          curl -fsSL -o age.tgz https://x/age.tgz\n          sha256sum age.tgz | tee age.sum\n          echo \"$(cat age.sum)\" | sha256sum -c && ls age.tgz\n"),
+        ("(d) Get-FileHash | Out-File", 1, W + "      - shell: pwsh\n        run: |\n          Invoke-WebRequest https://x/age.zip -OutFile age.zip\n          Get-FileHash age.zip | Out-File h.txt\n          if ((Get-FileHash age.zip).Hash -ne (Get-Content h.txt)) { throw \"x\" }\n"),
+        # documented limits (e): NOT detected, kept as tests so a change in behaviour is visible
+        ("(e) limit: gh release download is not covered", 0, W + "      - run: gh release download v1 -p tool.tgz\n"),
+        ("(e) limit: python urlretrieve is not covered", 0, W + "      - run: python3 -c \"import urllib.request as u; u.urlretrieve('https://x/t', 't')\"\n"),
         ("plain scalar run with a later block verifying", 1, W + "      - run: curl -fsSL -o t.tgz https://x/t.tgz\n      - run: |\n          echo \"a  t.tgz\" | sha256sum -c\n"),
     ]
     fails = 0
