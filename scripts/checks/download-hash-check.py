@@ -17,8 +17,9 @@ Exceptions:
     printed. Without a reason it is a failure.
 
 Usage:
-  python3 scripts/checks/download-hash-check.py [ROOT]      # default ROOT = repository root
-  python3 scripts/checks/download-hash-check.py --self-test
+  python3 <path>/download-hash-check.py [ROOT]      # default ROOT = git top level of this file
+  python3 <path>/download-hash-check.py --self-test
+  (market: scripts/checks/, move-pro: scripts/)
 Exit: 0 = clean, 1 = unverified download, 2 = usage error.
 Identical file in wasla-market and wasla-move-pro (F007-G, skyosv10-art round 9).
 """
@@ -219,10 +220,20 @@ def self_test():
     return 1 if fails else 0
 
 
+def repo_root():
+    """The git top level of this file (same file at different paths in market and move-pro)."""
+    import subprocess
+    here = os.path.dirname(os.path.abspath(__file__))
+    try:
+        return subprocess.check_output(["git", "-C", here, "rev-parse", "--show-toplevel"], text=True).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return os.getcwd()
+
+
 def main(argv):
     if argv[1:2] == ["--self-test"]:
         return self_test()
-    root = argv[1] if len(argv) > 1 else os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    root = argv[1] if len(argv) > 1 else repo_root()
     if not os.path.isdir(os.path.join(root, ".github")):
         print(f"download-hash-check: no .github under {root}", file=sys.stderr)
         return 2
