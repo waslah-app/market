@@ -1,3 +1,42 @@
+# 2026-12-29 — CLM-0881 — وثائقُ مُختارِ نسخةِ التدريب: دليلُ التشغيلِ وسجلُّ الاختبار (CLM-0880)
+- **Work Item(s):** M6-18B — والحالةُ لا تتغيّر (Blocked).
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ops/clm-0878-drill-pick-paginate (حجزٌ ثالثٌ على الفرعِ نفسِه، WORK_CLAIM_RULE §6)
+- **النطاق:** `docs/14-runbooks/DB_BACKUP_SECRETS.md` · `docs/12-testing/2026-12-29-clm-0880-dr-backup-picker.md` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** بوّابةُ التوثيقِ على a18de04b: تغييرُ `dr-*.yml` يستلزمُ دليلَ تشغيل، وتغييرُ `.github/**` و`scripts/**` يستلزمُ سياسةَ اختبار.
+- **التغيير:** سطرٌ في §5 من الدليلِ يصفُ شروطَ قبولِ المرشّح؛ وسجلُّ اختبارٍ بالحالاتِ العشرين واختبارِ الطفراتِ والتشغيلِ الحيّ.
+- **Evidence:** وثائقُ فقط؛ الأرقامُ منقولةٌ من تشغيلِ `pick-run-selftest.sh` المحلّيِّ في CLM-0880 (FACT).
+- **Risk(s):** RISK-0055 — لا تغيير.
+- **Deployment:** none.
+- **Next:** —.
+---
+# 2026-12-29 — CLM-0880 — مُختارُ نسخةِ التدريبِ: فحصُ الأصلِ لكلِّ مرشّحٍ واختبارٌ في `verify` (F150-01 · F150-02)
+- **Work Item(s):** M6-18B — والحالةُ لا تتغيّر (Blocked).
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ops/clm-0878-drill-pick-paginate (حجزٌ ثانٍ على فرعِ CLM-0878 وفقَ WORK_CLAIM_RULE §6)
+- **النطاق:** `.github/workflows/ci.yml` (خطوةٌ في `verify`) · `scripts/ops/dr-drill/pick-backup-run.sh` · ويعدّلُ في نطاقِ CLM-0878 `.github/workflows/dr-restore-drill.yml` و`.github/workflows/dr-replacement-restore.yml` و`scripts/ops/dr-drill/pick-run-selftest.sh` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** REQUEST_CHANGES من skyosv10-art على af128356. F150-01 (MEDIUM): مرشّحو CLM-0878 من قائمةِ الآثارِ بلا فحصٍ لسيرِ العملِ المنتِجِ ولا للنجاحِ ولا للمستودعِ المصدر (`head_branch` = main ليس دليلَ أصل)، و`break` يوقفُ البحثَ عند أوّلِ مرشّح. F150-02 (LOW): الاختبارُ الذاتيُّ غيرُ مربوطٍ بـCI ويحملُ نسخةً من الفلتر.
+- **التغيير:** الاختيارُ كلُّه في `pick-backup-run.sh` يستدعيه السيرانِ معاً. لكلِّ مرشّحٍ ولـ`INPUT_RUN` (`GET actions/runs/{id}`): `path` = `.github/workflows/db-backup.yml`، و`conclusion` = success، و`head_branch` = main، و`event` ∈ {schedule, workflow_dispatch}، و`head_repository.id` = `repository.id` = معرّفُ هذا المستودع، وأثرٌ واحدٌ غيرُ منتهٍ. من يفشلْ يُتخطَّ إلى التالي. وفلترُ القائمةِ يشترطُ `head_repository_id == repository_id`. والاختبارُ الذاتيُّ يشغّلُ السكربتَ نفسَه على `gh` وهميّ، ويتحقّقُ أنّ السيرَين يستدعيانه بلا حلقةٍ مضمّنة، وهو خطوةٌ في `verify`.
+- **Evidence:** `pick-run-selftest.sh` محلّياً 20 PASS / 0 FAIL (FACT). مرشّحٌ أحدثُ يفشلُ في واحدٍ من: fork في القائمة، أو fork في التشغيلِ وحدَه، أو path، أو failure، أو event، أو branch، أو أثرين — في كلِّ حالةٍ يُتخطّى فيُختارُ 1039. و`INPUT_RUN` السيّئُ يُرفض. اختبارُ الطفرات: حذفُ فحصِ معرّفِ المستودع، أو فحصِ الحدث، أو الترقيم، أو التخطّي يُفشلُ الاختبار (FACT). وحذفُ فلترِ القائمةِ وحدَه لا يُفشلُه لأنّ فحصَ التشغيلِ يلتقطُ الحالةَ نفسَها (طبقتان، FACT). تشغيلٌ حيٌّ للقراءةِ فقط على `waslah-app/market` اختارَ 52289405508 · `db-backup-20261228T115418Z` (FACT). سلوكُ التدريبِ بعدَ الدمجِ NOT VERIFIED.
+- **Risk(s):** RISK-0055 — لا تغييرَ في الحالة؛ يمنعُ دخولَ أثرٍ غريبٍ إلى سيرٍ يحملُ أسرارَ الإنتاج.
+- **Deployment:** none.
+- **Next:** إعادةُ توجيهِ هذا الطلبِ إلى `main` بعدَ دمجِ CLM-0875، ثمّ مراجعةٌ جديدة.
+---
+# 2026-12-29 — CLM-0878 — التدريبان يختاران أحدثَ نسخةٍ محفوظةٍ من كلِّ صفحاتِ الآثار (F001-N1 · F001-N2)
+- **Work Item(s):** M6-18B — والحالةُ لا تتغيّر (Blocked).
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ops/clm-0878-drill-pick-paginate (مكدّسٌ على CLM-0875)
+- **النطاق:** `.github/workflows/dr-restore-drill.yml` · `.github/workflows/dr-replacement-restore.yml` · `.github/workflows/db-backup.yml` (تعليقُ الترويسةِ فقط) · `scripts/ops/dr-drill/pick-run-selftest.sh` · `docs/16-progress/` · `ROADMAP.md`.
+- **السبب:** مراجعةُ skyosv10-art (F001-N1، LOW): حلقةُ CLM-0875 تقرأُ أحدثَ 100 تشغيلٍ فقط (`per_page=100` بلا ترقيم)؛ بعدَ ~12.5 يوماً بلا حفظٍ تفشلُ مُغلقةً مع وجودِ نسخةٍ صالحة. F001-N2 (INFO): ترويسةُ db-backup ما زالت تقولُ «RPO 6h».
+- **التغيير:** المرشّحونَ من قائمةِ آثارِ المستودعِ بكلِّ صفحاتِها (`--paginate`) مرتّبةً بالأحدث، ويبقى فحصُ كلِّ مرشّحٍ كما هو. الترويسةُ: لا RPO ما دامت لا نسخةَ محفوظة.
+- **Evidence:** `pick-run-selftest.sh`: الحلقةُ القديمةُ لا تجدُ تشغيلاً (تفشل) والجديدةُ تختارُ أحدثَ نسخةٍ محفوظة — PASS محلّياً (FACT). قراءةٌ حيّةٌ للقائمةِ الحاليّة: 42 أثراً `db-backup-*` غيرَ منتهٍ كلُّها من main، أحدثُها التشغيلُ 52289405508 (FACT). سلوكُ التشغيلِ بعدَ الدمجِ NOT VERIFIED.
+- **Risk(s):** RISK-0055 — لا تغييرَ في الحالة؛ يزيلُ فشلاً مُغلقاً زائفاً فقط.
+- **Deployment:** none.
+- **Next:** وجهةٌ خارجَ GitHub بقرارِ المالك.
+---
 # 2026-12-28 — CLM-0875 — db-backup: تحقّقٌ بلا احتفاظٍ، لا أثرَ في Actions (قرارُ المالكِ D-1)
 - **Work Item(s):** M6-18B — والحالةُ لا تتغيّر (Blocked).
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
