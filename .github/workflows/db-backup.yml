@@ -7,7 +7,9 @@ name: Database backup (RISK-0055 mitigation)
 # scheduled, encrypted, restore-tested logical backup as a mitigation layer
 # without upgrading the Supabase plan.
 #
-# RPO: ~6 hours target (cron every 3h at :23, CLM-0772). RTO: measured per restore test.
+# RPO: none since CLM-0875 — the run verifies but retains no copy, so it adds no recovery point
+# (the former ~6 h target, cron every 3h at :23, CLM-0772, returns only with an off-GitHub
+# destination). Measured history: rpo-from-history.py. RTO: measured per restore test.
 # This does NOT close RISK-0055 — it moves it from "no mechanism" to
 # "scheduled logical backup with restore proof".
 #
@@ -39,7 +41,8 @@ name: Database backup (RISK-0055 mitigation)
 #
 # Not claimed:
 #   - This is NOT PITR (no WAL replay, no point-in-time granularity)
-#   - RPO is 6h, not the 5min target of ADR-052 T1
+#   - No RPO while no copy is retained (CLM-0875); the former 6 h target was never the
+#     5 min target of ADR-052 T1 (CLM-0878 · F001-N2)
 #   - Retention: none since CLM-0875 (was 30 days as an Actions artifact)
 #   - Does not replace Supabase managed backups when PITR is enabled
 
@@ -174,9 +177,13 @@ jobs:
           pnpm install --frozen-lockfile
 
       - name: Install PostgreSQL client tools
+        # CLM-0883: job-level secrets are emptied in this step’s environment (apt and package scripts do not inherit them).
+        env:
+          SUPABASE_DB_URL: ""
+          BACKUP_PASSPHRASE: ""
         run: |
-          sudo sh -c 'echo "deb http://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list'
-          curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --dearmor -o /etc/apt/trusted.gpg.d/postgresql.gpg
+          # CLM-0883 · SC-PG-01: the key fingerprint is pinned and checked; signed-by, not the global apt keyring.
+          bash scripts/ops/db-backup/pgdg-apt.sh install
           sudo apt-get update -qq
           sudo apt-get install -y -qq "postgresql-client-${PG_VERSION}" >/dev/null
           BIN="/usr/lib/postgresql/${PG_VERSION}/bin"

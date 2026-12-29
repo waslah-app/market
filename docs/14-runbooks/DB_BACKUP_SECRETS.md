@@ -70,6 +70,7 @@
 | `db-backup.yml` no longer uploads its encrypted copy as a GitHub Actions artifact. Each run still dumps, encrypts, decrypts, restores and compares (fail-closed, `backup.sh`), then deletes the ciphertext from the runner. | `.github/workflows/db-backup.yml` step `No copy retained (CLM-0875 · D-1)` |
 | A successful run after CLM-0875 is **not a recovery point**. `rpo-from-history.py` counts only runs that stored a `db-backup-*` artifact; others are listed under `runs_success_without_stored_copy`. The measured RPO therefore grows from the last stored copy, and the weekly drill fails once the 7-day window has none. | `scripts/ops/dr-drill/rpo-from-history.py` |
 | `dr-restore-drill.yml` and `dr-replacement-restore.yml` restore the newest run that still holds one unexpired copy (copies stored before CLM-0875, until their 30/90-day retention ends). | pick step in both workflows |
+| Both workflows pick that run with one script, `scripts/ops/dr-drill/pick-backup-run.sh` (CLM-0878, CLM-0880). Candidates come from the repository artifact list, all pages, newest first. A candidate (or a dispatched `backup_run_id`) is used only if its run is `.github/workflows/db-backup.yml`, `conclusion` success, branch `main`, event `schedule` or `workflow_dispatch`, from this repository (not a fork), with exactly one unexpired `db-backup-*` artifact. Otherwise it is skipped and the next one is tried. If none passes, the drill fails closed with the owner action. | `pick-backup-run.sh` · `pick-run-selftest.sh` (step in `verify`) |
 | CLM-0879 (F056-N1): `risk-0056-apply.yml` refuses **every** mode (`preflight` included) as the first `guard` step, before any connection. Before that, CLM-0875: `risk-0056-apply.yml` refused `mode: apply` in `guard` (no stored pre-migration recovery point); `preflight` is unchanged. | guard step `Refuse apply without a retained pre-migration backup` |
 | Copies uploaded before CLM-0875 are **not deleted** by this change. Deletion, and any rotation of `BACKUP_PASSPHRASE`, wait for an off-GitHub destination proven restorable (D-1). | owner decision D-1 |
 | **Open:** the retained destination (public-key encryption so the runner cannot decrypt, WORM/Object Lock, separate failure domain) is designed separately and needs owner approval for any account, cost or secret. | — |
@@ -156,6 +157,21 @@ A valid shape is not a proof that the credentials work; only a green backup (§4
 | Loss of `BACKUP_PASSPHRASE` with no offline copy | All stored backups are unrecoverable. Set a new one and take a backup immediately. |
 
 **Storage note (owner decision):** today the only backup copy is the GitHub Actions artifact of a **public** repository (encrypted, 30-day retention). There is no off-site copy outside GitHub and no PITR (RISK-0055, ADR-058 temporary RPO exception has passed its 2026-11-02 expiry). Options: (a) keep artifacts only (cheapest, single provider); (b) add a second encrypted copy to object storage with a write-only key (one more secret, needs a design PR); (c) Supabase PITR (cost; meets the 5 min RPO of ADR-052).
+
+## 5b. PGDG signing key (CLM-0883 · SC-PG-01)
+
+Every workflow that installs `postgresql-client` calls `scripts/ops/db-backup/pgdg-apt.sh install`. The script:
+- downloads `ACCC4CF8.asc` over https;
+- requires exactly one primary key with fingerprint `B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8`, and otherwise fails the job;
+- installs the key in `/usr/share/keyrings/`, used only by the PGDG source (`signed-by=`).
+
+The job's secrets are set to `""` in that step's environment.
+
+| Event | Action |
+|---|---|
+| Backup or drill fails with `PGDG signing key fingerprint check failed` | Do **not** bypass the check. Confirm the new fingerprint from three independent channels: postgresql.org, keyserver.ubuntu.com, and Debian `postgresql-common` (`pgdg/apt.postgresql.org.asc`). Then update `PGDG_FPR` and `fixtures/pgdg-ACCC4CF8.asc` in one reviewed PR. Until it merges there is no new backup, so watch the RPO. |
+
+**Limitation:** emptying the variables keeps them out of the install step's processes. It does not isolate the runner: a package that runs as root could still affect later steps. The fingerprint check is what blocks a substituted key.
 
 ## 5a. Docker-free restore test for a throw-away local database (CLM-0766)
 

@@ -54,9 +54,13 @@ jobs:
           [ -n "$BACKUP_PASSPHRASE" ] || { echo "::error::BACKUP_PASSPHRASE is not set — NO restore drill ran. Owner action: docs/14-runbooks/DB_BACKUP_SECRETS.md (the same secret db-backup.yml encrypts with)."; exit 1; }
 
       - name: Install PostgreSQL client tools
+        # CLM-0883: job-level secrets are emptied in this step’s environment (apt and package scripts do not inherit them).
+        env:
+          GH_TOKEN: ""
+          BACKUP_PASSPHRASE: ""
         run: |
-          sudo sh -c 'echo "deb http://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list'
-          curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --dearmor -o /etc/apt/trusted.gpg.d/postgresql.gpg
+          # CLM-0883 · SC-PG-01: the key fingerprint is pinned and checked; signed-by, not the global apt keyring.
+          bash scripts/ops/db-backup/pgdg-apt.sh install
           sudo apt-get update -qq
           sudo apt-get install -y -qq "postgresql-client-${PG_VERSION}" >/dev/null
           BIN="/usr/lib/postgresql/${PG_VERSION}/bin"
@@ -70,25 +74,10 @@ jobs:
           INPUT_RUN: ${{ inputs.backup_run_id }}
         run: |
           echo "t0=$(date +%s%3N)" >> "$GITHUB_OUTPUT"
-          if [ -n "$INPUT_RUN" ]; then
-            RUN="$INPUT_RUN"
-          else
-            # CLM-0875 (D-1): db-backup.yml no longer stores a copy, so the newest successful run
-            # has no artifact. Take the newest successful run on main that still holds one
-            # unexpired db-backup-* artifact (copies stored before CLM-0875, until they expire).
-            RUN=""
-            for id in $(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/db-backup.yml/runs?branch=main&status=success&per_page=100" --jq '.workflow_runs[].id'); do
-              n=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${id}/artifacts" --jq '[.artifacts[] | select(.name|startswith("db-backup-")) | select(.expired|not)] | length')
-              if [ "$n" = "1" ]; then RUN="$id"; break; fi
-            done
-          fi
-          [[ "$RUN" =~ ^[0-9]+$ ]] || { echo "::error::no successful db-backup run found on main — there is no stored backup to restore (CLM-0875: none is stored after D-1 until the off-GitHub destination exists). Owner action: docs/14-runbooks/DB_BACKUP_SECRETS.md, then dispatch db-backup.yml."; exit 1; }
-          CONC=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN}" --jq '.path + " " + .head_branch + " " + .conclusion')
-          [ "$CONC" = ".github/workflows/db-backup.yml main success" ] || { echo "::error::run ${RUN} is not a successful db-backup.yml run on main ($CONC)"; exit 1; }
-          NAME=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN}/artifacts" --jq '[.artifacts[] | select(.name|startswith("db-backup-")) | select(.expired|not)] | if length==1 then .[0].name else "" end')
-          [ -n "$NAME" ] || { echo "::error::run ${RUN} has no single unexpired db-backup-* artifact"; exit 1; }
-          echo "run=${RUN}" >> "$GITHUB_OUTPUT"; echo "artifact=${NAME}" >> "$GITHUB_OUTPUT"
-          echo "backup run ${RUN} · artifact ${NAME}"
+          # CLM-0878 (F001-N1, F150-01): selection and every origin check live in one script,
+          # shared with dr-restore-drill.yml / dr-replacement-restore.yml and run by
+          # pick-run-selftest.sh in `verify`.
+          bash scripts/ops/dr-drill/pick-backup-run.sh >> "$GITHUB_OUTPUT"
 
       - name: Download the stored artifact
         env:
