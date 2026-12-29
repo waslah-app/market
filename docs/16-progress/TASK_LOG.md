@@ -7,7 +7,7 @@
 - **السبب (FACT على `2bad0b1b`):** السيرُ `workflow_dispatch` بلا Environment (المستودعُ بلا Environments، `total_count=0`)، ويقرأُ السرَّ الموجودَ `SUPABASE_DB_URL` ويتّصلُ بـ`ppixaauyqoykrogwdxtv`. التسليمُ الحاليُّ يمنعُ الاتصالَ بهذا المشروعِ دونَ قرارِ مالكٍ جديد.
 - **التغيير:** خطوةٌ أولى بلا `if` تنتهي بـ`exit 1` قبلَ checkout وقبلَ قراءةِ السرّ.
 - **Evidence:** actionlint 0؛ `validate-workflow-supply-chain.sh` ناجح. NOT RUN: لم يُشغَّلِ السيرُ عمداً.
-- **Risk(s):** يُغلقُ مساراً يدويّاً إلى قاعدةِ الإنتاج. لا يمسُّ `db-backup.yml` المجدولَ (قرارُ D-1 قائم؛ مفتوحٌ للمالك).
+- **Risk(s):** يمنعُ التشغيلَ اليدويَّ من `main` فقط، ولا يحمي من التشغيل من فرعٍ آخر (PARTIAL MITIGATION؛ انظر SEC-ENV-01 / R10-SEC-ENV-01، HIGH، OPEN). لا يمسُّ `db-backup.yml` المجدولَ (قرارُ D-1 قائم؛ مفتوحٌ للمالك).
 - **Deployment:** none — تغييرُ سيرٍ يدويٍّ لم يُشغَّل.
 - **Next:** مراجعةُ Code Owner على الرأس.
 ---
