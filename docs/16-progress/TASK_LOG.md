@@ -1,3 +1,19 @@
+# 2026-12-29 — CLM-0892 — Dependabot #144: قفلٌ مُعادُ التوليدِ على `main` الحاليّ (DEP-144-01)
+- **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** dependabot/npm_and_yarn/npm-minor-patch-4214e1bbff
+- **النطاق:** pnpm-lock.yaml · docs/12-testing/BASELINE.{json,txt} · apps/{admin-portal,customer-mini-app,driver-mini-app}/package.json (من Dependabot) · docs/07-security/SUPPLY_CHAIN_HARDENING.md · docs/16-progress/ · ROADMAP.md
+- **السبب (FACT، مراجعة الجولة 10):** `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH` (اختلافُ overrides) في 43 مهمة، والطلبُ BEHIND. `@dependabot recreate` (16:40Z) لم يُستجَبْ له خلالَ 5 دقائق.
+- **التغيير:** دمجُ main (merge، لا rebase)، ثمّ `pnpm-lock.yaml` من main وإعادةُ توليدِه بـ`pnpm@9.15.9 install --lockfile-only --ignore-scripts`. لا تغييرَ في `package.json` الجذر ولا في `overrides`.
+- **Evidence:** `pnpm install --frozen-lockfile --ignore-scripts` نجحَ محلّيّاً (exit 0). NOT RUN محلّيّاً: `pnpm audit` والاختبارات — تُقاسُ في CI (الفحوصُ المطلوبةُ الـ11).
+- **الأساس (M0-08):** بصمةُ `pnpm-lock.yaml` تغيّرت فأُعيدَ توليدُ `docs/12-testing/BASELINE.{json,txt}` بـ`scripts/baseline.sh --log` على هذا الرأس (`eae90469`): العدّاداتُ الساكنةُ لم تتغيّر، تغيّرَ `lock.sha256` (ca526cce… → 9b205498…) والبصمة. العدّاداتُ الحركيّةُ من سجلِّ main المُلتزَم (run 51860024204 على `1f63f467`)، كما في CLM-0856 — ليست قياساً على هذا الرأس.
+- **No-Test-Reason:** ترقياتُ ترقيعٍ وفرعيّةٌ لاعتمادياتِ واجهات؛ تغطّيها الاختباراتُ الحاليّةُ في CI (`test`، `typecheck`، e2e)، ولا سلوكَ جديدٌ يُختبَر.
+- **ملاحظة الحلّ:** المُحلَّلُ أحدثُ ممّا اقترحه Dependabot لحزمتين (i18next 27.2.17 بدل 27.2.16، react-i18next 18.0.5 بدل 18.0.4) لأنّ القيدَ `^` يُحلُّ إلى الأحدث وقتَ التوليد.
+- **Risk(s):** RISK-0010 → mitigating — لا تغييرَ في الحالة؛ نظافةُ التدقيقِ تُقاسُ في CI (`validate-dependency-audit.sh`).
+- **Deployment:** none — تغييرُ اعتمادياتٍ في الفرع؛ لا نشر.
+- **Next:** مراجعةُ Code Owner على الرأس بعدَ اخضرارِ الفحوص.
+---
 # 2026-12-29 — CLM-0890 — مانيفستُ النسخِ الاحتياطيِّ لا يدّعي RPO
 - **Work Item(s):** M6-18B — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
