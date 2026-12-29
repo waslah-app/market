@@ -1,3 +1,16 @@
+# 2026-12-29 — CLM-0889 — `risk-0060-plaintext-probe` يرفضُ قبلَ أيِّ اتصال
+- **Work Item(s):** M6-18B — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** ops/clm-0889-risk-0060-probe-refuse
+- **النطاق:** .github/workflows/risk-0060-plaintext-probe.yml · docs/14-runbooks/DB_BACKUP_SECRETS.md · docs/12-testing/2026-12-29-clm-0889-risk-0060-probe-refuse.md · docs/16-progress/ · ROADMAP.md.
+- **السبب (FACT على `2bad0b1b`):** السيرُ `workflow_dispatch` بلا Environment (المستودعُ بلا Environments، `total_count=0`)، ويقرأُ السرَّ الموجودَ `SUPABASE_DB_URL` ويتّصلُ بـ`ppixaauyqoykrogwdxtv`. التسليمُ الحاليُّ يمنعُ الاتصالَ بهذا المشروعِ دونَ قرارِ مالكٍ جديد.
+- **التغيير:** خطوةٌ أولى بلا `if` تنتهي بـ`exit 1` قبلَ checkout وقبلَ قراءةِ السرّ.
+- **Evidence:** actionlint 0؛ `validate-workflow-supply-chain.sh` ناجح. NOT RUN: لم يُشغَّلِ السيرُ عمداً.
+- **Risk(s):** يمنعُ التشغيلَ اليدويَّ من `main` فقط، ولا يحمي من التشغيل من فرعٍ آخر (PARTIAL MITIGATION؛ انظر SEC-ENV-01 / R10-SEC-ENV-01، HIGH، OPEN). لا يمسُّ `db-backup.yml` المجدولَ (قرارُ D-1 قائم؛ مفتوحٌ للمالك).
+- **Deployment:** none — تغييرُ سيرٍ يدويٍّ لم يُشغَّل.
+- **Next:** مراجعةُ Code Owner على الرأس.
+---
 # 2026-12-29 — CLM-0890 — مانيفستُ النسخِ الاحتياطيِّ لا يدّعي RPO
 - **Work Item(s):** M6-18B — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
