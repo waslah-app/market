@@ -24,9 +24,58 @@ REC = ROOT / "infra/github/environments.json"
 PROTECT = re.compile(r"required reviewer|self-review|prevent(?:s|ed)? self|branch policy|\bprotected\b", re.I)
 
 
+NAME = r"['\"]?([A-Za-z0-9_.-]+)['\"]?"
+SCALAR = re.compile(r"^([ \t]*)environment:[ \t]*" + NAME + r"[ \t]*(?:#.*)?$")
+FLOW = re.compile(r"^([ \t]*)environment:[ \t]*\{(.*)\}[ \t]*(?:#.*)?$")
+BARE = re.compile(r"^([ \t]*)environment:[ \t]*(?:#.*)?$")
+KEY = re.compile(r"^([ \t]*)environment:")
+
+
+def environments_used(text: str):
+    r"""Names from the three forms GitHub accepts; anything else fails closed.
+
+    `environment: X` · `environment:` + `name: X` on a deeper line · `environment: {name: X}`.
+    `[ \t]*` (not `\s*`) so a match never crosses a newline (ENV-CLAIM-01).
+    A `${{ }}` expression cannot be checked statically, so it is rejected.
+    """
+    names, errs = set(), []
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        if line.lstrip().startswith("#") or not KEY.match(line):
+            continue
+        ind = len(KEY.match(line).group(1))
+        block = [line]
+        if BARE.match(line):
+            for nxt in lines[i + 1:]:
+                if nxt.strip() == "" or nxt.lstrip().startswith("#"):
+                    continue
+                if len(nxt) - len(nxt.lstrip(" \t")) <= ind:
+                    break
+                block.append(nxt)
+        if "${{" in "\n".join(block):
+            errs.append(f"line {i + 1}: `environment:` uses a `${{{{ }}}}` expression; its name cannot be checked (fail-closed)")
+            continue
+        m = SCALAR.match(line)
+        if m:
+            names.add(m.group(2)); continue
+        m = FLOW.match(line)
+        if m:
+            n = re.search(r"(?:^|,)[ \t]*name[ \t]*:[ \t]*" + NAME + r"[ \t]*(?:,|$)", m.group(2))
+            if n:
+                names.add(n.group(1)); continue
+        if BARE.match(line):
+            n = [re.match(r"^[ \t]*name[ \t]*:[ \t]*" + NAME + r"[ \t]*(?:#.*)?$", b) for b in block[1:]]
+            n = [x for x in n if x]
+            if len(n) == 1:
+                names.add(n[0].group(1)); continue
+        errs.append(f"line {i + 1}: `environment:` form not understood; name not extracted (fail-closed): {line.strip()}")
+    return names, errs
+
+
 def problems(name: str, text: str, recorded: dict) -> list:
     out = []
-    used = set(re.findall(r"^\s*environment:\s*['\"]?([A-Za-z0-9_.-]+)", text, re.M))
+    used, errs = environments_used(text)
+    out += [f"{name}: {e}" for e in errs]
     comments = [l for l in text.splitlines() if l.lstrip().startswith("#")]
     for env in sorted(used):
         mentions = [c for c in comments if env in c]
@@ -54,12 +103,25 @@ def main() -> int:
             "claim wrapped": "# Environment `prod-x`:\n#   self-review prevented, main only.\njobs:\n  a:\n    environment: prod-x\n",
             "silent missing env": "jobs:\n  a:\n    environment: prod-x\n",
             "quoted name": "# `prod-x` is protected\njobs:\n  a:\n    environment: 'prod-x'\n",
+            "block name: silent missing env": "jobs:\n  a:\n    environment:\n      name: prod-x\n      url: https://x\n",
+            "flow mapping: silent missing env": "jobs:\n  a:\n    environment: {name: prod-x, url: 'https://x'}\n",
+            "expression name": "# Environment `prod-x` does not exist.\njobs:\n  a:\n    environment: ${{ inputs.env }}\n",
+            "unparseable form": "# Environment `prod-x` does not exist.\njobs:\n  a:\n    environment: [prod-x]\n",
         }
-        bad = [n for n, t in cases.items() if not problems("t", t, {})]
+        accept = {
+            "block name, honest": "# Environment `prod-x` does not exist (O-9).\njobs:\n  a:\n    environment:\n      name: prod-x\n",
+            "flow mapping, honest": "# Environment `prod-x` does not exist (O-9).\njobs:\n  a:\n    environment: {name: prod-x}\n",
+        }
+        # each rejection must be for the right reason, not just any message
+        why = {"block name: silent missing env": "`prod-x` is not recorded", "flow mapping: silent missing env": "`prod-x` is not recorded",
+               "expression name": "expression", "unparseable form": "not understood"}
+        bad = [n for n, t in cases.items() if not any(why.get(n, "prod-x") in p for p in problems("t", t, {}))]
         ok_recorded = problems("t", cases["claim required reviewer"], {"prod-x": {"protection": ["required_reviewers"]}})
-        if bad or problems("t", good, {}) or ok_recorded:
-            print("SELF-TEST FAIL:", bad, problems("t", good, {}), ok_recorded); return 1
-        print(f"SELF-TEST OK · {len(cases)} false claims rejected · 1 honest comment and 1 recorded claim accepted"); return 0
+        bad_acc = {n: problems("t", t, {}) for n, t in accept.items() if problems("t", t, {})}
+        names_ok = environments_used(accept["block name, honest"])[0] == {"prod-x"} and environments_used(accept["flow mapping, honest"])[0] == {"prod-x"}
+        if bad or problems("t", good, {}) or ok_recorded or bad_acc or not names_ok:
+            print("SELF-TEST FAIL:", bad, problems("t", good, {}), ok_recorded, bad_acc, names_ok); return 1
+        print(f"SELF-TEST OK · {len(cases)} false or unverifiable claims rejected · {1 + len(accept)} honest comments and 1 recorded claim accepted"); return 0
     found = []
     for f in files:
         found += problems(f.name, f.read_text(), recorded)
