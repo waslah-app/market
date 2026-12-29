@@ -3,7 +3,7 @@
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
 - **Owner:** @uxxxug (agent:perplexity)
 - **Branch:** ops/clm-0890-manifest-rpo-note
-- **النطاق:** scripts/ops/db-backup/backup.sh · scripts/checks/validate-db-backup-schedule.py · docs/16-progress/ · ROADMAP.md.
+- **النطاق:** scripts/ops/db-backup/backup.sh · scripts/checks/validate-db-backup-schedule.py · docs/14-runbooks/DB_BACKUP_SECRETS.md · docs/12-testing/2026-12-29-clm-0890-manifest-rpo-note.md · docs/16-progress/ · ROADMAP.md.
 - **السبب (FACT على `2bad0b1b`):** `backup.sh` يكتبُ في المانيفست `rpo_note: "Scheduled every 3 h at :23 against a 6 h target"`، و`db-backup.yml` يقولُ «RPO: none since CLM-0875 — the run verifies but retains no copy». تناقضٌ في سجلِّ دليل.
 - **التغيير:** `rpo_note` = «No RPO … CLM-0875 … Not PITR»؛ وفحصٌ `manifest_problems` يرفضُ أيَّ «N h target» ويطلبُ «No RPO» وCLM-0875.
 - **Evidence:** الفحصُ فشلَ على main قبلَ الإصلاح (exit 1) ونجحَ بعده؛ self-test 8 طفرات مرفوضة (3 جديدة)؛ إرجاعُ الإصلاحِ يُفشلُ الفحص (طفرة). NOT RUN: لم يُشغَّلْ أيُّ سيرِ نسخ.
