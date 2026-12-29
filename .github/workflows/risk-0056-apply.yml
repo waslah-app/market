@@ -117,9 +117,15 @@ jobs:
           [ "$(git rev-parse HEAD)" = "$GITHUB_SHA" ] || exit 1
           echo "secret present (value not printed) · backup job: ${{ needs.backup.result }}"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        # CLM-0888 (SC-INST-01): install steps run third-party code; job-level secrets are emptied here.
+        env:
+          RISK0056_DB_URL: ""
         with:
           node-version: ${{ env.NODE_VERSION }}
       - name: Enable pinned pnpm and install
+        # CLM-0888 (SC-INST-01): install steps run third-party code; job-level secrets are emptied here.
+        env:
+          RISK0056_DB_URL: ""
         run: |
           # Node >=25 no longer bundles corepack: install the pinned release first (CLM-0754).
           npm install -g corepack@0.37.0
