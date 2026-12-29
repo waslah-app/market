@@ -321,3 +321,16 @@ CLM-0703 وتُستخدمُ اليومَ في `services/customers` و`services/d
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-14 | #62 (`CLM-0767`) | `@playwright/test` | 1.65.2 → 1.66.0 | `apps/admin-portal`، `apps/customer-mini-app`، `apps/driver-mini-app` (devDependency) + `pnpm-lock.yaml` | فرقٌ مراجَع؛ تطويريّةٌ فقط، لا تبعيّةَ إنتاجٍ تغيّرت. |
 | 2026-12-21 | #106 (`CLM-0826`) | `fastify` · `tsx` · `i18next` · `@playwright/test` · `@types/react` · `jsdom` · `vite` (+ `pnpm.overrides.vite`) | 5.12.8→5.12.10 · 4.23.15→4.23.16 · 27.2.12→27.2.13 · 1.66.0→1.66.1 · 19.3.3→19.3.4 · 31.2.0→31.3.0 · 8.4.2→8.4.4 | ملفاتُ `package.json` للتطبيقاتِ والبوتاتِ والحزمِ والخدماتِ + `pnpm-lock.yaml` + `package.json` الجذر (التثبيتُ القسريُّ لـ`vite`) | فرقٌ مراجَع؛ `fastify` تشغيلٌ (إصدارٌ أمنيٌّ بحسبِ وصفِ الطلب)، والباقي تطويريّ. مبرِّرُ التثبيتِ القسريِّ لـ`vite` قائمٌ (قسمُ CLM-0749)، ورُفعَ ليطابقَ البيانَ والقفل. |
+
+## Dependabot #144 (npm-minor-patch) — 2026-12-29 (CLM-0892)
+
+| الحزمة | من | إلى (المُحلَّل) | ملاحظة |
+|---|---|---|---|
+| `zustand` | 5.1.0 | 5.1.1 | ترقيع |
+| `i18next` | 27.2.13 | 27.2.17 | ترقيع؛ اقترحَ Dependabot 27.2.16، و`^` حُلَّ إلى الأحدثِ وقتَ التوليد |
+| `react-i18next` | 18.0.3 | 18.0.5 | ترقيع؛ كذلك (اقتُرحَ 18.0.4) |
+| `@vitejs/plugin-react` | 6.3.1 | 6.4.0 | فرعيّ، أداةُ بناء |
+| `vite` (البيان) | ^8.4.4 | ^8.4.6 | المُحلَّلُ يبقى 8.4.4: `pnpm.overrides.vite` = `^8.4.4` (لم يُمسّ) |
+
+**سببُ إعادةِ التوليد:** `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH` في 43 مهمة، لأن قفلَ Dependabot سبقَ `overrides` على main. أُعيدَ توليدُه من قفلِ main بـ`pnpm@9.15.9 install --lockfile-only --ignore-scripts`. **الدليل:** `pnpm install --frozen-lockfile --ignore-scripts` exit 0 محلّيّاً. `pnpm audit` NOT RUN محلّيّاً.
+
