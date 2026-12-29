@@ -324,6 +324,10 @@ jobs:
       # workflows call) against a fake gh; no ruleset or required-check list was changed.
       - name: DR backup picker self-test — origin checks and pagination (CLM-0878)
         run: bash scripts/ops/dr-drill/pick-run-selftest.sh
+      # CLM-0883 (SC-PG-01): every PGDG key download goes through pgdg-apt.sh, which checks the key
+      # fingerprint; the self-test also fails if a workflow trusts a downloaded key globally again.
+      - name: PGDG key fingerprint pin self-test (CLM-0883)
+        run: bash scripts/ops/db-backup/pgdg-apt-selftest.sh
       - name: Container image pins — no mutable postgres tag in docker commands
         run: |
           python3 -m unittest scripts/checks/test_validate_container_image_pins.py -v
