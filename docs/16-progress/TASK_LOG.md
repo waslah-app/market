@@ -1,3 +1,16 @@
+# 2026-12-29 — CLM-0883 — بصمةُ مفتاحِ PGDG مثبّتةٌ ومفحوصة (SC-PG-01)
+- **Work Item(s):** M6-18B — والحالةُ لا تتغيّر (Blocked).
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ops/clm-0883-pgdg-key-fingerprint
+- **النطاق:** .github/workflows/db-backup.yml · .github/workflows/dr-restore-drill.yml · .github/workflows/db-backup-proof.yml · .github/workflows/dr-isolated-restore-proof.yml · .github/workflows/dr-replacement-restore.yml · .github/workflows/ci.yml · scripts/ops/db-backup/pgdg-apt.sh · scripts/ops/db-backup/pgdg-apt-selftest.sh · scripts/ops/db-backup/fixtures/pgdg-ACCC4CF8.asc · docs/14-runbooks/DB_BACKUP_SECRETS.md · docs/12-testing/2026-12-29-clm-0883-pgdg-key-fingerprint.md · docs/16-progress/ · ROADMAP.md.
+- **السبب:** توجيهُ skyosv10-art للجولة 9، SC-PG-01 (MEDIUM). خمسةُ سيورٍ تنزّلُ `ACCC4CF8.asc` وتمرّرُه إلى `/etc/apt/trusted.gpg.d/` بلا فحصِ بصمة، فيصيرُ المفتاحُ موثوقاً لكلِّ مصادرِ apt، في وظائفَ تحملُ `SUPABASE_DB_URL` و`BACKUP_PASSPHRASE`.
+- **التغيير:** `scripts/ops/db-backup/pgdg-apt.sh` ينزّلُ المفتاحَ إلى ملفٍّ عبرَ https، ويشترطُ مفتاحاً رئيسياً واحداً بصمتُه `B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8`، وإلّا `exit 1`. ثمّ يثبّتُه في `/usr/share/keyrings/`، ومصدرُ apt بـ`signed-by=` عبرَ https. السيورُ الخمسةُ تستدعيه. وفي خطوةِ التثبيتِ تُفرَّغُ أسرارُ الوظيفة (`env: KEY: ""`). اختبارُه الذاتيُّ في `verify`.
+- **Evidence:** `pgdg-apt-selftest.sh` محلّياً 14 PASS / 0 FAIL (FACT). الطفرات: حذفُ مقارنةِ البصمة (4 FAIL)، وقبولُ أكثرَ من مفتاح (1)، وأخذُ البصمةِ من أيِّ سطر (4)، وفشلُ gpg يُنتجُ نجاحاً (3)، وبلا signed-by (1)، وتجاهلُ نتيجةِ الفحصِ في التثبيت (3) — كلُّها مكشوفة. و`exit 1`→`true` طفرةٌ مكافئة (set -e يُسقطُ الخطوةَ التالية). البصمةُ من ثلاثِ قنوات: postgresql.org، وkeyserver.ubuntu.com، وpostgresql-common في salsa.debian.org (مطابقٌ بايتاً).
+- **Risk(s):** RISK-0055 — لا تغيير. حدٌّ: إذا دوّرت PGDG مفتاحَها فشلت السيورُ fail-closed حتى يُحدَّثَ `PGDG_FPR` في طلبٍ مُراجَع (الدليل §5b).
+- **Deployment:** none.
+- **Next:** سجلُّ تشغيلِ نسخٍ مجدولٍ بعدَ الدمج يُظهرُ «key fingerprint verified».
+---
 # 2026-12-29 — CLM-0881 — وثائقُ مُختارِ نسخةِ التدريب: دليلُ التشغيلِ وسجلُّ الاختبار (CLM-0880)
 - **Work Item(s):** M6-18B — والحالةُ لا تتغيّر (Blocked).
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.

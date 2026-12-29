@@ -158,6 +158,21 @@ A valid shape is not a proof that the credentials work; only a green backup (§4
 
 **Storage note (owner decision):** today the only backup copy is the GitHub Actions artifact of a **public** repository (encrypted, 30-day retention). There is no off-site copy outside GitHub and no PITR (RISK-0055, ADR-058 temporary RPO exception has passed its 2026-11-02 expiry). Options: (a) keep artifacts only (cheapest, single provider); (b) add a second encrypted copy to object storage with a write-only key (one more secret, needs a design PR); (c) Supabase PITR (cost; meets the 5 min RPO of ADR-052).
 
+## 5b. PGDG signing key (CLM-0883 · SC-PG-01)
+
+Every workflow that installs `postgresql-client` calls `scripts/ops/db-backup/pgdg-apt.sh install`. The script:
+- downloads `ACCC4CF8.asc` over https;
+- requires exactly one primary key with fingerprint `B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8`, and otherwise fails the job;
+- installs the key in `/usr/share/keyrings/`, used only by the PGDG source (`signed-by=`).
+
+The job's secrets are set to `""` in that step's environment.
+
+| Event | Action |
+|---|---|
+| Backup or drill fails with `PGDG signing key fingerprint check failed` | Do **not** bypass the check. Confirm the new fingerprint from three independent channels: postgresql.org, keyserver.ubuntu.com, and Debian `postgresql-common` (`pgdg/apt.postgresql.org.asc`). Then update `PGDG_FPR` and `fixtures/pgdg-ACCC4CF8.asc` in one reviewed PR. Until it merges there is no new backup, so watch the RPO. |
+
+**Limitation:** emptying the variables keeps them out of the install step's processes. It does not isolate the runner: a package that runs as root could still affect later steps. The fingerprint check is what blocks a substituted key.
+
 ## 5a. Docker-free restore test for a throw-away local database (CLM-0766)
 
 `dr-isolated-restore-proof.yml`, `backup.sh` (via `risk-0056/verify-backup.sh`) and `restore-drill.sh` all start a scratch `postgres:17` with `docker run`, pinned by digest (`postgres:17@sha256:97fb5337…`, the same digest as the CI service containers and `infra/local/compose.yaml`; CLM-0835, guarded by `scripts/checks/validate-container-image-pins.py` in `verify`). Where Docker is not available (a developer machine, a sandbox, a CI test database), use:
