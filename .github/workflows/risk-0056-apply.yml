@@ -13,7 +13,8 @@ name: RISK-0056 apply (PRODUCTION — manual, gated)
 #     PRODUCTION_MIGRATION_DB_URL (session pooler, port 5432);
 #   · lock_timeout is set and read back on the migration's only session
 #     (lock-timeout-preload.mjs); first failure stops the run.
-# `mode: preflight` runs the guards and a read-only inventory and writes nothing.
+# `mode: preflight` ran the guards and a read-only inventory and wrote nothing. Since CLM-0879
+# (F056-N1) guard refuses every mode, preflight included, before any connection.
 # Proven on TEST + fresh PostgreSQL 17 by risk-0056-apply-proof.yml (same apply.sh).
 
 on:
@@ -50,6 +51,16 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      # CLM-0879 (F056-N1): EVERY mode is refused here, first, before checkout and before any
+      # connection. `preflight` read the production database `ppixaauyqoykrogwdxtv`, which this
+      # handover forbids connecting to; CLM-0875 refused only `apply`. The backup job and the
+      # migrate job both need guard success, so neither starts. Re-enabling needs a new owner decision.
+      - name: Refuse every mode — no production connection (CLM-0879 · F056-N1)
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          echo "::error::risk-0056-apply refused (mode=${MODE}): no production connection — CLM-0879 (F056-N1). Re-enabling needs a new owner decision."
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
