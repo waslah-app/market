@@ -307,4 +307,8 @@ override:ws@8 | expires:2027-03-05 | owner:@uxxxug | يرفع ws إلى ^8.23.0 
 
 - أيُّ اسمٍ في `env:` السيرِ أو الوظيفةِ قيمتُه `secrets.*` يُعادُ تعريفُه `""` في `env:` كلِّ خطوةِ تثبيت: `actions/setup-*`، و`npm|pnpm|yarn|bun install|ci|add`، و`corepack`، و`npx`، و`pip install`، و`apt-get install`، و`gem|cargo|go install`. ولا تُضيفُ خطوةُ التثبيتِ سرّاً خاصّاً بها.
 - السبب: هذه الخطواتُ تشغّلُ شيفرةَ طرفٍ ثالث، و`env:` الوظيفةِ يُورَّثُ لكلِّ خطوة.
+- **الحالة: PARTIAL MITIGATION — لا يُغلقُ خطرَ سلسلةِ التوريد.** يُزيلُ الأسرارَ من `env:` خطواتِ التثبيتِ فقط. يبقى مساران مفتوحان (SC-INST-02، HIGH، OPEN):
+  1. شيفرةٌ تعملُ أثناءَ التثبيتِ تستطيعُ قراءةَ الأسرارِ من ذاكرةِ `Runner.Worker` بـ`sudo` (أسلوبُ tj-actions، CVE-2025-30066: https://github.com/tj-actions/changed-files/security/advisories/GHSA-mw4p-6x4p-x5m5).
+  2. شيفرةٌ تُزرَعُ في `node_modules` أثناءَ التثبيت ثمّ تعملُ في الخطوةِ التي تحملُ السرّ: `db-backup.yml` (خطوةُ `Snapshot dump …`، قربَ السطر 207، `BACKUP_SOURCE_DB_URL`) تشغّلُ `scripts/ops/risk-0056/snapshot-dump.mjs`، وهو يحمّلُ `require("pg")` من `node_modules` (FACT).
+- خياراتُ SC-INST-02 (قرارٌ لاحق، لا يُنفَّذُ شيءٌ منها في CLM-0888): التثبيتُ في job بلا أسرار؛ أو `--ignore-scripts` حيث تسمحُ الاعتماديات؛ أو تقليلُ شيفرةِ الطرفِ الثالثِ في jobs أسرارِ الإنتاج؛ أو مراقبةُ الخروجِ الشبكيّ (harden-runner).
 - الفاحص: `scripts/checks/validate-install-steps-no-secrets.py` (في `verify`). حدودُه في رأسِ الملفّ: التثبيتُ المخفيُّ داخلَ سكربتٍ لا يُكشَف، فالتثبيتُ يبقى سطراً ظاهراً في `run:`.

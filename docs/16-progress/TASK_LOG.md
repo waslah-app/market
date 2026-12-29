@@ -9,7 +9,8 @@
   - (1) 12 خطوةَ تثبيتٍ في 6 سيور: كلُّ اسمٍ سرّيٍّ موروثٍ صار `""` في `env:` الخطوة. لا خطوةَ تثبيتٍ تحتاجُ سرّاً.
   - (2) `validate-install-steps-no-secrets.py` (اختبارٌ ذاتيٌّ ثمّ الشجرة) في `ci.yml`.
 - **Evidence:** الاختبارُ الذاتيّ 17 PASS / 0 FAIL. الشجرةُ قبلَ الإصلاح: 18 مخالفةً في 12 خطوة؛ بعدَه 0. طفرتان (إعادةُ حقنِ السرّ، حذفُ تجاوزٍ واحد) مكشوفتان. `check-apply-workflow.py` وsupply-chain وguard-pipelines وdownload-hash-check وactionlint ناجحة.
-- **Risk(s):** يُخفِّضُ تعرّضَ الأسرارِ لسلسلةِ التوريد. لا يُثبتُ أنّ سرّاً تسرّب (NOT VERIFIED، ولا دليلَ على ذلك).
+- **Status of the risk:** PARTIAL MITIGATION — لا يُغلقُ الخطر. يبقى SC-INST-02 (HIGH، OPEN): (1) قراءةُ الأسرارِ من ذاكرةِ `Runner.Worker` بـ`sudo` (أسلوبُ tj-actions، CVE-2025-30066)؛ (2) شيفرةٌ تُزرَعُ في `node_modules` أثناءَ التثبيت ثمّ تعملُ في خطوةِ السرّ (`db-backup.yml` قربَ السطر 207 ← `snapshot-dump.mjs` ← `require("pg")`). الخيارات (لا يُنفَّذُ أيٌّ منها هنا): تثبيتٌ في job بلا أسرار، `--ignore-scripts`، تقليلُ شيفرةِ الطرفِ الثالث، harden-runner.
+- **Risk(s):** لا يُثبتُ أنّ سرّاً تسرّب (NOT VERIFIED، ولا دليلَ على ذلك).
 - **Deployment:** none.
 - **Next:** مراجعةُ Code Owner على الرأس.
 ---
