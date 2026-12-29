@@ -23,6 +23,8 @@ name: RISK-0060 — plaintext-rejection probe against the production database (M
 # printed and never written to an artifact; only the parsed ref and host are.
 # The probe URLs are built inside the same python step that parses the target,
 # so an existing query string on the secret is merged, not naively appended to.
+#
+# CLM-0889 (2026-12-29): refused as the first step (no production connection without a new owner decision).
 
 on:
   workflow_dispatch:
@@ -41,6 +43,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
+      # CLM-0889: the probe connects to the production database `ppixaauyqoykrogwdxtv`, which the current
+      # handover forbids connecting to without a new owner decision. It is refused first, before checkout
+      # and before the secret is read (same pattern as CLM-0879 for risk-0056-apply). Re-enabling = owner decision.
+      - name: Refuse — no production connection (CLM-0889)
+        run: |
+          echo "::error::risk-0060-plaintext-probe refused: no connection to the production database — CLM-0889. Re-enabling needs a new owner decision."
+          exit 1
       - name: Refuse anything but the typed commit on main
         env:
           CONFIRM_SHA: ${{ inputs.confirm_sha }}
