@@ -3,7 +3,7 @@
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
 - **Owner:** @uxxxug (agent:perplexity)
 - **Branch:** ops/clm-0889-risk-0060-probe-refuse
-- **النطاق:** .github/workflows/risk-0060-plaintext-probe.yml · docs/16-progress/ · ROADMAP.md.
+- **النطاق:** .github/workflows/risk-0060-plaintext-probe.yml · docs/14-runbooks/DB_BACKUP_SECRETS.md · docs/12-testing/2026-12-29-clm-0889-risk-0060-probe-refuse.md · docs/16-progress/ · ROADMAP.md.
 - **السبب (FACT على `2bad0b1b`):** السيرُ `workflow_dispatch` بلا Environment (المستودعُ بلا Environments، `total_count=0`)، ويقرأُ السرَّ الموجودَ `SUPABASE_DB_URL` ويتّصلُ بـ`ppixaauyqoykrogwdxtv`. التسليمُ الحاليُّ يمنعُ الاتصالَ بهذا المشروعِ دونَ قرارِ مالكٍ جديد.
 - **التغيير:** خطوةٌ أولى بلا `if` تنتهي بـ`exit 1` قبلَ checkout وقبلَ قراءةِ السرّ.
 - **Evidence:** actionlint 0؛ `validate-workflow-supply-chain.sh` ناجح. NOT RUN: لم يُشغَّلِ السيرُ عمداً.
