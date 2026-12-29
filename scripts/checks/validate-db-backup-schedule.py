@@ -14,9 +14,24 @@ import re, sys, pathlib
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 WF = ROOT / ".github/workflows/db-backup.yml"
 RPO = ROOT / "scripts/ops/dr-drill/rpo-from-history.py"
+BK = ROOT / "scripts/ops/db-backup/backup.sh"
 CRON = "23 */3 * * *"
 UTC = [f"{h:02d}:23" for h in range(0, 24, 3)]
 RIYADH = [f"{(h + 3) % 24:02d}:23" for h in range(0, 24, 3)]
+
+
+def manifest_problems(bk: str) -> list:
+    """CLM-0890: the manifest must not claim an RPO target while no copy is retained (CLM-0875)."""
+    m = re.search(r'"rpo_note":\s*"([^"]*)"', bk)
+    if not m:
+        return ["backup.sh manifest has no rpo_note"]
+    note = m.group(1)
+    out = []
+    if re.search(r"\d+\s*h\s+target", note):
+        out.append(f"rpo_note claims an RPO target while no copy is retained: {note!r}")
+    if "No RPO" not in note or "CLM-0875" not in note:
+        out.append("rpo_note must state `No RPO` and cite CLM-0875")
+    return out
 
 
 def problems(wf: str, rpo: str) -> list:
@@ -41,8 +56,17 @@ def problems(wf: str, rpo: str) -> list:
 
 
 def main() -> int:
-    wf, rpo = WF.read_text(), RPO.read_text()
+    wf, rpo, bk = WF.read_text(), RPO.read_text(), BK.read_text()
     if "--self-test" in sys.argv:
+        good = '"rpo_note": "No RPO: this run retains no copy (CLM-0875). Not PITR.",'
+        bad_bk = {
+            "manifest 6 h target": '"rpo_note": "Scheduled every 3 h at :23 against a 6 h target. Not PITR.",',
+            "manifest no rpo_note": '"x": 1,',
+            "manifest silent": '"rpo_note": "Not PITR.",',
+        }
+        missed = [n for n, b in bad_bk.items() if not manifest_problems(b)]
+        if missed or manifest_problems(good) or manifest_problems(bk):
+            print("SELF-TEST FAIL (manifest):", missed or manifest_problems(good) or manifest_problems(bk)); return 1
         cases = {
             "wrong cron": (wf.replace(CRON, "0 */6 * * *"), rpo),
             "timezone key": (wf.replace("  schedule:\n", "  schedule:\n    timezone: Asia/Riyadh\n", 1), rpo),
@@ -53,8 +77,8 @@ def main() -> int:
         bad = [n for n, (w, r) in cases.items() if not problems(w, r)]
         if bad or problems(wf, rpo):
             print("SELF-TEST FAIL:", bad or problems(wf, rpo)); return 1
-        print(f"SELF-TEST OK · {len(cases)} mutations rejected"); return 0
-    p = problems(wf, rpo)
+        print(f"SELF-TEST OK · {len(cases) + len(bad_bk)} mutations rejected"); return 0
+    p = problems(wf, rpo) + manifest_problems(bk)
     for x in p:
         print("::error::db-backup schedule:", x)
     if not p:
