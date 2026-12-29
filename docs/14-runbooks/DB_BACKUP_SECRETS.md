@@ -93,7 +93,7 @@
 | `DR_REPLACEMENT_DB_URL` | `dr-replacement-restore.yml`, `risk-0067-dr-calibration.yml`, `dr-render-cutover.yml` | Restore target: DR project `pvyuhjadrygqqdoczmnd` only (`scripts/ops/m6-18b-dr/guard-replacement.py` refuses any other ref), session pooler **5432**, `sslmode=require`. | Needs write (restore) on the **DR** project only; must never point at production. |
 | `RENDER_API_KEY` | `dr-render-cutover.yml`, `render-deploy.yml`, `risk-0056-cutover.yml`, `risk-0060-render-tls.yml` | Render API key for repointing services. | Out of scope for backup; listed so the inventory is complete. |
 | `SUPABASE_TEST_DB_URL` | `db-backup-proof.yml`, `risk-0056-apply-proof.yml` | TEST database only. Both workflows trigger only on push to old claim branches; the isolated proof (§6) replaces the need for it. | Optional. |
-| `PRODUCTION_MIGRATION_DB_URL` | `risk-0056-apply*.yml`, `risk-0056-cutover.yml` | Lives in **Environment `production-migration`** (required reviewer, self-review prevented, `main` only). The environment does not exist in this repository yet. | Not needed for backup; recreate the environment before any migration workflow is used. |
+| `PRODUCTION_MIGRATION_DB_URL` | `risk-0056-apply*.yml`, `risk-0056-cutover.yml` | Intended for an Environment `production-migration` that **does not exist** (CLM-0891: `environments total_count=0`). It has no rules today; GitHub would create it unruled on first run. Its rules are pending owner decision O-9, and the secret is not set anywhere. | Not needed for backup; recreate the environment before any migration workflow is used. |
 
 ## 2. Create the read-only backup role (owner, Supabase SQL editor of `ppixaauyqoykrogwdxtv`)
 

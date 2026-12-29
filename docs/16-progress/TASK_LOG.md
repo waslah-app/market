@@ -1,3 +1,17 @@
+# 2026-12-29 — CLM-0891 — لا ادّعاءَ حمايةٍ لبيئةٍ غيرِ موجودة (R10-ENV-DOC-01)
+- **Work Item(s):** M6-18B — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** docs/clm-0891-production-migration-env-claim
+- **النطاق:** .github/workflows/risk-0056-apply.yml · .github/workflows/ci.yml · docs/00-rules/SECURITY_RULES.md (§12-أ) · scripts/checks/validate-environment-claims.py · infra/github/environments.json · docs/14-runbooks/DB_BACKUP_SECRETS.md · docs/12-testing/2026-12-29-clm-0891-production-migration-env-claim.md · docs/16-progress/ · ROADMAP.md.
+- **السبب (FACT على `2bad0b1b`):** الأسطرُ 11–13 تدّعي لـ`production-migration` «required reviewer, self-review prevented, main only»، و`environments total_count=0`؛ وGitHub يُنشئُ البيئةَ الغائبةَ بلا قواعدَ عندَ أوّلِ تشغيل.
+- **التغيير:** التعليقُ ودليلُ التشغيلِ يقولانِ «غيرُ موجودة؛ الحمايةُ معلّقةٌ على O-9»؛ فاحصٌ جديدٌ في `ci.yml`.
+- **Evidence:** الفاحصُ فشلَ على main (خطآن) ونجحَ بعدَ الإصلاح؛ self-test 4 ادّعاءاتٍ مرفوضة + حالتا قبول؛ طفرتانِ مقتولتان؛ check-apply-workflow وactionlint وsupply-chain ناجحة. NOT RUN: السير.
+- **ENV-CLAIM-01 (مراجعة الجولة 10، LOW):** الفاحصُ صار يستخرجُ الاسمَ من `environment: X` و`environment:`+`name: X` و`{name: X}` بـ`[ \t]*`، ويرفضُ `${{ }}` وأيَّ صيغةٍ أخرى رفضاً مغلقاً. self-test: 8 مرفوضةٌ بسببِها و3+1 مقبولة؛ الشجرة `OK · 23 workflows`؛ الطفراتُ M1–M4 قُتلت وM5 مكافئة (انظر docs/12-testing).
+- **Risk(s):** نصٌّ وفاحصٌ فقط؛ لا يُنشئُ بيئةً ولا يمسُّ سرّاً. يبقى تشغيلُ `preflight` يدويّاً مفتوحاً على main حتى #151 (O-5).
+- **Deployment:** none.
+- **Next:** مراجعةُ Code Owner على الرأسِ الجديد؛ دُمجَ #157 و#159، ويُدمَجُ هذا بعد #158.
+---
 # 2026-12-29 — CLM-0890 — مانيفستُ النسخِ الاحتياطيِّ لا يدّعي RPO
 - **Work Item(s):** M6-18B — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.

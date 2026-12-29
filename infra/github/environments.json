@@ -1,0 +1,5 @@
+{
+  "_comment": "Environments that exist in waslah-app/market with the protection listed. Source of truth: gh api repos/waslah-app/market/environments. Edited only after the owner creates or changes an Environment (O-9). 2026-12-29: total_count=0.",
+  "verified_on": "2026-12-29",
+  "environments": {}
+}
