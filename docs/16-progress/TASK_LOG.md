@@ -3,7 +3,7 @@
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
 - **Owner:** @uxxxug (agent:perplexity)
 - **Branch:** sec/clm-0888-install-steps-no-secrets
-- **النطاق:** .github/workflows/{db-backup,db-backup-proof,dr-replacement-restore,risk-0056-apply,risk-0056-apply-proof,risk-0067-dr-calibration,ci}.yml · scripts/checks/validate-install-steps-no-secrets.py · docs/00-rules/SECURITY_RULES.md (§15) · docs/12-testing/2026-12-29-clm-0888-install-steps-no-secrets.md · docs/16-progress/ · ROADMAP.md.
+- **النطاق:** .github/workflows/{db-backup,db-backup-proof,dr-replacement-restore,risk-0056-apply,risk-0056-apply-proof,risk-0067-dr-calibration,ci}.yml · scripts/checks/validate-install-steps-no-secrets.py · docs/00-rules/SECURITY_RULES.md · docs/14-runbooks/DB_BACKUP_SECRETS.md (§15) · docs/12-testing/2026-12-29-clm-0888-install-steps-no-secrets.md · docs/16-progress/ · ROADMAP.md.
 - **السبب (FACT على `2bad0b1b`):** `env:` على مستوى الوظيفة يُورَّثُ لكلِّ خطوة. خطواتُ التثبيت (`actions/setup-node`، `npm install -g corepack@0.37.0`، `corepack prepare`، `pnpm install --frozen-lockfile`) تشغّلُ شيفرةَ طرفٍ ثالثٍ (lifecycle scripts)، وكانت تحملُ رابطَ قاعدةِ الإنتاجِ وكلمةَ مرورِ التشفيرِ في `db-backup.yml`، وروابطَ DR والاختبارِ والترحيلِ في خمسةِ سيورٍ أخرى. CLM-0883 أفرغها لخطوةِ apt وحدَها.
 - **التغيير:**
   - (1) 12 خطوةَ تثبيتٍ في 6 سيور: كلُّ اسمٍ سرّيٍّ موروثٍ صار `""` في `env:` الخطوة. لا خطوةَ تثبيتٍ تحتاجُ سرّاً.
