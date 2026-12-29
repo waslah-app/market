@@ -23,6 +23,35 @@
 - **Risk(s):** RISK-0056 — لا تغييرَ في الحالة؛ لا مسارَ إنتاجيَّ حتى قرارٍ جديد.
 - **Deployment:** none.
 - **Next:** قرارُ المالكِ بالدمجِ أو بالحذفِ الكامل.
+# 2026-12-29 — CLM-0890 — مانيفستُ النسخِ الاحتياطيِّ لا يدّعي RPO
+- **Work Item(s):** M6-18B — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** ops/clm-0890-manifest-rpo-note
+- **النطاق:** scripts/ops/db-backup/backup.sh · scripts/checks/validate-db-backup-schedule.py · docs/14-runbooks/DB_BACKUP_SECRETS.md · docs/12-testing/2026-12-29-clm-0890-manifest-rpo-note.md · docs/16-progress/ · ROADMAP.md.
+- **السبب (FACT على `2bad0b1b`):** `backup.sh` يكتبُ في المانيفست `rpo_note: "Scheduled every 3 h at :23 against a 6 h target"`، و`db-backup.yml` يقولُ «RPO: none since CLM-0875 — the run verifies but retains no copy». تناقضٌ في سجلِّ دليل.
+- **التغيير:** `rpo_note` = «No RPO … CLM-0875 … Not PITR»؛ وفحصٌ `manifest_problems` يرفضُ أيَّ «N h target» ويطلبُ «No RPO» وCLM-0875.
+- **Evidence:** الفحصُ فشلَ على main قبلَ الإصلاح (exit 1) ونجحَ بعده؛ self-test 8 طفرات مرفوضة (3 جديدة)؛ إرجاعُ الإصلاحِ يُفشلُ الفحص (طفرة). NOT RUN: لم يُشغَّلْ أيُّ سيرِ نسخ.
+- **Risk(s):** نصٌّ في مانيفستٍ فقط؛ لا يغيّرُ ما يُنسخُ أو يُحفظ.
+- **Deployment:** none.
+- **Next:** مراجعةُ Code Owner على الرأس.
+---
+# 2026-12-29 — CLM-0888 — لا سرَّ في بيئةِ خطوةِ تثبيت (SC-INST-01)
+- **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** sec/clm-0888-install-steps-no-secrets
+- **النطاق:** .github/workflows/{db-backup,db-backup-proof,dr-replacement-restore,risk-0056-apply,risk-0056-apply-proof,risk-0067-dr-calibration,ci}.yml · scripts/checks/validate-install-steps-no-secrets.py · docs/00-rules/SECURITY_RULES.md · docs/14-runbooks/DB_BACKUP_SECRETS.md (§15) · docs/12-testing/2026-12-29-clm-0888-install-steps-no-secrets.md · docs/16-progress/ · ROADMAP.md.
+- **السبب (FACT على `2bad0b1b`):** `env:` على مستوى الوظيفة يُورَّثُ لكلِّ خطوة. خطواتُ التثبيت (`actions/setup-node`، `npm install -g corepack@0.37.0`، `corepack prepare`، `pnpm install --frozen-lockfile`) تشغّلُ شيفرةَ طرفٍ ثالثٍ (lifecycle scripts)، وكانت تحملُ رابطَ قاعدةِ الإنتاجِ وكلمةَ مرورِ التشفيرِ في `db-backup.yml`، وروابطَ DR والاختبارِ والترحيلِ في خمسةِ سيورٍ أخرى. CLM-0883 أفرغها لخطوةِ apt وحدَها.
+- **التغيير:**
+  - (1) 12 خطوةَ تثبيتٍ في 6 سيور: كلُّ اسمٍ سرّيٍّ موروثٍ صار `""` في `env:` الخطوة. لا خطوةَ تثبيتٍ تحتاجُ سرّاً.
+  - (2) `validate-install-steps-no-secrets.py` (اختبارٌ ذاتيٌّ ثمّ الشجرة) في `ci.yml`.
+- **Evidence:** الاختبارُ الذاتيّ 17 PASS / 0 FAIL. الشجرةُ قبلَ الإصلاح: 18 مخالفةً في 12 خطوة؛ بعدَه 0. طفرتان (إعادةُ حقنِ السرّ، حذفُ تجاوزٍ واحد) مكشوفتان. `check-apply-workflow.py` وsupply-chain وguard-pipelines وdownload-hash-check وactionlint ناجحة.
+- **Status of the risk:** PARTIAL MITIGATION — لا يُغلقُ الخطر. يبقى SC-INST-02 (HIGH، OPEN): (1) قراءةُ الأسرارِ من ذاكرةِ `Runner.Worker` بـ`sudo` (أسلوبُ tj-actions، CVE-2025-30066)؛ (2) شيفرةٌ تُزرَعُ في `node_modules` أثناءَ التثبيت ثمّ تعملُ في خطوةِ السرّ (`db-backup.yml` قربَ السطر 207 ← `snapshot-dump.mjs` ← `require("pg")`). الخيارات (لا يُنفَّذُ أيٌّ منها هنا): تثبيتٌ في job بلا أسرار، `--ignore-scripts`، تقليلُ شيفرةِ الطرفِ الثالث، harden-runner.
+- **Risk(s):** لا يُثبتُ أنّ سرّاً تسرّب (NOT VERIFIED، ولا دليلَ على ذلك).
+- **Deployment:** none.
+- **Next:** مراجعةُ Code Owner على الرأس.
+---
 # 2026-12-29 — CLM-0887 — حارسُ التنزيلات: `&&` على سطرِ التحقّق، وbusybox (DHC-03)
 - **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
