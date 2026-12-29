@@ -1,3 +1,18 @@
+# 2026-12-29 — CLM-0888 — لا سرَّ في بيئةِ خطوةِ تثبيت (SC-INST-01)
+- **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** sec/clm-0888-install-steps-no-secrets
+- **النطاق:** .github/workflows/{db-backup,db-backup-proof,dr-replacement-restore,risk-0056-apply,risk-0056-apply-proof,risk-0067-dr-calibration,ci}.yml · scripts/checks/validate-install-steps-no-secrets.py · docs/00-rules/SECURITY_RULES.md (§15) · docs/12-testing/2026-12-29-clm-0888-install-steps-no-secrets.md · docs/16-progress/ · ROADMAP.md.
+- **السبب (FACT على `2bad0b1b`):** `env:` على مستوى الوظيفة يُورَّثُ لكلِّ خطوة. خطواتُ التثبيت (`actions/setup-node`، `npm install -g corepack@0.37.0`، `corepack prepare`، `pnpm install --frozen-lockfile`) تشغّلُ شيفرةَ طرفٍ ثالثٍ (lifecycle scripts)، وكانت تحملُ رابطَ قاعدةِ الإنتاجِ وكلمةَ مرورِ التشفيرِ في `db-backup.yml`، وروابطَ DR والاختبارِ والترحيلِ في خمسةِ سيورٍ أخرى. CLM-0883 أفرغها لخطوةِ apt وحدَها.
+- **التغيير:**
+  - (1) 12 خطوةَ تثبيتٍ في 6 سيور: كلُّ اسمٍ سرّيٍّ موروثٍ صار `""` في `env:` الخطوة. لا خطوةَ تثبيتٍ تحتاجُ سرّاً.
+  - (2) `validate-install-steps-no-secrets.py` (اختبارٌ ذاتيٌّ ثمّ الشجرة) في `ci.yml`.
+- **Evidence:** الاختبارُ الذاتيّ 17 PASS / 0 FAIL. الشجرةُ قبلَ الإصلاح: 18 مخالفةً في 12 خطوة؛ بعدَه 0. طفرتان (إعادةُ حقنِ السرّ، حذفُ تجاوزٍ واحد) مكشوفتان. `check-apply-workflow.py` وsupply-chain وguard-pipelines وdownload-hash-check وactionlint ناجحة.
+- **Risk(s):** يُخفِّضُ تعرّضَ الأسرارِ لسلسلةِ التوريد. لا يُثبتُ أنّ سرّاً تسرّب (NOT VERIFIED، ولا دليلَ على ذلك).
+- **Deployment:** none.
+- **Next:** مراجعةُ Code Owner على الرأس.
+---
 # 2026-12-29 — CLM-0887 — حارسُ التنزيلات: `&&` على سطرِ التحقّق، وbusybox (DHC-03)
 - **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
