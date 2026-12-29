@@ -335,6 +335,12 @@ jobs:
         run: |
           python3 scripts/checks/download-hash-check.py --self-test
           python3 scripts/checks/download-hash-check.py .
+      # CLM-0888 (SC-INST-01): no install step (setup-node, npm/pnpm install, corepack, pip, apt) runs with a
+      # job- or workflow-level secret in its environment. Self-test first, then the live tree.
+      - name: Install steps carry no secrets (CLM-0888)
+        run: |
+          python3 scripts/checks/validate-install-steps-no-secrets.py --self-test
+          python3 scripts/checks/validate-install-steps-no-secrets.py .
       - name: Container image pins — no mutable postgres tag in docker commands
         run: |
           python3 -m unittest scripts/checks/test_validate_container_image_pins.py -v
