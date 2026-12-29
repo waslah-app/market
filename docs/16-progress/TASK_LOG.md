@@ -3,7 +3,7 @@
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
 - **Owner:** @vvxuu (agent:perplexity)
 - **Branch:** docs/clm-0891-production-migration-env-claim
-- **النطاق:** .github/workflows/risk-0056-apply.yml · .github/workflows/ci.yml · scripts/checks/validate-environment-claims.py · infra/github/environments.json · docs/14-runbooks/DB_BACKUP_SECRETS.md · docs/12-testing/2026-12-29-clm-0891-production-migration-env-claim.md · docs/16-progress/ · ROADMAP.md.
+- **النطاق:** .github/workflows/risk-0056-apply.yml · .github/workflows/ci.yml · docs/00-rules/SECURITY_RULES.md (§12-أ) · scripts/checks/validate-environment-claims.py · infra/github/environments.json · docs/14-runbooks/DB_BACKUP_SECRETS.md · docs/12-testing/2026-12-29-clm-0891-production-migration-env-claim.md · docs/16-progress/ · ROADMAP.md.
 - **السبب (FACT على `2bad0b1b`):** الأسطرُ 11–13 تدّعي لـ`production-migration` «required reviewer, self-review prevented, main only»، و`environments total_count=0`؛ وGitHub يُنشئُ البيئةَ الغائبةَ بلا قواعدَ عندَ أوّلِ تشغيل.
 - **التغيير:** التعليقُ ودليلُ التشغيلِ يقولانِ «غيرُ موجودة؛ الحمايةُ معلّقةٌ على O-9»؛ فاحصٌ جديدٌ في `ci.yml`.
 - **Evidence:** الفاحصُ فشلَ على main (خطآن) ونجحَ بعدَ الإصلاح؛ self-test 4 ادّعاءاتٍ مرفوضة + حالتا قبول؛ طفرتانِ مقتولتان؛ check-apply-workflow وactionlint وsupply-chain ناجحة. NOT RUN: السير.

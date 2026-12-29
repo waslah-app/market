@@ -265,6 +265,13 @@ override:ws@8 | expires:2027-03-05 | owner:@uxxxug | يرفع ws إلى ^8.23.0 
 
 ---
 
+## 12-أ. لا ادّعاءَ حمايةٍ لبيئةٍ غيرِ مسجَّلة (CLM-0891 · R10-ENV-DOC-01)
+
+- لا يصفُ أيُّ تعليقٍ في سيرٍ بيئةً (`environment:`) بمراجعٍ إلزاميٍّ أو منعِ موافقةٍ ذاتيةٍ أو قصرٍ على فرعٍ ما لم تكن مسجَّلةً بتلك الحمايةِ في `infra/github/environments.json`؛ والبيئةُ غيرُ المسجَّلةِ يُكتبُ عنها «does not exist».
+- السبب: GitHub يُنشئُ البيئةَ الغائبةَ بلا قواعدَ عندَ أوّلِ تشغيلٍ يُشيرُ إليها، فالادّعاءُ يُخفي أنّه لا حمايةَ.
+- السجلُّ نتيجةُ `gh api repos/waslah-app/market/environments`؛ يُحدِّثُه المالكُ مع كلِّ تغييرٍ للبيئات (O-9).
+- الفاحص: `scripts/checks/validate-environment-claims.py` (في `verify`).
+
 ## 13. صورُ الحاوياتِ في أوامرِ docker: بالبصمةِ لا بالوسم (CLM-0835)
 
 - كلُّ `docker run|pull|create` لصورةِ PostgreSQL في `.github/workflows/` و`scripts/**/*.sh` يُسمّي الصورةَ `postgres:<tag>@sha256:<digest>`؛ الوسمُ وحدَه أو الاسمُ المجرّدُ (`latest`) ممنوع، ولكلِّ وسمٍ بصمةٌ واحدةٌ في الـworkflows والسكربتات و`infra/local/compose.yaml`.
