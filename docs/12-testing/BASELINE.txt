@@ -3,7 +3,7 @@
 التاريخ (UTC): 2026-12-25T23:05:16Z
 الالتزام: 1f63f4675375f2c1ee53fb143f395a117a7e9214  الفرع: main  شجرةٌ نظيفةٌ
 البيئة: node v26.15.0 · pnpm 9.15.9 · Linux/x86_64 · python 3.12.3
-القفل: pnpm-lock.yaml · 4553 سطراً · sha256 ca526cce37dde88f…
+القفل: pnpm-lock.yaml · 4554 سطراً · sha256 1bd64672398892bc…
 
 العدَّاداتُ الساكنةُ (مُبصَّمةٌ):
   packages                   76
@@ -22,5 +22,5 @@
   governance_suite_failed    0
   verify_overall             passed
 
-البصمة: sha256:cefc1bc002f214bb4922e338258995e24a236c1617d323ad0ce381b9994d645e
+البصمة: sha256:23fba3855b1f92f76646355429b5f16b151bfbc94fdb23cd8985148f50293165
 المرجع: docs/12-testing/BASELINE_FORMAT.md
