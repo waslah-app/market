@@ -395,6 +395,37 @@ describe("توجيهُ الحدِّ — العقدُ الكاملُ (D1–D5 · 
     })).toBe(true);
   });
 
+  it("D4: قيمةُ معاملِ مسارٍ هي مقطعُ نقطةٍ تُرَدُّ بـ400 ولا يُبنى بها هدفٌ (عبرَ مقبسٍ حقيقيّ)", async () => {
+    // عبرَ مقبسٍ لا `inject`: `inject` يُطبِّعُ العنوانَ قبلَ التوجيه، والخادمُ الحقيقيُّ لا يفعل.
+    const app = buildApp();
+    await app.listen({ port: 0, host: "127.0.0.1" });
+    try {
+      const port = (app.server.address() as { port: number }).port;
+      const { request } = await import("node:http");
+      for (const value of ["%2e%2e", "%2E%2E", "%2e", ".%2e"]) {
+        const before = searchUpstream.captured();
+        const res = await new Promise<{ status: number; body: string }>((resolve, reject) => {
+          const req = request(
+            { host: "127.0.0.1", port, method: "GET", path: `/stores/${value}/products?limit=5`, headers: { authorization: "Bearer session-token" } },
+            (r) => {
+              let body = "";
+              r.on("data", (c) => (body += String(c)));
+              r.on("end", () => resolve({ status: r.statusCode ?? 0, body }));
+            },
+          );
+          req.on("error", reject);
+          req.end();
+        });
+        expect(res.status, value).toBe(400);
+        expect(JSON.parse(res.body).code, value).toBe("EDGE_INVALID_QUERY");
+        // لم يُرسَل شيءٌ إلى المنبع.
+        expect(searchUpstream.captured(), value).toBe(before);
+      }
+    } finally {
+      await app.close();
+    }
+  });
+
   it("شاهدُ سياسةٍ: تركيبُ موقِّعٍ بجمهورِ search باسمِ customer-bot يُرفضُ اليومَ (لا منحَ M1-05)", () => {
     // هذا هوَ الحاجزُ الحقيقيُّ لا عيبَ حزمةٍ: مصفوفةُ المنحِ لا تمنحُ
     // customer-bot جمهورَ search — والرفضُ مرئيٌّ لا صامتٌ. الدورُ الاختباريُّ

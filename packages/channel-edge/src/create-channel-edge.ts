@@ -370,7 +370,13 @@ function actualPathOf(template: string, params: unknown): string {
           `معاملُ المسارِ ${segment.slice(1)} مفقودٌ أو غيرَ نصٍّ`,
         );
       }
-      return encodeURIComponent(String(raw));
+      const value = String(raw);
+      // مقطعُ نقطةٍ لا يُرمَّزُ بـ`encodeURIComponent`، ثمّ يطويهِ محلّلُ العنوانِ في
+      // `fetch` فيصيرُ الهدفُ مسارًا غيرَ المسارِ المدرجِ في القائمة: يُرفَضُ قبلَ البناء.
+      if (value === "." || value === "..") {
+        throw new EdgeQueryError(`معاملُ المسارِ ${segment.slice(1)} مقطعُ نقطةٍ غيرُ مقبول`);
+      }
+      return encodeURIComponent(value);
     })
     .join("/");
 }
@@ -437,9 +443,10 @@ async function proxyRequest(
   // ADR-069 §2.6-1: مصدرُ `obo` الوحيدُ هو `wasla_public_id` العائدُ من `exchange`.
   // D3/D4: التوقيعُ والهدفُ على المسارِ الفعليِّ بمعاملاتِهِ واستعلامِهِ — لا على
   // قالبِ القائمةِ (ADR-036: ربطُ الطلبِ يشملُ الاستعلامَ المرتَّبَ).
-  const path = actualPathOf(entry.path, request.params);
+  let path: string;
   let forwardedQuery: string;
   try {
+    path = actualPathOf(entry.path, request.params);
     forwardedQuery = forwardedQueryOf(entry, request.query);
   } catch (error) {
     if (error instanceof EdgeQueryError) {
