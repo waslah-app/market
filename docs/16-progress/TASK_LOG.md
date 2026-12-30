@@ -3,9 +3,9 @@
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
 - **Owner:** @vvxuu (agent:perplexity)
 - **Branch:** gates/driver-bot-edge-wiring
-- **النطاق:** bots/driver-bot/src/edge.ts · bots/driver-bot/src/main.ts · bots/driver-bot/src/__tests__/edge-composition.test.ts · docs/07-security/EDGE_PROTECTION_LEDGER.json · docs/02-architecture/ENTRY_POINT_PROTECTION_POLICY.md · docs/12-testing/2026-12-30-clm-0901-driver-bot-edge-wiring.md · docs/16-progress/ · ROADMAP.md.
+- **النطاق:** bots/driver-bot/src/edge.ts · bots/driver-bot/src/main.ts · bots/driver-bot/src/__tests__/edge-composition.test.ts · docs/07-security/EDGE_PROTECTION_LEDGER.json · docs/02-architecture/ENTRY_POINT_PROTECTION_POLICY.md · docs/12-testing/2026-12-30-clm-0901-driver-bot-edge-wiring.md · docs/16-progress/ · ROADMAP.md · packages/config/env-registry.json · packages/config/src/registry.generated.ts · .env.example · docs/12-testing/BASELINE.*.
 - **السبب (FACT):** `main.ts` أطلقَ `buildApp` فلم يبلغْ تركيبَ الحدّ، و`edge.ts` بنى فوقَ `buildBotApp` المجرّد.
-- **سجلُّ المتغيّرات:** اختبارُ التركيبِ يقرأُ `WASLA_EDGE_ENABLED`، فسُجِّلَ قارئًا في `env-registry.json` وأُعيدَ توليدُ الأرتفاكت (الفحص 18 كشفَه في قياسِ الأساس).
+- **سجلُّ المتغيّرات:** اختبارُ التركيبِ يقرأُ `WASLA_EDGE_ENABLED`، فسُجِّلَ قارئًا في `env-registry.json` وأُعيدَ توليدُ الأرتفاكت `packages/config/src/registry.generated.ts` و`.env.example` (الفحص 18 كشفَه في قياسِ الأساس).
 - **التغيير:** `edge.ts` فوقَ `buildApp`؛ `main.ts` يُطلقُ `buildAppWithEdge`؛ سطحُ edge-session في السجلِّ protected.
 - **Evidence:** 4 حالات، اثنتانِ تفشلانِ قبلَ التغيير؛ 429 عبرَ التركيبِ كما يُطلقُهُ المدخل؛ الحزمة 69/69؛ الحارس 29 يمرّ؛ طفرةُ حذفِ المحدِّدِ تُكشَف.
 - **Risk(s):** none — الحدُّ معطَّلٌ افتراضيًّا (`WASLA_EDGE_ENABLED`).
