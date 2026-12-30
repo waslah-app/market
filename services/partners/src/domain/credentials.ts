@@ -18,6 +18,12 @@ export function generateApiKey(): { plaintext: string; keyPrefix: string; keyHas
   return { plaintext, keyPrefix, keyHash };
 }
 
+/**
+ * SHA-256 on purpose (ADR-055, Decision 4): the input is a 256-bit random key from randomBytes,
+ * not a human password; the stored prefix reveals 4 hex chars, leaving 240 bits. A slow KDF adds
+ * nothing against brute force here, and the indexed lookup `WHERE key_hash = $1` needs a
+ * deterministic, unsalted digest. Do not replace with a password KDF (argon2/bcrypt).
+ */
 export function hashKey(plaintext: string): string {
   return createHash("sha256").update(plaintext).digest("hex");
 }
