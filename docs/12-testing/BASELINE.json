@@ -1,14 +1,14 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2026-12-30T07:13:30Z",
+  "generated_at": "2026-12-30T07:11:03Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "a6c0e74df9ac37b0942eac144052ea9a17186021",
-    "branch": "gates/driver-bot-edge-wiring",
+    "commit": "f426cf4286fa442db9a8ef433d3805dbc34e6acc",
+    "branch": "fix/channel-edge-path-segment-values",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",
-    "tracked_files": 4077
+    "tracked_files": 4078
   },
   "env": {
     "node": "v26.15.0",
@@ -34,8 +34,8 @@
   },
   "dynamic": {
     "measured": true,
-    "source": "docs/12-testing/baseline-sources/2026-12-30-baseline-measure-run-52698602652-main-a6c0e74d.txt",
-    "tests_passed": 6528,
+    "source": "docs/12-testing/baseline-sources/2026-12-30-baseline-measure-run-52698679932-main-f426cf42.txt",
+    "tests_passed": 6529,
     "test_files_executed": 459,
     "governance_suite_cases": 917,
     "governance_suite_failed": 1,

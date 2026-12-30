@@ -6,7 +6,7 @@
 - **النطاق:** packages/channel-edge/src/create-channel-edge.ts · packages/channel-edge/src/__tests__/proxy-routing.test.ts · docs/02-architecture/ENTRY_POINT_PROTECTION_POLICY.md · docs/12-testing/2026-12-30-clm-0902-edge-path-segment-values.md · docs/16-progress/ · ROADMAP.md.
 - **التغيير:** `actualPathOf` يرفضُ `.` و`..` بـ400 `EDGE_INVALID_QUERY`، والاستدعاءُ داخلَ معالجِ الخطأ.
 - **Evidence:** حالةٌ عبرَ مقبسٍ حقيقيٍّ تفشلُ قبلَ الإصلاح (`401 ≠ 400`) وتنجحُ بعده؛ الحزمة 41/41.
-- **Risk(s):** none.
+- **Risk(s):** none — رفضٌ إضافيٌّ لقيمٍ لا يقبلُها أيُّ مسارٍ مدرجٍ؛ لا يتغيّرُ سلوكُ أيِّ طلبٍ سليم.
 - **Deployment:** none.
 - **Next:** مراجعةُ Code Owner.
 ---
