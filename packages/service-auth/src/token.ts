@@ -230,12 +230,23 @@ function canonicalQuery(rawQuery: string): string {
  * **وما لا يُدَّعى:** هذا يُقيِّد الرمزَ بالطلبِ الذي وُقِّعَ لأجلِه، ولا يمنعُ مَن
  * يملكُ المفتاحَ من توقيعِ أيِّ طلبٍ شاءَ. وهو ربطُ نيّةٍ لا تفويضُ مَورِدٍ.
  */
+/**
+ * CLM-0898: حذفُ الشرطاتِ الأخيرةِ بحلقةٍ من النهايةِ — خطّيٌّ بلا تراجع. كان
+ * `replace(/\/+$/, "")` تربيعيًّا على شرطاتٍ يتبعُها حرف (80k ≈ 5 ث)، وإن كانَ
+ * فحصُ التوقيعِ يسبقُهُ فلا يبلغُهُ إلّا حاملُ مفتاح.
+ */
+function stripTrailingSlashes(path: string): string {
+  let end = path.length;
+  while (end > 0 && path.charCodeAt(end - 1) === 0x2f) end--;
+  return path.slice(0, end);
+}
+
 export function canonicalRequestBinding(method: string, path: string): string {
   const upperMethod = method.trim().toUpperCase();
   const separator = path.indexOf("?");
   const rawPath = separator < 0 ? path : path.slice(0, separator);
   const rawQuery = separator < 0 ? "" : path.slice(separator + 1);
-  const trimmed = rawPath.length > 1 ? rawPath.replace(/\/+$/, "") : rawPath;
+  const trimmed = rawPath.length > 1 ? stripTrailingSlashes(rawPath) : rawPath;
   const normalized = trimmed === "" ? "/" : trimmed;
   const query = canonicalQuery(rawQuery);
   return query === ""
