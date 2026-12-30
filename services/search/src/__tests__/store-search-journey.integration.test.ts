@@ -36,7 +36,7 @@ import { join } from "node:path";
 import Fastify, { type FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { createChannelEdge } from "@wasla/channel-edge";
+import { createChannelEdge, createEdgeSessionRateLimiters } from "@wasla/channel-edge";
 import { STORE_SEARCH_LIMITS } from "@wasla/contracts-search";
 import {
   InMemoryServiceTokenReplayGuard,
@@ -329,6 +329,7 @@ const ELIGIBILITY_FIXTURES = [
       allowlistPath = writeJourneyAllowlist();
       const edge = Fastify();
       const additions = createChannelEdge({
+      ...createEdgeSessionRateLimiters(),
         surface: {
           actorType: "customer",
           botToken: "1234567890:AaBbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRr",
@@ -410,6 +411,7 @@ const ELIGIBILITY_FIXTURES = [
       // حدٌّ ثانٍ بنفسِ كلِّ شيءٍ إلا مفتاحَ التوقيعِ: يوقِّعُ ويُحوِّلُ ويُرفَضُ عندَ الفحصِ.
       const forged = Fastify();
       const additions = createChannelEdge({
+      ...createEdgeSessionRateLimiters(),
         surface: {
           actorType: "customer",
           botToken: "1234567890:AaBbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRr",
@@ -462,6 +464,7 @@ const ELIGIBILITY_FIXTURES = [
     it("جمهورٌ صحيحٌ بلا صلاحيةِ المسارِ → 403 من حدِّ البحثِ (الصلاحيةُ تُفحَصُ عندَ المستقبلِ)", async () => {
       const scoped = Fastify();
       const additions = createChannelEdge({
+      ...createEdgeSessionRateLimiters(),
         surface: {
           actorType: "customer",
           botToken: "1234567890:AaBbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRr",
