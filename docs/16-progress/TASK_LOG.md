@@ -1,3 +1,17 @@
+# 2026-12-30 — CLM-0896 — حدُّ partners: فاعلٌ موقَّع، إصدارٌ معطَّل، سلطةُ إشراف
+- **Work Item(s):** M5-14 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** sec/partners-boundary
+- **النطاق:** services/partners/ · packages/partners-e2e/ · packages/authz-policy/src/ · pnpm-lock.yaml (تبعيّةُ مساحةِ عملٍ داخليّةٌ لا خارجيّة) · docs/07-security/AUTHORIZATION_POLICY_MATRIX.md · ADR-055 · docs/12-testing/ · docs/16-progress/ · ROADMAP.md.
+- **السبب (FACT بالقراءةِ والاختبار):** حدودُ الفاعلِ والمستأجرِ والسلطةِ في `partners` غيرُ مقيَّدةٍ بمصدرٍ موقَّع؛ التفصيلُ في الأدلّةِ الخاصّة.
+- **التغيير:** الفاعلُ من `ownerPublicIdOf(serviceCaller)` بـ`beneficiary: "required"`؛ إصدارُ المفاتيحِ 403 حتى يوجدَ مسارُ مصادقةٍ بالمفتاح؛ السردُ بعضويّةٍ؛ الإبطالُ `tenant_store_id = $3`؛ التعليقُ وإعادةُ التفعيلِ تتطلّبانِ `marketplace:store:review:decide` وتُرفَضانِ بلا منفذِ سلطة؛ هويّةٌ ناقصةٌ تُرمى صراحةً؛ 5 صفوفٍ صارتْ token-bound (49⇒54).
+- **Evidence:** `boundary.unit.test.ts` 13 حالةً — على الكودِ السابقِ 11 تفشلُ و2 ضابطانِ موجبانِ ينجحان؛ بعدَهُ 13/13؛ الحزمةُ 82/82؛ authz-policy 52/52؛ اختبارُ إقلاعٍ بلا مفاتيحَ يرفضُ قبلَ إنشاءِ التطبيق.
+- **Risk(s):** none جديد. تعليقُ المتاجرِ عبرَ `partners` مرفوضٌ في الإنتاجِ حتى يُمرَّرَ منفذُ سلطةٍ (BLOCKED_BY_DEPENDENCY)؛ `checkUsage` و`deliverWebhook` بلا مُنادٍ إنتاجيٍّ فلا يُدَّعى إنفاذُهما.
+- **حدودٌ مُعلَنة:** اختباراتُ PostgreSQL وe2e تعملُ في CI وحدَهُ (NOT TESTED محليًّا)؛ الخدمةُ بلا مدخلٍ تشغيليٍّ (Caddy 503).
+- **Deployment:** none.
+- **Next:** مراجعةُ Code Owner.
+---
 # 2026-12-29 — CLM-0890 — مانيفستُ النسخِ الاحتياطيِّ لا يدّعي RPO
 - **Work Item(s):** M6-18B — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.

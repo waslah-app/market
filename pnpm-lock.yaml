@@ -1052,6 +1052,9 @@ importers:
       '@wasla/partners-service':
         specifier: workspace:*
         version: link:../../services/partners
+      '@wasla/service-auth':
+        specifier: workspace:*
+        version: link:../service-auth
       fastify:
         specifier: ^5.12.10
         version: 5.12.10

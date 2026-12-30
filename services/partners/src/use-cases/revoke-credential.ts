@@ -22,7 +22,8 @@ export async function revokeCredential(
   const member = await assertTenantMember(staffPort, input.storeId, input.actorPublicId);
   assertTenantRole(member, ["owner", "manager"]);
 
-  const revoked = await credentialStore.revoke(input.credentialId, now().toISOString());
+  // CLM-0896: الإبطالُ مقيَّدٌ بمتجرِ الفاعلِ الذي ثبتت عضويّتُه — لا بمعرّفِ المفتاحِ وحدَه.
+  const revoked = await credentialStore.revoke(input.credentialId, input.storeId, now().toISOString());
   if (!revoked) {
     throw new Error("Credential not found");
   }
