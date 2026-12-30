@@ -299,6 +299,40 @@ _ew_ledger 'e=next(e for e in d["roots"] if e["root"]=="bots/driver-bot/src/main
 _ew_door "الطفرةُ M21: driver-bot/src/edge.ts بلا نسبةٍ إلى مدخلٍ يُسقِطُ [EW-PROT-UNLISTED]" "[EW-PROT-UNLISTED]"
 _ew_restore_prot
 
+# ── CLM-0895: الإعفاءُ والاستثناءُ من سجلٍّ مغلقٍ في الحارسِ لا من نصٍّ حرٍّ في السجلّ ──
+EW_GUARD="scripts/checks/lib/edge_wiring_guard.py"
+cp "$EW_GUARD" "$EW_BK/guard.py"
+_ew_restore_guard() { cp "$EW_BK/guard.py" "$EW_GUARD"; _ew_restore_prot; }
+
+# M22: جذرٌ إنتاجيٌّ exempt بسببٍ مستوفٍ وقرارٍ وهميٍّ ⇒ [EW-PROT-EXEMPT-UNREGISTERED]
+#      (قبلَ CLM-0895 كانت تمرُّ وتُنزلُ الفجواتِ إلى 22).
+_ew_ledger 'e=next(e for e in d["roots"] if e["root"]=="services/partners/src/http/server.ts"); e.update(status="exempt", reason="هذه الخدمة داخلية بالكامل ولا تستقبل أي طلب من الإنترنت العام", decision="ADR-9999")'
+_ew_door "الطفرةُ M22: جذرٌ إنتاجيٌّ exempt بقرارٍ وهميٍّ يُسقِطُ [EW-PROT-EXEMPT-UNREGISTERED]" "[EW-PROT-EXEMPT-UNREGISTERED]" "[EW-PROT-EXEMPT]"
+_ew_restore_prot
+
+# M23: الجذرُ في السجلِّ المغلقِ لكنّ قرارَهُ ADR مقترحٌ لا مقبول ⇒ [EW-PROT-EXEMPT-DECISION]
+python3 - "$EW_GUARD" <<'PY2'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1]); s = p.read_text(encoding="utf-8")
+s = s.replace('EXEMPT_REGISTRY: dict[str, str] = {}', 'EXEMPT_REGISTRY: dict[str, str] = {"services/partners/src/http/server.ts": "docs/15-decisions/ADR-081-unlisted-exposed-entry-is-unlimited.md"}', 1)
+p.write_text(s, encoding="utf-8")
+PY2
+_ew_ledger 'e=next(e for e in d["roots"] if e["root"]=="services/partners/src/http/server.ts"); e.update(status="exempt", reason="هذه الخدمة داخلية بالكامل ولا تستقبل أي طلب من الإنترنت العام", decision="docs/15-decisions/ADR-081-unlisted-exposed-entry-is-unlimited.md")'
+_ew_door "الطفرةُ M23: إعفاءٌ مسجَّلٌ بقرارٍ Proposed يُسقِطُ [EW-PROT-EXEMPT-DECISION]" "[EW-PROT-EXEMPT-DECISION]" "[EW-PROT-EXEMPT-UNREGISTERED]"
+_ew_restore_guard
+
+# M24: استثناءٌ غيرُ إنتاجيٍّ يبدأُ بنمطٍ (s*) فيُخفي 17 خادمًا إنتاجيًّا ⇒ [EW-PROT-NONPROD]
+#      (قبلَ CLM-0895 كان يمرُّ بستِّ فجواتٍ فقط).
+_ew_ledger 'd["non_production"].append({"glob":"s*/*/src/http/server.ts","reason":"خوادم داخلية تعمل خلف شبكة خاصة ولا تُعرض للإنترنت العام","decision":"ADR-9999"}); d["roots"]=[r for r in d["roots"] if not (r["root"].startswith("services/") and r["root"].endswith("src/http/server.ts"))]'
+_ew_door "الطفرةُ M24: نمطُ s*/… يُخفي خوادمَ إنتاجيةً يُسقِطُ [EW-PROT-NONPROD]" "[EW-PROT-NONPROD]"
+_ew_restore_prot
+
+# M25: استثناءٌ حرفيٌّ في شجرةٍ غيرِ إنتاجيةٍ لكنّهُ خارجَ السجلِّ المغلق ⇒ [EW-PROT-NONPROD-REG]
+_ew_ledger 'd["non_production"].append({"glob":"tools/**","reason":"أدوات مطورين محلية لا تبنى في صورة الإنتاج أبدا","decision":"docs/14-runbooks"})'
+_ew_door "الطفرةُ M25: استثناءٌ غيرُ مسجَّلٍ في الحارسِ يُسقِطُ [EW-PROT-NONPROD-REG]" "[EW-PROT-NONPROD-REG]" "[EW-PROT-NONPROD]"
+_ew_restore_prot
+
 # ضابطٌ موجبٌ: الشجرةُ النظيفةُ تُمرِّرُ الحارسَ.
 _ew_pass "الشجرةُ النظيفةُ تُمرِّرُ الحارسَ (لا جدارًا أعمى)"
 

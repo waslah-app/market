@@ -7,7 +7,7 @@
     {
       "glob": "packages/*-e2e/**",
       "reason": "بوّاباتُ خروجٍ تُشغَّلُ في CI وحدَهُ على قواعدِ اختبارٍ ولا تُبنى في صورةِ إنتاج",
-      "decision": "RISK-0040 · scripts/run-tests.sh"
+      "decision": "docs/07-security/RISK_REGISTER.md"
     },
     {
       "glob": "scripts/**",

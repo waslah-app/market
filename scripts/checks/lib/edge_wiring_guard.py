@@ -15,7 +15,7 @@
   3. (CLM-0893) سجلُّ حمايةِ نقاطِ الدخولِ `docs/07-security/EDGE_PROTECTION_LEDGER.json`:
      كلُّ جذرٍ يستمعُ مُدرَجٌ؛ و`protected` لا يُقبلُ بوجودِ اسمٍ في الملفِّ بل بتوصيلٍ
      مقيسٍ داخلَ وسائطِ النداءِ نفسِهِ، وبدليلِ اختبارٍ يُثبتُ 429، وبلا تعطيلٍ صريح؛
-     و`exempt` يتطلّبُ سببًا وقرارًا؛ و`gap` لا يتجاوزُ سقفًا ثابتًا هنا (لا يزيدُ أبدًا).
+     و`exempt` يتطلّبُ سببًا وقرارًا (CLM-0895: وجذرًا في سجلٍّ مغلقٍ وADR مقبولًا يقرؤهُ الحارس)؛ و`gap` لا يتجاوزُ سقفًا ثابتًا هنا (لا يزيدُ أبدًا).
      ويُثبتُ أنّ `createChannelEdge` ما زالَ يفرضُ المحدِّدَين (لا عودةَ إلى الاختياري).
   4. (CLM-0894 · ADR-081) الجذورُ تُكتشَفُ بمسحٍ عامٍّ لأنماطِ الاستماعِ لا بقائمةِ أسماء؛
      الجذرُ مدخلُ العمليةِ، وprotected فقط إن كانت كلُّ أسطحِهِ protected؛ والسطحُ المحميُّ
@@ -48,6 +48,18 @@ CHANNEL_EDGE = ROOT / "packages" / "channel-edge" / "src" / "create-channel-edge
 # الاكتشافُ العامُّ وجدَ مداخلَ البوتاتِ الثلاثةِ كجذورٍ، والجذرُ صارَ protected فقط إن
 # كانت كلُّ أسطحِهِ protected؛ لم يُضَف سطحٌ مكشوفٌ جديد.)
 GAP_CEILING = 23
+# (CLM-0895) سجلّانِ مغلقانِ على نمطِ Move Pro: الاستثناءُ يُعرَّفُ هنا في الحارسِ لا في
+# السجلِّ، فلا يكفي نصٌّ حرٌّ في JSON لإخفاءِ جذرٍ أو إعفائِه. توسيعُ أيٍّ منهما تغييرُ
+# حارسٍ يمرُّ بمراجعةِ مالكِ الشيفرة. والقيمةُ مرجعٌ يتحقّقُ الحارسُ من وجودِهِ.
+NON_PRODUCTION_REGISTRY: dict[str, str] = {
+    "packages/*-e2e/**": "docs/07-security/RISK_REGISTER.md",
+    "scripts/**": "docs/14-runbooks",
+}
+# جذرٌ إنتاجيٌّ ⇒ قرارٌ معماريٌّ مقبولٌ (Status: Accepted) في docs/15-decisions.
+# فارغٌ عمدًا: الإعفاءُ ممنوعٌ افتراضيًّا، ولا إعفاءَ مشروعًا اليوم.
+EXEMPT_REGISTRY: dict[str, str] = {}
+DECISIONS_DIR = "docs/15-decisions"
+GLOB_CHARS = re.compile(r"[*?\[]")
 # اكتشافٌ عامٌّ للمستمعين — لا أنماطَ ملفّاتٍ ثابتة.
 SCAN_TREES = ("services", "packages", "bots", "apps", "infra", "scripts", "tools")
 PRODUCTION_TREES = {"services", "bots", "apps", "infra"}
@@ -226,7 +238,10 @@ def discovered_listeners(non_production: list[str]) -> set[str]:
             if not p.is_file():
                 continue
             rel = str(p.relative_to(ROOT))
-            if not _is_scanned(rel) or any(fnmatch(rel, g) for g in non_production):
+            if not _is_scanned(rel):
+                continue
+            # دفاعٌ ثانٍ: لا استثناءَ يُطبَّقُ على شجرةٍ إنتاجيةٍ أيًّا كان نمطُه.
+            if tree not in PRODUCTION_TREES and any(fnmatch(rel, g) for g in non_production):
                 continue
             try:
                 src = strip_comments(p.read_text(encoding="utf-8"))
@@ -328,6 +343,23 @@ def check_proxy_routes() -> None:
     ok("لا مسارَ وكيلٍ مفتوحٌ بلا حدّ")
 
 
+def check_exempt(root: str, decision: str) -> None:
+    """الإعفاءُ ممنوعٌ افتراضيًّا: جذرٌ في السجلِّ المغلقِ وقرارُهُ ADR مقبولٌ يقرؤهُ الحارس."""
+    adr = EXEMPT_REGISTRY.get(root)
+    if adr is None:
+        fail("EW-PROT-EXEMPT-UNREGISTERED", f"{root}: exempt وليس في EXEMPT_REGISTRY المغلقِ في الحارس — الإعفاءُ ممنوعٌ افتراضيًّا")
+        return
+    path = ROOT / adr
+    if decision != adr or not adr.startswith(DECISIONS_DIR + "/") or not path.is_file():
+        fail("EW-PROT-EXEMPT-DECISION", f"{root}: القرارُ {decision!r} لا يطابقُ ملفَّ ADR مسجَّلًا موجودًا ({adr})")
+        return
+    status = re.search(r"^\*\*Status:\*\*\s*(\w+)", path.read_text(encoding="utf-8"), re.M)
+    if not status or status.group(1) != "Accepted":
+        fail("EW-PROT-EXEMPT-DECISION", f"{root}: {adr} ليس Accepted — قرارٌ مقترحٌ لا يُعفي")
+        return
+    ok(f"{root}: exempt بقرارٍ مقبولٍ {adr}")
+
+
 def check_protection_ledger() -> None:
     raw = must_read(LEDGER, "سجلُّ حمايةِ نقاطِ الدخول")
     if not raw:
@@ -357,8 +389,15 @@ def check_protection_ledger() -> None:
         if not g or len(str(np.get("reason", "")).split()) < 8 or not str(np.get("decision", "")).strip():
             fail("EW-PROT-NONPROD", f"استثناءٌ غيرُ إنتاجيٍّ بلا glob/سبب (≥ 8 كلمات)/قرار: {np!r}")
             continue
-        if g.split("/")[0] in PRODUCTION_TREES:
-            fail("EW-PROT-NONPROD", f"استثناءٌ يمسُّ شجرةً إنتاجيةً كاملة: {g}")
+        head = g.split("/")[0]
+        if head in PRODUCTION_TREES or GLOB_CHARS.search(head) or head not in SCAN_TREES:
+            fail("EW-PROT-NONPROD", f"استثناءٌ يمسُّ شجرةً إنتاجيةً أو يبدأُ بنمطٍ لا بشجرةٍ غيرِ إنتاجيةٍ حرفية: {g}")
+            continue
+        if g not in NON_PRODUCTION_REGISTRY:
+            fail("EW-PROT-NONPROD-REG", f"استثناءٌ غيرُ إنتاجيٍّ خارجَ السجلِّ المغلقِ في الحارس: {g}")
+            continue
+        if str(np.get("decision", "")).strip() != NON_PRODUCTION_REGISTRY[g] or not (ROOT / NON_PRODUCTION_REGISTRY[g]).exists():
+            fail("EW-PROT-NONPROD-REG", f"قرارُ الاستثناءِ {g} لا يطابقُ مرجعَ السجلِّ المغلقِ الموجود: {NON_PRODUCTION_REGISTRY[g]}")
             continue
         hit = [r for r in seen if fnmatch(r, g)]
         if hit:
@@ -382,6 +421,7 @@ def check_protection_ledger() -> None:
             reason = str(e.get("reason", ""))
             if len(reason.split()) < 8 or not str(e.get("decision", "")).strip():
                 fail("EW-PROT-EXEMPT", f"{root}: الاستثناءُ يتطلّبُ سببًا (≥ 8 كلمات) وقرارًا مُسمّى")
+            check_exempt(root, str(e.get("decision", "")).strip())
             continue
         if status == "gap":
             gaps += 1

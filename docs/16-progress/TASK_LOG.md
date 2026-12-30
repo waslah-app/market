@@ -1,3 +1,17 @@
+# 2026-12-30 — CLM-0895 — الإعفاءُ والاستثناءُ من سجلٍّ مغلقٍ في الحارس
+- **Work Item(s):** M1-08 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** gates/edge-protection-ledger (حجزٌ ثالثٌ مع CLM-0893 وCLM-0894 · WORK_CLAIM_RULE §6)
+- **النطاق:** scripts/checks/lib/edge_wiring_guard.py · scripts/checks/lib/gov-cases-edge-wiring.sh · docs/07-security/EDGE_PROTECTION_LEDGER.json · docs/02-architecture/ENTRY_POINT_PROTECTION_POLICY.md · docs/15-decisions/ADR-081-unlisted-exposed-entry-is-unlimited.md · docs/12-testing/ · docs/16-progress/ · ROADMAP.md.
+- **السبب (FACT، مقيسٌ على 8f17afe):** جذرٌ إنتاجيٌّ exempt بقرارٍ وهميٍّ يمرُّ (الفجواتُ 23⇒22)؛ واستثناءٌ غيرُ إنتاجيٍّ يبدأُ بنمطٍ (`s*/…`) يُخفي 17 خادمًا إنتاجيًّا ويمرّ.
+- **التغيير:** `NON_PRODUCTION_REGISTRY` و`EXEMPT_REGISTRY` مغلقانِ في الحارس؛ الإعفاءُ يتطلّبُ ADR مقبولًا (والسجلُّ فارغ)؛ الاستثناءُ يبدأُ بشجرةٍ غيرِ إنتاجيةٍ حرفيّة؛ لا استثناءَ يُطبَّقُ على شجرةٍ إنتاجية؛ EW-PROT-EXEMPT-UNREGISTERED/EXEMPT-DECISION/NONPROD-REG.
+- **Evidence:** 28/28 في gov-cases-edge-wiring (M22–M25 جديدة)؛ بالحارسِ القديمِ 24/28 وتفشلُ M22–M25 تحديدًا.
+- **Risk(s):** none — تصحيحُ حارس؛ لا يُغيّرُ سلوكَ تشغيل.
+- **حدودٌ مُعلَنة:** الاكتشافُ نصّيٌّ (SCAN_TREES · LISTENER · لا محلِّلَ لغويًّا)؛ لا جذرَ protected.
+- **Deployment:** none.
+- **Next:** مراجعةُ Code Owner على الرأسِ الجديد.
+---
 # 2026-12-30 — CLM-0894 — السجلُّ يقيسُ مدخلَ العمليةِ لا ملفَّ التركيب
 - **Work Item(s):** M1-08 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
