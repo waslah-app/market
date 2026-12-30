@@ -1,3 +1,17 @@
+# 2026-12-30 — CLM-0893 — سجلُّ حمايةِ نقاطِ الدخولِ تحتَ الحارسِ 29
+- **Work Item(s):** M1-08 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** gates/edge-protection-ledger (فوقَ sec/edge-session-rate-limit · CLM-0892)
+- **النطاق:** scripts/checks/lib/edge_wiring_guard.py · scripts/checks/lib/gov-cases-edge-wiring.sh · docs/07-security/EDGE_PROTECTION_LEDGER.json · docs/02-architecture/ENTRY_POINT_PROTECTION_POLICY.md · docs/12-testing/2026-12-30-clm-0893-edge-protection-ledger.md · docs/16-progress/ · ROADMAP.md.
+- **السبب (FACT):** لا شيءَ كان يمنعُ خدمةً جديدةً تستمعُ بلا حدّ، ولا عودةَ المحدِّدِ اختياريًّا، ولا ادّعاءَ الحمايةِ بوجودِ اسمٍ في ملف.
+- **التغيير:** سجلٌّ مقيسٌ بـ22 جذرًا (20 gap · 2 protected) ورموزُ EW-PROT-* في الحارسِ 29؛ سياسةٌ لكلِّ فئةِ نقطةِ دخول (Proposed).
+- **Evidence:** الحارسُ PASS على الشجرةِ النظيفة؛ 8 طفراتٍ جديدةٍ (M7–M14) كلٌّ تُسقِطُ رمزَها؛ M1–M6 كما هي.
+- **Risk(s):** none — تغييرُ حارسٍ وسجلٍّ وسياسةٍ مقترحةٍ؛ لا يُغيّرُ سلوكَ تشغيل، ولا يفتحُ خطرًا ولا يُغلقُهُ.
+- **حدودٌ مُعلَنة:** driver-bot/main.ts لا يبني عبرَ buildAppWithEdge (FACT) — تركيبُ حدِّ السائقِ محميٌّ لكنهُ غيرُ حيّ؛ الحارسُ لا يُثبتُ مرورَ كلِّ مسارٍ بالمحدِّد (NOT VERIFIED) — يقعُ على اختبارِ الدليل.
+- **Deployment:** none.
+- **Next:** مراجعةُ Code Owner على الرأس؛ يُعادُ استهدافُ الفرعِ إلى main بعدَ دمجِ CLM-0892.
+---
 # 2026-12-30 — CLM-0892 — حدُّ معدلٍ قبلَ التحققِ على مساراتِ جلسةِ الحدّ
 - **Work Item(s):** M1-08 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.

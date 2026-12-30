@@ -155,6 +155,81 @@ PY
 _ew_door "الطفرةُ M6: URL سليمٌ في متغيّرٍ مجاورٍ وallowlistUrl نفسُها غائبةٌ تُسقِطُ [EW-ALLOWLIST-URL]" "[EW-ALLOWLIST-URL]" "[EW-ALLOWLIST-JSON]"
 _ew_restore
 
+# ── CLM-0893: سجلُّ حمايةِ نقاطِ الدخول (EW-PROT-*) ─────────────────────────
+EW_LEDGER="docs/07-security/EDGE_PROTECTION_LEDGER.json"
+EW_CE="packages/channel-edge/src/create-channel-edge.ts"
+cp "$EW_LEDGER" "$EW_BK/ledger.json"; cp "$EW_CE" "$EW_BK/ce.ts"
+_ew_restore_prot() { cp "$EW_BK/ledger.json" "$EW_LEDGER"; cp "$EW_BK/ce.ts" "$EW_CE"; _ew_restore; }
+
+_ew_ledger() {  # _ew_ledger <python يعدّلُ d>
+  python3 - "$EW_LEDGER" "$1" <<'PY'
+import json, sys
+p, code = sys.argv[1], sys.argv[2]
+d = json.load(open(p, encoding="utf-8"))
+exec(code)
+json.dump(d, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+PY
+}
+
+# M7: جذرٌ يستمعُ جديدٌ غيرُ مُدرَجٍ ⇒ [EW-PROT-UNLISTED]
+mkdir -p services/zz-gov-probe/src/http && printf 'export {};\n' > services/zz-gov-probe/src/http/server.ts
+_ew_door "الطفرةُ M7: خدمةٌ جديدةٌ تستمعُ بلا إدراجٍ في السجلِّ تُسقِطُ [EW-PROT-UNLISTED]" "[EW-PROT-UNLISTED]"
+rm -rf services/zz-gov-probe
+
+# M8: الاسمُ حاضرٌ في الملفِّ لكن خارجَ وسائطِ النداء ⇒ [EW-PROT-WIRING] (لا مطابقةَ كلمة)
+python3 - "$EW_CUST_EDGE" <<'PY'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1]); s = p.read_text(encoding="utf-8")
+s = s.replace("    ...createEdgeSessionRateLimiters(),\n", "", 1)
+s = s.replace("export function buildAppWithEdge", "const _unused = createEdgeSessionRateLimiters;\nexport function buildAppWithEdge", 1)
+p.write_text(s, encoding="utf-8")
+PY
+_ew_door "الطفرةُ M8: المحدِّدُ مُسمّىً في الملفِّ لا في وسائطِ createChannelEdge يُسقِطُ [EW-PROT-WIRING]" "[EW-PROT-WIRING]"
+_ew_restore_prot
+
+# M9: تعطيلٌ صريحٌ بعدَ الانتشار ⇒ [EW-PROT-OPTOUT]
+python3 - "$EW_DRV_EDGE" <<'PY'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1]); s = p.read_text(encoding="utf-8")
+s = s.replace("    ...createEdgeSessionRateLimiters(),\n", "    ...createEdgeSessionRateLimiters(),\n    preVerifyRateLimiter: undefined,\n", 1)
+p.write_text(s, encoding="utf-8")
+PY
+_ew_door "الطفرةُ M9: preVerifyRateLimiter: undefined في جذرٍ محميٍّ يُسقِطُ [EW-PROT-OPTOUT]" "[EW-PROT-OPTOUT]"
+_ew_restore_prot
+
+# M10: دليلٌ لا يشترطُ 429 ⇒ [EW-PROT-EVIDENCE]
+_ew_ledger 'next(e for e in d["roots"] if e["root"]=="bots/customer-bot/src/edge.ts")["evidence"]["must_contain"]=["/edge/session"]'
+_ew_door "الطفرةُ M10: دليلُ protected بلا toBe(429) يُسقِطُ [EW-PROT-EVIDENCE]" "[EW-PROT-EVIDENCE]"
+_ew_restore_prot
+
+# M11: استثناءٌ بلا قرار ⇒ [EW-PROT-EXEMPT]
+_ew_ledger 'e=next(e for e in d["roots"] if e["root"]=="services/audit/src/http/server.ts"); e.update(status="exempt", reason="داخليٌّ")'
+_ew_door "الطفرةُ M11: exempt بسببٍ قصيرٍ وبلا قرارٍ يُسقِطُ [EW-PROT-EXEMPT]" "[EW-PROT-EXEMPT]"
+_ew_restore_prot
+
+# M12: فجوةٌ فوقَ السقف ⇒ [EW-PROT-GAP-GROWTH] (تحويلُ جذرٍ محميٍّ إلى gap)
+_ew_ledger 'e=next(e for e in d["roots"] if e["root"]=="bots/driver-bot/src/edge.ts"); e.update(status="gap", missing=["rate-limit"], ref="probe")'
+_ew_door "الطفرةُ M12: فجوةٌ إضافيةٌ فوقَ السقفِ تُسقِطُ [EW-PROT-GAP-GROWTH]" "[EW-PROT-GAP-GROWTH]"
+_ew_restore_prot
+
+# M13: عودةُ المحدِّدِ اختياريًّا في الحزمة ⇒ [EW-PROT-OPTIONAL]
+python3 - "$EW_CE" <<'PY'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1]); s = p.read_text(encoding="utf-8")
+s = s.replace("readonly preVerifyRateLimiter: KeyedRateLimiter;", "readonly preVerifyRateLimiter?: KeyedRateLimiter;", 1)
+p.write_text(s, encoding="utf-8")
+PY
+_ew_door "الطفرةُ M13: preVerifyRateLimiter اختياريٌّ في createChannelEdge يُسقِطُ [EW-PROT-OPTIONAL]" "[EW-PROT-OPTIONAL]"
+_ew_restore_prot
+
+# M14: جذرٌ في السجلِّ لا وجودَ لهُ ⇒ [EW-PROT-STALE]
+_ew_ledger 'd["roots"].append({"root":"services/ghost/src/http/server.ts","class":"service-to-service","status":"gap","missing":["rate-limit"],"ref":"probe"})'
+_ew_door "الطفرةُ M14: جذرٌ ميّتٌ في السجلِّ يُسقِطُ [EW-PROT-STALE]" "[EW-PROT-STALE]"
+_ew_restore_prot
+
 # ضابطٌ موجبٌ: الشجرةُ النظيفةُ تُمرِّرُ الحارسَ.
 _ew_pass "الشجرةُ النظيفةُ تُمرِّرُ الحارسَ (لا جدارًا أعمى)"
 

@@ -1,0 +1,245 @@
+{
+  "schema": "wasla.edge-protection-ledger/v1",
+  "policy": "docs/02-architecture/ENTRY_POINT_PROTECTION_POLICY.md",
+  "guard": "scripts/checks/lib/edge_wiring_guard.py (الحارس 29 · EW-PROT-*)",
+  "rule_ar": "كلُّ جذرٍ يستمعُ مُدرَجٌ هنا. protected يتطلّبُ توصيلًا مقيسًا في الجذرِ ودليلَ اختبارِ 429. exempt يتطلّبُ سببًا وقرارًا. gap لا يزيدُ عددُهُ عن سقفِ الحارس.",
+  "roots": [
+    {
+      "root": "services/audit/src/http/server.ts",
+      "class": "service-to-service",
+      "status": "gap",
+      "missing": [
+        "rate-limit",
+        "rejection-audit-sink"
+      ],
+      "ref": "THREAT_MODEL §4.1 · E-02 (الجولة 04)"
+    },
+    {
+      "root": "services/billing/src/http/server.ts",
+      "class": "service-to-service",
+      "status": "gap",
+      "missing": [
+        "rate-limit",
+        "rejection-audit-sink"
+      ],
+      "ref": "THREAT_MODEL §4.1 · E-02 (الجولة 04)"
+    },
+    {
+      "root": "services/customers/src/http/server.ts",
+      "class": "service-to-service",
+      "status": "gap",
+      "missing": [
+        "rate-limit",
+        "rejection-audit-sink"
+      ],
+      "ref": "THREAT_MODEL §4.1 · E-02 (الجولة 04)"
+    },
+    {
+      "root": "services/delivery/src/http/server.ts",
+      "class": "service-to-service",
+      "status": "gap",
+      "missing": [
+        "rate-limit",
+        "rejection-audit-sink"
+      ],
+      "ref": "THREAT_MODEL §4.1 · E-02 (الجولة 04)"
+    },
+    {
+      "root": "services/dispatch/src/http/server.ts",
+      "class": "service-to-service",
+      "status": "gap",
+      "missing": [
+        "rate-limit",
+        "rejection-audit-sink"
+      ],
+      "ref": "THREAT_MODEL §4.1 · E-02 (الجولة 04)"
+    },
+    {
+      "root": "services/drivers/src/http/server.ts",
+      "class": "service-to-service",
+      "status": "gap",
+      "missing": [
+        "rate-limit",
+        "rejection-audit-sink"
+      ],
+      "ref": "THREAT_MODEL §4.1 · E-02 (الجولة 04)"
+    },
+    {
+      "root": "services/geography/src/http/server.ts",
+      "class": "service-to-service",
+      "status": "gap",
+      "missing": [
+        "rate-limit",
+        "rejection-audit-sink"
+      ],
+      "ref": "THREAT_MODEL §4.1 · E-02 (الجولة 04)"
+    },
+    {
+      "root": "services/identity/src/http/server.ts",
+      "class": "service-to-service",
+      "status": "gap",
+      "missing": [
+        "rate-limit",
+        "rejection-audit-sink"
+      ],
+      "ref": "THREAT_MODEL §4.1 · E-02 (الجولة 04)"
+    },
+    {
+      "root": "services/marketplace/src/http/server.ts",
+      "class": "service-to-service",
+      "status": "gap",
+      "missing": [
+        "rate-limit",
+        "rejection-audit-sink"
+      ],
+      "ref": "THREAT_MODEL §4.1 · E-02 (الجولة 04)"
+    },
+    {
+      "root": "services/matching/src/http/server.ts",
+      "class": "service-to-service",
+      "status": "gap",
+      "missing": [
+        "rate-limit",
+        "rejection-audit-sink"
+      ],
+      "ref": "THREAT_MODEL §4.1 · E-02 (الجولة 04)"
+    },
+    {
+      "root": "services/negotiations/src/http/server.ts",
+      "class": "service-to-service",
+      "status": "gap",
+      "missing": [
+        "rate-limit",
+        "rejection-audit-sink"
+      ],
+      "ref": "THREAT_MODEL §4.1 · E-02 (الجولة 04)"
+    },
+    {
+      "root": "services/orders/src/http/server.ts",
+      "class": "service-to-service",
+      "status": "gap",
+      "missing": [
+        "rate-limit",
+        "rejection-audit-sink"
+      ],
+      "ref": "THREAT_MODEL §4.1 · E-02 (الجولة 04)"
+    },
+    {
+      "root": "services/partners/src/http/server.ts",
+      "class": "service-to-service",
+      "status": "gap",
+      "missing": [
+        "rate-limit",
+        "rejection-audit-sink"
+      ],
+      "ref": "THREAT_MODEL §4.1 · E-02 (الجولة 04)"
+    },
+    {
+      "root": "services/reputation/src/http/server.ts",
+      "class": "service-to-service",
+      "status": "gap",
+      "missing": [
+        "rate-limit",
+        "rejection-audit-sink"
+      ],
+      "ref": "THREAT_MODEL §4.1 · E-02 (الجولة 04)"
+    },
+    {
+      "root": "services/search/src/http/server.ts",
+      "class": "service-to-service",
+      "status": "gap",
+      "missing": [
+        "rate-limit",
+        "rejection-audit-sink"
+      ],
+      "ref": "THREAT_MODEL §4.1 · E-02 (الجولة 04)"
+    },
+    {
+      "root": "services/subscriptions/src/http/server.ts",
+      "class": "service-to-service",
+      "status": "gap",
+      "missing": [
+        "rate-limit",
+        "rejection-audit-sink"
+      ],
+      "ref": "THREAT_MODEL §4.1 · E-02 (الجولة 04)"
+    },
+    {
+      "root": "services/support/src/http/server.ts",
+      "class": "service-to-service",
+      "status": "gap",
+      "missing": [
+        "rate-limit",
+        "rejection-audit-sink"
+      ],
+      "ref": "THREAT_MODEL §4.1 · E-02 (الجولة 04)"
+    },
+    {
+      "root": "services/delivery/src/core-bridge/main.ts",
+      "class": "signed-webhook",
+      "status": "gap",
+      "missing": [
+        "rate-limit"
+      ],
+      "ref": "THREAT_MODEL §4.1 · جرد الجولة 05"
+    },
+    {
+      "root": "services/observability/src/index.ts",
+      "class": "operator-read",
+      "status": "gap",
+      "missing": [
+        "rate-limit"
+      ],
+      "ref": "THREAT_MODEL §4.1 · جرد الجولة 05"
+    },
+    {
+      "root": "packages/bot-runtime/src/http/server.ts",
+      "class": "signed-webhook",
+      "status": "gap",
+      "missing": [
+        "rate-limit",
+        "pre-parse-secret-check"
+      ],
+      "ref": "THREAT_MODEL §4.1 · CLM-0870 (PR #141)"
+    },
+    {
+      "root": "bots/customer-bot/src/edge.ts",
+      "class": "pre-auth-session",
+      "status": "protected",
+      "wiring": {
+        "call": "createChannelEdge",
+        "keys": [
+          "createEdgeSessionRateLimiters",
+          "trustedProxies"
+        ]
+      },
+      "evidence": {
+        "file": "packages/channel-edge/src/__tests__/create-channel-edge.test.ts",
+        "must_contain": [
+          "toBe(429)",
+          "/edge/session"
+        ]
+      }
+    },
+    {
+      "root": "bots/driver-bot/src/edge.ts",
+      "class": "pre-auth-session",
+      "status": "protected",
+      "wiring": {
+        "call": "createChannelEdge",
+        "keys": [
+          "createEdgeSessionRateLimiters",
+          "trustedProxies"
+        ]
+      },
+      "evidence": {
+        "file": "packages/channel-edge/src/__tests__/create-channel-edge.test.ts",
+        "must_contain": [
+          "toBe(429)",
+          "/edge/session"
+        ]
+      },
+      "note": "التركيبُ محميٌّ، لكن مدخلَ driver-bot (main.ts) لا يبني عبرَ buildAppWithEdge اليوم، فالمسارُ غيرُ حيٍّ."
+    }
+  ]
+}
