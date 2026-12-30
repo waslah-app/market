@@ -17,6 +17,11 @@
      مقيسٍ داخلَ وسائطِ النداءِ نفسِهِ، وبدليلِ اختبارٍ يُثبتُ 429، وبلا تعطيلٍ صريح؛
      و`exempt` يتطلّبُ سببًا وقرارًا؛ و`gap` لا يتجاوزُ سقفًا ثابتًا هنا (لا يزيدُ أبدًا).
      ويُثبتُ أنّ `createChannelEdge` ما زالَ يفرضُ المحدِّدَين (لا عودةَ إلى الاختياري).
+  4. (CLM-0894 · ADR-081) الجذورُ تُكتشَفُ بمسحٍ عامٍّ لأنماطِ الاستماعِ لا بقائمةِ أسماء؛
+     الجذرُ مدخلُ العمليةِ، وprotected فقط إن كانت كلُّ أسطحِهِ protected؛ والسطحُ المحميُّ
+     يتطلّبُ أن يُطلقَ المدخلُ دالّةَ التركيبِ نفسَها، وأن يستوردَها دليلُ 429؛ ومسارُ وكيلٍ
+     production_open بلا حدٍّ لكلِّ مسارٍ مرفوض. الحدودُ: عدُّ أقواسٍ لا محلِّلُ TypeScript،
+     واكتشافٌ نصّيٌّ على أنماطٍ مسمّاة — فالبرهانُ السلوكيُّ هو الاختبارُ المربوط.
 
 المرجع: RENDER_TEST_ENVIRONMENT_PLAN (T1) · EDGE_ALLOWLIST.md · ADR-069 · CLM-0691 · CLM-0893.
 """
@@ -26,6 +31,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+from fnmatch import fnmatch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -38,15 +44,18 @@ EDGE = {
 LEDGER = ROOT / "docs" / "07-security" / "EDGE_PROTECTION_LEDGER.json"
 CHANNEL_EDGE = ROOT / "packages" / "channel-edge" / "src" / "create-channel-edge.ts"
 # السقفُ يُخفَّضُ فقط: كلُّ جذرٍ يُحمى يُنزِلُهُ في الدفعةِ نفسِها. رفعُهُ تغييرُ حارسٍ
-# يمرُّ بمراجعةِ مالكِ الشيفرة، لا تعديلُ سجلٍّ.
-GAP_CEILING = 20
-LISTENING_GLOBS = ("services/*/src/http/server.ts",)
-LISTENING_EXTRA = (
-    "services/delivery/src/core-bridge/main.ts",
-    "services/observability/src/index.ts",
-    "packages/bot-runtime/src/http/server.ts",
-)
+# يمرُّ بمراجعةِ مالكِ الشيفرة، لا تعديلُ سجلٍّ. (CLM-0894: 20→23 ليس نموًّا بل تصحيحٌ —
+# الاكتشافُ العامُّ وجدَ مداخلَ البوتاتِ الثلاثةِ كجذورٍ، والجذرُ صارَ protected فقط إن
+# كانت كلُّ أسطحِهِ protected؛ لم يُضَف سطحٌ مكشوفٌ جديد.)
+GAP_CEILING = 23
+# اكتشافٌ عامٌّ للمستمعين — لا أنماطَ ملفّاتٍ ثابتة.
+SCAN_TREES = ("services", "packages", "bots", "apps", "infra", "scripts", "tools")
+PRODUCTION_TREES = {"services", "bots", "apps", "infra"}
+SCAN_SUFFIXES = (".ts", ".mts", ".cts", ".js", ".mjs", ".cjs")
+SKIP_DIRS = {"node_modules", "dist", "build", "coverage", "__tests__", "__fixtures__", ".turbo"}
+LISTENER = re.compile(r"\.listen\s*\(|\bcreateServer\s*\(|\brunBotApp\s*\(|\bBun\.serve\s*\(|\bDeno\.serve\s*\(")
 EDGE_COMPOSITION_GLOB = "bots/*/src/edge.ts"
+ALLOWLIST_GLOB = "packages/channel-edge/allowlist/*.json"
 STATUSES = {"protected", "exempt", "gap"}
 # تعطيلٌ صريحٌ داخلَ جذرٍ محميٍّ — يُرفضُ ولو بقيَ الاسمُ حاضرًا.
 OPT_OUT = re.compile(
@@ -177,7 +186,12 @@ def check_allowlist(bot: str, edge_path: Path) -> None:
 
 
 def call_arguments(src: str, callee: str) -> list[str]:
-    """وسائطُ كلِّ نداءٍ لـ`callee(` حتى القوسِ المُغلِقِ المطابق (لا مطابقةَ نصٍّ في الملفِّ كلِّه)."""
+    """وسائطُ كلِّ نداءٍ لـ`callee(` حتى القوسِ المُغلِقِ المطابق.
+
+    حدٌّ مُعلَنٌ: عدُّ أقواسٍ لا محلِّلُ TypeScript — قوسٌ داخلَ سلسلةٍ نصّيةٍ يُربكُهُ.
+    فهو فحصُ توصيلٍ بنيويٌّ لا برهانُ سلوك؛ البرهانُ هو اختبارُ 429 المربوطُ بالتركيبِ
+    نفسِهِ (EW-PROT-EVIDENCE-LINK) لا هذا العدّ.
+    """
     spans: list[str] = []
     for m in re.finditer(rf"\b{re.escape(callee)}\s*\(", src):
         depth, i = 1, m.end()
@@ -191,11 +205,127 @@ def call_arguments(src: str, callee: str) -> list[str]:
     return spans
 
 
-def listening_roots() -> set[str]:
-    found = {str(p.relative_to(ROOT)) for g in LISTENING_GLOBS for p in ROOT.glob(g)}
-    found |= {r for r in LISTENING_EXTRA if (ROOT / r).is_file()}
-    found |= {str(p.relative_to(ROOT)) for p in ROOT.glob(EDGE_COMPOSITION_GLOB)}
+def _is_scanned(rel: str) -> bool:
+    parts = rel.split("/")
+    if any(x in SKIP_DIRS for x in parts):
+        return False
+    name = parts[-1]
+    if not name.endswith(SCAN_SUFFIXES) or name.endswith(".d.ts"):
+        return False
+    return not re.search(r"\.(test|spec)\.[cm]?[tj]s$", name)
+
+
+def discovered_listeners(non_production: list[str]) -> set[str]:
+    """اكتشافٌ عامٌّ لا قائمةٌ ثابتة: كلُّ ملفٍّ إنتاجيٍّ يستمعُ أو يُطلقُ مستمعًا."""
+    found: set[str] = set()
+    for tree in SCAN_TREES:
+        base = ROOT / tree
+        if not base.is_dir():
+            continue
+        for p in base.rglob("*"):
+            if not p.is_file():
+                continue
+            rel = str(p.relative_to(ROOT))
+            if not _is_scanned(rel) or any(fnmatch(rel, g) for g in non_production):
+                continue
+            try:
+                src = strip_comments(p.read_text(encoding="utf-8"))
+            except (OSError, UnicodeDecodeError):
+                continue
+            if LISTENER.search(src):
+                found.add(rel)
     return found
+
+
+def _imports_from(src: str, name: str, importer: Path, target: Path) -> bool:
+    """هل يستوردُ `importer` الاسمَ `name` من وحدةٍ تُحَلُّ إلى `target` نفسِها؟"""
+    for m in re.finditer(r'import\s*\{([^}]*)\}\s*from\s*"(\.{1,2}/[^"]+)"', src):
+        names = {x.strip().split(" as ")[0].strip() for x in m.group(1).split(",")}
+        if name not in names:
+            continue
+        spec = re.sub(r"\.js$", ".ts", m.group(2))
+        if (importer.parent / spec).resolve() == target.resolve():
+            return True
+    return False
+
+
+def check_surface(root: str, s: dict, roots: set[str]) -> str:
+    name = f"{root}#{s.get('surface', '?')}"
+    status = s.get("status")
+    if status not in {"protected", "gap"}:
+        fail("EW-PROT-STATUS", f"{name}: حالةُ سطحٍ غيرُ معروفةٍ {status!r}")
+        return "gap"
+    via = s.get("via")
+    if via is not None and via not in roots:
+        fail("EW-PROT-STALE", f"{name}: via يُشيرُ إلى غيرِ جذرٍ في السجلّ: {via}")
+    if status == "gap":
+        return "gap"
+    comp_rel, launch = s.get("composition"), s.get("launch")
+    if not comp_rel or not launch or not (ROOT / comp_rel).is_file():
+        fail("EW-PROT-ENTRY", f"{name}: protected بلا composition/launch موجودَين")
+        return "gap"
+    comp = ROOT / comp_rel
+    entry = ROOT / root
+    entry_src = strip_comments(entry.read_text(encoding="utf-8"))
+    comp_src = strip_comments(comp.read_text(encoding="utf-8"))
+    # (1) المدخلُ الفعليُّ يُطلقُ دالّةَ التركيبِ نفسَها — لا مجرّدَ وجودِ ملفٍّ مُركَّب.
+    if not re.search(rf"\bexport\s+(async\s+)?function\s+{re.escape(launch)}\b", comp_src):
+        fail("EW-PROT-ENTRY", f"{name}: {comp_rel} لا يُصدِّرُ {launch}")
+    elif not _imports_from(entry_src, launch, entry, comp):
+        fail("EW-PROT-ENTRY", f"{name}: المدخلُ لا يستوردُ {launch} من {comp_rel}")
+    elif not any(re.search(rf"\b{re.escape(launch)}\b", a) for a in call_arguments(entry_src, "runBotApp")):
+        fail("EW-PROT-ENTRY", f"{name}: runBotApp في المدخلِ لا يُطلقُ {launch} — التركيبُ غيرُ موصولٍ بالعمليةِ الحيّة")
+    else:
+        ok(f"{name}: المدخلُ يُطلقُ {launch} من {comp_rel}")
+    # (2) نداءُ التركيبِ يحملُ المحدِّدَين في وسائطِهِ.
+    wiring = s.get("wiring") or {}
+    callee, keys = wiring.get("call"), wiring.get("keys") or []
+    if not callee or not keys:
+        fail("EW-PROT-WIRING", f"{name}: protected بلا wiring.call/keys")
+    else:
+        spans = call_arguments(comp_src, callee)
+        if not spans:
+            fail("EW-PROT-WIRING", f"{name}: لا نداءَ لـ{callee} في {comp_rel}")
+        elif not any(all(re.search(rf"\b{re.escape(k)}\b", sp) for k in keys) for sp in spans):
+            fail("EW-PROT-WIRING", f"{name}: نداءُ {callee} لا يحملُ {', '.join(keys)} في وسائطِهِ")
+        else:
+            ok(f"{name}: {callee} يحملُ {', '.join(keys)}")
+    if OPT_OUT.search(comp_src):
+        fail("EW-PROT-OPTOUT", f"{name}: تعطيلٌ صريحٌ لمحدِّدٍ في تركيبٍ protected")
+    if GLOBAL_BUCKET.search(comp_src):
+        fail("EW-PROT-UNKEYED", f"{name}: دلوٌ عامٌّ بلا مفتاح لا يحقّقُ السياسة")
+    # (3) الدليلُ مربوطٌ بالتركيبِ نفسِهِ: يستوردُ launch من composition ويشترطُ 429.
+    ev = s.get("evidence") or {}
+    ev_path = ROOT / str(ev.get("file", ""))
+    needles = ev.get("must_contain") or []
+    if not ev.get("file") or not ev_path.is_file() or "toBe(429)" not in needles:
+        fail("EW-PROT-EVIDENCE", f"{name}: دليلٌ غائبٌ أو لا يشترطُ toBe(429)")
+        return "protected"
+    body = ev_path.read_text(encoding="utf-8")
+    if not _imports_from(strip_comments(body), launch, ev_path, comp):
+        fail("EW-PROT-EVIDENCE-LINK", f"{name}: الدليلُ {ev['file']} لا يستوردُ {launch} من {comp_rel} — 429 غيرُ مربوطٍ بهذا التركيب")
+    missing = [n for n in needles if n not in body]
+    if missing:
+        fail("EW-PROT-EVIDENCE", f"{name}: الدليلُ {ev['file']} لا يحوي {missing}")
+    else:
+        ok(f"{name}: دليلُ 429 مربوطٌ بالتركيبِ في {ev['file']}")
+    return "protected"
+
+
+def check_proxy_routes() -> None:
+    """مسارٌ مفتوحٌ غيرُ مُدرَجٍ بحدٍّ هو مسارٌ بلا حدّ (نمطُ Move Pro · ADR-0139)."""
+    for p in sorted(ROOT.glob(ALLOWLIST_GLOB)):
+        try:
+            entries = json.loads(p.read_text(encoding="utf-8")).get("entries", [])
+        except (OSError, ValueError, AttributeError):
+            continue  # صلاحيةُ JSON يقيسُها EW-ALLOWLIST-JSON
+        opened = [e.get("path", "?") for e in entries if isinstance(e, dict) and e.get("production_open")]
+        if opened:
+            fail(
+                "EW-PROT-ROUTE-UNLIMITED",
+                f"{p.relative_to(ROOT)}: production_open بلا حدٍّ لكلِّ مسار في مسارِ الوكيل: {opened}",
+            )
+    ok("لا مسارَ وكيلٍ مفتوحٌ بلا حدّ")
 
 
 def check_protection_ledger() -> None:
@@ -220,11 +350,26 @@ def check_protection_ledger() -> None:
         if root in seen:
             fail("EW-PROT-DUP", f"جذرٌ مكرَّرٌ في السجلّ: {root}")
         seen[root] = e
-    live = listening_roots()
+    # الاستثناءاتُ غيرُ الإنتاجيةِ: سببٌ وقرارٌ، ولا تمسُّ شجرةً إنتاجية.
+    globs: list[str] = []
+    for np in ledger.get("non_production") or []:
+        g = str(np.get("glob", ""))
+        if not g or len(str(np.get("reason", "")).split()) < 8 or not str(np.get("decision", "")).strip():
+            fail("EW-PROT-NONPROD", f"استثناءٌ غيرُ إنتاجيٍّ بلا glob/سبب (≥ 8 كلمات)/قرار: {np!r}")
+            continue
+        if g.split("/")[0] in PRODUCTION_TREES:
+            fail("EW-PROT-NONPROD", f"استثناءٌ يمسُّ شجرةً إنتاجيةً كاملة: {g}")
+            continue
+        hit = [r for r in seen if fnmatch(r, g)]
+        if hit:
+            fail("EW-PROT-NONPROD", f"الاستثناءُ {g} يُغطّي جذرًا في السجلّ: {hit}")
+        globs.append(g)
+    live = discovered_listeners(globs)
     for root in sorted(live - set(seen)):
-        fail("EW-PROT-UNLISTED", f"جذرٌ يستمعُ وليس في السجلّ: {root} — أدرجْهُ protected أو exempt أو gap")
+        fail("EW-PROT-UNLISTED", f"ملفٌّ يستمعُ وليس في السجلّ: {root} — أدرجْهُ جذرًا")
     for root in sorted(set(seen) - live):
-        fail("EW-PROT-STALE", f"جذرٌ في السجلِّ لا وجودَ لهُ: {root}")
+        fail("EW-PROT-STALE", f"جذرٌ في السجلِّ لا يستمعُ أو لا وجودَ لهُ: {root}")
+    compositions: set[str] = set()
     gaps = 0
     for root, e in sorted(seen.items()):
         status = e.get("status")
@@ -233,53 +378,36 @@ def check_protection_ledger() -> None:
             continue
         if not isinstance(e.get("class"), str) or not e["class"]:
             fail("EW-PROT-CLASS", f"{root}: بلا فئةِ نقطةِ دخول")
-        if status == "gap":
-            gaps += 1
-            if not e.get("missing") or not e.get("ref"):
-                fail("EW-PROT-GAP-REF", f"{root}: gap يتطلّبُ missing وref")
-            continue
         if status == "exempt":
             reason = str(e.get("reason", ""))
             if len(reason.split()) < 8 or not str(e.get("decision", "")).strip():
                 fail("EW-PROT-EXEMPT", f"{root}: الاستثناءُ يتطلّبُ سببًا (≥ 8 كلمات) وقرارًا مُسمّى")
             continue
-        # protected
-        path = ROOT / root
-        if not path.is_file():
-            continue
-        src = strip_comments(path.read_text(encoding="utf-8"))
-        wiring = e.get("wiring") or {}
-        callee, keys = wiring.get("call"), wiring.get("keys") or []
-        if not callee or not keys:
-            fail("EW-PROT-WIRING", f"{root}: protected بلا wiring.call/keys")
-        else:
-            spans = call_arguments(src, callee)
-            if not spans:
-                fail("EW-PROT-WIRING", f"{root}: لا نداءَ لـ{callee} في الجذر")
-            elif not any(all(re.search(rf"\b{re.escape(k)}\b", sp) for k in keys) for sp in spans):
-                fail("EW-PROT-WIRING", f"{root}: نداءُ {callee} لا يحملُ {', '.join(keys)} في وسائطِهِ")
-            else:
-                ok(f"{root}: {callee} يحملُ {', '.join(keys)}")
-        if OPT_OUT.search(src):
-            fail("EW-PROT-OPTOUT", f"{root}: تعطيلٌ صريحٌ لمحدِّدٍ في جذرٍ protected")
-        if GLOBAL_BUCKET.search(src):
-            fail("EW-PROT-UNKEYED", f"{root}: دلوٌ عامٌّ بلا مفتاح لا يحقّقُ السياسة")
-        ev = e.get("evidence") or {}
-        ev_path = ROOT / str(ev.get("file", ""))
-        needles = ev.get("must_contain") or []
-        if not ev.get("file") or not ev_path.is_file() or "toBe(429)" not in needles:
-            fail("EW-PROT-EVIDENCE", f"{root}: دليلٌ غائبٌ أو لا يشترطُ toBe(429)")
-        else:
-            body = ev_path.read_text(encoding="utf-8")
-            missing = [n for n in needles if n not in body]
-            if missing:
-                fail("EW-PROT-EVIDENCE", f"{root}: الدليلُ {ev['file']} لا يحوي {missing}")
-            else:
-                ok(f"{root}: دليلُ 429 حاضرٌ في {ev['file']}")
+        if status == "gap":
+            gaps += 1
+            if not e.get("ref"):
+                fail("EW-PROT-GAP-REF", f"{root}: gap يتطلّبُ ref إلى الدليلِ الخاصّ")
+        surfaces = e.get("surfaces") or []
+        results = []
+        if (ROOT / root).is_file():
+            for s in surfaces:
+                if not isinstance(s, dict):
+                    fail("EW-PROT-JSON", f"{root}: سطحٌ غيرُ صالح {s!r}")
+                    continue
+                if s.get("composition"):
+                    compositions.add(str(s["composition"]))
+                results.append(check_surface(root, s, set(seen)))
+        # الجذرُ protected فقط إن كانت كلُّ أسطحِهِ protected (لا سطحَ مُعلنٌ = لا برهان).
+        if status == "protected" and (not results or any(r != "protected" for r in results)):
+            fail("EW-PROT-ROOT-STATUS", f"{root}: protected وفيهِ سطحٌ غيرُ محميٍّ أو بلا أسطحٍ مُثبَتة")
+    for comp in sorted(str(p.relative_to(ROOT)) for p in ROOT.glob(EDGE_COMPOSITION_GLOB)):
+        if comp not in compositions:
+            fail("EW-PROT-UNLISTED", f"تركيبُ حدٍّ غيرُ منسوبٍ إلى سطحٍ في مدخلٍ: {comp}")
     if gaps > GAP_CEILING:
         fail("EW-PROT-GAP-GROWTH", f"الفجواتُ {gaps} > السقفِ {GAP_CEILING} — لا يُضافُ جذرٌ غيرُ محميٍّ")
     else:
         ok(f"الفجواتُ {gaps} ≤ السقفِ {GAP_CEILING}")
+    check_proxy_routes()
     # المحدِّدانِ ما زالا إلزاميَّين في الحزمة
     ce = strip_comments(must_read(CHANNEL_EDGE, "create-channel-edge.ts"))
     if re.search(r"readonly\s+(rateLimiter|preVerifyRateLimiter)\s*\?\s*:", ce) or "EDGE_RATE_LIMITER_REQUIRED" not in ce:

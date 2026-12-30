@@ -7,6 +7,7 @@
  */
 
 import { FakeIdentityBootstrap, MockChannelAdapter } from "@wasla/channel-core";
+import { EDGE_SESSION_RATE_LIMIT_POLICY } from "@wasla/channel-edge";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { buildAppWithEdge } from "../edge.js";
@@ -69,5 +70,61 @@ describe("تركيبُ الحدِّ يُغلقُ على env الترتيبِ ل�
     } finally {
       delete process.env.WASLA_EDGE_ENABLED;
     }
+  });
+});
+
+/**
+ * E-01 (CLM-0894) — الدليلُ مربوطٌ بجذرِ التركيبِ نفسِهِ: `buildAppWithEdge` كما يُطلقُهُ
+ * `main.ts`، لا `createChannelEdge` معزولًا. لو أُسقطَ المحدِّدُ من التركيبِ لرفضَ
+ * الإقلاعُ؛ ولو استُبدلَ بمحدِّدٍ لا يحدُّ لعادتِ الطلباتُ كلُّها 400 وسقطَ هذا الاختبار.
+ * العدُّ لكلِّ نسخةٍ (ذاكرةُ العملية) — لا يُثبتُ هذا الاختبارُ حدًّا مشتركًا بين نسخ.
+ */
+describe("حدُّ المعدلِ قبلَ التحققِ في التركيبِ الحيِّ (E-01)", () => {
+  const CAPACITY = EDGE_SESSION_RATE_LIMIT_POLICY.preVerifyPerAddress.capacity;
+  let savedEnabled: string | undefined;
+  beforeEach(() => {
+    savedEnabled = process.env.WASLA_EDGE_ENABLED;
+    delete process.env.WASLA_EDGE_ENABLED;
+  });
+  afterEach(() => {
+    if (savedEnabled !== undefined) process.env.WASLA_EDGE_ENABLED = savedEnabled;
+  });
+
+  it("N+1 طلبًا مشوَّهًا من عنوانٍ واحدٍ إلى /edge/session ⇒ 429، ويشتركُ /edge/session/logout في الدلو", async () => {
+    const app = build(ENV);
+    for (let i = 0; i < CAPACITY; i++) {
+      const res = await app.inject({
+        method: "POST",
+        url: "/edge/session",
+        payload: { init_data: "malformed" },
+        remoteAddress: "203.0.113.7",
+        // انتحالُ XFF لا يُغيّرُ المفتاحَ: لا وكيلَ موثوقًا في هذا التركيب.
+        headers: { "x-forwarded-for": `198.51.100.${i}` },
+      });
+      expect(res.statusCode).not.toBe(429);
+    }
+    const over = await app.inject({
+      method: "POST",
+      url: "/edge/session",
+      payload: { init_data: "malformed" },
+      remoteAddress: "203.0.113.7",
+      headers: { "x-forwarded-for": "198.51.100.250" },
+    });
+    expect(over.statusCode).toBe(429);
+    const logout = await app.inject({
+      method: "POST",
+      url: "/edge/session/logout",
+      payload: {},
+      remoteAddress: "203.0.113.7",
+    });
+    expect(logout.statusCode).toBe(429);
+    // الحدُّ لكلِّ مفتاحٍ لا دلوٌ عامّ: عنوانٌ آخرُ لا يرثُ الرفض.
+    const other = await app.inject({
+      method: "POST",
+      url: "/edge/session",
+      payload: { init_data: "malformed" },
+      remoteAddress: "203.0.113.8",
+    });
+    expect(other.statusCode).not.toBe(429);
   });
 });
