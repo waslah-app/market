@@ -15,7 +15,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { createChannelEdge } from "@wasla/channel-edge";
+import { createChannelEdge, createEdgeSessionRateLimiters } from "@wasla/channel-edge";
 
 describe("app-edge-e2e — سقالةُ الأدلةِ (CLM-0524)", () => {
   it("E-09: مسارٌ غيرُ مدرجٍ يُردُّ بـ404 من الحدِّ ولا نداءَ خلفيًّا", async () => {
@@ -23,6 +23,7 @@ describe("app-edge-e2e — سقالةُ الأدلةِ (CLM-0524)", () => {
     // فلا مسارَ حيًّا يُفتحُ في هذهِ المرحلةِ. والدليلُ أنّ التركيبَ لا
     // يُسجِّلُ شيئًا حيًّا: `enabled=false` في الإنتاجِ.
     const additions = createChannelEdge({
+      ...createEdgeSessionRateLimiters(),
       surface: {
         actorType: "customer",
         botToken: "1234567890:AaBbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRr",

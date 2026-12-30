@@ -11,7 +11,11 @@
  */
 
 import { buildBotApp, type BotApp, type BotRuntimeOverrides } from "@wasla/bot-runtime";
-import { createChannelEdge } from "@wasla/channel-edge";
+import {
+  createChannelEdge,
+  createEdgeSessionRateLimiters,
+  parseTrustedProxies,
+} from "@wasla/channel-edge";
 import { CHANNEL_SESSION_EDGE_SCOPES } from "@wasla/bot-runtime";
 import {
   createServiceRequestSigner,
@@ -104,6 +108,11 @@ export function buildAppWithEdge(overrides?: CustomerBotEdgeOverrides): BotApp {
     WASLA_SERVICE_AUTH_ACTIVE_KID: env.WASLA_SERVICE_AUTH_ACTIVE_KID,
   });
   const edge = createChannelEdge({
+    // §4.2 (E-01): حدّا المعدلِ إلزاميّان — قبلَ التحققِ بالعنوانِ وبعدَهُ بالمستخدم.
+    // العنوانُ يُحَلُّ من نظيرِ المقبس، ولا يُقرأُ X-Forwarded-For إلا من وكيلٍ
+    // مُصرَّحٍ بهِ في WASLA_EDGE_TRUSTED_PROXIES (فارغٌ افتراضيًّا).
+    ...createEdgeSessionRateLimiters(),
+    trustedProxies: parseTrustedProxies(env.WASLA_EDGE_TRUSTED_PROXIES),
     surface: {
       actorType: "customer",
       botToken: env.CUSTOMER_BOT_TOKEN ?? "",

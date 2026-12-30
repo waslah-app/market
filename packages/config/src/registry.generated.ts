@@ -32,7 +32,7 @@ export interface EnvVarSpec {
   readonly ownerItem: string;
 }
 
-/** كلُّ متغيّرٍ مقروءٍ في الشجرةِ: 131 متغيّراً. */
+/** كلُّ متغيّرٍ مقروءٍ في الشجرةِ: 132 متغيّراً. */
 export const ENV_REGISTRY: readonly EnvVarSpec[] = [
   {
     name: "BILLING_DATABASE_URL",
@@ -1135,6 +1135,16 @@ export const ENV_REGISTRY: readonly EnvVarSpec[] = [
     ownerItem: "M3-09",
   },
   {
+    name: "WASLA_EDGE_TRUSTED_PROXIES",
+    type: "csv",
+    required: "optional",
+    secret: false,
+    default: null,
+    scopes: ["runtime"],
+    readerCount: 2,
+    ownerItem: "M3-09",
+  },
+  {
     name: "WASLA_OBS_ENVIRONMENT",
     type: "string",
     required: "conditional",
@@ -1458,6 +1468,7 @@ export const ENV_VAR_NAMES = [
   "WASLA_CORE_URL",
   "WASLA_CORE_WEBHOOK_SECRET",
   "WASLA_EDGE_ENABLED",
+  "WASLA_EDGE_TRUSTED_PROXIES",
   "WASLA_OBS_ENVIRONMENT",
   "WASLA_PG_CONNECT_TIMEOUT_MS",
   "WASLA_PG_POOL_MAX",
