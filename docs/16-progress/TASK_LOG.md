@@ -1,4 +1,4 @@
-# 2026-12-30 — CLM-0896 — حدُّ partners: فاعلٌ موقَّع، إصدارٌ معطَّل، سلطةُ إشراف
+# 2026-12-30 — CLM-0896 · CLM-0897 — حدُّ partners: فاعلٌ موقَّع، إصدارٌ معطَّل، سلطةُ إشراف
 - **Work Item(s):** M5-14 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
 - **Owner:** @vvxuu (agent:perplexity)
@@ -10,6 +10,7 @@
 - **Risk(s):** none جديد. تعليقُ المتاجرِ عبرَ `partners` مرفوضٌ في الإنتاجِ حتى يُمرَّرَ منفذُ سلطةٍ (BLOCKED_BY_DEPENDENCY)؛ `checkUsage` و`deliverWebhook` بلا مُنادٍ إنتاجيٍّ فلا يُدَّعى إنفاذُهما.
 - **حدودٌ مُعلَنة:** اختباراتُ PostgreSQL وe2e تعملُ في CI وحدَهُ (NOT TESTED محليًّا)؛ الخدمةُ بلا مدخلٍ تشغيليٍّ (Caddy 503).
 - **Deployment:** none.
+- **CLM-0897:** توسيعُ النطاقِ إلى `docs/12-testing/APP_PORT_WIRING.md` و`BASELINE.json`/`BASELINE.txt`/`baseline-sources/` (WORK_CLAIM_RULE §6).
 - **Next:** مراجعةُ Code Owner.
 ---
 # 2026-12-29 — CLM-0890 — مانيفستُ النسخِ الاحتياطيِّ لا يدّعي RPO
