@@ -7,4 +7,16 @@
  */
 
 export * from "./types.js";
-export { createChannelEdge } from "./create-channel-edge.js";
+export { createChannelEdge, type ChannelEdgeOptions, type EdgeRateLimiter } from "./create-channel-edge.js";
+export {
+  createInMemoryKeyedRateLimiter,
+  EDGE_SESSION_RATE_LIMIT_POLICY,
+  parseTrustedProxies,
+  resolveClientAddress,
+  UNRESOLVED_CLIENT_KEY,
+  type ClientAddressSource,
+  type KeyedRateLimiter,
+  type KeyedRateLimiterOptions,
+  type RateLimitDecision,
+} from "./rate-limit.js";
+export { createEdgeSessionRateLimiters, createUserRateLimiter } from "./user-rate-limit.js";

@@ -24,6 +24,10 @@ import {
   type VerifiedInitData,
 } from "@wasla/telegram-adapter";
 import type { EdgeActorType, EdgeSurface } from "./types.js";
+import {
+  resolveClientAddress,
+  type KeyedRateLimiter,
+} from "./rate-limit.js";
 
 /** بناءُ إضافاتِ الحدِّ على تطبيقِ Fastifyِ مُركَّبٍ في `createBotApp`. */
 export interface ChannelEdgeOptions {
@@ -54,8 +58,22 @@ export interface ChannelEdgeOptions {
   readonly allowedOrigins: readonly string[];
   /** ساعةٌ الآنَ — تُستعملُ في الفحصِ لا في التوقيعِ (نفسُ مفاتيحِ الروبوتِ). */
   readonly now?: () => Date;
-  /** عدَّادُ المعدلِ على `POST /edge/session` لكلِ `telegram_user_id`. */
-  readonly rateLimiter?: EdgeRateLimiter;
+  /**
+   * عدَّادُ المعدلِ على `POST /edge/session` لكلِ `telegram_user_id` — بعدَ
+   * التحقق. **إلزاميٌّ** في كلِّ بيئةٍ: لا تعطيلَ صامتًا لأنَّ البيئةَ ليست إنتاجًا،
+   * والاختبارُ يحقنُ عدّادًا صريحًا.
+   */
+  readonly rateLimiter: EdgeRateLimiter;
+  /**
+   * حدٌّ **قبلَ** أيِّ تحققٍ مُكلِف على مساراتِ الجلسة، مفتاحُهُ عنوانُ العميلِ
+   * المُحَلُّ بـ`resolveClientAddress`. إلزاميٌّ في كلِّ بيئة.
+   */
+  readonly preVerifyRateLimiter: KeyedRateLimiter;
+  /**
+   * الوكلاءُ الموثوقون حرفيًّا. فارغٌ افتراضيًّا ⇒ `X-Forwarded-For` مُهمَلٌ دائمًا
+   * والمفتاحُ عنوانُ نظيرِ المقبس.
+   */
+  readonly trustedProxies?: ReadonlySet<string>;
 }
 
 /** منفذُ إصدارِ الجلسةِ — يُمرَّرُ من التركيبِ لا من هنا. */
@@ -141,6 +159,15 @@ export function createChannelEdge(options: ChannelEdgeOptions): ChannelEdgeAddit
     // بترويسةٍ ولا بإعادةِ كتابةٍ.
     return { apply: () => undefined, enabled: false };
   }
+  // فشلٌ مغلقٌ عند التركيب (لا عند الطلب) ولكلِّ بيئة: الحدُّ المُفعَّلُ لا يُركَّبُ
+  // بلا حدَّي المعدل. وهذا مستقلٌّ عن مفاتيحِ هويةِ الخدمة (RISK-0059): غيابُ
+  // المفاتيحِ شيءٌ وغيابُ المحددِ شيءٌ آخر.
+  if (typeof options.rateLimiter?.check !== "function") {
+    throw new Error("EDGE_RATE_LIMITER_REQUIRED: rateLimiter مطلوبٌ لتفعيلِ الحدّ");
+  }
+  if (typeof options.preVerifyRateLimiter?.take !== "function") {
+    throw new Error("EDGE_RATE_LIMITER_REQUIRED: preVerifyRateLimiter مطلوبٌ لتفعيلِ الحدّ");
+  }
   const now = options.now ?? (() => new Date());
   const surface = options.surface;
   return {
@@ -167,6 +194,7 @@ function applySessionRoutes(
   surface: EdgeSurface,
   now: () => Date,
 ): void {
+  const trustedProxies = options.trustedProxies ?? new Set<string>();
   // POST /edge/session — إصدارُ جلسةٍ من `initData` موقَّعٍ (ADR-069 §2.1).
   app.post(
     "/edge/session",
@@ -174,6 +202,9 @@ function applySessionRoutes(
     // موقَّعٌ بسرِّ الروبوتِ) لا برمزِ خدمةٍ — فهو «open» لحاجزِ الإضافةِ لا للعالمِ.
     { config: { serviceIdentity: "open" } },
     async (request, reply) => {
+    // §4.2: الحدُّ قبلَ التحقق — قبلَ HMAC وقبلَ أيِّ عملٍ آخر.
+    const clientAddress = resolveClientAddress(request, trustedProxies);
+    if (rejectIfLimited(request, reply, options.preVerifyRateLimiter, clientAddress)) return;
     assertAllowedOrigin(request, options.allowedOrigins);
     const body = request.body as { init_data?: unknown };
     const raw = typeof body?.init_data === "string" ? body.init_data : "";
@@ -198,7 +229,8 @@ function applySessionRoutes(
     if (!user || typeof user.id !== "number" || user.id <= 0) {
       return deny(reply, 401, "EDGE_INIT_DATA_INVALID", "init_data مفقود user.id");
     }
-    if (options.rateLimiter && !options.rateLimiter.check(user.id, request.ip)) {
+    if (!options.rateLimiter.check(user.id, clientAddress)) {
+      request.log.warn({ code: "EDGE_RATE_LIMITED", stage: "post_verify" }, "رُفض طلب جلسة لتجاوز الحد");
       return deny(reply, 429, "EDGE_RATE_LIMITED", "تجاوز حد المعدل");
     }
     const issued = await options.issueSession({
@@ -227,6 +259,9 @@ function applySessionRoutes(
     "/edge/session/logout",
     { config: { serviceIdentity: "open" } },
     async (request, reply) => {
+    // الحدُّ قبلَ نداءِ سحبِ الجلسةِ (نداءٌ مُوقَّعٌ إلى identity).
+    const clientAddress = resolveClientAddress(request, trustedProxies);
+    if (rejectIfLimited(request, reply, options.preVerifyRateLimiter, clientAddress)) return;
     assertAllowedOrigin(request, options.allowedOrigins);
     const authorization = request.headers.authorization;
     if (!authorization?.startsWith("Bearer ")) {
@@ -431,6 +466,27 @@ async function proxyRequest(
 }
 
 /** ردُّ الرفضِ — لا سببَ داخليًّا ولا رمزَ ولا بصمةَ. */
+/**
+ * يفحصُ حدَّ ما قبلَ التحقق؛ يُرجعُ `true` إن رُفضَ الطلبُ وأُرسلَ 429.
+ * السجلُّ لا يحملُ العنوانَ ولا الجسم — رمزُ الرفضِ والمرحلةُ فقط.
+ */
+function rejectIfLimited(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  limiter: KeyedRateLimiter,
+  key: string,
+): boolean {
+  const decision = limiter.take(key);
+  if (decision.allowed) return false;
+  request.log.warn(
+    { code: "EDGE_RATE_LIMITED", stage: "pre_verify", route: request.routeOptions.url },
+    "رُفض طلب قبل التحقق لتجاوز الحد",
+  );
+  reply.header("Retry-After", String(decision.retryAfterSeconds));
+  deny(reply, 429, "EDGE_RATE_LIMITED", "تجاوز حد المعدل");
+  return true;
+}
+
 function deny(reply: FastifyReply, status: number, code: string, message: string): void {
   reply.status(status).send({ code, message });
 }
