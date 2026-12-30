@@ -1,14 +1,14 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2026-12-30T09:38:09Z",
+  "generated_at": "2026-12-30T10:27:00Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "3875d12f8fb2bc4d78c0c82779902e39fa4b9c3e",
-    "branch": "sec/bot-ingress-rate-limit",
+    "commit": "0f6c4872502923ee5d7303e73ca8cbf9a8ac6804",
+    "branch": "sec/service-ingress-rate-limit-batch1",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",
-    "tracked_files": 4087
+    "tracked_files": 4096
   },
   "env": {
     "node": "v26.15.0",
@@ -26,7 +26,7 @@
     "packages": 76,
     "packages_with_typecheck": 72,
     "packages_with_test": 76,
-    "test_files_tracked": 620,
+    "test_files_tracked": 625,
     "ci_jobs": 14,
     "ci_allow_failure": 0,
     "governance_checks": 30,
@@ -34,13 +34,13 @@
   },
   "dynamic": {
     "measured": true,
-    "source": "docs/12-testing/baseline-sources/2026-12-30-baseline-measure-run-52720862910-main-3875d12f.txt",
-    "tests_passed": 6557,
-    "test_files_executed": 463,
-    "governance_suite_cases": 920,
+    "source": "docs/12-testing/baseline-sources/2026-12-30-baseline-measure-run-52728912765-main-0f6c4872.txt",
+    "tests_passed": 6571,
+    "test_files_executed": 468,
+    "governance_suite_cases": 924,
     "governance_suite_failed": 1,
     "verify_overall": "failed"
   },
-  "fingerprint": "sha256:ebe0459cb370db9e6e68db5441eeb1f26dce4bc51a0601379c714384e09f77a0",
+  "fingerprint": "sha256:553e2d8f06e3b5e18282707199d436d71a117dba8db2b9bcbb90cd0b3f1dc7e7",
   "reference": "docs/12-testing/BASELINE_FORMAT.md"
 }
