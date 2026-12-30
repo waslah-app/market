@@ -1131,7 +1131,7 @@ export const ENV_REGISTRY: readonly EnvVarSpec[] = [
     secret: false,
     default: null,
     scopes: ["runtime"],
-    readerCount: 4,
+    readerCount: 5,
     ownerItem: "M3-09",
   },
   {

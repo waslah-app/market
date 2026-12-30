@@ -1,3 +1,18 @@
+# 2026-12-30 — CLM-0901 — مدخلُ بوتِ السائقِ يُطلقُ تركيبَ الحدّ
+- **Work Item(s):** M1-08 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** gates/driver-bot-edge-wiring
+- **النطاق:** bots/driver-bot/src/edge.ts · bots/driver-bot/src/main.ts · bots/driver-bot/src/__tests__/edge-composition.test.ts · docs/07-security/EDGE_PROTECTION_LEDGER.json · docs/02-architecture/ENTRY_POINT_PROTECTION_POLICY.md · docs/12-testing/2026-12-30-clm-0901-driver-bot-edge-wiring.md · docs/16-progress/ · ROADMAP.md.
+- **السبب (FACT):** `main.ts` أطلقَ `buildApp` فلم يبلغْ تركيبَ الحدّ، و`edge.ts` بنى فوقَ `buildBotApp` المجرّد.
+- **سجلُّ المتغيّرات:** اختبارُ التركيبِ يقرأُ `WASLA_EDGE_ENABLED`، فسُجِّلَ قارئًا في `env-registry.json` وأُعيدَ توليدُ الأرتفاكت (الفحص 18 كشفَه في قياسِ الأساس).
+- **التغيير:** `edge.ts` فوقَ `buildApp`؛ `main.ts` يُطلقُ `buildAppWithEdge`؛ سطحُ edge-session في السجلِّ protected.
+- **Evidence:** 4 حالات، اثنتانِ تفشلانِ قبلَ التغيير؛ 429 عبرَ التركيبِ كما يُطلقُهُ المدخل؛ الحزمة 69/69؛ الحارس 29 يمرّ؛ طفرةُ حذفِ المحدِّدِ تُكشَف.
+- **Risk(s):** none — الحدُّ معطَّلٌ افتراضيًّا (`WASLA_EDGE_ENABLED`).
+- **حدودٌ مُعلَنة:** الجذرُ gap (channel-webhook)، فالسقفُ 23 لا يُخفَّض؛ partner-bot BLOCKED_BY_OWNER.
+- **Deployment:** none.
+- **Next:** مراجعةُ Code Owner.
+---
 # 2026-12-30 — CLM-0900 — الحدُّ فوقَ جذرِ النطاقِ في بوتِ العميل
 - **Work Item(s):** M1-08 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
