@@ -16,6 +16,7 @@ import { join } from "node:path";
 import Fastify from "fastify";
 
 import { createChannelEdge } from "../create-channel-edge.js";
+import { createEdgeSessionRateLimiters } from "../user-rate-limit.js";
 import {
   createServiceRequestSigner,
   keyRegistryFromEnv,
@@ -231,6 +232,7 @@ describe("توجيهُ الحدِّ — العقدُ الكاملُ (D1–D5 · 
   function buildApp(overrides: Record<string, unknown> = {}) {
     const app = Fastify();
     const additions = createChannelEdge({
+      ...createEdgeSessionRateLimiters(),
       surface: fakeSurface,
       issueSession: async () => {
         throw new Error("لا يُستدعى في هذا الفحص");
@@ -279,6 +281,7 @@ describe("توجيهُ الحدِّ — العقدُ الكاملُ (D1–D5 · 
     cleanup.push(wrongDir);
     const app = Fastify();
     const additions = createChannelEdge({
+      ...createEdgeSessionRateLimiters(),
       surface: fakeSurface,
       issueSession: async () => {
         throw new Error("لا يُستدعى");
@@ -466,6 +469,7 @@ describe("توجيهُ الحدِّ — العقدُ الكاملُ (D1–D5 · 
   it("رفضٌ مغلقٌ: مسارٌ مفتوحٌ بلا وجهةٍ يمنعُ اكتمالَ التركيبِ (D2)", () => {
     const app = Fastify();
     const additions = createChannelEdge({
+      ...createEdgeSessionRateLimiters(),
       surface: fakeSurface,
       issueSession: async () => {
         throw new Error("لا يُستدعى");
@@ -486,6 +490,7 @@ describe("توجيهُ الحدِّ — العقدُ الكاملُ (D1–D5 · 
   it("رفضٌ: لا موقِّعَ للخدمةِ يمنعُ اكتمالَ التركيبِ (D5 · فشلٌ مغلقٌ)", () => {
     const app = Fastify();
     const additions = createChannelEdge({
+      ...createEdgeSessionRateLimiters(),
       surface: fakeSurface,
       issueSession: async () => {
         throw new Error("لا يُستدعى");
