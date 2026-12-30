@@ -17,9 +17,15 @@
  */
 
 import Fastify, { type FastifyInstance } from "fastify";
+import {
+  createServiceIngressRateLimiters,
+  registerServiceIngressPostVerifyLimit,
+  registerServiceIngressPreVerifyLimit,
+  type ServiceIngressRateLimiters,
+} from "@wasla/service-auth/ingress-rate-limit";
 
 import { registerServiceIdentity, AUDIT_SCOPES, type AuditRouteConfig } from "./service-identity.js";
-import { sendAuditError } from "./errors.js";
+import { sendAuditError, type AuditErrorBody } from "./errors.js";
 import { AuditError } from "../domain/errors.js";
 import type { AuditDeps } from "../ports.js";
 import type { AuditEvent } from "../domain/model.js";
@@ -33,6 +39,11 @@ function adminScoped(...scopes: readonly string[]): AuditRouteConfig {
 export interface CreateAuditAppOptions {
   readonly deps: AuditDeps;
   readonly logger?: boolean;
+  /**
+   * CLM-0904: حدودُ المدخل. الافتراضيُّ `createServiceIngressRateLimiters()` بسعاتِ
+   * `SERVICE_INGRESS_RATE_LIMIT_POLICY`؛ لا يُمرَّرُ هذا من `server.ts`.
+   */
+  readonly ingressRateLimiters?: ServiceIngressRateLimiters;
   readonly serviceIdentity?: {
     keys: import("@wasla/service-auth").ServiceAuthKeyRegistry;
     replayGuard: import("@wasla/service-auth").ServiceTokenReplayGuard;
@@ -76,11 +87,23 @@ function toWire(event: AuditEvent) {
   };
 }
 
+/** CLM-0904: جسمُ 429 بشكلِ خطأِ هذا الحدِّ نفسِه (`AuditErrorBody`). الرمزُ مقترحٌ — قرارُ مالك. */
+function rateLimitedBody(_retryAfterSeconds: number, traceId: string): AuditErrorBody {
+  return { code: "RATE_LIMITED", message: "تجاوز حدود المعدّل — أعد المحاولة لاحقاً", trace_id: traceId };
+}
+
 export function createAuditApp(options: CreateAuditAppOptions): FastifyInstance {
   const app = Fastify({ logger: options.logger ?? false, requestIdHeader: "x-request-id" });
 
   app.setErrorHandler((error, request, reply) => {
     sendAuditError(reply, error, request.id);
+  });
+
+  // CLM-0904: حدُّ النظيرِ **قبلَ** هويّةِ الخدمة — الفيضانُ يُرفَضُ قبلَ فحصِ التوقيع.
+  const ingressLimiters = registerServiceIngressPreVerifyLimit(app, {
+    limiters: options.ingressRateLimiters ?? createServiceIngressRateLimiters(),
+    healthRoutes: ["/health"],
+    rateLimitedBody,
   });
 
   if (options.serviceIdentity) {
@@ -90,6 +113,9 @@ export function createAuditApp(options: CreateAuditAppOptions): FastifyInstance 
       audience: options.serviceIdentity.audience,
     });
   }
+
+  // CLM-0904: حدُّ `serviceName` المُتحقَّقِ منه **بعدَ** هويّةِ الخدمة.
+  registerServiceIngressPostVerifyLimit(app, ingressLimiters, rateLimitedBody);
 
   // Registered after the service-identity hook: identity is verified first.
   app.addHook("onRequest", async (request, reply) => {

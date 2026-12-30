@@ -1,3 +1,24 @@
+# 2026-12-30 — CLM-0904 — حدودُ مدخلِ الخدمات: الدفعةُ الأولى (audit · billing · identity · support)
+- **Work Item(s):** M1-08 — والحالةُ لا تتغيّر. صارت جذورُ الخدماتِ الأربعِ `protected` في السجلّ، والفجواتُ 20⇒16.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** sec/service-ingress-rate-limit-batch1
+- **النطاق:** packages/service-auth/ · packages/channel-edge/src/rate-limit.ts · services/audit/src/http/app.ts · services/identity/src/http/app.ts · services/billing/src/http/app.ts · services/support/src/http/app.ts · services/audit/src/__tests__/ingress-composition.test.ts · services/identity/src/__tests__/ingress-composition.test.ts · services/billing/src/__tests__/ingress-composition.test.ts · services/support/src/__tests__/ingress-composition.test.ts · scripts/checks/lib/edge_wiring_guard.py · scripts/checks/lib/gov-cases-edge-wiring.sh · docs/07-security/EDGE_PROTECTION_LEDGER.json · docs/02-architecture/ENTRY_POINT_PROTECTION_POLICY.md · docs/12-testing/2026-12-30-clm-0904-service-ingress-rate-limit-batch1.md · docs/16-progress/ · ROADMAP.md.
+- **التغيير:**
+  - حدٌّ لكلِّ نظيرِ مقبسٍ قبلَ هويّةِ الخدمة، وحدٌّ لكلِّ `serviceName` بعدَها، وحدٌّ للصحّة.
+  - نُقلَ دلوُ الرموزِ كما هو إلى `@wasla/service-auth/keyed-rate-limit`، و`channel-edge` تُعيدُ تصديرَه.
+  - صارَ الحارسُ 29 يفرضُ الترتيبَ (`EW-PROT-ORDER`).
+- **Evidence:**
+  - على القاعدة `efbb641` (FACT): لا حدَّ معدّلٍ في الخدماتِ الأربع، ولا 429 فيها.
+  - بعدَ التغيير: ingress-composition 3/3 لكلِّ خدمةٍ عبرَ `create*App`.
+  - أربعُ طفراتٍ في المكتبةِ تُفشلُ الدليلَ في الخدماتِ الأربع، وأربعُ طفراتٍ في الحارس (M29–M32).
+- **Risk(s):** none — لا يُفتحُ خطرٌ في السجلِّ ولا يُغلَق.
+  - إضافةُ 429 إلى عقودِ الخدماتِ الأربعِ قرارُ مالك (BLOCKED_BY_OWNER).
+  - التفويضُ على مستوى المورد NOT REVIEWED.
+- **Deployment:** none.
+- **Next:** مراجعةُ Code Owner، وقرارُ المالكِ في القيمِ وفي إعلانِ 429. والدفعةُ التالية: customers وdrivers، وهما الأكثرُ مساراتٍ في قوائمِ الوكيلِ (9 لكلٍّ منهما).
+- **سببُ اختيارِ الدفعة:** تشابهُ البنية، فهي الأسهل؛ لا مبرّرٌ أمنيّ. لا تمرُّ أيٌّ منها عبرَ وكيلِ الحدّ.
+---
 # 2026-12-30 — CLM-0903 — حدودُ مدخلِ البوت: الويب هوك والمساراتُ الداخليّةُ والصحّة
 - **Work Item(s):** M1-08 — والحالةُ لا تتغيّر؛ الجذورُ الثلاثةُ للبوتاتِ صارت `protected` في السجلّ (الفجواتُ 23⇒20).
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.

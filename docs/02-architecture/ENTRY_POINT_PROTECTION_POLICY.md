@@ -1,7 +1,7 @@
 # ENTRY_POINT_PROTECTION_POLICY — سياسةُ حمايةِ نقاطِ الدخول
 
 > **Status:** Proposed. يصبح ملزمًا بعد مراجعة Code Owner، ولا يُعدّ معتمدًا قبل ذلك.
-> **Last Updated:** 2026-12-30 · **CLM:** CLM-0893 · CLM-0894 · CLM-0903 · **Work Item:** M1-08
+> **Last Updated:** 2026-12-30 · **CLM:** CLM-0893 · CLM-0894 · CLM-0903 · CLM-0904 · **Work Item:** M1-08
 > **السجلّ المقيس:** [`docs/07-security/EDGE_PROTECTION_LEDGER.json`](../07-security/EDGE_PROTECTION_LEDGER.json) · **الحارس:** `scripts/checks/lib/edge_wiring_guard.py` (الحارس 29، رموز `EW-PROT-*`)
 > **المراجع:** [ADR-081](../15-decisions/ADR-081-unlisted-exposed-entry-is-unlimited.md) (Proposed) · THREAT_MODEL §4.1 · CLM-0892 · ADR-035 (مخزن إعادة تشغيل في PostgreSQL، وهو سابقة العدّ المشترك) · RISK_REGISTER §7.1
 
@@ -112,7 +112,8 @@
 | `EW-PROT-EXEMPT-UNREGISTERED` | (CLM-0895) جذر `exempt` ليس في `EXEMPT_REGISTRY` المغلق داخل الحارس. السجلّ فارغ عمدًا: الإعفاء ممنوع افتراضيًا. |
 | `EW-PROT-EXEMPT-DECISION` | (CLM-0895) إعفاء مسجّل لا يشير إلى ملف ADR موجود في `docs/15-decisions` حالته `Accepted`. |
 | `EW-PROT-GAP-GROWTH` | عدد الجذور `gap` تجاوز السقف الثابت في الحارس. السقف يُخفَّض فقط. |
-| `EW-PROT-OPTIONAL` | عاد `createChannelEdge` يقبل محدِّدًا اختياريًا، أو فقد الرفض عند التركيب. ومنذ CLM-0903: عاد `createBotApp` يقبل `ingressRateLimiters` اختياريًا، أو لم يعد يسجّل خطّافَي المدخل، أو فقد `CHANNEL_INGRESS_RATE_LIMITER_REQUIRED`. |
+| `EW-PROT-OPTIONAL` | عاد `createChannelEdge` يقبل محدِّدًا اختياريًا، أو فقد الرفض عند التركيب. ومنذ CLM-0903: عاد `createBotApp` يقبل `ingressRateLimiters` اختياريًا، أو لم يعد يسجّل خطّافَي المدخل، أو فقد `CHANNEL_INGRESS_RATE_LIMITER_REQUIRED`. ومنذ CLM-0904: فقدت حدودُ مدخلِ الخدمةِ `SERVICE_INGRESS_RATE_LIMITER_REQUIRED`، أو صارت تثقُ بوكيل، أو لم تعد تُفتِّحُ بـ`serviceName`. |
+| `EW-PROT-ORDER` | منذ CLM-0904: في تركيبِ جذرٍ `service-to-service` محميٍّ، لم يأتِ حدُّ النظيرِ قبلَ `registerServiceIdentity*` أو حدُّ `serviceName` بعدَه. والمدخلُ في هذه الفئةِ يُطلقُ دالّةَ التركيبِ بنداءٍ مباشرٍ لا عبرَ `runBotApp`. |
 
 **حدود الحارس المعلنة:**
 
@@ -155,6 +156,28 @@
 - العدُّ لكلِّ نسخة (§4).
 - خلفَ موزّعٍ لا يُصرَّحُ بهِ وكيلًا يصيرُ النظيرُ عنوانَ الموزّع، فيشتركُ كلُّ المرسلين في دلوٍ واحد. ولا قائمةَ وكلاءَ موثوقين على حدِّ البوت في هذا التغيير.
 - قيمةُ الويب هوك تحت حِملِ Telegram المشروع **NOT TESTED**. والقيمُ كلُّها قرارُ مالك (BLOCKED_BY_OWNER).
+
+### 6.5 حدودُ مدخلِ الخدمات: الدفعةُ الأولى (CLM-0904)
+
+الخدماتُ الأربعُ `audit` و`billing` و`identity` و`support` تمرُّ بخطّافَي `onRequest` من `@wasla/service-auth/ingress-rate-limit`، على نمطِ §6.4: الأوّلُ يُسجَّلُ **قبلَ** `registerServiceIdentity*`، والثاني **بعدَه**. ويفرضُ الحارسُ 29 هذا الترتيبَ في التركيب (`EW-PROT-ORDER`).
+
+| الفئة | المسار | المفتاح | الترتيب | القيمةُ المقترحة (قرارُ مالك) |
+|---|---|---|---|---|
+| `service-to-service` (§3.3) قبلَ wsvc2 | كلُّ مسارٍ غيرِ الصحّة، ومنها `/metrics` والمسارُ غيرُ المسجَّل | نظيرُ المقبس، بلا وكيلٍ موثوق، فلا يُقرأ XFF | 429 ← 401 | 300 دفعةً ثم 50/ث |
+| `service-to-service` (§3.3) بعدَ wsvc2 | كلُّ مسارٍ يحملُ رمزًا متحقَّقًا منه | `svc:<serviceName>` من الرمزِ الموقَّع | 401 ← 429 | 600 دفعةً ثم 100/ث |
+| `health` (§3.5) | `/health`، و`/billing/health` في الفوترة | نظيرُ المقبس | 429 | 120 دفعةً ثم 20/ث |
+
+- **التنفيذ:** دلوُ الرموزِ وحلُّ العنوانِ انتقلا كما هما من `@wasla/channel-edge` إلى `@wasla/service-auth/keyed-rate-limit`، و`channel-edge` تُعيدُ تصديرَهما، فبقيَ تنفيذٌ واحد. والسببُ أنّ `channel-edge` تعتمدُ على `service-auth`، فلا يصحُّ العكس.
+- **الإخفاقُ المغلق:** يُرفضُ التركيبُ بـ`SERVICE_INGRESS_RATE_LIMITER_REQUIRED` عندَ غيابِ أيٍّ من الحدودِ الثلاثةِ أو جسمِ 429. وكلُّ `create*App` يضعُ `createServiceIngressRateLimiters()` افتراضيًّا، و`server.ts` لا يمرّرُ حدودًا.
+- **جسمُ 429:** بشكلِ خطأِ كلِّ خدمة، أي شكلِ `denialBody` نفسِه، بالرمز `RATE_LIMITED` (موجودٌ في `edge-controls.ts`). ولا يُعلَنُ 429 في عقودِ هذه الخدمات (`contracts/api.openapi.yml` و`errors.md`)، وإضافتُهُ إليها قرارُ مالك (**BLOCKED_BY_OWNER**) قبلَ الدمج.
+- **الدليل:** `services/{audit,billing,identity,support}/src/__tests__/ingress-composition.test.ts` يستوردُ `create*App` من التركيبِ ولا يمرّرُ حدودًا، ويفعّلُ هويّةَ الخدمةِ كما يفعلُ `server.ts`. ويثبتُ: 429 قبلَ الهويّة، وانتحالُ XFF لا يغيّرُ المفتاح، و429 بعدَها بمفتاحِ الخدمةِ عبرَ 200 نظير، وخدمةٌ أخرى لا تتأثّر، و429 على الصحّة.
+
+**حدودٌ معلنة:**
+
+- العدُّ لكلِّ نسخة (§4).
+- خلفَ موزّعٍ يصيرُ النظيرُ عنوانَ الموزّع.
+- التفويضُ على مستوى المورد (أي المنادي مقابلَ المورد) **NOT REVIEWED** في هذا التغيير.
+- الخدماتُ الثلاثَ عشرةَ الباقيةُ `gap`.
 
 ## 7. خارج النطاق
 
