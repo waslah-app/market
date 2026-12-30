@@ -1562,3 +1562,39 @@ TOTAL_ROUTES: 0
 - **POST (136-L1 · `CLM-0861`):** المستثنى من `guardRead` هو `POST /v1/traces` وحدَه (له فحصُه في `handleTraceIngest`)؛ أيُّ مسارِ POST آخرَ يطلبُ الرمز، فلا يُضافُ مسارٌ مفتوحٌ دونَ قصد.
 
 البرهان: 18 اختبارًا في [`ingest.test.ts`](../../services/observability/src/__tests__/ingest.test.ts) على خادمِ HTTP حقيقيّ.
+
+## 9. مساراتٌ تصلُ من حدِّ القناة: كيف تتحقّقُ منها كلُّ خدمة (`M1-08` · `CLM-0902`)
+
+**السؤال:** هل تقبلُ خدمةٌ خلفيّةٌ طلبًا من الحدِّ بغير `request.url`؟
+
+**الجواب (FACT بالقراءة):** لا، في الخدماتِ الثماني التي تظهرُ في قائمتَي السماح (`packages/channel-edge/allowlist/{customer,driver}-mini-app.json`).
+
+- **الآليّة المشتركة.** كلُّها تسجّلُ الهويّةَ بـ`registerServiceIdentityOnFastify` من `packages/service-auth/src/fastify.ts`.
+  - خطّافُ `onRequest` يتحقّقُ من الربطِ على `bindingTargetOf(request) = request.url`، أي المسارُ مع الاستعلامِ كما وصلا.
+  - لا خيارَ في `FastifyServiceIdentityOptions` يستبدلُ هدفَ الربط.
+  - ويُستثنى من التحقّقِ ما صُنِّفَ `open` وحده.
+
+| الخدمة | المساراتُ المدرجةُ في الحدّ | التحقّق | المساراتُ `open` في `src/http/app.ts` |
+|---|---|---|---|
+| `customers` | 9 (`/customers/:waslaPublicId/…`) | الربطُ على `request.url` | `/health` |
+| `geography` | `GET /geo/zones/search` | الربطُ على `request.url` | `/health` |
+| `marketplace` | `GET /stores` و`GET /stores/:storeSlug/products` | الربطُ على `request.url` | `/health` |
+| `reputation` | 2 (`/reputation/…`) | الربطُ على `request.url` | `/health` |
+| `search` | 2 (`/search/…`) | الربطُ على `request.url` | `/search/health` و`/health` |
+| `dispatch` | 5 (`/dispatch/…`) | الربطُ على `request.url` | `/health` |
+| `drivers` | 9 (`/drivers/:waslaPublicId…`) | الربطُ على `request.url` | `/health` |
+| `orders` | 2 (`/orders/…`) | الربطُ على `request.url` | `/health` |
+
+**الأثر:**
+- مسارٌ يبنيه الحدُّ خارجَ قالبه كان سيُرفض بـ401 `request_binding_mismatch` في كلِّ خدمةٍ منها، لأنّ المسارَ الموقَّعَ يختلفُ عن الواصل.
+- ولا قالبَ مدرجًا ينتهي بمقطعٍ يطويه مقطعُ نقطةٍ إلى `/health`.
+
+**الإصلاحُ في الحدِّ نفسِه:** صار الحدُّ لا يعتمدُ على هذا الخطِّ الثاني.
+- `.` و`..` يُرفضان بـ400 `EDGE_INVALID_QUERY`.
+- وغيرُهما يُرمَّزُ بـ`encodeURIComponent` مقطعًا واحدًا.
+- البرهانُ في `packages/channel-edge/src/__tests__/proxy-routing.test.ts`، عبرَ مقبسٍ حقيقيّ:
+  - حالةُ مقطعِ النقطة؛
+  - وحالةُ المتغيّرات `..%2F` و`%2e%2e%2f` و`%252e%252e%252f` و`....`.
+  - وحذفُ الترميزِ يُفشلُ الحالةَ الثانية (طفرةٌ مقيسة).
+
+**الحدّ:** القراءةُ لا تشملُ خدماتٍ لا تظهرُ في قائمتَي السماح، ولا وكيلًا أمامَ الخدمات (NOT VERIFIED).
