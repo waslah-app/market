@@ -62,7 +62,9 @@ paths:
         '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /channel/messages:
@@ -114,6 +116,7 @@ paths:
         '401': { $ref: '#/components/responses/ServiceUnauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /channel/{bot}/deep-links:
@@ -141,6 +144,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /health:
@@ -159,6 +163,7 @@ paths:
                 properties:
                   status: { type: string, enum: [ok, degraded] }
                   channel: { $ref: '#/components/schemas/ChannelName' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
 components:
   securitySchemes:
@@ -390,8 +395,13 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
+    PayloadTooLarge:
+      description: جسم الطلب يتجاوز الحدّ الأقصى — يُرفض قبل التحليل (CLM-0903)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
     RateLimited:
-      description: تجاوز حدود القناة — يُعاد المحاولة لاحقاً
+      description: تجاوز حدود القناة أو حدّ معدل المدخل المحلي — يُعاد المحاولة بعد Retry-After
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }

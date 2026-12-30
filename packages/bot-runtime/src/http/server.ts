@@ -23,6 +23,7 @@ import type { ConversationHandler } from "../conversation.js";
 import { buildBotRuntime, type BotRuntime, type BuildBotRuntimeOptions } from "../runtime.js";
 
 import { createBotApp } from "./app.js";
+import { createBotIngressRateLimiters, type BotIngressRateLimiters } from "./ingress-rate-limit.js";
 import { CHANNEL_SERVICE_AUDIENCE } from "./service-identity.js";
 
 export interface StartBotOptions extends BuildBotRuntimeOptions {
@@ -36,6 +37,12 @@ export interface StartBotOptions extends BuildBotRuntimeOptions {
    * bot without one behaves exactly as it did in Phase 03.
    */
   readonly onConversation?: ConversationHandler;
+  /**
+   * CLM-0903: حدودُ المدخلِ. غيابُها هنا ⇒ الحدودُ الافتراضيّةُ نفسُها
+   * (`createBotIngressRateLimiters()`)، لا تعطيل — فلا مسارَ بناءٍ يُنتجُ بوتًا بلا حدّ.
+   * والجذورُ تمرِّرُها صراحةً كي يراها الحارس 29 في تركيبِها.
+   */
+  readonly ingressRateLimiters?: BotIngressRateLimiters;
 }
 
 /** Alias used by the composition roots, whose vocabulary is "overrides". */
@@ -78,6 +85,7 @@ export function buildBotApp(bot: BotKind, options: StartBotOptions = {}): BotApp
       audience: CHANNEL_SERVICE_AUDIENCE,
     },
     webhookSecret: config.webhookSecret,
+    ingressRateLimiters: options.ingressRateLimiters ?? createBotIngressRateLimiters(),
     ...(options.onConversation === undefined
       ? {}
       : { onConversation: options.onConversation }),

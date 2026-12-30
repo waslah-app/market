@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@wasla/channel-core": "workspace:*",
+    "@wasla/channel-edge": "workspace:*",
     "@wasla/channel-postgres": "workspace:*",
     "@wasla/contracts-channel": "workspace:*",
     "@wasla/resilience": "workspace:*",

@@ -1,3 +1,22 @@
+# 2026-12-30 — CLM-0903 — حدودُ مدخلِ البوت: الويب هوك والمساراتُ الداخليّةُ والصحّة
+- **Work Item(s):** M1-08 — والحالةُ لا تتغيّر؛ الجذورُ الثلاثةُ للبوتاتِ صارت `protected` في السجلّ (الفجواتُ 23⇒20).
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** sec/bot-ingress-rate-limit
+- **النطاق:** packages/bot-runtime/ · packages/contracts/channel/src/index.ts · packages/contracts/channel/src/api-types.ts · packages/channel-core/contracts/errors.md · packages/channel-core/contracts/api.openapi.yml · bots/customer-bot/src/edge.ts · bots/driver-bot/src/edge.ts · bots/partner-bot/src/server.ts · bots/customer-bot/src/__tests__/ingress-composition.test.ts · bots/driver-bot/src/__tests__/ingress-composition.test.ts · bots/partner-bot/src/__tests__/ingress-composition.test.ts · scripts/checks/lib/edge_wiring_guard.py · scripts/checks/lib/gov-cases-edge-wiring.sh · docs/07-security/EDGE_PROTECTION_LEDGER.json · docs/07-security/SUPPLY_CHAIN_HARDENING.md · docs/02-architecture/ENTRY_POINT_PROTECTION_POLICY.md · docs/12-testing/2026-12-30-clm-0903-bot-ingress-rate-limit.md · docs/04-api/CHANNEL_HTTP.md · docs/16-progress/ · ROADMAP.md · pnpm-lock.yaml.
+- **التغيير:**
+  - حدٌّ لكلِّ نظيرٍ قبلَ هويّةِ الخدمة (webhook / داخليّ / صحّة)، وحدٌّ لكلِّ `serviceName` بعدَها.
+  - السرُّ يُفحصُ في `onRequest` قبلَ التحليل.
+  - الجسمُ فوقَ الحدِّ يُردُّ 413 `CHANNEL_PAYLOAD_TOO_LARGE` (رمزٌ جديدٌ في العقد) بدلَ 503.
+  - الحدودُ إلزاميّةٌ في `createBotApp`، وصريحةٌ في التركيباتِ الثلاثة.
+- **Evidence:**
+  - على القاعدة `bfa7678` (FACT): السرُّ الخاطئُ مع جسمٍ مشوَّهٍ يُردُّ 400، والجسمُ الكبيرُ 503، ولا 429.
+  - بعدَ التغيير: ingress-composition 5/5 لكلِّ بوتٍ عبرَ دالّةِ الإطلاق، وbot-runtime 240/240، وحالاتُ الحارس 29/29.
+  - طفرتانِ على الخطّافينِ تُفشلانِ الدليل.
+- **Risk(s):** none — لا يُفتحُ خطرٌ في السجلِّ ولا يُغلَقُ بهذهِ الدفعة. والحدودُ المعلنةُ مدوّنةٌ في السياسة §6.4: القيمُ مقترحةٌ (قرارُ مالك)، وقيمةُ الويب هوك تحت حِملِ Telegram المشروع NOT TESTED، والعدُّ لكلِّ نسخة، وخلفَ موزّعٍ يصيرُ النظيرُ عنوانَ الموزّع.
+- **Deployment:** none.
+- **Next:** مراجعةُ Code Owner وقرارُ المالكِ في القيم.
+---
 # 2026-12-30 — CLM-0902 — قيمُ معاملاتِ المسارِ في الحدِّ لا تكونُ مقاطعَ نقطة
 - **Work Item(s):** M1-08 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.

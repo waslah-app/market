@@ -374,6 +374,9 @@ importers:
       '@wasla/channel-core':
         specifier: workspace:*
         version: link:../channel-core
+      '@wasla/channel-edge':
+        specifier: workspace:*
+        version: link:../channel-edge
       '@wasla/channel-postgres':
         specifier: workspace:*
         version: link:../channel-postgres

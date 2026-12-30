@@ -100,6 +100,11 @@ export {
 } from "./http/service-identity.js";
 
 export { sendChannelError } from "./http/errors.js";
+export {
+  BOT_INGRESS_RATE_LIMIT_POLICY,
+  createBotIngressRateLimiters,
+  type BotIngressRateLimiters,
+} from "./http/ingress-rate-limit.js";
 
 export {
   buildBotApp,

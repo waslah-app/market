@@ -38,6 +38,17 @@ const BODY_VALIDATION_CODE: Readonly<Record<string, ChannelErrorCode>> = Object.
   "/channel/:bot/deep-links": "CHANNEL_INVALID_DEEP_LINK",
 });
 
+/** Fastify's body-size refusal (lib/content-type-parser.js, lib/errors.js). */
+const BODY_TOO_LARGE_CODES: ReadonlySet<string> = new Set(["FST_ERR_CTP_BODY_TOO_LARGE"]);
+
+const PAYLOAD_TOO_LARGE_MESSAGE = "جسم الطلب يتجاوز الحدّ الأقصى";
+
+export function isBodyTooLarge(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  const code = (error as { code?: unknown }).code;
+  return typeof code === "string" && BODY_TOO_LARGE_CODES.has(code);
+}
+
 /** Fixed, detail-free message: the parser's own text is never echoed. */
 const INVALID_BODY_MESSAGE = "جسم الطلب ليس JSON صالحاً";
 
@@ -54,6 +65,15 @@ export function sendChannelError(reply: FastifyReply, error: unknown, request?: 
   const validation = bodyValidationCode(error, request);
   if (validation !== null) {
     const mapped = new ChannelError(validation, { message: INVALID_BODY_MESSAGE });
+    reply.status(mapped.status).send({ code: mapped.code, message: mapped.message } satisfies ChannelErrorResponse);
+    return;
+  }
+
+  // CLM-0903: a body over `bodyLimit` is Fastify's FST_ERR_CTP_BODY_TOO_LARGE. It used to
+  // fall through to the 503 catch-all, so an oversized webhook answered «degraded» — and a
+  // 5xx makes Telegram retry. It is the caller's error: 413, any route, before parsing.
+  if (isBodyTooLarge(error)) {
+    const mapped = new ChannelError("CHANNEL_PAYLOAD_TOO_LARGE", { message: PAYLOAD_TOO_LARGE_MESSAGE });
     reply.status(mapped.status).send({ code: mapped.code, message: mapped.message } satisfies ChannelErrorResponse);
     return;
   }

@@ -6,7 +6,7 @@
  * serves the channel contract on PARTNER_BOT_PORT, default 8085.
  */
 
-import { type BotApp, buildBotApp, type BotRuntimeOverrides } from "@wasla/bot-runtime";
+import { type BotApp, buildBotApp, type BotRuntimeOverrides, createBotIngressRateLimiters } from "@wasla/bot-runtime";
 
 /** The bot this deployable serves. Nothing else in this package may vary. */
 export const BOT = "partner" as const;
@@ -22,5 +22,9 @@ export { CHANNEL_SCOPES, CHANNEL_SERVICE_AUDIENCE } from "@wasla/bot-runtime";
  * root and not a re-creation of it.
  */
 export function buildApp(overrides?: BotRuntimeOverrides): BotApp {
-  return buildBotApp(BOT, overrides);
+  // CLM-0903 (§3.2/§3.3/§3.5): حدودُ المدخلِ صريحةٌ في جذرِ التركيب — بمفتاحِ نظيرِ المقبس.
+  return buildBotApp(BOT, {
+    ...overrides,
+    ingressRateLimiters: overrides?.ingressRateLimiters ?? createBotIngressRateLimiters(),
+  });
 }
