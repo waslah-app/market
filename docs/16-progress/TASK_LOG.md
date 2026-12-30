@@ -3,7 +3,7 @@
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
 - **Owner:** @vvxuu (agent:perplexity)
 - **Branch:** sec/edge-session-rate-limit
-- **النطاق:** packages/channel-edge/ · bots/customer-bot/src/edge.ts · bots/driver-bot/src/edge.ts · اختبارا app-edge-e2e وsearch (حقنُ المحدِّد) · packages/config/ · .env.example · docs/12-testing/2026-12-30-clm-0892-edge-session-rate-limit.md · docs/16-progress/ · ROADMAP.md.
+- **النطاق:** packages/channel-edge/ · bots/customer-bot/src/edge.ts · bots/driver-bot/src/edge.ts · اختبارا app-edge-e2e وsearch (حقنُ المحدِّد) · packages/config/ · .env.example · docs/07-security/THREAT_MODEL.md · docs/12-testing/2026-12-30-clm-0892-edge-session-rate-limit.md · docs/16-progress/ · ROADMAP.md.
 - **السبب (FACT على `b778aa57`):** حدُّ المعدلِ على مسارِ الجلسةِ كان اختياريًّا ويقعُ بعدَ التحقق، ولم يمرّره أيُّ جذر.
 - **التغيير:** حدٌّ قبلَ التحققِ بعنوانِ نظيرِ المقبس (XFF من وكيلٍ مُصرَّحٍ به فقط — `WASLA_EDGE_TRUSTED_PROXIES`) + حدٌّ بعدَهُ بالمستخدم؛ كلاهما إلزاميٌّ في النوعِ وعندَ التركيبِ في كلِّ بيئة؛ يُمرَّرانِ في البوتَين.
 - **Evidence:** اختبارُ القبولِ فشلَ على الشيفرةِ الأصليةِ (7 من 23) ونجحَ بعد الإصلاح (23/23)؛ channel-edge 40 · customer-bot 62 · driver-bot 65 · app-edge-e2e 2 · search 187 — كلُّها ناجحة؛ validate-config-schema PASS.
