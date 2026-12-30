@@ -9,20 +9,21 @@ Rule (every `run:` block in .github/**/*.yml / *.yaml; backslash/backtick contin
     - Invoke-WebRequest / iwr with -OutFile FILE.
   Always a failure (never verifiable):
     - curl or wget piped into an interpreter or extractor: sh, bash, zsh, dash, ksh, perl, ruby, php,
-      python, node, bun, deno, pwsh, gpg, tar, eval, "$SHELL", `source` or `.` (dot); also through an
-      absolute path (`| /bin/bash`), `env [-i] [VAR=x] <x>`, `sudo [-u USER]`, or `xargs … sh|bash` (DHC-02);
+      python, node, bun, deno, pwsh, gpg, tar, eval, "$SHELL", `source` or `.` (dot), ash, hsh; also through an
+      absolute path (`| /bin/bash`), `env [-i] [VAR=x] <x>`, `sudo [-u USER]`, `busybox <sh>` (DHC-03), or `xargs … sh|bash` (DHC-02);
     - curl or wget inside `<( )`, `$( )` or backticks (process or command substitution, DHC-02).
   A download passes only if a LATER line of the same `run:` block
     - names the same file as a whole word (not a substring), and
     - runs one of: sha256sum -c, shasum -a 256 -c, Get-FileHash, gpg --verify, cosign verify-blob, minisign -V, and
-    - cannot be neutralised (DHC-02): no `||` of any kind, no trailing `; true`, not sent to the
+    - cannot be neutralised (DHC-02/03): no `||` and no `&&` of any kind (`… -c && exit 0` skips the
+      failure, `[ "$X" ] && sha256sum -c …` can skip the check), no trailing `; true`, not sent to the
       background with a trailing `&`, not negated
       (`if ! …`, `! …`), and errexit is not off at that point (`set +e` / `set +o errexit` earlier in the
       block and not turned back on with `set -e` / `set -o errexit`).
     Note: `if ! sha256sum -c …; then exit 1; fi` is a correct shell check but is rejected on purpose;
     write the verification as a plain line (the default bash shell runs with -e).
   A download also fails if the file is USED before the verification line (DHC-02): run by path
-  (`./tool`, `$RUNNER_TEMP/tool`), `bash|sh|source|. FILE`, `chmod +x`, `tar`, `unzip`, `Expand-Archive`,
+  (`./tool`, `$RUNNER_TEMP/tool`), `[busybox] bash|sh|ash|source|. FILE`, `chmod +x`, `tar`, `unzip`, `Expand-Archive`,
   `install`, on the download line itself after `&&`
   or `;`, on a line in between, or on the verification line before the verification.
   A download also fails if the same block writes a checksum FROM that file
@@ -43,13 +44,15 @@ Limits (not covered; documented, some kept as self-test cases so a change is vis
   - A text scan by indentation, not a full YAML parse, and not a shell parser. Known bypasses (round 9c):
     the command name in a variable (`C=curl; $C -o f`), `curl -K config`, a verification inside a
     function that is never called, and a copy to another path that is then run (`cp f /usr/local/bin/`).
+    Round 9d (DHC-03) is the last patch round for this file: a bypass found after it is added here as a
+    documented limit (with a fixed self-test case), not chased with a new rule.
 
 Usage:
   python3 <path>/download-hash-check.py [ROOT]      # default ROOT = git top level of this file
   python3 <path>/download-hash-check.py --self-test
   (market: scripts/checks/, move-pro: scripts/)
 Exit: 0 = clean, 1 = unverified download, 2 = usage error.
-Byte-identical file in wasla-market and wasla-move-pro (F007-G / DHC-01, skyosv10-art rounds 9, 9b and 9c).
+Byte-identical file in wasla-market and wasla-move-pro (F007-G / DHC-01, skyosv10-art rounds 9, 9b, 9c and 9d).
 """
 import os
 import re
@@ -63,16 +66,16 @@ VERIFY = re.compile(
 EXEMPT = re.compile(r"#\s*download-hash-exempt:\s*(.*)$")
 # a pipe into an interpreter/extractor, optionally through sudo, env, an absolute path or xargs (DHC-02)
 _PREFIX = r"(sudo\s+((-[ugCDhprtTU]\s+[^\s|-]\S*|-\S+)\s+)*)?(((/[\w.-]+)*/)?env\s+(-\S+\s+)*(\w+=\S*\s+)*)?"
-_INTERP = r"((/[\w.-]+)*/)?((ba|z|da|k)?sh|perl|ruby|php|python3?|node|bun|deno|pwsh|gpg|tar|source|eval)\b|\.(\s|$)|\x22?\$\{?SHELL\b"
+_INTERP = r"((/[\w.-]+)*/)?(busybox\s+(-\S+\s+)*)?((ba|z|da|k|a|h)?sh|perl|ruby|php|python3?|node|bun|deno|pwsh|gpg|tar|source|eval)\b|\.(\s|$)|\x22?\$\{?SHELL\b"
 PIPE_USE = re.compile(r"\b(curl|wget)\b[^|#]*\|(?!\|)\s*" + _PREFIX + r"(" + _INTERP + r"|xargs\b[^|]*?\b(ba|z|da)?sh\b)")
 SUBST_USE = re.compile(r"([<$]\(|`)\s*(sudo\s+(-\S+\s+)*)?(curl|wget)\b")
-# (b) a verification that cannot fail: any ||, a trailing ; true, or negated (DHC-02)
-NEUTERED = re.compile(r"\|\||;\s*true\s*$|(?<!&)&\s*$")
+# (b) a verification that cannot fail: any || or && (DHC-03), a trailing ; true, or negated (DHC-02)
+NEUTERED = re.compile(r"\|\||&&|;\s*true\s*$|(?<!&)&\s*$")
 NEGATED = re.compile(r"(^\s*|[;&|(]\s*|\bif\s+|\bthen\s+)!\s")
 ERREXIT_OFF = re.compile(r"\bset\s+(\+[a-z]*e[a-z]*\b|\+o\s+errexit\b)")
 ERREXIT_ON = re.compile(r"\bset\s+(-[a-z]*e[a-z]*\b|-o\s+errexit\b)")
 # a use of the file: run by path, chmod +x, tar, install (DHC-02)
-USE = r"(^\s*|[;&|(]\s*|\bsudo\s+|\bthen\s+)(\S*/)NAME(\s|$|;|&|\))|\bchmod\b[^;&|]*\+x\b[^;&|]*?WORD|\btar\b[^;&|]*?WORD|\binstall\b[^;&|]*?WORD|\b(unzip|Expand-Archive)\b[^;&|]*?WORD|(^\s*|[;&|(]\s*|\bsudo\s+)((ba|z|da|k)?sh|source|\.)\s+(-\S+\s+)*\S*?WORD"
+USE = r"(^\s*|[;&|(]\s*|\bsudo\s+|\bthen\s+)(\S*/)NAME(\s|$|;|&|\))|\bchmod\b[^;&|]*\+x\b[^;&|]*?WORD|\btar\b[^;&|]*?WORD|\binstall\b[^;&|]*?WORD|\b(unzip|Expand-Archive)\b[^;&|]*?WORD|(^\s*|[;&|(]\s*|\bsudo\s+)(busybox\s+)?((ba|z|da|k|a|h)?sh|source|\.)\s+(-\S+\s+)*\S*?WORD"
 # (d) a checksum written from the downloaded file (sha256sum FILE > X, shasum … FILE | tee X, Get-FileHash … | Out-File)
 SELF_SUM = re.compile(r"(sha\d*sum|shasum)\b(?![^|>]*\s(-c|--check)\b)[^|>]*(>|\|\s*(sudo\s+)?tee\b)|Get-FileHash\b[^|]*\|\s*(Out-File|Set-Content|Add-Content)", re.I)
 RUN_KEY = re.compile(r"^(\s*)(-\s+)?run:\s*(.*)$")
@@ -340,6 +343,18 @@ def self_test():
         ("(3) set +ex before the verification", 1, W + "      - run: |\n          set +ex\n          curl -fsSL -o age.tgz https://x/age.tgz\n          echo \"0000  age.tgz\" | sha256sum -c\n"),
         ("(3) set +e then set -e before the verification", 0, W + "      - run: |\n          set +e\n          curl -fsSL -o age.tgz https://x/age.tgz\n          set -e\n          echo \"0000  age.tgz\" | sha256sum -c\n"),
         ("(3) set +e after the verification", 0, W + "      - run: |\n          curl -fsSL -o age.tgz https://x/age.tgz\n          echo \"0000  age.tgz\" | sha256sum -c\n          set +e\n"),
+        ("(9d) sha256sum -c … && exit 0, then use", 1, W + "      - run: |\n          curl -fsSL -o age.tgz https://x/age.tgz\n          echo \"0000  age.tgz\" | sha256sum -c && exit 0\n          tar -xzf age.tgz\n"),
+        ("(9d) [ -n \"$X\" ] && sha256sum -c … (check can be skipped)", 1, W + "      - run: |\n          curl -fsSL -o age.tgz https://x/age.tgz\n          [ -n \"$X\" ] && echo \"0000  age.tgz\" | sha256sum -c\n"),
+        ("(9d) cd on its own line, then a plain verification (control)", 0, W + "      - run: |\n          curl -fsSL -o age.tgz https://x/age.tgz\n          cd .\n          echo \"0000  age.tgz\" | sha256sum -c\n"),
+        ("(9d) use on the verification line before it, with ; (no &&)", 1, W + "      - run: |\n          curl -fsSL -o age.tgz https://x/age.tgz\n          tar -xzf age.tgz; echo \"0000  age.tgz\" | sha256sum -c\n"),
+        ("(9d) curl | busybox sh", 1, W + "      - run: curl -fsSL https://x/i.sh | busybox sh\n"),
+        ("(9d) curl | busybox ash", 1, W + "      - run: curl -fsSL https://x/i.sh | busybox ash\n"),
+        ("(9d) curl | /bin/busybox sh", 1, W + "      - run: curl -fsSL https://x/i.sh | /bin/busybox sh\n"),
+        ("(9d) curl | sudo busybox sh", 1, W + "      - run: curl -fsSL https://x/i.sh | sudo busybox sh\n"),
+        ("(9d) curl | busybox tar", 1, W + "      - run: curl -fsSL https://x/a.tgz | busybox tar -xz\n"),
+        ("(9d) busybox sh FILE before the verification", 1, W + "      - run: |\n          curl -fsSL -o i.sh https://x/i.sh\n          busybox sh i.sh\n          echo \"0000  i.sh\" | sha256sum -c\n"),
+        ("(9d) curl | busybox sha256sum is not a download (control)", 0, W + "      - run: curl -fsSL https://x/a.tgz | busybox sha256sum\n"),
+        ("(9d) curl | ssh is not an interpreter here (control)", 0, W + "      - run: curl -fsS https://x/health | ssh host cat\n"),
         ("(4) ./tool run before the verification", 1, W + "      - run: |\n          curl -fsSL -o tool https://x/tool\n          ./tool --version\n          echo \"0000  tool\" | sha256sum -c\n"),
         ("(4) $RUNNER_TEMP/tool run before the verification", 1, W + "      - run: |\n          curl -fsSL -o \"$RUNNER_TEMP/tool\" https://x/tool\n          \"$RUNNER_TEMP\"/tool --version\n          echo \"0000  $RUNNER_TEMP/tool\" | sha256sum -c\n"),
         ("(4) chmod +x before the verification", 1, W + "      - run: |\n          curl -fsSL -o tool https://x/tool\n          chmod +x tool\n          echo \"0000  tool\" | sha256sum -c\n"),
@@ -347,12 +362,12 @@ def self_test():
         ("(4) install before the verification", 1, W + "      - run: |\n          curl -fsSL -o tool https://x/tool\n          sudo install -m 0755 tool /usr/local/bin/tool\n          echo \"0000  tool\" | sha256sum -c\n"),
         ("(4) use on the download line itself", 1, W + "      - run: |\n          curl -fsSL -o tool https://x/tool && chmod +x tool\n          echo \"0000  tool\" | sha256sum -c\n"),
         ("(4) use on the verification line, before it", 1, W + "      - run: |\n          curl -fsSL -o t.tgz https://x/t.tgz\n          tar -xzf t.tgz && echo \"0000  t.tgz\" | sha256sum -c\n"),
-        ("(4) chmod +x, tar and install after the verification", 0, W + "      - run: |\n          curl -fsSL -o t.tgz https://x/t.tgz\n          echo \"0000  t.tgz\" | sha256sum -c && tar -xzf t.tgz\n          chmod +x tool\n          sudo install -m 0755 tool /usr/local/bin/tool\n"),
+        ("(4) chmod +x, tar and install after the verification", 0, W + "      - run: |\n          curl -fsSL -o t.tgz https://x/t.tgz\n          echo \"0000  t.tgz\" | sha256sum -c\n          tar -xzf t.tgz\n          chmod +x tool\n          sudo install -m 0755 tool /usr/local/bin/tool\n"),
         ("(1) curl | sudo -u root bash", 1, W + "      - run: curl -fsSL https://x/i.sh | sudo -u root bash\n"),
         ("(1) curl | \"$SHELL\"", 1, W + "      - run: curl -fsSL https://x/i.sh | \"$SHELL\"\n"),
         ("(1) curl | eval \"$(cat)\"", 1, W + "      - run: curl -fsSL https://x/i.sh | eval \"$(cat)\"\n"),
         ("(3) sha256sum -c … & (background)", 1, W + "      - run: |\n          curl -fsSL -o age.tgz https://x/age.tgz\n          echo \"0000  age.tgz\" | sha256sum -c &\n"),
-        ("(3) sha256sum -c … && echo ok is not background", 0, W + "      - run: |\n          curl -fsSL -o age.tgz https://x/age.tgz\n          echo \"0000  age.tgz\" | sha256sum -c && echo ok\n"),
+        ("(3) sha256sum -c … && echo ok (rejected since DHC-03: && neutralises)", 1, W + "      - run: |\n          curl -fsSL -o age.tgz https://x/age.tgz\n          echo \"0000  age.tgz\" | sha256sum -c && echo ok\n"),
         ("(4) unzip before the verification", 1, W + "      - run: |\n          curl -fsSL -o t.zip https://x/t.zip\n          unzip t.zip\n          echo \"0000  t.zip\" | sha256sum -c\n"),
         ("(4) Expand-Archive before the verification", 1, W + "      - shell: pwsh\n        run: |\n          Invoke-WebRequest https://x/age.zip -OutFile age.zip\n          Expand-Archive age.zip -DestinationPath a\n          if ((Get-FileHash age.zip).Hash -ne \"AB\") { throw \"x\" }\n"),
         ("(4) bash FILE before the verification", 1, W + "      - run: |\n          curl -fsSL -o t.sh https://x/t.sh\n          bash t.sh\n          echo \"0000  t.sh\" | sha256sum -c\n"),
