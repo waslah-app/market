@@ -1,26 +1,26 @@
 أساسُ البيئةِ والاختبارات — WASLA
 الصيغةُ: wasla.baseline/v1
-التاريخ (UTC): 2026-12-30T07:11:03Z
-الالتزام: f426cf4286fa442db9a8ef433d3805dbc34e6acc  الفرع: fix/channel-edge-path-segment-values  شجرةٌ نظيفةٌ
+التاريخ (UTC): 2026-12-30T09:38:09Z
+الالتزام: 3875d12f8fb2bc4d78c0c82779902e39fa4b9c3e  الفرع: sec/bot-ingress-rate-limit  شجرةٌ نظيفةٌ
 البيئة: node v26.15.0 · pnpm 9.15.9 · Linux/x86_64 · python 3.12.3
-القفل: pnpm-lock.yaml · 4553 سطراً · sha256 ca526cce37dde88f…
+القفل: pnpm-lock.yaml · 4556 سطراً · sha256 47c9f9f6cfcd1134…
 
 العدَّاداتُ الساكنةُ (مُبصَّمةٌ):
   packages                   76
   packages_with_typecheck    72
   packages_with_test         76
-  test_files_tracked         616
+  test_files_tracked         620
   ci_jobs                    14
   ci_allow_failure           0
   governance_checks          30
   risks_not_closed           27
 
-العدَّاداتُ الحركيّةُ (مقيسةٌ من docs/12-testing/baseline-sources/2026-12-30-baseline-measure-run-52698679932-main-f426cf42.txt):
-  tests_passed               6529
-  test_files_executed        459
-  governance_suite_cases     917
+العدَّاداتُ الحركيّةُ (مقيسةٌ من docs/12-testing/baseline-sources/2026-12-30-baseline-measure-run-52720862910-main-3875d12f.txt):
+  tests_passed               6557
+  test_files_executed        463
+  governance_suite_cases     920
   governance_suite_failed    1
   verify_overall             failed
 
-البصمة: sha256:2d5c13e17ed0317cf36fbf1c26a316056181bf3794761ffb6a616c2fbc55dec9
+البصمة: sha256:ebe0459cb370db9e6e68db5441eeb1f26dce4bc51a0601379c714384e09f77a0
 المرجع: docs/12-testing/BASELINE_FORMAT.md
