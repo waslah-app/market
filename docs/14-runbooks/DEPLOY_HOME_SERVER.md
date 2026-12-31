@@ -36,9 +36,20 @@
 
 ```bash
 systemctl status wasla-market.service
-cd /opt/wasla-market/infra/compose && docker compose ps
-python3 /opt/wasla-market/scripts/ops/health/check-local-health.py --targets-file infra/compose/health-targets.txt
+cd /opt/wasla-market/infra/compose
+docker compose ps --format '{{.Service}} {{.State}} {{.Health}}'
+# مساراتُ الصحّةِ من health-targets.txt، تُطلَبُ داخلَ كلِّ حاويةٍ (127.0.0.1:8080). أسماءُ الخدماتِ لا تُحَلُّ من المضيف،
+# والشبكةُ internal: true، وصورةُ Market فيها node لا python3.
+grep -v '^#' health-targets.txt | grep . | while IFS= read -r t; do
+  s="${t%%=*}"; h="${t#*@health=}"; h="${h%%,*}"; r="${t##*ready=}"
+  for p in "$h" $([ "$r" != none ] && echo "$r"); do
+    docker compose exec -T "$s" node -e "fetch('http://127.0.0.1:8080$p').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" </dev/null \
+      && echo "healthy $s $p" || echo "UNHEALTHY $s $p"
+  done
+done
 ```
+
+النجاح: كلُّ سطرٍ `healthy`، وعمودُ Health في `ps` يقرأ `healthy` لكلِّ خدمةٍ ذاتِ فحص. أمّا `scripts/ops/health/check-local-health.py` فيعملُ داخلَ شبكةِ الحزمة، كما في CI، لا من المضيف (R12-176-02).
 
 - **من الخارج:** `https://<النطاق>/health` يُجابُ 404 عمدًا، لأنّ الحافّةَ لا تكشفُ مساراتِ الصحّة.
 

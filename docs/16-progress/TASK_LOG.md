@@ -56,6 +56,7 @@
 - **Risk(s):** RISK-0077 → open (المالك؛ بلا تغيير).
 - **Deployment:** none — لا نشرَ حيّ، ولا إنفاق، ولا DNS، وليس إعلانَ READY FOR LOCAL DEPLOYMENT.
 - **BLOCKED (المالك):** جعلُ deploy-compose-smoke وdeploy-k8s-smoke فحصَين مطلوبَين بعدَ ثلاثِ مرّاتٍ خضراءَ متتالية (ruleset).
+- **R12-176-01/02 (مراجعةٌ على 7fe62eb9):** `infra/kubernetes/overlays/cloud/app/kustomization.yaml` و`infra/kubernetes/overlays/cloud/migrate/kustomization.yaml` تحملانِ العنصرَ النائبَ WASLA_DB_CIDR بدلَ 0.0.0.0/0. `scripts/deploy/k8s-render.sh` يرفضُ غيابَه و0.0.0.0/0 وكلَّ بادئةٍ أقصرَ من /8، و`scripts/checks/validate-kubernetes-manifests.sh` و`scripts/checks/lib/kubernetes_manifests_guard.py` يضيفان K10 (21/21 طفرةً) وR1–R4 (10.0.0.0/24 وحدَها في المُخرَج). أمّا `docs/14-runbooks/DEPLOY_HOME_SERVER.md` فأمرُ الصحّةِ فيه يجري داخلَ الحاويات من `infra/compose/health-targets.txt`، و`scripts/local/stack-smoke.sh` يشغّلُه حرفيًّا بعدَ `up`. وأُضيفَ المتغيّرُ إلى `docs/14-runbooks/DEPLOY_KUBERNETES.md`.
 - **Next:** F1–F4 في ADR-083 (Ingress وإنفاذُ NetworkPolicy و/ready والتجربةُ السحابيّة).
 ---
 # 2026-12-31 — CLM-0910 · CLM-0916 — R12-175: إغلاقُ ملاحظاتِ المراجعةِ العشر على P1-DEPLOY-B
@@ -76,6 +77,7 @@
 - **Tests:** t2_local self-test 16/16، وطفراتُ حارسِ الاستضافةِ 15/15 وضوابطُه 4، وطفراتُ أهدافِ المراقبةِ 15/15، وطفراتُ النبضةِ 8/8، وincident-ops vitest 10 (+2 skipped).
 - **Risk(s):** RISK-0077 → open (المالك) · لا خطرَ جديد.
 - **Deployment:** none.
+- **R12-175-01 (مراجعةٌ على fe8e587b):** `check_public_url` في `scripts/test-env/t2_local.py` لا يقبلُ إلّا نطاقَ نفقٍ معتمَدًا (`*.trycloudflare.com`، والمنفذ 443)، ويرفضُ صراحةً نطاقَ الاستضافةِ المُتقاعِدة. الفحصُ الذاتيُّ 19/19، والطفرتانِ مكتشَفتان (17/19 و18/19). الوثيقة: `docs/12-testing/T2_LOCAL_WEBHOOK_PROCEDURE.md`.
 - **Next:** إعادةُ المراجعةِ من Code Owner، ثمّ دمجُ #175 في #176.
 ---
 # 2026-12-31 — CLM-0910 — P1-DEPLOY-B: إزالةُ منصّةِ الاستضافةِ القديمةِ نهائيًّا (D-OWN-DEPLOY)
@@ -107,7 +109,23 @@
 - **مراجعةٌ آليّةٌ على #174 (CLM-0908 وCLM-0915):** السيناريو 2 (قاعدةٌ غيرُ متاحةٍ، حقنُ أعطالٍ بلا سرٍّ ولا استعادة) ليس آليّةَ نسخ، فأُبقيَ وحدَه في `.github/workflows/dr-scenario2-fault-injection.yml` مع إعلانِه في `scripts/checks/validate-workflow-supply-chain.sh` (15 سيرًا، مطابِق)، فيبقى كلُّ تغييرٍ في `packages/resilience/**` يُشغِّلُه. و`docs/14-runbooks/DB_BACKUP_SECRETS.md` صار تاريخيًّا لا يُتَّبَع (Superseded)، ورابطُه في `docs/08-infrastructure/HA_CAPACITY_DR.md` موسومٌ كذلك. الحجز: `docs/16-progress/WORK_CLAIMS.md`.
 - **Risk(s):** RISK-0072 → closed · RISK-0076 → accepted
 - **Deployment:** none.
+- **R12-174-01 (مراجعةٌ على e3e3630d):** صفُّ RISK-0067 في `docs/07-security/RISK_REGISTER.md` يؤجّلُ معايرةَ L2 إلى مرحلةِ الإنتاجِ وفقَ D-OWN-BKP-SCOPE (المراجعة 2027-03-31، والحالةُ `mitigating`)، و`docs/12-testing/M6-18B_RISK-0067_LOAD_MEASUREMENT_PLAN.md` موسومٌ تاريخيًّا.
 - **Next:** مراجعةُ Code Owner بعدَ دمجِ #173 والمحو.
+
+# 2026-12-31 — CLM-0906 — تصحيحٌ وثائقيّ: CORE عامّ (M8-02)
+- **Work Item(s):** M8-02 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** docs/m8-02-core-public
+- **Kind:** state-correction — LAUNCH_EXECUTION_BOARD M8-02 كان يصف CORE بأنه خاص، والمقيس (gh repo view waslah-app/core) أنه عام؛ يصحح سجل M8-02.
+- **النطاق:** docs/16-progress/LAUNCH_EXECUTION_BOARD.md · docs/16-progress/WORK_CLAIMS.md · docs/16-progress/TASK_LOG.md · ROADMAP.md.
+- **السبب (FACT):** `gh api repos/waslah-app/core --jq .visibility` = `public`، وصفُّ M8-02 يقولُ «CORE خاصٌّ بلا سرِّ سحب» (من CLM-0703، 2026-12-04). ملاحظةُ المراجعِ في تقرير المالك 11-5.
+- **الأثرُ على CI (FACT من `ci.yml`):** وظيفةُ `core-e2e` تسحبُ `waslah-app/core` عندَ `WASLA_CORE_SHA` بلا رمزٍ ولا سرّ، وتشغّلُ `core-client ⇄ real CORE (WASLA_CORE_IT_REQUIRED=1)`؛ و`core-e2e` فحصٌ إلزاميٌّ في قواعدِ main. فاختبارُ `core-client` أمامَ CORE حقيقيٍّ **يجري في CI**، والحدُّ المذكورُ قديم.
+- **التغيير:** إضافةُ جملةِ تصحيحٍ بعدَ النصِّ الأصليّ، بلا حذف.
+- **No-Test-Reason:** تصحيحٌ وثائقيٌّ بلا شيفرة.
+- **Risk(s):** none.
+- **Deployment:** none.
+- **Next:** مراجعةُ Code Owner.
 ---
 # 2026-12-31 — CLM-0905 — js-yaml ^4.3.3 يغلقُ GHSA-2xrw-5p2q-h55j ويعيدُ main إلى الأخضر
 - **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.

@@ -79,6 +79,11 @@ if "${COMPOSE[@]}" up -d --wait --wait-timeout 300 edge; then ok "الحزمةُ
 else bad "الإقلاع"; "${COMPOSE[@]}" ps -a; "${COMPOSE[@]}" logs --tail 40; exit 1; fi
 code="$("${DOCKER[@]}" inspect "$("${COMPOSE[@]}" ps -aq migrate)" --format '{{.State.ExitCode}}')"
 [[ "$code" == 0 ]] && ok "migrate خرجَ بـ0 (الحزمُ الخمسُ بدورِ wasla_migrator)" || bad "migrate خرجَ بـ$code"
+# R12-176-02: أمرُ الصحّةِ في docs/14-runbooks/DEPLOY_HOME_SERVER.md يُستخرَجُ حرفيًّا ويُشغَّلُ من infra/compose، فلا ينحرفان.
+HC="$(sed -n '/^grep -v .\^#. health-targets.txt/,/^done$/p' "$ROOT/docs/14-runbooks/DEPLOY_HOME_SERVER.md")"
+hc="$(cd "$L" && bash -c "$HC" 2>&1 || true)"  # الوثيقةُ تكتبُ docker صريحًا، كما على المضيف
+nh="$(grep -c '^healthy ' <<<"$hc" || true)"; nu="$(grep -c '^UNHEALTHY ' <<<"$hc" || true)"
+[[ -n "$HC" && "$nh" -ge 3 && "$nu" == 0 ]] && ok "أمرُ الصحّةِ في DEPLOY_HOME_SERVER.md حرفيًّا: $nh مسارًا healthy" || bad "أمرُ الصحّةِ في DEPLOY_HOME_SERVER.md: healthy=$nh UNHEALTHY=$nu"
 
 PSQL=("${COMPOSE[@]}" exec -T postgres psql -U wasla_admin -d wasla_market -tA -v ON_ERROR_STOP=1)
 roles="$("${PSQL[@]}" -c "select count(*) || ':' || coalesce(sum(rolsuper::int+rolcreatedb::int+rolcreaterole::int+rolbypassrls::int+rolreplication::int),-1) from pg_roles where rolname in ('wasla_migrator','wasla_runtime','wasla_backup')")"

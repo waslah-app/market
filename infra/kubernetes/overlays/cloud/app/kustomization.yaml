@@ -21,6 +21,7 @@ patches:
       - op: add
         path: /spec/egress/-
         value:
-          # قاعدةٌ مُدارةٌ خارجَ العنقود: اضبطْ ipBlock على عنوانِها الخاصِّ قبلَ التطبيق.
-          to: [{ ipBlock: { cidr: 0.0.0.0/0 } }]
+          # قاعدةٌ مُدارةٌ خارجَ العنقود: WASLA_DB_CIDR عنصرٌ نائبٌ إلزاميّ (R12-176-01). k8s-render.sh يرفضُه
+          # ما لم يضبطِ المشغِّلُ WASLA_DB_CIDR على شبكةِ القاعدةِ الخاصّة (مثلًا 10.0.0.0/24)، ويرفضُ 0.0.0.0/0.
+          to: [{ ipBlock: { cidr: WASLA_DB_CIDR } }]
           ports: [{ protocol: TCP, port: 5432 }]

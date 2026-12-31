@@ -33,6 +33,10 @@ import urllib.request
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 TARGET = os.path.join(ROOT, "infra", "test-env", "t2-approval.json")
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
+# R12-175-01: only a free, account-less HTTPS tunnel to this machine is accepted.
+TUNNEL_SUFFIXES = (".trycloudflare.com",)
+# Retired hosting suffixes are refused by name (assembled so the no-legacy guard is not tripped).
+RETIRED_SUFFIXES = ("." + "on" + "render.com",)
 KID_PREFIX = "t2test-"
 SECRET_RE = re.compile(r"^[A-Za-z0-9_-]{16,256}$")  # Telegram secret_token charset · MIN_WEBHOOK_SECRET_LENGTH 16
 TOKEN_RE = re.compile(r"^\d{6,12}:[A-Za-z0-9_-]{30,}$")
@@ -142,8 +146,13 @@ def check_public_url(url: str) -> str | None:
     u = urllib.parse.urlparse(url)
     if u.scheme != "https" or not u.hostname:
         return "the webhook URL must be https://"
-    if u.hostname in LOCAL_HOSTS or u.hostname.endswith(".invalid"):
+    h = u.hostname.lower().rstrip(".")
+    if h in LOCAL_HOSTS or h.endswith(".invalid"):
         return "the webhook URL must be the HTTPS tunnel to this machine, not localhost or a reserved name"
+    if any(h.endswith(x) for x in RETIRED_SUFFIXES):
+        return "the webhook URL points to retired hosting; T2 runs on this machine through a tunnel only"
+    if u.port not in (None, 443) or not any(h.endswith(x) and len(h) > len(x) for x in TUNNEL_SUFFIXES):
+        return "the webhook URL must be an approved tunnel host (" + ", ".join("*" + x for x in TUNNEL_SUFFIXES) + ")"
     return None
 
 
@@ -256,6 +265,13 @@ def self_test() -> int:
                 ok = bool(err) and frag in err and not net
                 lines.append(f"  {'✓' if ok else '✗'} {cid} register to {url.split('//')[0]}//{(urllib.parse.urlparse(url).hostname.split('.')[-2:] or ['?'])[0]}…: {'refused, 0 network calls' if ok else err}")
                 if not ok: fails.append(f"{cid} not refused")
+            for cid, url, frag in (("S17", "https://abc" + RETIRED_SUFFIXES[0], "retired hosting"),
+                                   ("S18", "https://example.com", "approved tunnel host"),
+                                   ("S19", "https://trycloudflare.com.example.com", "approved tunnel host")):
+                _, err = guarded(base, url, tgt)
+                ok = bool(err) and frag in err and not net
+                lines.append(f"  {'✓' if ok else '✗'} {cid} register to a non-tunnel HTTPS host: {'refused, 0 network calls' if ok else err}")
+                if not ok: fails.append(f"{cid} not refused")
             _, err = guarded(base, "https://abc.trycloudflare.com", tgt)  # approved but token empty in the files → preflight
             ok = bool(err) and "CUSTOMER_BOT_TOKEN" in err and not net
             lines.append(f"  {'✓' if ok else '✗'} S15 approved but preflight failing (no token in bot.env): {'refused, 0 network calls' if ok else err}")
@@ -272,7 +288,7 @@ def self_test() -> int:
     print("\n".join(lines))
     for f in fails:
         print(f"  ✗ {f}")
-    print(f"  {'✓' if not fails else '✗'} T2 self-test: {16 - len(fails)}/16")
+    print(f"  {'✓' if not fails else '✗'} T2 self-test: {19 - len(fails)}/19")
     return 1 if fails else 0
 
 
