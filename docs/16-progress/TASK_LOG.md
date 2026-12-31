@@ -17,6 +17,7 @@
 - **Risk(s):** RISK-0077 → open (المالك) · لا خطرَ جديد.
 - **Deployment:** none.
 - **R12-175-01 (مراجعةٌ على fe8e587b):** `check_public_url` في `scripts/test-env/t2_local.py` لا يقبلُ إلّا نطاقَ نفقٍ معتمَدًا (`*.trycloudflare.com`، والمنفذ 443)، ويرفضُ صراحةً نطاقَ الاستضافةِ المُتقاعِدة. الفحصُ الذاتيُّ 19/19، والطفرتانِ مكتشَفتان (17/19 و18/19). الوثيقة: `docs/12-testing/T2_LOCAL_WEBHOOK_PROCEDURE.md`.
+- **R12-175-02 و03 (مراجعةٌ على c7b816fd):** `docs/07-security/RISK-0042_OBSERVE_ACTIVATION.md` موسومٌ Superseded، وصفُّ RISK-0042 في `docs/07-security/RISK_REGISTER.md` يؤجّلُ القياسَ إلى الهدفِ المحمول، فلا تعليماتِ تشغيلٍ لأداةٍ محذوفةٍ في خطرٍ مفتوح. و`scripts/checks/validate-tick-scheduler.sh` يتحقّقُ من صيغةِ cron (5 حقولٍ بنطاقاتها)، والطفراتُ 12/12 منها 4 جديدةٌ لا تُلتقطُ إلا بهذا الفحص.
 - **Next:** إعادةُ المراجعةِ من Code Owner، ثمّ دمجُ #175 في #176.
 ---
 # 2026-12-31 — CLM-0910 — P1-DEPLOY-B: إزالةُ منصّةِ الاستضافةِ القديمةِ نهائيًّا (D-OWN-DEPLOY)

@@ -1,5 +1,10 @@
 # RISK-0042 · P3 — `observe` activation on Render (CLM-0448)
 
+> **Superseded — لا تُنفَّذ (CLM-0910 · R12-175-02 · 2026-12-31).**
+> - **ما زال:** حُذفت منصّةُ الاستضافةِ التي كان هذا الإجراءُ يفعّلُ عليها `observe` (قرارُ المالك D-OWN-DEPLOY، [ADR-082](../15-decisions/ADR-082-portable-deployment-legacy-host-removal.md)). وحُذفت معها أداتا القياسِ والبصمة: scripts/ops/risk-0042/observe-report.py وأداةُ بصمةِ بيئةِ المنصّة. فالخطواتُ أدناه سجلٌّ تاريخيٌّ، لا تعليماتُ تشغيل.
+> - **النافذ:** RISK-0042 يبقى `open`. تفعيلُ `observe` وقياسُه مؤجَّلان إلى أوّلِ نشرٍ على الهدفِ المحمول (P1-DEPLOY-A، ADR-083 في CLM-0911). هناك تُقرأُ أحداثُ `user_assertion_outcome` و`user_assertion_ownership` من مخزنِ سجلّاتِ ذلك الهدف، بأداةٍ تُكتبُ وتُراجَعُ مع ذلك الطلب.
+> - **القاعدةُ حتى ذلك الحين:** لا `enforce`، والإنتاجُ `off`.
+
 | | |
 |---|---|
 | **Decision** | [ADR-060](../15-decisions/ADR-060-end-user-assertion-propagation.md) §2.7 (P3), unchanged |
@@ -57,7 +62,7 @@ never logged. That makes the activation checkable from the logs alone.
   prefers a pair generated on their own machine, rotation is lifecycle §5 and costs no
   downtime.
 - Nothing else changes: no other variable and no other service. The diff
-  `scripts/ops/render-env-fingerprint.py diff t0 t1` must list exactly these 7 keys.
+  scripts/ops/render-env-fingerprint.py diff t0 t1 must list exactly these 7 keys.
 - **Rollback** (any time, no data effect): delete the three variable names from the
   four services (or set `WASLA_USER_ASSERTION_MODE=off`), redeploy. With the mode
   unset, the receivers return to `off`, the code path from before activation.
@@ -65,7 +70,7 @@ never logged. That makes the activation checkable from the logs alone.
 
 ## 3. Measurement
 
-`scripts/ops/risk-0042/observe-report.py` reads the Render logs of the four services
+scripts/ops/risk-0042/observe-report.py reads the Render logs of the four services
 over a window and aggregates `user_assertion_outcome` (valid / invalid + reason),
 `user_assertion_ownership` (would_reject + check), `user_assertion_issued` and
 non-health traffic per route. Its output lists which operations **would fail under
