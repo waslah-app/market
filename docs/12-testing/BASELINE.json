@@ -19,8 +19,8 @@
   },
   "lock": {
     "path": "pnpm-lock.yaml",
-    "sha256": "2646a531571415f16cf1dd904a26dd50f423df4b29ed389fc821e429b7e94826",
-    "lines": 4556
+    "sha256": "3ced5d20c9c54a90868522d3690dd4cd2c069da43b2bdcf239dee78e05b116ff",
+    "lines": 4557
   },
   "static": {
     "packages": 76,
@@ -41,6 +41,6 @@
     "governance_suite_failed": 1,
     "verify_overall": "failed"
   },
-  "fingerprint": "sha256:9d4ee02ad6f218e23c34269b517b15dd3972cf4cec04513f6e61683a4387f319",
+  "fingerprint": "sha256:0301c89a68ed1b0256726c7b9d97c3dbbc19cd0679bd12fd024e77152d363a10",
   "reference": "docs/12-testing/BASELINE_FORMAT.md"
 }

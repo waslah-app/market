@@ -321,6 +321,7 @@ CLM-0703 وتُستخدمُ اليومَ في `services/customers` و`services/d
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-14 | #62 (`CLM-0767`) | `@playwright/test` | 1.65.2 → 1.66.0 | `apps/admin-portal`، `apps/customer-mini-app`، `apps/driver-mini-app` (devDependency) + `pnpm-lock.yaml` | فرقٌ مراجَع؛ تطويريّةٌ فقط، لا تبعيّةَ إنتاجٍ تغيّرت. |
 | 2026-12-21 | #106 (`CLM-0826`) | `fastify` · `tsx` · `i18next` · `@playwright/test` · `@types/react` · `jsdom` · `vite` (+ `pnpm.overrides.vite`) | 5.12.8→5.12.10 · 4.23.15→4.23.16 · 27.2.12→27.2.13 · 1.66.0→1.66.1 · 19.3.3→19.3.4 · 31.2.0→31.3.0 · 8.4.2→8.4.4 | ملفاتُ `package.json` للتطبيقاتِ والبوتاتِ والحزمِ والخدماتِ + `pnpm-lock.yaml` + `package.json` الجذر (التثبيتُ القسريُّ لـ`vite`) | فرقٌ مراجَع؛ `fastify` تشغيلٌ (إصدارٌ أمنيٌّ بحسبِ وصفِ الطلب)، والباقي تطويريّ. مبرِّرُ التثبيتِ القسريِّ لـ`vite` قائمٌ (قسمُ CLM-0749)، ورُفعَ ليطابقَ البيانَ والقفل. |
+| 2026-12-31 | #171 (`CLM-0905`) | `js-yaml` (`pnpm.overrides["js-yaml@4"]`) | 4.3.2 → 4.3.3 | `package.json` (override) + `pnpm-lock.yaml`؛ شجرةُ التطويرِ وحدَها (`json-schema-to-typescript`، `openapi-typescript`) | يغلقُ GHSA-2xrw-5p2q-h55j (high، نُشرت 2026-12-30T21:02Z) التي أسقطت `verify` على main `e55ec084`؛ شجرةُ الإنتاجِ نظيفةٌ قبلَ وبعد. |
 
 ## رابطُ مساحةِ عملٍ داخليّ في `partners-e2e` — 2026-12-30 (CLM-0896)
 
