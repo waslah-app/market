@@ -1,0 +1,15 @@
+# overlays/cloud/migrate — قاعدةٌ مُدارةٌ خارجَ العنقود (أيُّ مزوِّد). MIGRATION_DATABASE_URL في wasla-market-migrate.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: wasla-market
+resources:
+  - ../../../base/migrate
+patches:
+  - target: { kind: NetworkPolicy, name: migrate }
+    patch: |-
+      - op: add
+        path: /spec/egress/-
+        value:
+          # قاعدةٌ مُدارةٌ خارجَ العنقود: اضبطْ ipBlock على عنوانِها الخاصِّ قبلَ التطبيق.
+          to: [{ ipBlock: { cidr: 0.0.0.0/0 } }]
+          ports: [{ protocol: TCP, port: 5432 }]

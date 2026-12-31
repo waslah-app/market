@@ -1,0 +1,103 @@
+# deploy-smoke.yml — برهانُ النشرِ المحايدِ عن المزوِّد (CLM-0911 · ADR-083 · P1-DEPLOY-A).
+# كان local-stack.yml (CLM-0791 · M6-18B)؛ وظيفتُه صارت deploy-compose-smoke، وأُضيفت deploy-k8s-smoke.
+#
+# الصورةُ نفسُها في الوظيفتين، تبنيها scripts/container/build-image.sh (ما تفحصُه image-supply-chain):
+#   deploy-compose-smoke — infra/compose/compose.yaml كاملًا: الهجرةُ بدورِ المهاجِرِ ورفضُ DDL لدورِ التشغيل،
+#     وصحّةُ الخدماتِ في NODE_ENV=production، وتوجيهُ الحافّة، وعزلُ PostgreSQL، ونسخةٌ مشفَّرةٌ ⇒ استعادةٌ
+#     معزولة، وخلوُّ السجلّاتِ من كلماتِ المرور، وبقاءُ البيانات، والرحلةُ الذهبيّة.
+#   deploy-k8s-smoke — kind (ثنائيٌّ وصورةُ عقدةٍ مُثبَّتانِ ببصمةٍ في tool-pins.env) بطبقةِ overlays/home:
+#     db ⇒ migrate (Job) ⇒ app، ثم الأدوار، وrestricted، والحافّة، والرحلةُ الذهبيّة، وخلوُّ السجلّات.
+# بلا سرٍّ (تُولَّدُ وتموتُ مع الوظيفة) ولا اتّصالٍ بأيِّ قاعدةٍ أو خدمةٍ خارجَ المُشغِّل.
+# ليستا فحصين مطلوبين للدمجِ بعدُ: جعلُهما مطلوبتين بعدَ 3 نجاحاتٍ متتاليةٍ تعديلُ ruleset للمالك (BLOCKED).
+# بلا مُرشِّحِ `branches`: تعملُ على كلِّ طلبِ دمجٍ يمسُّ هذه المسارات، ومنها الطلباتُ المكدَّسة.
+name: Deploy smoke (compose · kubernetes · synthetic data)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/deploy-smoke.yml'
+      - 'infra/compose/**'
+      - 'infra/kubernetes/**'
+      - 'infra/edge/**'
+      - 'scripts/local/**'
+      - 'scripts/deploy/**'
+      - 'scripts/checks/validate-local-stack.*'
+      - 'scripts/checks/validate-kubernetes-manifests.*'
+      - 'scripts/container/**'
+      - 'infra/db/roles/**'
+      - 'packages/resilience/**'
+      - 'packages/service-auth/**'
+      - 'Dockerfile'
+      - 'services/*/src/db/**'
+      - 'services/*/package.json'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/deploy-smoke.yml'
+      - 'infra/compose/**'
+      - 'infra/kubernetes/**'
+      - 'scripts/deploy/**'
+      - 'Dockerfile'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy-compose-smoke:
+    name: deploy-compose-smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: "بيئةُ القياس"
+        run: |
+          docker --version
+          docker compose version
+      - name: "حارسُ الإعدادِ (validate-local-stack)"
+        run: bash scripts/checks/validate-local-stack.sh
+      - name: "بناءُ الصورة"
+        run: bash scripts/container/build-image.sh wasla:deploy-smoke
+      - name: "إقلاعُ الحزمةِ وقياسُها (stack-smoke + الرحلةُ الذهبيّة)"
+        env:
+          WASLA_MARKET_IMAGE: wasla:deploy-smoke
+        run: bash scripts/local/stack-smoke.sh
+
+  deploy-k8s-smoke:
+    name: deploy-k8s-smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: "حارسُ البيانات (validate-kubernetes-manifests)"
+        run: bash scripts/checks/validate-kubernetes-manifests.sh
+      - name: "kind مُثبَّتٌ ببصمة"
+        run: |
+          bash scripts/container/install-tool.sh kind "$RUNNER_TEMP/tools"
+          echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
+      - name: "عنقودٌ مؤقّت"
+        run: |
+          source scripts/container/tool-pins.env
+          kind create cluster --name wasla-smoke --image "$KIND_NODE_IMAGE" --wait 180s
+          kubectl version
+      - name: "بناءُ الصورةِ وتحميلُها إلى العنقود"
+        run: |
+          bash scripts/container/build-image.sh wasla:deploy-smoke
+          kind load docker-image wasla:deploy-smoke --name wasla-smoke
+      - name: "تطبيقُ overlays/home وقياسُه (k8s-smoke + الرحلةُ الذهبيّة)"
+        env:
+          WASLA_MARKET_IMAGE: wasla:deploy-smoke
+          WASLA_ALLOW_UNPINNED_IMAGE: "1"
+        run: bash scripts/deploy/k8s-smoke.sh
+      - name: "تنظيف"
+        if: always()
+        run: kind delete cluster --name wasla-smoke || true

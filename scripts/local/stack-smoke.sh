@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# stack-smoke.sh — يُقلِعُ infra/local/compose.yaml كاملاً ويقيسُ ما يُدَّعى عنه (CLM-0791).
+# stack-smoke.sh — يُقلِعُ infra/compose/compose.yaml كاملاً ويقيسُ ما يُدَّعى عنه (CLM-0791).
 #
 #   WASLA_MARKET_IMAGE=<وسم> bash scripts/local/stack-smoke.sh
 #
@@ -10,14 +10,16 @@
 # يُرفَضُ لهُ CREATE TABLE وTRUNCATE وDISABLE TRIGGER وDROP وDISABLE RLS وsession_replication_role
 # ولا يملكُ جدولاً، ويقرأُ ويكتبُ؛ wasla_backup يُرفَضُ لهُ INSERT (5) نسخةٌ مشفَّرةٌ (لا تبدأُ بـPGDMP)
 # → استعادةٌ معزولةٌ بالمفتاحِ الخاصِّ ببصمةِ محتوى مطابقة، وتفشلُ بمفتاحٍ آخرَ وبلا مفتاح
-# (6) نسخةٌ مُعبَثٌ بها تُرفَض (7) لا كلمةَ مرورٍ في سجلّاتِ الحاويات (8) البياناتُ تبقى بعدَ down/up.
+# (6) نسخةٌ مُعبَثٌ بها تُرفَض (7) لا كلمةَ مرورٍ في سجلّاتِ الحاويات (8) البياناتُ تبقى بعدَ down/up
+# (9) الرحلةُ الذهبيّةُ scripts/deploy/golden-journey.sh عبرَ الحافّة (CLM-0911).
+# (10) SIGTERM: كلُّ خدمةٍ تخرجُ 0 عندَ stop قبلَ المهلة (CLM-0911).
 # ويُنظِّفُ كلَّ شيءٍ (down -v) عند الخروج.
 #
 # أسرارُه تُولَّدُ هنا وتموتُ مع التشغيل (ملفّاتٌ لا وسائط)؛ ولا اتّصالَ بأيِّ قاعدةٍ أو خدمةٍ خارجيّة:
 # WASLA_CORE_URL يشيرُ إلى https://core.invalid عمداً (لا Core محلّيٌّ في هذا الاختبار).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-L="$ROOT/infra/local"
+L="$ROOT/infra/compose"
 read -ra DOCKER <<<"${DOCKER:-docker}"
 : "${WASLA_MARKET_IMAGE:?WASLA_MARKET_IMAGE مطلوب}"
 PORT_HTTP="${WASLA_EDGE_HTTP_PORT:-18080}"
@@ -118,6 +120,9 @@ for p in /identity /orders /health /search/health /delivery/health /delivery/rea
 "${PSQL[@]}" -q < "$L/postgres/seed-synthetic.sql"
 SRC_FP="$("${PSQL[@]}" < "$L/postgres/fingerprint.sql" | tail -1)"
 ok "بصمةُ المصدر: $SRC_FP"
+# الرحلةُ الذهبيّةُ نفسُها على كلِّ هدف (CLM-0911): مسارُ قراءةِ search على marketplace عبرَ الحافّة.
+if GJ_BASE=http://edge:80 bash "$ROOT/scripts/deploy/golden-journey.sh" "${COMPOSE[@]}" exec -T marketplace
+then ok "الرحلةُ الذهبيّةُ عبرَ الحافّة"; else bad "الرحلةُ الذهبيّة"; fi
 "${COMPOSE[@]}" --profile backup run --rm backup
 DUMP="$(ls "$WASLA_BACKUP_DIR"/*.dump.gpg | head -1)"
 [[ "$(head -c 5 "$DUMP")" != PGDMP ]] && ok "النسخةُ على المضيفِ مشفَّرةٌ (لا تبدأُ بـPGDMP)" || bad "النسخةُ نصٌّ واضح"
@@ -139,6 +144,14 @@ then bad "نسخةٌ مُعبَثٌ بها قُبِلَت"; else ok "نسخةٌ 
 LOGS="$WORK/compose.log"; "${COMPOSE[@]}" --profile backup logs --no-color > "$LOGS" 2>&1 || true
 leak=0; for s in admin migrator runtime backup; do grep -qF -f "$WASLA_SECRETS_DIR/pg_${s}_password" "$LOGS" && leak=1; done
 ((leak == 0)) && ok "لا كلمةَ مرورِ PostgreSQL في سجلّاتِ الحاويات ($(wc -l < "$LOGS") سطراً)" || bad "كلمةُ مرورٍ في سجلّاتِ الحاويات"
+
+# SIGTERM (CLM-0911 · ADR-083): كلُّ خدمةٍ تُغلِقُ نفسَها بنظامٍ قبلَ مهلةِ الإيقاف — رمزُ الخروجِ 0، لا 137 (SIGKILL).
+for svc in marketplace search delivery; do
+  cid="$("${COMPOSE[@]}" ps -q "$svc")"
+  "${COMPOSE[@]}" stop -t 20 "$svc" >/dev/null
+  code="$("${DOCKER[@]}" inspect -f '{{.State.ExitCode}}' "$cid")"
+  [[ "$code" == 0 ]] && ok "$svc: SIGTERM ⇒ إيقافٌ نظيف (خروج 0)" || bad "$svc: SIGTERM ⇒ خروج $code"
+done
 
 "${COMPOSE[@]}" down >/dev/null
 "${COMPOSE[@]}" up -d --wait --wait-timeout 300 edge >/dev/null

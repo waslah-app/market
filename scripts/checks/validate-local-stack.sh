@@ -3,13 +3,13 @@
 # لا يُقلِعُ شيئاً ولا يقرأُ سرّاً: `docker compose config` فقط.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-L="$ROOT/infra/local"
+L="$ROOT/infra/compose"
 read -ra DOCKER <<<"${DOCKER:-docker}"
 python3 "$ROOT/scripts/checks/validate-local-stack.py" --self-test
 # من verify.sh: بلا Docker Compose يبقى الاختبارُ الذاتيُّ وحدَه، ويُقالُ ذلك صراحةً (لا نجاحَ صامت).
-# سيرُ العمل local-stack.yml يشغّلُ المسارَ الكاملَ دائماً على مُشغِّلٍ فيه Docker.
+# سيرُ العمل deploy-smoke.yml (وظيفةُ deploy-compose-smoke) يشغّلُ المسارَ الكاملَ دائماً على مُشغِّلٍ فيه Docker.
 if ! "${DOCKER[@]}" compose version >/dev/null 2>&1; then
-  echo "validate-local-stack: Docker Compose غيرُ متاحٍ هنا — نُفِّذَ الاختبارُ الذاتيُّ فقط؛ الفحصُ الكاملُ في .github/workflows/local-stack.yml"
+  echo "validate-local-stack: Docker Compose غيرُ متاحٍ هنا — نُفِّذَ الاختبارُ الذاتيُّ فقط؛ الفحصُ الكاملُ في .github/workflows/deploy-smoke.yml (وظيفةُ deploy-compose-smoke)"
   exit 0
 fi
 TMP="$(mktemp -d)"

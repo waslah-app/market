@@ -1,0 +1,56 @@
+# CLM-0911 — P1-DEPLOY-A: نشرٌ محمولٌ ببرهانٍ آليٍّ لثلاثةِ أهداف
+
+- **القرار:** D-OWN-DEPLOY (المالك، 2026-12-31). القرارُ الهندسيّ: [ADR-083](../15-decisions/ADR-083-portable-deployment.md).
+- **الفرع:** `ops/clm-0911-portable-deploy`، مكدَّسٌ فوقَ `ops/clm-0910-legacy-host-removal` (#175).
+- **ما لا يُدَّعى:** هذا ليس إعلانَ READY FOR LOCAL DEPLOYMENT. لا نشرَ حيّ، ولا إنفاق، ولا DNS.
+
+## ما تغيّر
+
+| البند | التغيير |
+|---|---|
+| Compose | `infra/local` صار `infra/compose` (نقلٌ بلا تعديلٍ في المحتوى)، وحُدِّثت كلُّ المراجعِ الحيّة. وأُضيفت `systemd/`: وحدةُ التشغيل، ووحدةُ النسخِ ومؤقّتُها، بلا حذفٍ آليٍّ للنسخ |
+| Kubernetes | `infra/kubernetes/{base/app,base/migrate,overlays/home/{db,migrate,app},overlays/cloud/{migrate,app}}`، وفيها: Deployments وServices وPDB وIngress إلى الحافّةِ وحدَها، وJob `migrate`، وNetworkPolicy منعٌ افتراضيّ، وPSA `restricted` |
+| أدوات | `scripts/deploy/`: `k8s-render.sh` (يرفضُ الوسمَ المتحرّك)، و`k8s-config.sh`، و`k8s-smoke.sh`، و`golden-journey.sh`، و`provision-replay-table.mjs` |
+| CI | `local-stack.yml` صار `deploy-smoke.yml` بوظيفتين: `deploy-compose-smoke` و`deploy-k8s-smoke` (kind 0.33.0 ببصمتَي الملفِّ والصورة) |
+| حارسٌ جديد | `validate-kubernetes-manifests.sh` في `verify.sh`: K1–K9 و16 طفرةً سلبيّة |
+| G8 | `migrate` يُنشئُ `wasla_service_token_replay` بدورِ المهاجِر. وقبلَ ذلك كان كلُّ نداءٍ مُصادَقٍ تحتَ `wasla_runtime` سيُجابُ 503 |
+| SIGTERM | search وdelivery لم يعالجاه، فصار لكلٍّ منهما إيقافٌ نظيف: HTTP ثم المسبح. وmarketplace كان يعالجُه |
+| Prometheus | file_sd بدلَ `static_configs` لأهدافِ الخدمات، وأُزيلَ وسمُ `platform` القديم |
+| إصلاحُ حارس | `validate-container-image-pins.py` كان يقرأُ `infra/local/compose.yaml` بعدَ النقل، فيتخطّاه بصمت: 6 مراجعَ بدلَ 8. صُحِّح، واختبارُه 17/17 |
+
+## القياسُ المحلّيّ (مضيفُ تطوير: بلا Docker، وفيه kubectl وPostgreSQL 18)
+
+- **`validate-kubernetes-manifests.sh`:** «5 طبقات · 46 كائنًا · K1–K9 سليمة»، و16/16 طفرةً مُلتقَطة.
+- **`validate-observability-targets.sh`:** 14/14 طفرة. منها طفرتان جديدتان: `static_configs` بدلَ file_sd، وتغييرُ مسارِ الملفّ.
+- **Prometheus 3.5.0 حقيقيّ على الإعدادِ المُولَّد:** `promtool check config` نجح، و`/api/v1/targets` أظهرَ 15 هدفًا نشطًا (14 من `wasla-services` بوسمِ `environment=production`، و`prometheus`).
+- **`validate-container-image-pins.py`:** PASS بـ8 مراجعَ ووسمَين، واختبارُه 17/17. وقبلَ الإصلاح: 6 مراجع، وفشلَ `test_compose_digest_counts`.
+- **الحرّاسُ الأخرى، وكلُّها PASS:** `validate-no-legacy-hosting.sh` (10/10)، و`validate-local-stack.sh` (اختبارٌ ذاتيٌّ فقط بلا Docker)، و`validate-workflow-supply-chain.sh`، و`validate-repo-structure.sh`، و`validate-ci-mandatory.sh`، و`validate-guard-pipelines.sh`، و`validate-tick-scheduler.sh`.
+- **اختباراتُ `scripts/ops/health`:** OK، منها 4 تُتخطّى بلا Docker.
+- **kind:** `install-tool.sh kind` تحقّقَ من بصمةِ 0.33.0. وkubectl kustomize يرسمُ الطبقاتِ الخمس.
+
+## القياسُ في CI (على رأسِ الطلب)
+
+- **`deploy-compose-smoke`:**
+  - الإقلاع، والأدوار، ورفضُ DDL وTRUNCATE لدورِ التشغيل.
+  - الحافّة، والبذرة.
+  - **الرحلةُ الذهبيّة:** 200 مع منتجات، ثم 401 بلا توقيع، ثم 200 فـ401 للرمزِ المُعاد، ثم 401 لمسارٍ آخر.
+  - النسخُ والاستعادة، وخلوُّ السجلّاتِ من كلماتِ المرور.
+  - SIGTERM: خروج 0 لكلِّ خدمة.
+  - البقاءُ بعدَ `down`/`up`.
+- **`deploy-k8s-smoke`:**
+  - الأسرارُ مولَّدةٌ ثم k8s-config، ثم db، ثم migrate حتّى Complete، ثم app.
+  - ملكيّةُ الجداولِ للمهاجِر، و`runAsNonRoot`.
+  - الحافّةُ عبرَ port-forward، والبذرة، والرحلةُ الذهبيّة.
+  - خلوُّ السجلّاتِ من كلماتِ المرور.
+  - SIGTERM: الحذفُ ينتهي قبلَ 25 ث.
+- **النتائج:** تُسجَّلُ في وصفِ الطلبِ بعدَ التشغيل.
+
+## الجردُ بعدَ العمل (معيارُ القبول)
+
+- **أسماءُ منصّاتِ الاستضافة:** صفرٌ في `infra/` و`scripts/` و`packages/` و`services/`، بحسبِ `validate-no-legacy-hosting.sh`.
+- **أسماءُ مزوِّدِ القاعدةِ السابق:** تبقى في **27 ملفًّا** في تلك المسارات، أغلبُها تعليقاتٌ واختباراتٌ وأدواتُ DR وحرّاس. لم تُمَسَّ هنا، وهي سؤالٌ مفتوحٌ للمراجع: هل تدخلُ في «اسمُ مزوِّد»؟ إن دخلت فطلبٌ مستقلّ.
+- **`azure` في `scripts/ci/apt-mirror-*`:** مرآةُ apt لمُشغِّلاتِ CI، لا هدفُ نشر.
+
+## الفجوات
+
+F1–F5 في [ADR-083](../15-decisions/ADR-083-portable-deployment.md). وF5، أي جعلُ الوظيفتين مطلوبتين بعدَ ثلاثِ مرّاتٍ خضراءَ متتالية، **BLOCKED على المالك** لأنّه تغييرٌ في ruleset.

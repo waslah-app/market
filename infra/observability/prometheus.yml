@@ -5,8 +5,11 @@
 # infra/observability/targets/<WASLA_OBS_ENVIRONMENT>.targets:
 #   __ALERTING__        → the Alertmanager block, or `alertmanagers: []` when the
 #                         environment does not own paging (`alertmanager none`)
-#   __SERVICE_TARGETS__ → one `- "<host>"` line per `service` entry
 #   __ENVIRONMENT__     → the environment name (label)
+# Service targets are NOT in this file: Prometheus discovers them with file_sd from
+# targets/wasla-services.json, which the entrypoint writes next to the rendered config
+# (one target group, `environment` label). Re-pointing an environment rewrites that file
+# only, and Prometheus re-reads it without a restart (P1-DEPLOY-A · CLM-0911 · ADR-083).
 #   __PORT__            → the listen port
 # Guard: scripts/checks/validate-observability-targets.sh renders every environment.
 #
@@ -33,12 +36,9 @@ scrape_configs:
     scheme: https
     scrape_interval: 30s
     honor_labels: true
-    static_configs:
-      - targets:
-__SERVICE_TARGETS__
-        labels:
-          environment: __ENVIRONMENT__
-          platform: render
+    file_sd_configs:
+      - files: ["targets/wasla-services.json"]
+        refresh_interval: 1m
 
   # ── Prometheus self-monitoring ────────────────────────────────────────
   - job_name: "prometheus"

@@ -5,7 +5,8 @@
 # Fails when:
 #   1. prometheus.yml (template) or services/observability/src/config.ts carries ANY hostname
 #      (provider-neutral since CLM-0910: hosts live only in targets/<env>.targets);
-#   2. a targets file does not render through the REAL entrypoint, or renders other hosts than it lists;
+#   2. a targets file does not render through the REAL entrypoint, or renders other hosts than it lists,
+#      or service targets come from anything but file_sd targets/wasla-services.json (CLM-0911);
 #   3. two environments list the same host (a new environment silently scraping the old stack);
 #   4. more than one environment owns paging (duplicate Telegram alerts);
 #   5. environments disagree on the service set, or Dockerfile.prometheus does not ship targets/;
@@ -67,10 +68,17 @@ def check(root):
         r = subprocess.run(["sh", os.path.join(obs, "prometheus-entrypoint.sh")], capture_output=True, text=True,
                            env={"PATH": os.environ["PATH"], "WASLA_OBS_ENVIRONMENT": env, "WASLA_OBS_CONFIG_DIR": obs, "WASLA_OBS_RENDER_ONLY": "1"})
         if r.returncode: errs.append(f"{env}: entrypoint failed: {r.stderr.strip()}"); continue
-        c = yaml.safe_load(r.stdout)
-        got = c["scrape_configs"][0]["static_configs"][0]["targets"]
+        docs = list(yaml.safe_load_all(r.stdout))
+        if len(docs) != 2: errs.append(f"{env}: render-only output is not config + file_sd target groups"); continue
+        c, groups = docs
+        sd = c["scrape_configs"][0].get("file_sd_configs") or []
+        if "static_configs" in c["scrape_configs"][0] or sd != [{"files": ["targets/wasla-services.json"], "refresh_interval": "1m"}]:
+            errs.append(f"{env}: service targets must come from file_sd targets/wasla-services.json (CLM-0911)")
+        if not (isinstance(groups, list) and len(groups) == 1 and isinstance(groups[0], dict)):
+            errs.append(f"{env}: file_sd must hold exactly one target group"); continue
+        got = groups[0].get("targets")
         if got != listed: errs.append(f"{env}: rendered targets differ from the file")
-        if c["scrape_configs"][0]["static_configs"][0]["labels"]["environment"] != env: errs.append(f"{env}: environment label wrong")
+        if (groups[0].get("labels") or {}).get("environment") != env: errs.append(f"{env}: environment label wrong")
         ams = c["alerting"]["alertmanagers"]
         if (am[0] == "none") != (ams == []): errs.append(f"{env}: alerting block does not match the alertmanager line")
     if len(owners) > 1: errs.append(f"more than one environment owns paging: {owners}")
@@ -132,7 +140,9 @@ def _two_owners(d):
 second_owner = _two_owners if _need >= 1 and len(none_files) >= _need else None
 cases = [
     ("second paging owner", second_owner),
-    ("hostname in template", edit("infra/observability/prometheus.yml", "__SERVICE_TARGETS__", '          - "orders.example.com"')),
+    ("hostname in template", edit("infra/observability/prometheus.yml", 'job_name: "wasla-services"', 'job_name: "orders.example.com"')),
+    ("static targets instead of file_sd", edit("infra/observability/prometheus.yml", "    file_sd_configs:", "    static_configs:\n      - targets: []\n    file_sd_configs:")),
+    ("file_sd path changed", edit("infra/observability/prometheus.yml", '["targets/wasla-services.json"]', '["targets/*.json"]')),
     ("hostname in collector", edit("services/observability/src/config.ts", "const ENV_NAME", "const X = 'https://orders.example.com';\nconst ENV_NAME")),
     ("new env scrapes a retired host", edit(SG, sg_host, "https://audit.retired.invalid")),
     ("service set differs", edit(SG, "service wasla-audit ", "service wasla-audit2 ")),

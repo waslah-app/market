@@ -20,12 +20,12 @@
 
 ## الأهدافُ الملتزَمة (CLM-0838)
 
-    python3 scripts/ops/health/check-local-health.py --targets-file infra/local/health-targets.txt
+    python3 scripts/ops/health/check-local-health.py --targets-file infra/compose/health-targets.txt
     # من خارجِ شبكةِ compose: غيّر العنوانَ وحدَه، والمساراتُ تبقى كما التُزِمَت
-    python3 scripts/ops/health/check-local-health.py --targets-file infra/local/health-targets.txt \
+    python3 scripts/ops/health/check-local-health.py --targets-file infra/compose/health-targets.txt \
       --base delivery=http://127.0.0.1:8081
 
-`infra/local/health-targets.txt` مشتقٌّ من `infra/local/compose.yaml` (خدماتُ الملفِّ الافتراضيِّ) ومن مصدرِ كلِّ خدمة، و`test_health_targets.py` يُسقِطُ `verify` إن انحرف. `search` مُعلَنٌ `ready=none` لأنّ `/search/ready` يطلبُ رمزَ خدمة.
+`infra/compose/health-targets.txt` مشتقٌّ من `infra/compose/compose.yaml` (خدماتُ الملفِّ الافتراضيِّ) ومن مصدرِ كلِّ خدمة، و`test_health_targets.py` يُسقِطُ `verify` إن انحرف. `search` مُعلَنٌ `ready=none` لأنّ `/search/ready` يطلبُ رمزَ خدمة.
 
 ## الحكم
 
