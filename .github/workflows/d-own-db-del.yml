@@ -12,8 +12,9 @@ name: D-OWN-DB-DEL — inventory / wipe of the database behind SUPABASE_DB_URL (
 #   * no artifact is uploaded; no repository write (`permissions: {}`).
 #
 # Gates (all fail closed):
-#   1. workflow_dispatch only, ref = refs/heads/main, `confirm` = D-OWN-DB-DEL.
-#   2. The project ref parsed from the secret must equal the production ref of record
+#   1. workflow_dispatch only, ref = refs/heads/main, `confirm` = D-OWN-DB-DEL, and the
+#      actor and triggering actor are both the owner of record (uxxxug).
+#   2. The project ref, bound to a recognised Supabase host, must equal the production ref of record
 #      (ppixaauyqoykrogwdxtv — already public in RISK_REGISTER/RISK-0060). Anything
 #      else ⇒ refuse (the stop gate of the directive: "the secret points elsewhere").
 #   3. `wipe` re-measures the non-system schemas and refuses unless the sorted,
@@ -54,11 +55,17 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - name: Refuse anything but a typed confirmation on main
+      - name: Refuse anything but the owner's typed confirmation on main
         env:
           CONFIRM: ${{ inputs.confirm }}
+          ACTOR: ${{ github.actor }}
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+          OWNER: uxxxug
         run: |
           set -euo pipefail
+          # R12-173-06: workflow_dispatch needs only write access, so the run is bound to the
+          # owner of record (D-OWN-DB-DEL) — both the actor and the triggering actor (re-runs).
+          [ "$ACTOR" = "$OWNER" ] && [ "$TRIGGERING_ACTOR" = "$OWNER" ] || { echo "::error::only the owner (${OWNER}) may dispatch this workflow"; exit 1; }
           [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "::error::ref $GITHUB_REF is not refs/heads/main"; exit 1; }
           [ "$CONFIRM" = "D-OWN-DB-DEL" ] || { echo "::error::confirm must be exactly D-OWN-DB-DEL"; exit 1; }
 
@@ -92,9 +99,19 @@ jobs:
           import os, re, urllib.parse
           p = urllib.parse.urlparse(os.environ["SUPABASE_DB_URL"])
           user = urllib.parse.unquote(p.username or "")
-          host = p.hostname or ""
-          m = re.search(r"postgres\.([a-z0-9]{20})", user) or re.match(r"(?:db\.)?([a-z0-9]{20})\.supabase\.co$", host)
-          print("yes" if m and m.group(1) == os.environ["EXPECTED_REF"] else "no")
+          host = (p.hostname or "").lower()
+          # R12-173-07: the ref is bound to a recognised destination host, never to the username
+          # alone. Direct: db.<ref>.supabase.co (ref from the host; user postgres or postgres.<ref>).
+          # Pooler: aws-<n>-<region>.pooler.supabase.com (shared host; ref from user postgres.<ref>).
+          # Any other host is refused, whatever the username says.
+          ref = None
+          d = re.fullmatch(r"db\.([a-z0-9]{20})\.supabase\.co", host)
+          if d and (user == "postgres" or user == f"postgres.{d.group(1)}"):
+              ref = d.group(1)
+          elif re.fullmatch(r"aws-[0-9]+-[a-z]{2}-[a-z]+-[0-9]+\.pooler\.supabase\.com", host):
+              u = re.fullmatch(r"postgres\.([a-z0-9]{20})", user)
+              ref = u.group(1) if u else None
+          print("yes" if ref is not None and ref == os.environ["EXPECTED_REF"] else "no")
           PY
           )"
           echo "target is the production ref of record: ${REF_OK}"
@@ -134,6 +151,7 @@ jobs:
             echo "auth.users count: $(q 'select count(*) from auth.users' 2>/dev/null || echo 'not readable')"
             echo "storage.objects count: $(q 'select count(*) from storage.objects' 2>/dev/null || echo 'not readable')"
             echo "storage.buckets count: $(q 'select count(*) from storage.buckets' 2>/dev/null || echo 'not readable')"
+            echo "large_objects count: $(q 'select count(*) from pg_largeobject_metadata' 2>/dev/null || echo 'not readable')"
           }
 
           inventory before
@@ -190,12 +208,31 @@ jobs:
             psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 -c "create schema public; grant usage on schema public to postgres, anon, authenticated, service_role; grant all on schema public to postgres, service_role;" >/dev/null 2>&1 \
               && echo "public: recreated empty" || echo "public: recreate refused"
           fi
+          TRUNC=refused
           if psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 -c "truncate auth.users cascade" >/dev/null 2>"$RUNNER_TEMP/err"; then
-            echo "truncate auth.users cascade: ok"
+            TRUNC=ok; echo "truncate auth.users cascade: ok"
           else
             echo "truncate auth.users cascade: refused ($(grep -Eo 'permission denied|must be owner|does not exist' "$RUNNER_TEMP/err" | head -1 || echo error))"
           fi
           rm -f "$RUNNER_TEMP/err"
+          # R12-173-08: large objects live in pg_largeobject, outside every dropped schema. Each is
+          # unlinked by the server; a refusal is counted, and any object left fails the verdict.
+          psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 >/dev/null 2>"$RUNNER_TEMP/lo" <<'SQL' || true
+          do $$
+          declare r record; n_ok int := 0; n_bad int := 0;
+          begin
+            for r in select oid from pg_largeobject_metadata loop
+              begin
+                perform lo_unlink(r.oid); n_ok := n_ok + 1;
+              exception when others then n_bad := n_bad + 1;
+              end;
+            end loop;
+            raise notice 'WIPE large objects unlinked=% refused=%', n_ok, n_bad;
+          end
+          $$;
+          SQL
+          grep -Eo 'WIPE large objects .*' "$RUNNER_TEMP/lo" || echo "WIPE large-object block did not run"
+          rm -f "$RUNNER_TEMP/lo"
           # R12-173-03: storage is NOT deleted with SQL (that orphans the files in the object store).
           # Counts are printed by the inventory; files go with the project deletion (owner action).
           inventory after
@@ -204,10 +241,14 @@ jobs:
           LEFT_TABLES="$(q "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind in ('r','p') and n.${NONSYS}")"
           LEFT_SCHEMAS="$(q "select coalesce(string_agg(quote_ident(nspname), ',' order by nspname), '') from pg_namespace where ${NONSYS}")"
           LEFT_USERS="$(q 'select count(*) from auth.users' 2>/dev/null || echo unreadable)"
+          LEFT_LO="$(q 'select count(*) from pg_largeobject_metadata' 2>/dev/null || echo unreadable)"
           VERDICT=PASS; WHY=""
           [ "${DROPS_REFUSED:-x}" = "0" ] || { VERDICT=FAIL; WHY="${WHY} drops_refused=${DROPS_REFUSED:-unknown}"; }
           [ "$LEFT_TABLES" = "0" ] || { VERDICT=FAIL; WHY="${WHY} tables_left=${LEFT_TABLES}"; }
           case "$LEFT_SCHEMAS" in ""|public) ;; *) VERDICT=FAIL; WHY="${WHY} schemas_left=${LEFT_SCHEMAS}";; esac
-          case "$LEFT_USERS" in 0|unreadable) ;; *) VERDICT=FAIL; WHY="${WHY} auth_users_left=${LEFT_USERS}";; esac
-          echo "WIPE_VERDICT=${VERDICT}${WHY:+ (${WHY# })} · auth.users=${LEFT_USERS} · storage: counts only (files removed by project deletion)"
+          # R12-173-09: fail closed — a refused truncate or an unverifiable post-state is not a PASS.
+          [ "$TRUNC" = "ok" ] || { VERDICT=FAIL; WHY="${WHY} auth_truncate=refused"; }
+          [ "$LEFT_USERS" = "0" ] || { VERDICT=FAIL; WHY="${WHY} auth_users_left=${LEFT_USERS}"; }
+          [ "$LEFT_LO" = "0" ] || { VERDICT=FAIL; WHY="${WHY} large_objects_left=${LEFT_LO}"; }
+          echo "WIPE_VERDICT=${VERDICT}${WHY:+ (${WHY# })} · auth.users=${LEFT_USERS} · large_objects=${LEFT_LO} · storage: counts only (files removed by project deletion)"
           [ "$VERDICT" = "PASS" ] || { echo "::error::WIPE_VERDICT=FAIL — data remains"; exit 1; }
