@@ -3,8 +3,12 @@
  *
  * Five gates that unit tests cannot ask:
  *
- *   1. **Tenant isolation** — Store A staff cannot issue credentials for Store B.
+ *   1. **Tenant isolation** — Store A staff cannot read or revoke Store B credentials.
  *   2. **Audit trail** — Every credential operation is recorded in the audit log.
+ *
+ * CLM-0896: the actor is the signed `obo` of a real service token (no free header);
+ * API-key issuance is disabled until a production key-auth path exists (403), so
+ * credentials are seeded through the store and the gates exercise read/revoke.
  *   3. **SLA proof** — API responses complete within declared SLA tier limits.
  *   4. **Lifecycle enforcement** — Suspended tenant state is visible.
  *   5. **Usage counter** — API usage is tracked per tenant.
@@ -23,6 +27,25 @@ import { PgAuditStore } from "@wasla/partners-service/infrastructure/audit-store
 import { PgLifecycleStore } from "@wasla/partners-service/infrastructure/lifecycle-store";
 import { PgStoreStaffPort } from "@wasla/partners-service/infrastructure/store-staff-port";
 import type { FastifyInstance } from "fastify";
+import { InMemoryServiceTokenReplayGuard, ServiceAuthKeyRegistry, serviceAuthHeaders } from "@wasla/service-auth";
+
+const keys = new ServiceAuthKeyRegistry({
+  activeKid: "e2e",
+  keys: [{ kid: "e2e", secret: "partners-e2e-secret-0123456789abcdef", status: "active" }],
+});
+
+function as(who: string, method: string, url: string, scope: string): Record<string, string> {
+  return serviceAuthHeaders({
+    serviceName: "wasla-admin-portal",
+    audience: "partners",
+    method,
+    path: url,
+    scopes: [scope],
+    keys,
+    now: new Date(),
+    onBehalfOfPublicId: who,
+  });
+}
 
 const PG_ENABLED = !!process.env.DATABASE_URL;
 
@@ -102,6 +125,7 @@ describe.skipIf(!PG_ENABLED)("Phase 14 Exit Gate — Partners", () => {
       auditStore,
       lifecycleStore,
       logger: false,
+      serviceIdentity: { keys, replayGuard: new InMemoryServiceTokenReplayGuard() },
     });
     await app.ready();
   });
@@ -112,61 +136,88 @@ describe.skipIf(!PG_ENABLED)("Phase 14 Exit Gate — Partners", () => {
   });
 
   describe("Gate 1: Tenant isolation", () => {
-    it("issues credential for Store A with Store A staff", async () => {
+    const credA = "cccccccc-0000-4000-8000-00000000000a";
+    beforeAll(async () => {
+      await new PgCredentialStore(pool).create({
+        credentialId: credA,
+        tenantStoreId: STORE_A_ID,
+        issuedByPublicId: STORE_A_STAFF,
+        keyPrefix: "wsk_e2ea",
+        keyHash: "sha256:" + "e".repeat(64),
+        scopes: [],
+        state: "active",
+      });
+    });
+
+    it("issuance is disabled until a key-auth path exists (403, no key)", async () => {
+      const url = "/partners/credentials";
       const res = await app.inject({
         method: "POST",
-        url: "/partners/credentials",
-        headers: { "x-wasla-principal": STORE_A_STAFF },
+        url,
+        headers: as(STORE_A_STAFF, "POST", url, "partners:credential:issue"),
         payload: { storeId: STORE_A_ID, scopes: ["partners:read"] },
       });
-      expect(res.statusCode).toBe(201);
-      const body = JSON.parse(res.body);
-      expect(body.plaintextKey).toMatch(/^wsk_/);
-      expect(body.keyPrefix).toBeDefined();
-    });
-
-    it("Store A staff cannot issue credentials for Store B", async () => {
-      const res = await app.inject({
-        method: "POST",
-        url: "/partners/credentials",
-        headers: { "x-wasla-principal": STORE_A_STAFF },
-        payload: { storeId: STORE_B_ID, scopes: ["partners:read"] },
-      });
       expect(res.statusCode).toBe(403);
+      expect(res.body).not.toContain("wsk_");
     });
 
-    it("Store A staff cannot list Store B credentials", async () => {
+    it("Store A staff lists Store A credentials", async () => {
+      const url = `/partners/credentials?storeId=${STORE_A_ID}`;
+      const res = await app.inject({ method: "GET", url, headers: as(STORE_A_STAFF, "GET", url, "partners:credential:read") });
+      expect(res.statusCode).toBe(200);
+      expect(JSON.parse(res.body).credentials.map((c: { credentialId: string }) => c.credentialId)).toContain(credA);
+    });
+
+    it("Store B staff cannot list Store A credentials (403, not an empty list)", async () => {
+      const url = `/partners/credentials?storeId=${STORE_A_ID}`;
+      const res = await app.inject({ method: "GET", url, headers: as(STORE_B_STAFF, "GET", url, "partners:credential:read") });
+      expect(res.statusCode).toBe(403);
+      expect(res.body).not.toContain(credA);
+    });
+
+    it("Store B owner cannot revoke Store A credential by naming its own store", async () => {
+      const url = `/partners/credentials/${credA}`;
       const res = await app.inject({
-        method: "GET",
-        url: `/partners/credentials?storeId=${STORE_B_ID}`,
-        headers: { "x-wasla-principal": STORE_A_STAFF },
+        method: "DELETE",
+        url,
+        headers: as(STORE_B_STAFF, "DELETE", url, "partners:credential:revoke"),
+        payload: { storeId: STORE_B_ID },
       });
-      const body = JSON.parse(res.body);
-      expect(body.credentials).toEqual([]);
+      expect(res.statusCode).not.toBe(204);
+      const row = await pool.query("SELECT state FROM partner_api_credentials WHERE credential_id = $1", [credA]);
+      expect(row.rows[0].state).toBe("active");
     });
   });
 
   describe("Gate 2: Audit trail", () => {
-    it("records credential issuance in audit log", async () => {
-      const issueRes = await app.inject({
-        method: "POST",
-        url: "/partners/credentials",
-        headers: { "x-wasla-principal": STORE_A_STAFF },
-        payload: { storeId: STORE_A_ID, scopes: ["partners:read"] },
+    it("records credential revocation in audit log", async () => {
+      const credId = "cccccccc-0000-4000-8000-00000000000b";
+      await new PgCredentialStore(pool).create({
+        credentialId: credId,
+        tenantStoreId: STORE_A_ID,
+        issuedByPublicId: STORE_A_STAFF,
+        keyPrefix: "wsk_e2eb",
+        keyHash: "sha256:" + "f".repeat(64),
+        scopes: [],
+        state: "active",
       });
-      expect(issueRes.statusCode).toBe(201);
+      const url = `/partners/credentials/${credId}`;
+      const revokeRes = await app.inject({
+        method: "DELETE",
+        url,
+        headers: as(STORE_A_STAFF, "DELETE", url, "partners:credential:revoke"),
+        payload: { storeId: STORE_A_ID },
+      });
+      expect(revokeRes.statusCode).toBe(204);
 
-      const auditRes = await app.inject({
-        method: "GET",
-        url: `/partners/audit?storeId=${STORE_A_ID}`,
-        headers: { "x-wasla-principal": STORE_A_STAFF },
-      });
+      const auditUrl = `/partners/audit?storeId=${STORE_A_ID}`;
+      const auditRes = await app.inject({ method: "GET", url: auditUrl, headers: as(STORE_A_STAFF, "GET", auditUrl, "partners:audit:read") });
       expect(auditRes.statusCode).toBe(200);
       const auditBody = JSON.parse(auditRes.body);
-      expect(auditBody.entries.length).toBeGreaterThan(0);
-      const lastEntry = auditBody.entries[auditBody.entries.length - 1];
-      expect(lastEntry.action).toBe("credential.issued");
-      expect(lastEntry.tenantStoreId).toBe(STORE_A_ID);
+      const entry = auditBody.entries.find((e: { action: string }) => e.action === "credential.revoked");
+      expect(entry).toBeDefined();
+      expect(entry.tenantStoreId).toBe(STORE_A_ID);
+      expect(entry.actorPublicId).toBe(STORE_A_STAFF);
     });
   });
 
@@ -187,7 +238,7 @@ describe.skipIf(!PG_ENABLED)("Phase 14 Exit Gate — Partners", () => {
       const res = await app.inject({
         method: "GET",
         url: `/partners/credentials?storeId=${STORE_A_ID}`,
-        headers: { "x-wasla-principal": STORE_A_STAFF },
+        headers: as(STORE_A_STAFF, "GET", `/partners/credentials?storeId=${STORE_A_ID}`, "partners:credential:read"),
       });
       const elapsed = Date.now() - start;
       expect(res.statusCode).toBe(200);
@@ -201,7 +252,7 @@ describe.skipIf(!PG_ENABLED)("Phase 14 Exit Gate — Partners", () => {
       const res = await app.inject({
         method: "GET",
         url: `/partners/lifecycle?storeId=${STORE_B_ID}`,
-        headers: { "x-wasla-principal": STORE_B_STAFF },
+        headers: as(STORE_B_STAFF, "GET", `/partners/lifecycle?storeId=${STORE_B_ID}`, "partners:lifecycle:read"),
       });
       expect(res.statusCode).toBe(200);
       const body = JSON.parse(res.body);
@@ -214,7 +265,7 @@ describe.skipIf(!PG_ENABLED)("Phase 14 Exit Gate — Partners", () => {
       const res = await app.inject({
         method: "GET",
         url: `/partners/usage?storeId=${STORE_A_ID}`,
-        headers: { "x-wasla-principal": STORE_A_STAFF },
+        headers: as(STORE_A_STAFF, "GET", `/partners/usage?storeId=${STORE_A_ID}`, "partners:usage:read"),
       });
       expect(res.statusCode).toBe(200);
       const body = JSON.parse(res.body);
