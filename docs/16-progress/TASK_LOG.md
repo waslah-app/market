@@ -12,7 +12,62 @@
 - **Risk(s):** none — رفعُ نسخةٍ ترقيعيّة (4.3.2 ⇒ 4.3.3) في اعتماديّةٍ غيرِ مباشرةٍ لأدواتِ التوليد.
 - **Deployment:** none.
 - **Next:** مراجعةُ Code Owner على الرأس، ثم main أخضرُ قبلَ أيِّ دمجٍ آخر.
+# 2026-12-30 — CLM-0895 — الإعفاءُ والاستثناءُ من سجلٍّ مغلقٍ في الحارس
+- **Work Item(s):** M1-08 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** gates/edge-protection-ledger (حجزٌ ثالثٌ مع CLM-0893 وCLM-0894 · WORK_CLAIM_RULE §6)
+- **النطاق:** scripts/checks/lib/edge_wiring_guard.py · scripts/checks/lib/gov-cases-edge-wiring.sh · docs/07-security/EDGE_PROTECTION_LEDGER.json · docs/02-architecture/ENTRY_POINT_PROTECTION_POLICY.md · docs/15-decisions/ADR-081-unlisted-exposed-entry-is-unlimited.md · docs/12-testing/ · docs/16-progress/ · ROADMAP.md.
+- **السبب (FACT، مقيسٌ على 8f17afe):** جذرٌ إنتاجيٌّ exempt بقرارٍ وهميٍّ يمرُّ (الفجواتُ 23⇒22)؛ واستثناءٌ غيرُ إنتاجيٍّ يبدأُ بنمطٍ (`s*/…`) يُخفي 17 خادمًا إنتاجيًّا ويمرّ.
+- **التغيير:** `NON_PRODUCTION_REGISTRY` و`EXEMPT_REGISTRY` مغلقانِ في الحارس؛ الإعفاءُ يتطلّبُ ADR مقبولًا (والسجلُّ فارغ)؛ الاستثناءُ يبدأُ بشجرةٍ غيرِ إنتاجيةٍ حرفيّة؛ لا استثناءَ يُطبَّقُ على شجرةٍ إنتاجية؛ EW-PROT-EXEMPT-UNREGISTERED/EXEMPT-DECISION/NONPROD-REG.
+- **Evidence:** 28/28 في gov-cases-edge-wiring (M22–M25 جديدة)؛ بالحارسِ القديمِ 24/28 وتفشلُ M22–M25 تحديدًا.
+- **Risk(s):** none — تصحيحُ حارس؛ لا يُغيّرُ سلوكَ تشغيل.
+- **حدودٌ مُعلَنة:** الاكتشافُ نصّيٌّ (SCAN_TREES · LISTENER · لا محلِّلَ لغويًّا)؛ لا جذرَ protected.
+- **Deployment:** none.
+- **Next:** مراجعةُ Code Owner على الرأسِ الجديد.
 ---
+# 2026-12-30 — CLM-0894 — السجلُّ يقيسُ مدخلَ العمليةِ لا ملفَّ التركيب
+- **Work Item(s):** M1-08 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** gates/edge-protection-ledger (حجزٌ ثانٍ مع CLM-0893 · WORK_CLAIM_RULE §6)
+- **النطاق:** scripts/checks/lib/edge_wiring_guard.py · scripts/checks/lib/gov-cases-edge-wiring.sh · docs/07-security/EDGE_PROTECTION_LEDGER.json · docs/02-architecture/ENTRY_POINT_PROTECTION_POLICY.md · docs/15-decisions/ADR-081-unlisted-exposed-entry-is-unlimited.md · bots/customer-bot/src/__tests__/edge-composition.test.ts · docs/12-testing/ · docs/16-progress/ · ROADMAP.md.
+- **السبب (FACT، مراجعةٌ ثانية):** صنّفَ CLM-0893 تركيبَ حدِّ السائقِ protected ومدخلُهُ لا يُطلقُهُ؛ والجذورُ تُكتشَفُ بأنماطِ أسماءٍ ثابتة؛ ودليلُ 429 مطابقةُ نصٍّ غيرُ مربوطةٍ بالتركيب.
+- **التغيير:** اكتشافٌ عامٌّ للمستمعين (وجدَ `bots/partner-bot/src/main.ts` غيرَ مُدرَج)؛ الجذرُ مدخلُ العمليةِ بأسطح؛ EW-PROT-ENTRY/EVIDENCE-LINK/ROOT-STATUS/NONPROD/ROUTE-UNLIMITED؛ اختبارُ 429 داخلَ `edge-composition.test.ts` عبرَ `buildAppWithEdge`؛ ADR-081 (Proposed) يستنسخُ نمطَ Move Pro؛ تفاصيلُ الفجواتِ أُزيلت من السجلِّ العامّ.
+- **Evidence:** الحارسُ PASS؛ 24/24 حالةً في gov-cases-edge-wiring (M1–M21 + ضابطٌ موجب)؛ اختبارُ 429 يفشلُ بمحدِّدٍ لا يحدّ (503 بدلَ 429) وينجحُ بالتركيبِ الحقيقيّ.
+- **Risk(s):** none — تصحيحُ حارسٍ وسجلٍّ واختبار؛ لا يُغيّرُ سلوكَ تشغيل، ولا يفتحُ خطرًا ولا يُغلقُهُ.
+- **حدودٌ مُعلَنة:** السقفُ 20→23 تصحيحٌ لا نموّ (3 مداخلِ بوتاتٍ صارت جذورًا ولا جذرَ protected بكلِّ أسطحِهِ)؛ العدُّ لكلِّ نسخة؛ الاكتشافُ نصّيٌّ (NOT VERIFIED خارجَ الأنماط)؛ ربطُ حدِّ السائقِ بمدخلِهِ مفتوح.
+- **Deployment:** none.
+- **Next:** مراجعةُ Code Owner على الرأس، ومراجعةُ ما يُنشَرُ من السجلّ.
+---
+# 2026-12-30 — CLM-0893 — سجلُّ حمايةِ نقاطِ الدخولِ تحتَ الحارسِ 29
+- **Work Item(s):** M1-08 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** gates/edge-protection-ledger (فوقَ sec/edge-session-rate-limit · CLM-0892)
+- **النطاق:** scripts/checks/lib/edge_wiring_guard.py · scripts/checks/lib/gov-cases-edge-wiring.sh · docs/07-security/EDGE_PROTECTION_LEDGER.json · docs/02-architecture/ENTRY_POINT_PROTECTION_POLICY.md · docs/12-testing/2026-12-30-clm-0893-edge-protection-ledger.md · docs/16-progress/ · ROADMAP.md.
+- **السبب (FACT):** لا شيءَ كان يمنعُ خدمةً جديدةً تستمعُ بلا حدّ، ولا عودةَ المحدِّدِ اختياريًّا، ولا ادّعاءَ الحمايةِ بوجودِ اسمٍ في ملف.
+- **التغيير:** سجلٌّ مقيسٌ بـ22 جذرًا (20 gap · 2 protected) ورموزُ EW-PROT-* في الحارسِ 29؛ سياسةٌ لكلِّ فئةِ نقطةِ دخول (Proposed).
+- **Evidence:** الحارسُ PASS على الشجرةِ النظيفة؛ 8 طفراتٍ جديدةٍ (M7–M14) كلٌّ تُسقِطُ رمزَها؛ M1–M6 كما هي.
+- **Risk(s):** none — تغييرُ حارسٍ وسجلٍّ وسياسةٍ مقترحةٍ؛ لا يُغيّرُ سلوكَ تشغيل، ولا يفتحُ خطرًا ولا يُغلقُهُ.
+- **حدودٌ مُعلَنة:** driver-bot/main.ts لا يبني عبرَ buildAppWithEdge (FACT) — تركيبُ حدِّ السائقِ محميٌّ لكنهُ غيرُ حيّ؛ الحارسُ لا يُثبتُ مرورَ كلِّ مسارٍ بالمحدِّد (NOT VERIFIED) — يقعُ على اختبارِ الدليل.
+- **Deployment:** none.
+- **Next:** مراجعةُ Code Owner على الرأس؛ يُعادُ استهدافُ الفرعِ إلى main بعدَ دمجِ CLM-0892.
+---
+# 2026-12-30 — CLM-0896 · CLM-0897 — حدُّ partners: فاعلٌ موقَّع، إصدارٌ معطَّل، سلطةُ إشراف
+- **Work Item(s):** M5-14 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** sec/partners-boundary
+- **النطاق:** services/partners/ · packages/partners-e2e/ · packages/authz-policy/src/ · pnpm-lock.yaml (تبعيّةُ مساحةِ عملٍ داخليّةٌ لا خارجيّة) · docs/07-security/AUTHORIZATION_POLICY_MATRIX.md · ADR-055 · docs/12-testing/ · docs/16-progress/ · ROADMAP.md · docs/04-api/PARTNERS_HTTP.md · docs/07-security/SUPPLY_CHAIN_HARDENING.md.
+- **السبب (FACT بالقراءةِ والاختبار):** حدودُ الفاعلِ والمستأجرِ والسلطةِ في `partners` غيرُ مقيَّدةٍ بمصدرٍ موقَّع؛ التفصيلُ في الأدلّةِ الخاصّة.
+- **التغيير:** الفاعلُ من `ownerPublicIdOf(serviceCaller)` بـ`beneficiary: "required"`؛ إصدارُ المفاتيحِ 403 حتى يوجدَ مسارُ مصادقةٍ بالمفتاح؛ السردُ بعضويّةٍ؛ الإبطالُ `tenant_store_id = $3`؛ التعليقُ وإعادةُ التفعيلِ تتطلّبانِ `marketplace:store:review:decide` وتُرفَضانِ بلا منفذِ سلطة؛ هويّةٌ ناقصةٌ تُرمى صراحةً؛ 5 صفوفٍ صارتْ token-bound (49⇒54).
+- **Evidence:** `boundary.unit.test.ts` 13 حالةً — على الكودِ السابقِ 11 تفشلُ و2 ضابطانِ موجبانِ ينجحان؛ بعدَهُ 13/13؛ الحزمةُ 82/82؛ authz-policy 52/52؛ اختبارُ إقلاعٍ بلا مفاتيحَ يرفضُ قبلَ إنشاءِ التطبيق.
+- **Risk(s):** none جديد. تعليقُ المتاجرِ عبرَ `partners` مرفوضٌ في الإنتاجِ حتى يُمرَّرَ منفذُ سلطةٍ (BLOCKED_BY_DEPENDENCY)؛ `checkUsage` و`deliverWebhook` بلا مُنادٍ إنتاجيٍّ فلا يُدَّعى إنفاذُهما.
+- **حدودٌ مُعلَنة:** اختباراتُ PostgreSQL وe2e تعملُ في CI وحدَهُ (NOT TESTED محليًّا)؛ الخدمةُ بلا مدخلٍ تشغيليٍّ (Caddy 503).
+- **وثائقُ العقدِ والتوريد:** `doc-gate` على GitHub رفضَ الرأسَ `cfdbf62` لأنّ ملفّاتِ `services/partners/src/http/*` تلزمُ `contract-api` بوثيقةٍ في `docs/04-api/`، والقفلَ يلزمُ `dependencies` بسجلِّ سلسلةِ التوريد. أُضيفتْ `docs/04-api/PARTNERS_HTTP.md` وقسمٌ في `SUPPLY_CHAIN_HARDENING.md`.
+- **Deployment:** none.
+- **CLM-0897:** توسيعُ النطاقِ إلى `docs/12-testing/APP_PORT_WIRING.md` و`BASELINE.json`/`BASELINE.txt`/`baseline-sources/` (WORK_CLAIM_RULE §6).
 # 2026-12-30 — CLM-0898 · CLM-0899 — حذفُ الشرطاتِ الأخيرةِ خطّيّ
 - **Work Item(s):** M1-03 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.

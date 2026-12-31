@@ -54,6 +54,8 @@ const OWNER = "CUS-OWNER";
 const MANAGER = "CUS-MANAGER";
 const STAFF = "CUS-STAFF";
 const OUTSIDER = "CUS-OUTSIDER";
+/** CLM-0896: مشرفُ WASLA يحملُ marketplace:store:review:decide — مالكُ المتجرِ لا يحملُها. */
+const MODERATOR = "ADM-MODERATOR";
 const CRED_ID = "cred-1";
 
 class FakeStaffPort implements StoreStaffPort {
@@ -79,8 +81,8 @@ class FakeCredentialStore implements CredentialStore {
   async listByTenant(_storeId: string): Promise<ApiCredential[]> {
     return [];
   }
-  async revoke(credentialId: string, revokedAt: string) {
-    if (!this.known.has(credentialId)) return null;
+  async revoke(credentialId: string, tenantStoreId: string, revokedAt: string) {
+    if (!this.known.has(credentialId) || tenantStoreId !== STORE) return null;
     this.revoked.push({ id: credentialId, at: revokedAt });
     return {
       credentialId,
@@ -153,6 +155,7 @@ function signedHeaders(
   method: string,
   path: string,
   scopes: readonly string[],
+  onBehalfOfPublicId?: string,
 ): Record<string, string> {
   return serviceAuthHeaders({
     serviceName: "wasla-admin-portal",
@@ -162,7 +165,18 @@ function signedHeaders(
     scopes,
     keys,
     now: new Date(),
+    ...(onBehalfOfPublicId === undefined ? {} : { onBehalfOfPublicId }),
   });
+}
+
+/** CLM-0896: الفاعلُ obo في رمزٍ موقَّعٍ بصلاحيّةِ المسارِ نفسِه — لا ترويسةٌ حرّة. */
+function actor(who: string, method: string, path: string): Record<string, string> {
+  const scope = path.startsWith("/partners/credentials/")
+    ? PARTNERS_SCOPES.credentialRevoke
+    : path.endsWith("/suspend")
+      ? PARTNERS_SCOPES.lifecycleSuspend
+      : PARTNERS_SCOPES.lifecycleReinstate;
+  return signedHeaders(method, path, [scope], who);
 }
 
 /* ── التركيبُ ── */
@@ -215,9 +229,13 @@ function buildRig(withIdentity: boolean): Rig {
     },
     auditStore: audit,
     lifecycleStore: lifecycle,
-    ...(withIdentity
-      ? { serviceIdentity: { keys, replayGuard: new InMemoryServiceTokenReplayGuard() } }
-      : {}),
+    // CLM-0896: الهويّةُ مفروضةٌ في الطبقتين — الفاعلُ لا يُقرأُ إلا من obo موقَّع.
+    serviceIdentity: { keys, replayGuard: new InMemoryServiceTokenReplayGuard() },
+    moderationAuthority: {
+      async holdsClaim(publicId: string, claim: string) {
+        return withIdentity !== undefined && claim === "marketplace:store:review:decide" && publicId === MODERATOR;
+      },
+    },
   });
   return { app, audit, credentials, lifecycle };
 }
@@ -230,7 +248,7 @@ describe("مساراتُ الشركاءِ الثلاثةُ — السلوكُ (P
     const res = await rig.app.inject({
       method: "DELETE",
       url: `/partners/credentials/${CRED_ID}`,
-      headers: { "x-wasla-principal": OWNER },
+      headers: actor(OWNER, "DELETE", `/partners/credentials/${CRED_ID}`),
       payload: { storeId: STORE },
     });
     expect(res.statusCode).toBe(204);
@@ -258,7 +276,7 @@ describe("مساراتُ الشركاءِ الثلاثةُ — السلوكُ (P
     const res = await rig.app.inject({
       method: "DELETE",
       url: `/partners/credentials/${CRED_ID}`,
-      headers: { "x-wasla-principal": OUTSIDER },
+      headers: actor(OUTSIDER, "DELETE", `/partners/credentials/${CRED_ID}`),
       payload: { storeId: STORE },
     });
     expect(res.statusCode).toBe(403);
@@ -271,7 +289,7 @@ describe("مساراتُ الشركاءِ الثلاثةُ — السلوكُ (P
     const res = await rig.app.inject({
       method: "DELETE",
       url: `/partners/credentials/${CRED_ID}`,
-      headers: { "x-wasla-principal": STAFF },
+      headers: actor(STAFF, "DELETE", `/partners/credentials/${CRED_ID}`),
       payload: { storeId: STORE },
     });
     expect(res.statusCode).toBe(403);
@@ -284,7 +302,7 @@ describe("مساراتُ الشركاءِ الثلاثةُ — السلوكُ (P
     const res = await rig.app.inject({
       method: "DELETE",
       url: "/partners/credentials/cred-unknown",
-      headers: { "x-wasla-principal": OWNER },
+      headers: actor(OWNER, "DELETE", "/partners/credentials/cred-unknown"),
       payload: { storeId: STORE },
     });
     expect(res.statusCode).toBe(500);
@@ -296,7 +314,7 @@ describe("مساراتُ الشركاءِ الثلاثةُ — السلوكُ (P
     const res = await rig.app.inject({
       method: "POST",
       url: "/partners/lifecycle/suspend",
-      headers: { "x-wasla-principal": OWNER },
+      headers: actor(MODERATOR, "POST", "/partners/lifecycle/suspend"),
       payload: { storeId: STORE, reason: "مخالفةُ اتفاقيّةِ الاستعمالِ" },
     });
     expect(res.statusCode).toBe(200);
@@ -305,6 +323,7 @@ describe("مساراتُ الشركاءِ الثلاثةُ — السلوكُ (P
       { storeId: STORE, to: "suspended", reason: "مخالفةُ اتفاقيّةِ الاستعمالِ" },
     ]);
     expect(rig.audit.entries[0].action).toBe("lifecycle.suspended");
+    expect(rig.audit.entries[0].actorPublicId).toBe(MODERATOR);
     expect(rig.audit.entries[0].metadata).toEqual({ reason: "مخالفةُ اتفاقيّةِ الاستعمالِ" });
   });
 
@@ -314,7 +333,7 @@ describe("مساراتُ الشركاءِ الثلاثةُ — السلوكُ (P
     const res = await rig.app.inject({
       method: "POST",
       url: "/partners/lifecycle/suspend",
-      headers: { "x-wasla-principal": OWNER },
+      headers: actor(MODERATOR, "POST", "/partners/lifecycle/suspend"),
       payload: { storeId: STORE, reason: "x" },
     });
     expect(res.statusCode).toBe(500);
@@ -328,7 +347,7 @@ describe("مساراتُ الشركاءِ الثلاثةُ — السلوكُ (P
     const res = await rig.app.inject({
       method: "POST",
       url: "/partners/lifecycle/reinstate",
-      headers: { "x-wasla-principal": OWNER },
+      headers: actor(MODERATOR, "POST", "/partners/lifecycle/reinstate"),
       payload: { storeId: STORE },
     });
     expect(res.statusCode).toBe(200);
@@ -342,7 +361,7 @@ describe("مساراتُ الشركاءِ الثلاثةُ — السلوكُ (P
     const res = await rig.app.inject({
       method: "POST",
       url: "/partners/lifecycle/reinstate",
-      headers: { "x-wasla-principal": OWNER },
+      headers: actor(MODERATOR, "POST", "/partners/lifecycle/reinstate"),
       payload: { storeId: STORE },
     });
     expect(res.statusCode).toBe(500);
@@ -374,7 +393,7 @@ describe("مساراتُ الشركاءِ الثلاثةُ — هويّةُ ال
     const res = await rig.app.inject({
       method: "DELETE",
       url: `/partners/credentials/${CRED_ID}`,
-      headers: { "x-wasla-principal": OWNER },
+      headers: { "x-wasla-principal": OWNER }, // ترويسةٌ وحدَها بلا رمز ⇒ 401
       payload: { storeId: STORE },
     });
     expect(res.statusCode).toBe(401);
@@ -388,10 +407,7 @@ describe("مساراتُ الشركاءِ الثلاثةُ — هويّةُ ال
       method: "DELETE",
       url: `/partners/credentials/${CRED_ID}`,
       headers: {
-        "x-wasla-principal": OWNER,
-        ...signedHeaders("DELETE", `/partners/credentials/${CRED_ID}`, [
-          PARTNERS_SCOPES.credentialRead,
-        ]),
+        ...signedHeaders("DELETE", `/partners/credentials/${CRED_ID}`, [PARTNERS_SCOPES.credentialRead], OWNER),
       },
       payload: { storeId: STORE },
     });
@@ -406,10 +422,7 @@ describe("مساراتُ الشركاءِ الثلاثةُ — هويّةُ ال
       method: "DELETE",
       url: `/partners/credentials/${CRED_ID}`,
       headers: {
-        "x-wasla-principal": OWNER,
-        ...signedHeaders("DELETE", `/partners/credentials/${CRED_ID}`, [
-          PARTNERS_SCOPES.credentialRevoke,
-        ]),
+        ...signedHeaders("DELETE", `/partners/credentials/${CRED_ID}`, [PARTNERS_SCOPES.credentialRevoke], OWNER),
       },
       payload: { storeId: STORE },
     });
@@ -422,7 +435,7 @@ describe("مساراتُ الشركاءِ الثلاثةُ — هويّةُ ال
     const noToken = await rig.app.inject({
       method: "POST",
       url: "/partners/lifecycle/suspend",
-      headers: { "x-wasla-principal": OWNER },
+      headers: { "x-wasla-principal": OWNER }, // ترويسةٌ وحدَها بلا رمز ⇒ 401
       payload: { storeId: STORE, reason: "x" },
     });
     expect(noToken.statusCode).toBe(401);
@@ -431,10 +444,7 @@ describe("مساراتُ الشركاءِ الثلاثةُ — هويّةُ ال
       method: "POST",
       url: "/partners/lifecycle/suspend",
       headers: {
-        "x-wasla-principal": OWNER,
-        ...signedHeaders("POST", "/partners/lifecycle/suspend", [
-          PARTNERS_SCOPES.lifecycleRead,
-        ]),
+        ...signedHeaders("POST", "/partners/lifecycle/suspend", [PARTNERS_SCOPES.lifecycleRead], OWNER),
       },
       payload: { storeId: STORE, reason: "x" },
     });
@@ -445,10 +455,7 @@ describe("مساراتُ الشركاءِ الثلاثةُ — هويّةُ ال
       method: "POST",
       url: "/partners/lifecycle/suspend",
       headers: {
-        "x-wasla-principal": OWNER,
-        ...signedHeaders("POST", "/partners/lifecycle/suspend", [
-          PARTNERS_SCOPES.lifecycleSuspend,
-        ]),
+        ...signedHeaders("POST", "/partners/lifecycle/suspend", [PARTNERS_SCOPES.lifecycleSuspend], MODERATOR),
       },
       payload: { storeId: STORE, reason: "x" },
     });
@@ -462,7 +469,7 @@ describe("مساراتُ الشركاءِ الثلاثةُ — هويّةُ ال
     const noToken = await rig.app.inject({
       method: "POST",
       url: "/partners/lifecycle/reinstate",
-      headers: { "x-wasla-principal": OWNER },
+      headers: { "x-wasla-principal": OWNER }, // ترويسةٌ وحدَها بلا رمز ⇒ 401
       payload: { storeId: STORE },
     });
     expect(noToken.statusCode).toBe(401);
@@ -471,10 +478,7 @@ describe("مساراتُ الشركاءِ الثلاثةُ — هويّةُ ال
       method: "POST",
       url: "/partners/lifecycle/reinstate",
       headers: {
-        "x-wasla-principal": OWNER,
-        ...signedHeaders("POST", "/partners/lifecycle/reinstate", [
-          PARTNERS_SCOPES.lifecycleReinstate,
-        ]),
+        ...signedHeaders("POST", "/partners/lifecycle/reinstate", [PARTNERS_SCOPES.lifecycleReinstate], MODERATOR),
       },
       payload: { storeId: STORE },
     });
