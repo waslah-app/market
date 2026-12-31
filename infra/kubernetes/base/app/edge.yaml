@@ -37,7 +37,10 @@ spec:
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
-            capabilities: { drop: [ALL] }
+            # صورةُ caddy تمنحُ ملفَّها التنفيذيَّ cap_net_bind_service كقدرةِ ملف؛ ومع drop ALL وحدَها
+            # يرفضُ النواةُ التنفيذ (exec … operation not permitted). NET_BIND_SERVICE هي القدرةُ
+            # الوحيدةُ التي يسمحُ بإضافتِها PSA restricted، وهي نفسُها في compose (cap_add).
+            capabilities: { drop: [ALL], add: [NET_BIND_SERVICE] }
           readinessProbe:
             tcpSocket: { port: http }
             periodSeconds: 5

@@ -12,7 +12,7 @@
 | Kubernetes | `infra/kubernetes/{base/app,base/migrate,overlays/home/{db,migrate,app},overlays/cloud/{migrate,app}}`، وفيها: Deployments وServices وPDB وIngress إلى الحافّةِ وحدَها، وJob `migrate`، وNetworkPolicy منعٌ افتراضيّ، وPSA `restricted` |
 | أدوات | `scripts/deploy/`: `k8s-render.sh` (يرفضُ الوسمَ المتحرّك)، و`k8s-config.sh`، و`k8s-smoke.sh`، و`golden-journey.sh`، و`provision-replay-table.mjs` |
 | CI | `local-stack.yml` صار `deploy-smoke.yml` بوظيفتين: `deploy-compose-smoke` و`deploy-k8s-smoke` (kind 0.33.0 ببصمتَي الملفِّ والصورة) |
-| حارسٌ جديد | `validate-kubernetes-manifests.sh` في `verify.sh`: K1–K9 و16 طفرةً سلبيّة |
+| حارسٌ جديد | `validate-kubernetes-manifests.sh` في `verify.sh`: K1–K9 و17 طفرةً سلبيّة |
 | G8 | `migrate` يُنشئُ `wasla_service_token_replay` بدورِ المهاجِر. وقبلَ ذلك كان كلُّ نداءٍ مُصادَقٍ تحتَ `wasla_runtime` سيُجابُ 503 |
 | SIGTERM | search وdelivery لم يعالجاه، فصار لكلٍّ منهما إيقافٌ نظيف: HTTP ثم المسبح. وmarketplace كان يعالجُه |
 | Prometheus | file_sd بدلَ `static_configs` لأهدافِ الخدمات، وأُزيلَ وسمُ `platform` القديم |
@@ -20,7 +20,7 @@
 
 ## القياسُ المحلّيّ (مضيفُ تطوير: بلا Docker، وفيه kubectl وPostgreSQL 18)
 
-- **`validate-kubernetes-manifests.sh`:** «5 طبقات · 46 كائنًا · K1–K9 سليمة»، و16/16 طفرةً مُلتقَطة.
+- **`validate-kubernetes-manifests.sh`:** «5 طبقات · 46 كائنًا · K1–K9 سليمة»، و17/17 طفرةً مُلتقَطة.
 - **`validate-observability-targets.sh`:** 14/14 طفرة. منها طفرتان جديدتان: `static_configs` بدلَ file_sd، وتغييرُ مسارِ الملفّ.
 - **Prometheus 3.5.0 حقيقيّ على الإعدادِ المُولَّد:** `promtool check config` نجح، و`/api/v1/targets` أظهرَ 15 هدفًا نشطًا (14 من `wasla-services` بوسمِ `environment=production`، و`prometheus`).
 - **`validate-container-image-pins.py`:** PASS بـ8 مراجعَ ووسمَين، واختبارُه 17/17. وقبلَ الإصلاح: 6 مراجع، وفشلَ `test_compose_digest_counts`.
@@ -54,3 +54,7 @@
 ## الفجوات
 
 F1–F5 في [ADR-083](../15-decisions/ADR-083-portable-deployment.md). وF5، أي جعلُ الوظيفتين مطلوبتين بعدَ ثلاثِ مرّاتٍ خضراءَ متتالية، **BLOCKED على المالك** لأنّه تغييرٌ في ruleset.
+
+## المحاولةُ الأولى في CI (تشغيل 52920489681) وإصلاحُها
+- **`deploy-k8s-smoke`:** الحافّةُ في CrashLoopBackOff بخطأ `exec /usr/bin/caddy: operation not permitted`. ملفُّ caddy التنفيذيُّ يحملُ `cap_net_bind_service` كقدرةِ ملف، ومع `drop: [ALL]` وحدَها يرفضُ النواةُ تنفيذَه. الإصلاح: `add: [NET_BIND_SERVICE]`، وهي القدرةُ الوحيدةُ التي يسمحُ بإضافتِها PSA restricted، ومثلُها في compose. وصار K1 يرفضُ أيَّ قدرةٍ مُضافةٍ غيرِها (طفرةٌ جديدة، 17/17).
+- **`deploy-compose-smoke`:** كلُّ الفحوصِ نجحت ما عدا الرحلةَ الذهبيّة: الطلباتُ الموقَّعةُ أُجيبت 503. صارت الرحلةُ تطبعُ رمزَ الخطأِ وحدَه، وصارت الحزمةُ تطبعُ آخرَ 40 سطرًا من سجلِّ marketplace عندَ الإخفاق، ليُعرَفَ السبب.

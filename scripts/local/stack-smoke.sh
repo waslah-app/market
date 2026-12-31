@@ -122,7 +122,8 @@ SRC_FP="$("${PSQL[@]}" < "$L/postgres/fingerprint.sql" | tail -1)"
 ok "بصمةُ المصدر: $SRC_FP"
 # الرحلةُ الذهبيّةُ نفسُها على كلِّ هدف (CLM-0911): مسارُ قراءةِ search على marketplace عبرَ الحافّة.
 if GJ_BASE=http://edge:80 bash "$ROOT/scripts/deploy/golden-journey.sh" "${COMPOSE[@]}" exec -T marketplace
-then ok "الرحلةُ الذهبيّةُ عبرَ الحافّة"; else bad "الرحلةُ الذهبيّة"; fi
+then ok "الرحلةُ الذهبيّةُ عبرَ الحافّة"
+else bad "الرحلةُ الذهبيّة"; "${COMPOSE[@]}" logs --no-color --tail 40 marketplace | cut -c1-400 || true; fi
 "${COMPOSE[@]}" --profile backup run --rm backup
 DUMP="$(ls "$WASLA_BACKUP_DIR"/*.dump.gpg | head -1)"
 [[ "$(head -c 5 "$DUMP")" != PGDMP ]] && ok "النسخةُ على المضيفِ مشفَّرةٌ (لا تبدأُ بـPGDMP)" || bad "النسخةُ نصٌّ واضح"

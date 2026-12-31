@@ -78,6 +78,9 @@ def check(layers: dict[str, list[dict]], pins: set[str]) -> list[str]:
                 if cs.get("allowPrivilegeEscalation") is not False or cs.get("readOnlyRootFilesystem") is not True \
                         or "ALL" not in cs.get("capabilities", {}).get("drop", []) or cs.get("privileged"):
                     errs.append(f"K1 {name(d)}/{c['name']}: سياقُ أمانِ الحاويةِ ناقص")
+                extra = set(cs.get("capabilities", {}).get("add", [])) - {"NET_BIND_SERVICE"}
+                if extra:
+                    errs.append(f"K1 {name(d)}/{c['name']}: قدرةٌ مُضافةٌ غيرُ NET_BIND_SERVICE {sorted(extra)}")
                 if any("hostPort" in p for p in c.get("ports", [])):
                     errs.append(f"K1 {name(d)}/{c['name']}: hostPort")
                 img = c.get("image", "")
@@ -121,6 +124,7 @@ def check(layers: dict[str, list[dict]], pins: set[str]) -> list[str]:
 MUTATIONS = [
     ("K1 جذر", lambda L: _pod(L, "home/app", "Deployment", "marketplace")["securityContext"].__setitem__("runAsNonRoot", False)),
     ("K1 تصعيد", lambda L: _ctr(L, "cloud/app", "Deployment", "edge")["securityContext"].__setitem__("allowPrivilegeEscalation", True)),
+    ("K1 قدرةٌ مُضافة", lambda L: _ctr(L, "home/app", "Deployment", "edge")["securityContext"]["capabilities"].__setitem__("add", ["NET_BIND_SERVICE", "SYS_ADMIN"])),
     ("K1 hostPath", lambda L: _pod(L, "home/db", "StatefulSet", "postgres")["volumes"].append({"name": "h", "hostPath": {"path": "/"}})),
     ("K2 وسمٌ متحرّك", lambda L: _ctr(L, "home/app", "Deployment", "edge").__setitem__("image", "caddy:latest")),
     ("K2 بصمةٌ أخرى", lambda L: _ctr(L, "home/db", "StatefulSet", "postgres").__setitem__("image", "postgres:17@sha256:" + "0" * 64)),

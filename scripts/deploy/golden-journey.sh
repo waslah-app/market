@@ -32,11 +32,13 @@ const get = async (path, headers = {}) => {
   let body = null; try { body = await r.json(); } catch {}
   return { status: r.status, body };
 };
+// رمزُ الخطأِ وحدَه (لا الجسمُ كاملًا) يُطبَعُ عندَ الإخفاق ليُعرَفَ السبب.
+const why = (r) => (r.status === 200 ? "" : ` code=${r.body?.error?.code ?? r.body?.code ?? "-"}`);
 const s = await get("/stores/store-1", sign("GET", "/stores/store-1"));
-ok(s.status === 200 && s.body?.slug === "store-1", `GET /stores/store-1 signed → ${s.status} slug=${s.body?.slug}`);
+ok(s.status === 200 && s.body?.slug === "store-1", `GET /stores/store-1 signed → ${s.status} slug=${s.body?.slug}${why(s)}`);
 const p = await get("/stores/store-1/products", sign("GET", "/stores/store-1/products"));
 const n = Array.isArray(p.body?.products) ? p.body.products.length : -1;
-ok(p.status === 200 && n > 0, `GET /stores/store-1/products signed → ${p.status} products=${n}`);
+ok(p.status === 200 && n > 0, `GET /stores/store-1/products signed → ${p.status} products=${n}${why(p)}`);
 const u = await get("/stores/store-1");
 ok(u.status === 401, `unsigned → ${u.status} (want 401)`);
 const h = sign("GET", "/stores/store-1");
