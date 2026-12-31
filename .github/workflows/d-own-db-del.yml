@@ -17,8 +17,9 @@ name: D-OWN-DB-DEL — inventory / wipe of the database behind SUPABASE_DB_URL (
 #      (ppixaauyqoykrogwdxtv — already public in RISK_REGISTER/RISK-0060). Anything
 #      else ⇒ refuse (the stop gate of the directive: "the secret points elsewhere").
 #   3. `wipe` re-measures the non-system schemas and refuses unless the sorted,
-#      comma-separated list equals the `expected_schemas` input typed by a human
-#      after reading an `inventory` run. An unknown schema ⇒ no wipe.
+#      comma-separated quote_ident list (inventory prints it) equals the `expected_schemas` input typed by a human
+#      after reading an `inventory` run. An unknown schema ⇒ no wipe. The drop block
+#      re-checks the same set inside its transaction and drops only that set.
 #
 # Temporary: removed by a follow-up PR right after the wipe (directive round 12 (2), item 2.6).
 
@@ -126,7 +127,7 @@ jobs:
             echo "server_version: $(q 'show server_version')"
             echo "databases_on_server (non-template): $(q 'select count(*) from pg_database where not datistemplate')"
             echo "non_system_schemas_count: $(q "select count(*) from pg_namespace where ${NONSYS}")"
-            echo "non_system_schemas: $(q "select coalesce(string_agg(nspname, ',' order by nspname), '') from pg_namespace where ${NONSYS}")"
+            echo "non_system_schemas: $(q "select coalesce(string_agg(quote_ident(nspname), ',' order by nspname), '') from pg_namespace where ${NONSYS}")"
             echo "tables (schema.table · approx_rows):"
             q "select n.nspname||'.'||c.relname, greatest(c.reltuples,0)::bigint from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind in ('r','p') and n.${NONSYS} order by 1" | sed 's/^/  /'
             echo "tables_total: $(q "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind in ('r','p') and n.${NONSYS}")"
@@ -138,7 +139,7 @@ jobs:
           inventory before
           [ "$MODE" = "wipe" ] || { echo "mode=inventory — nothing changed."; exit 0; }
 
-          MEASURED="$(q "select coalesce(string_agg(nspname, ',' order by nspname), '') from pg_namespace where ${NONSYS}")"
+          MEASURED="$(q "select coalesce(string_agg(quote_ident(nspname), ',' order by nspname), '') from pg_namespace where ${NONSYS}")"
           [ -n "$EXPECTED_SCHEMAS" ] || { echo "::error::wipe needs expected_schemas (copy it from an inventory run)"; exit 1; }
           [ "$MEASURED" = "$EXPECTED_SCHEMAS" ] || { echo "::error::measured schemas differ from expected_schemas — refusing (stop gate)"; exit 1; }
 
@@ -146,11 +147,24 @@ jobs:
           # R12-173-01: names are quoted by the server (format %I) inside one DO block — never
           # interpolated by the shell, so a crafted schema name cannot inject a second statement.
           # Each drop is isolated: a refusal is counted, not hidden (R12-173-02).
-          psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 >/dev/null 2>"$RUNNER_TEMP/wipe" <<SQL || true
+          # R12-173-05: the drop loop works on the confirmed set only. The DO block re-measures the set
+          # inside its own transaction and aborts before any drop unless it still equals expected_schemas
+          # (passed as a psql variable, quoted by psql, never by the shell); it then iterates that fixed
+          # array, so a schema created after the check is not dropped. Names are serialised with
+          # quote_ident, so a name containing a comma is quoted and cannot alias two names.
+          psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 -v expected="$EXPECTED_SCHEMAS" >/dev/null 2>"$RUNNER_TEMP/wipe" <<SQL || true
+          select set_config('wasla.expected_schemas', :'expected', false);
           do \$\$
-          declare r record; n_ok int := 0; n_bad int := 0;
+          declare r record; n_ok int := 0; n_bad int := 0; confirmed text[]; measured text;
           begin
-            for r in select nspname from pg_namespace where ${NONSYS} order by nspname loop
+            select coalesce(array_agg(nspname order by nspname), '{}'),
+                   coalesce(string_agg(quote_ident(nspname), ',' order by nspname), '')
+              into confirmed, measured
+              from pg_namespace where ${NONSYS};
+            if measured is distinct from current_setting('wasla.expected_schemas') then
+              raise exception 'WIPE abort: schema set changed since the check (nothing dropped)';
+            end if;
+            for r in select unnest(confirmed) as nspname loop
               begin
                 execute format('drop schema %I cascade', r.nspname);
                 n_ok := n_ok + 1;
@@ -166,6 +180,9 @@ jobs:
           SQL
           # Only our own NOTICE lines (names + SQLSTATE) reach the public log — never raw psql errors.
           grep -Eo 'WIPE .*' "$RUNNER_TEMP/wipe" || echo "WIPE drop block did not run"
+          if grep -q 'WIPE abort' "$RUNNER_TEMP/wipe"; then
+            rm -f "$RUNNER_TEMP/wipe"; echo "::error::schema set changed between the check and the drop — nothing dropped (stop gate)"; exit 1
+          fi
           DROPS_REFUSED="$(grep -Eo 'WIPE drops ok=[0-9]+ refused=[0-9]+' "$RUNNER_TEMP/wipe" | sed -E 's/.*refused=//' || true)"
           rm -f "$RUNNER_TEMP/wipe"
           # Recreate an empty public schema (Supabase expects it) with the platform's default grants.
@@ -185,7 +202,7 @@ jobs:
 
           # R12-173-02: the run fails unless the post-state is measured empty.
           LEFT_TABLES="$(q "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind in ('r','p') and n.${NONSYS}")"
-          LEFT_SCHEMAS="$(q "select coalesce(string_agg(nspname, ',' order by nspname), '') from pg_namespace where ${NONSYS}")"
+          LEFT_SCHEMAS="$(q "select coalesce(string_agg(quote_ident(nspname), ',' order by nspname), '') from pg_namespace where ${NONSYS}")"
           LEFT_USERS="$(q 'select count(*) from auth.users' 2>/dev/null || echo unreadable)"
           VERDICT=PASS; WHY=""
           [ "${DROPS_REFUSED:-x}" = "0" ] || { VERDICT=FAIL; WHY="${WHY} drops_refused=${DROPS_REFUSED:-unknown}"; }
