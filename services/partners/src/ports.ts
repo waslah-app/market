@@ -7,7 +7,8 @@ import type { ApiCredential, AuditEntry, CredentialCreateInput, PartnerWebhook, 
 export interface CredentialStore {
   create(credential: CredentialCreateInput): Promise<ApiCredential>;
   listByTenant(storeId: string): Promise<ApiCredential[]>;
-  revoke(credentialId: string, revokedAt: string): Promise<ApiCredential | null>;
+  /** CLM-0896: مقيَّدٌ بالمتجرِ — لا إبطالَ لمفتاحِ مستأجرٍ آخر بمعرّفِهِ وحدَه. */
+  revoke(credentialId: string, tenantStoreId: string, revokedAt: string): Promise<ApiCredential | null>;
   findByHash(keyHash: string): Promise<ApiCredential | null>;
 }
 
@@ -57,4 +58,16 @@ export interface PartnerPorts {
   readonly usageStore: UsageStore;
   readonly auditStore: AuditStore;
   readonly lifecycleStore: LifecycleStore;
+}
+
+/**
+ * CLM-0896 · قرارُ المالكِ (أ): سلطةُ تعليقِ المتجرِ وإعادتِهِ لمشرفِ WASLA المخوَّلِ لا لمالكِ
+ * المتجر. المطالبةُ القائمةُ `marketplace:store:review:decide` (packages/authz-policy/src/operations.ts)
+ * والدورُ القائمُ `moderator` — لا دورَ ولا مطالبةَ جديدان. لا تنفيذَ إنتاجيًّا لهذا المنفذِ بعدُ
+ * (BLOCKED_BY_DEPENDENCY: مسوّدةُ ADR السلطة)، فغيابُهُ يرفضُ الجميع.
+ */
+export const STORE_MODERATION_CLAIM = "marketplace:store:review:decide" as const;
+
+export interface ModerationAuthorityPort {
+  holdsClaim(publicId: string, claim: typeof STORE_MODERATION_CLAIM): Promise<boolean>;
 }
