@@ -267,7 +267,7 @@ export function buildSearchHttpApp(deps: SearchHttpDeps): SearchHttpApp {
 
   // Platform liveness alias (CLM-0401 · M6-18B): the orchestrator probes bare
   // `/health`; without this route the unmatched path fell into the identity
-  // hook and Render saw 401. Same dependency-free body — widens nothing.
+  // hook and the platform health check saw 401. Same dependency-free body — widens nothing.
   app.get("/health", { config: OPEN }, async () => {
     return { status: "ok" as const };
   });

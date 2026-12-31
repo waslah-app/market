@@ -1,7 +1,7 @@
 /**
  * M6-18B · DR scenario 2 — "Database unavailable" (docs/12-testing/M6-18B_DRILL.md §3).
  *
- * Non-production harness. It never touches the production database or Render:
+ * Non-production harness. It never touches the production database or any hosting platform:
  *   - the billing service (services/billing/src/http/server.ts, run as shipped) runs as a
  *     child process on this machine;
  *   - its BILLING_DATABASE_URL points at a local TCP fault proxy, and the proxy points at
@@ -19,7 +19,7 @@
  * Re-run after the RISK-0058 fix (CLM-0438 · ADR-059): the same experiments, now with a
  * VERDICT. The first run (CLM-0436) only measured; this one also states the pass criteria of
  * M6-18B_DRILL.md §3 + ADR-059 and exits 1 if any is not met (fail closed). It adds:
- *   - health-driven recovery (what Render's health checks do) next to cooldown-only recovery;
+ *   - health-driven recovery (what a platform health check does) next to cooldown-only recovery;
  *   - E4 "fleet": every service with a database, started from its own server.ts, through the
  *     same proxy — alive during the outage, health 503 while down, 200 after, recovery timed.
  *

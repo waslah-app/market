@@ -1,8 +1,7 @@
 # ── Input variables for WASLA infrastructure ──────────────────────────
 # No secrets here — use TF_VAR_* environment variables or a secrets manager.
 # See ADR-038 §2.2 and M2-03 (secrets/KMS/rotation).
-# Render credentials (RENDER_API_KEY, RENDER_OWNER_ID) are read from
-# environment by the provider — never declared here. See ADR-039.
+# Provider-neutral (D-OWN-DEPLOY · CLM-0910): no hosting provider is declared here.
 
 variable "environment" {
   description = "Deployment environment: development, staging, production"
@@ -36,31 +35,4 @@ variable "wasla_service_auth_active_kid" {
   description = "Active key ID for service auth signing. Provided via TF_VAR_wasla_service_auth_active_kid."
   type        = string
   sensitive   = true
-}
-
-# ── Render variables (non-secret) ──────────────────────────────────────
-# RENDER_API_KEY and RENDER_OWNER_ID are read from environment by the
-# provider directly — not passed as Terraform variables.
-# See ADR-039.
-
-variable "render_region" {
-  description = "Render region for services. Oregon (oregon) is the default."
-  type        = string
-  default     = "oregon"
-
-  validation {
-    condition     = contains(["oregon", "ohio", "frankfurt", "singapore", "sydney"], var.render_region)
-    error_message = "render_region must be one of: oregon, ohio, frankfurt, singapore, sydney."
-  }
-}
-
-variable "render_plan" {
-  description = "Render instance plan. 'free' for proof-of-concept, 'starter' for paid."
-  type        = string
-  default     = "free"
-
-  validation {
-    condition     = contains(["free", "starter", "standard"], var.render_plan)
-    error_message = "render_plan must be one of: free, starter, standard."
-  }
 }

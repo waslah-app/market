@@ -1,0 +1,21 @@
+# legacy-hosting-allowlist.txt — CLM-0910 · D-OWN-DEPLOY · ADR-082
+# HISTORICAL paths only: records whose text is evidence and must not be edited
+# (P1-DEPLOY-B step 5). One glob per line (fnmatch, matched against the repo path).
+# Adding a NON-historical path here is a review finding, not a fix.
+docs/12-testing/*
+docs/16-progress/*
+docs/15-decisions/ADR-0[0-7][0-9]-*.md
+ROADMAP.md
+docs/07-security/RISK_REGISTER.md
+docs/07-security/INCIDENTS.md
+docs/07-security/ACCESS_SECRET_AUDIT_REVIEW.md
+docs/07-security/RISK-0042_OBSERVE_ACTIVATION.md
+docs/08-infrastructure/RENDER_*.md
+docs/08-infrastructure/OWNED_HOST_MIGRATION_REVIEW.md
+docs/08-infrastructure/M2-07_OUTBOX_TICK_DLQ_INVENTORY.md
+docs/08-infrastructure/HA_CAPACITY_DR.md
+docs/14-runbooks/DB_BACKUP_SECRETS.md
+# The guard and its decision name the indicators by necessity:
+scripts/checks/validate-no-legacy-hosting.sh
+scripts/checks/lib/legacy-hosting-allowlist.txt
+docs/15-decisions/ADR-082-portable-deployment-legacy-host-removal.md

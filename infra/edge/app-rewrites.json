@@ -1,12 +1,11 @@
 {
   "$comment": [
-    "LEGACY-ONLY (CLM-0502): the host convention below (wasla-<service>.onrender.com) is the legacy oregon stack; terraform apps/ is never applied — re-point to a registry before any use with render-singapore.",
     "ADR-048 — جدول التوجيه الوحيد لمسار وصول التطبيقات إلى الخدمات (M3-09).",
-    "يقرؤه جذر terraform المستقل infra/terraform/apps/ (عبر jsondecode) لتوليد قواعد إعادة الكتابة على المواقع الثابتة الثلاثة،",
+    "تقرؤه حافة Caddy (infra/local/Caddyfile بالبادئات نفسها) على أي هدف نشر، محايدًا عن المزود (D-OWN-DEPLOY · CLM-0910)،",
     "ويقرؤه الفحص 24 (scripts/checks/lib/app_api_routes.py — الباب السادس) لإثبات أن كل بادئة يناديها تطبيق لها صف هنا",
     "يوجه إلى الخدمة نفسها التي يطابقها النداء، وأن كل بادئة هنا تملكها خدمة فعلًا في services/*/src.",
     "قاعدة البادئة: أول قطعة من مسار الخدمة. /health مستثناة عمدًا (مشتركة بين الخدمات وملتبسة التوجيه).",
-    "قيمة كل بادئة = اسم مجلد الخدمة في services/، ومضيف Render يستنتج بالاصطلاح: https://wasla-<الخدمة>.onrender.com."
+    "قيمة كل بادئة = اسم مجلد الخدمة في services/؛ والمضيف يحدده هدف النشر لا هذا الملف."
   ],
   "prefixes": {
     "/audit": "audit",

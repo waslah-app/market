@@ -105,7 +105,7 @@ async function createPgExecutor(connectionString: string): Promise<{
   // database (every deployed root builds it from `DATABASE_URL` at boot) — borrow it, so
   // the replay store adds no connections of its own. The host owns its lifecycle, so
   // `close` does not end it. Measured before this change: a dedicated pool here with a
-  // caller-set `max: 4` (which `WASLA_PG_POOL_MAX` cannot govern) in all 17 Render
+  // caller-set `max: 4` (which `WASLA_PG_POOL_MAX` cannot govern) in all 17 hosted
   // processes raised the fleet ceiling from 36 to 104 against a 40-slot session pool.
   const host = guardedPoolFor(connectionString);
   if (host !== undefined) {

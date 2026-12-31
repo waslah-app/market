@@ -1,6 +1,6 @@
 # فحصُ صحّةِ الخادمِ المحلّيّ (#108 · CLM-0829 · CLM-0838)
 
-قراءةٌ فقط (GET بلا اعتماد)، بلا أسرار، ولا Render.
+قراءةٌ فقط (GET بلا اعتماد)، بلا أسرار، ولا واجهةَ مزوِّد.
 
     python3 scripts/ops/health/check-local-health.py [--report FILE] [--timeout S] \
       NAME=BASE_URL[@health=PATH][,ready=PATH|none] ...

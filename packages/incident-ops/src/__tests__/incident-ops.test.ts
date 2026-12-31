@@ -11,6 +11,7 @@ import {
   TABLETOP_SCENARIOS,
   checkAllServicesHealth,
   checkServiceHealth,
+  observatoryUrl,
   stagingConfig,
   type Severity,
 } from "../harness.js";
@@ -116,7 +117,7 @@ describeStaging("M4-04 Health Checks — Staging", () => {
 
   it("observability collector should be healthy", async () => {
     const start = Date.now();
-    const resp = await fetch("https://wasla-observability.onrender.com/healthz", {
+    const resp = await fetch(observatoryUrl("/healthz"), {
       signal: AbortSignal.timeout(10000),
     });
     const duration = Date.now() - start;

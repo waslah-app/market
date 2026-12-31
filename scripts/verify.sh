@@ -64,9 +64,9 @@ run_step "هيكلُ Terraform البنيويُّ (M2-02B)" \
 run_step "كتالوجُ البيئاتِ (M2-02C)" \
   bash scripts/checks/validate-environments.sh
 
-# ── 1-د) إعدادُ Render (M2-02D · ADR-039) ──────────────────────────────
-run_step "إعدادُ Render (M2-02D · ADR-039)" \
-  bash scripts/checks/validate-render-config.sh
+# ── 1-د) لا منصّةَ استضافةٍ قديمةً في مسارٍ نشط (P1-DEPLOY-B · CLM-0910 · ADR-082) ──
+run_step "لا منصّةَ استضافةٍ قديمة (CLM-0910 · ADR-082)" \
+  bash scripts/checks/validate-no-legacy-hosting.sh
 
 # ── 1-د0) حزمةُ الاستضافةِ المحلّيّة (CLM-0791 · ADR-079) ─────────────────
 run_step "حزمةُ الاستضافةِ المحلّيّة infra/local (CLM-0791 · ADR-079)" \
@@ -75,10 +75,6 @@ run_step "حزمةُ الاستضافةِ المحلّيّة infra/local (CLM-07
 # ── 1-د1) أهدافُ المراقبةِ لكلِّ بيئة (M6-18B · CLM-0499 · ADR-068) ─────────
 run_step "أهدافُ المراقبةِ لكلِّ بيئة (CLM-0499 · ADR-068)" \
   bash scripts/checks/validate-observability-targets.sh
-
-# ── 1-د1ج) مصادرُ مضيفاتِ Render مُصنَّفة، وأدواتُ القديمِ ترفض (CLM-0502 · P5-9) ──
-run_step "مصادرُ مضيفاتِ Render وأدواتُ القديم (CLM-0502 · P5-9)" \
-  bash scripts/checks/validate-render-host-sources.sh
 
 # ── 1-د2) مُجدوِلُ النبضاتِ (G8 · CLM-0328) ──────────────────────────────
 run_step "مُجدوِلُ النبضاتِ (G8 · CLM-0328)" \

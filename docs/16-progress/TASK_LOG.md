@@ -1,3 +1,18 @@
+# 2026-12-31 — CLM-0910 — P1-DEPLOY-B: إزالةُ منصّةِ الاستضافةِ القديمةِ نهائيًّا (D-OWN-DEPLOY)
+- **Work Item(s):** M6-20 ⇒ Cancelled.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** ops/clm-0910-legacy-host-removal (مكدَّسٌ فوقَ ops/clm-0908-bkp-scope)
+- **النطاق:** infra/ · scripts/ · packages/golden-e2e · packages/incident-ops · packages/load-testing · packages/config · packages/authz-policy · packages/resilience · packages/service-auth · packages/tick-scheduler · packages/compliance-review · packages/channel-e2e · services/observability · services/delivery · services/marketplace · services/search · services/subscriptions · services/negotiations · .env.example · README.md · docs/.
+- **الوحداتُ المحذوفةُ والمعدَّلة:** `.github/workflows/risk-0067-l1-isolated-load.yml` · infra/render · `infra/secrets` · `infra/terraform` · `scripts/checks/lib/edge_wiring_guard.py` · `scripts/checks/lib/gov-cases-app-api-routes.sh` · `scripts/checks/lib/gov-cases-edge-wiring.sh` · `scripts/checks/lib/legacy-hosting-allowlist.txt` · `scripts/checks/validate-edge-wiring.sh` · `scripts/checks/validate-local-stack.py` · `scripts/checks/validate-observability-targets.sh` · scripts/checks/validate-render-config.sh · scripts/checks/validate-render-host-sources.sh · `scripts/checks/validate-workflow-supply-chain.sh` · scripts/deploy/dr-drill.py · scripts/m3-07-audit-drill.py · scripts/m3-07-health-scan.py · scripts/m3-07-key-rotation-drill.py · `scripts/ops/health/check-health.py` · `scripts/ops/health/check-local-health.py` · `scripts/ops/health/test_check_local_health_real.py` · `scripts/ops/m6-18b-dr/l1-isolated-load.mts` · `scripts/ops/m6-18b-dr/scenario2-db-unavailable.mts` · scripts/ops/render-env-fingerprint.py · scripts/ops/render_target.py · scripts/ops/risk-0042/observe-report.py · scripts/test-env/t2_local.py · `scripts/verify.sh` · `infra/schedule/tick-jobs.json` · `scripts/checks/validate-tick-scheduler.sh`.
+- **التغيير:** حذفُ أصولِ المنصّةِ وأدواتِها وحارسَيها. نقلُ جدولِ البادئاتِ إلى infra/edge، ومضيفاتٌ من WASLA_SERVICE_URL_TEMPLATE، وأهدافُ مراقبةٍ محايدة. حارسُ validate-no-legacy-hosting.sh بقائمةِ سماحٍ تاريخيّة. خاصّيّةُ مُجدوِلِ النبضاتِ نُقلت من جذرِ Terraform المحذوفِ إلى `infra/schedule/tick-jobs.json` المحايد، ومعها اختبارٌ سلبيٌّ 6/6. ADR-082، وRISK-0066/0068/0069 مغلقة، وRISK-0077 جديد.
+- **Evidence:** `docs/12-testing/2026-12-31-clm-0910-legacy-host-removal.md`.
+- **No-Test-Reason:** —
+- **Tests:** طفراتُ الحارسِ الجديد 10/10 وضوابطُه 3، وطفراتُ أهدافِ المراقبة 12/12، وtest_health_targets 17. أمّا config.test.ts فيُشغَّل في CI.
+- **Risk(s):** RISK-0066 → closed · RISK-0068 → closed · RISK-0069 → closed · RISK-0077 → open (المالك).
+- **Deployment:** none.
+- **Next:** P1-DEPLOY-A (Compose مرجعيّ + Kubernetes + وظيفتا smoke) في طلبٍ مستقلّ.
+---
 # 2026-12-31 — CLM-0908 — D-OWN-BKP-SCOPE: إزالةُ آليّةِ النسخِ والاستعادةِ من market
 - **Work Item(s):** M6-18B — يبقى Blocked (مؤجَّلٌ إلى مرحلةِ الإنتاج).
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.

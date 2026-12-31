@@ -30,7 +30,7 @@
     "ci_jobs": 14,
     "ci_allow_failure": 0,
     "governance_checks": 29,
-    "risks_not_closed": 27
+    "risks_not_closed": 25
   },
   "dynamic": {
     "measured": true,
@@ -41,6 +41,6 @@
     "governance_suite_failed": 0,
     "verify_overall": "passed"
   },
-  "fingerprint": "sha256:b38e2ff12b678bc11586f8a9ff4590412daa89cc3691d76f30aafa60045c59b8",
+  "fingerprint": "sha256:71467a915a2006e9364297cc71010ee9e4ec206f974f7f21fa511b1d32bcbff8",
   "reference": "docs/12-testing/BASELINE_FORMAT.md"
 }

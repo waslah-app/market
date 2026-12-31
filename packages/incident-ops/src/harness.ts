@@ -1,4 +1,3 @@
-// LEGACY-ONLY (CLM-0502): runbook URLs and defaults follow the legacy host convention
 /**
  * M4-04 Incident/On-Call/Rollback Operations harness.
  *
@@ -130,14 +129,14 @@ export const ROLLBACK_RUNBOOKS: readonly RollbackRunbook[] = [
   {
     service: "identity",
     rollbackSteps: [
-      "1. Check current deployment in Render dashboard",
+      "1. Check the current deployment on the deployment target (compose or kubernetes)",
       "2. Navigate to service history",
       "3. Select previous stable deployment",
       "4. Click 'Rollback to this deploy'",
       "5. Wait for service to become live (2-5 min)",
     ],
     verificationSteps: [
-      "1. GET https://wasla-identity.onrender.com/health — expect 200",
+      "1. GET <WASLA_SERVICE_URL_TEMPLATE with identity>/health — expect 200",
       "2. Verify /metrics endpoint returns Prometheus format",
       "3. Check observability dashboard for service health",
     ],
@@ -146,14 +145,14 @@ export const ROLLBACK_RUNBOOKS: readonly RollbackRunbook[] = [
   {
     service: "customers",
     rollbackSteps: [
-      "1. Check current deployment in Render dashboard",
+      "1. Check the current deployment on the deployment target (compose or kubernetes)",
       "2. Navigate to service history",
       "3. Select previous stable deployment",
       "4. Click 'Rollback to this deploy'",
       "5. Wait for service to become live (2-5 min)",
     ],
     verificationSteps: [
-      "1. GET https://wasla-customers.onrender.com/health — expect 200",
+      "1. GET <WASLA_SERVICE_URL_TEMPLATE with customers>/health — expect 200",
       "2. Verify /metrics endpoint returns Prometheus format",
       "3. Check observability dashboard for service health",
     ],
@@ -162,14 +161,14 @@ export const ROLLBACK_RUNBOOKS: readonly RollbackRunbook[] = [
   {
     service: "orders",
     rollbackSteps: [
-      "1. Check current deployment in Render dashboard",
+      "1. Check the current deployment on the deployment target (compose or kubernetes)",
       "2. Navigate to service history",
       "3. Select previous stable deployment",
       "4. Click 'Rollback to this deploy'",
       "5. Wait for service to become live (2-5 min)",
     ],
     verificationSteps: [
-      "1. GET https://wasla-orders.onrender.com/health — expect 200",
+      "1. GET <WASLA_SERVICE_URL_TEMPLATE with orders>/health — expect 200",
       "2. Verify /metrics endpoint returns Prometheus format",
       "3. Check observability dashboard for service health",
     ],
@@ -178,14 +177,14 @@ export const ROLLBACK_RUNBOOKS: readonly RollbackRunbook[] = [
   {
     service: "search",
     rollbackSteps: [
-      "1. Check current deployment in Render dashboard",
+      "1. Check the current deployment on the deployment target (compose or kubernetes)",
       "2. Navigate to service history",
       "3. Select previous stable deployment",
       "4. Click 'Rollback to this deploy'",
       "5. Wait for service to become live (2-5 min)",
     ],
     verificationSteps: [
-      "1. GET https://wasla-search.onrender.com/health — expect 200",
+      "1. GET <WASLA_SERVICE_URL_TEMPLATE with search>/health — expect 200",
       "2. Verify /metrics endpoint returns Prometheus format",
       "3. Check observability dashboard for service health",
     ],
@@ -194,15 +193,15 @@ export const ROLLBACK_RUNBOOKS: readonly RollbackRunbook[] = [
   {
     service: "observability",
     rollbackSteps: [
-      "1. Check wasla-observability service in Render dashboard",
+      "1. Check the wasla-observability service on the deployment target",
       "2. Navigate to service history (srv-daqk61h42hec73a0koo0)",
       "3. Select previous stable deployment",
       "4. Click 'Rollback to this deploy'",
       "5. Wait for service to become live (2-5 min)",
     ],
     verificationSteps: [
-      "1. GET https://wasla-observability.onrender.com/healthz — expect 200",
-      "2. GET https://wasla-observability.onrender.com/metrics — expect Prometheus format",
+      "1. GET <WASLA_SERVICE_URL_TEMPLATE with observability>/healthz — expect 200",
+      "2. GET <WASLA_SERVICE_URL_TEMPLATE with observability>/metrics — expect Prometheus format",
       "3. Verify /api/v1/targets returns 14 targets",
       "4. Verify /api/v1/alerts returns SLI rules",
     ],
@@ -261,7 +260,7 @@ export const TABLETOP_SCENARIOS: readonly TabletopScenario[] = [
     trigger: "Observability health check fails or no metrics being scraped",
     expectedResponse: [
       "On-call SRE acknowledges within 30 min",
-      "Check wasla-observability service status on Render",
+      "Check wasla-observability service status on the deployment target",
       "If deployment issue, execute rollback runbook for observability",
       "Verify metrics, targets, and alerts are restored",
       "Document gap in observability coverage",
@@ -296,12 +295,21 @@ export interface HealthCheckResult {
   readonly durationMs: number;
 }
 
+/**
+ * Base URL of one deployed service, from the provider-neutral template
+ * WASLA_SERVICE_URL_TEMPLATE (e.g. "https://{service}.your-domain" or
+ * "http://{service}:8080"). No host is baked in (D-OWN-DEPLOY · CLM-0910).
+ */
 export function serviceUrl(service: string, path: string = "/health"): string {
-  return `https://wasla-${service}.onrender.com${path}`;
+  const t = process.env.WASLA_SERVICE_URL_TEMPLATE;
+  if (!t || !t.includes("{service}")) {
+    throw new Error("WASLA_SERVICE_URL_TEMPLATE is not set (it must contain {service}) — no default host");
+  }
+  return `${t.replaceAll("{service}", service).replace(/\/+$/, "")}${path}`;
 }
 
 export function observatoryUrl(path: string = "/healthz"): string {
-  return `https://wasla-observability.onrender.com${path}`;
+  return serviceUrl("observability", path);
 }
 
 export async function checkServiceHealth(service: string): Promise<HealthCheckResult> {

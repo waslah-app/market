@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # validate-observability-targets.sh — monitoring targets are per environment, never hard-coded
-# (CLM-0499 · ADR-068 · M6-18B blue/green).
+# (CLM-0499 · ADR-068 · provider-neutral since CLM-0910).
 #
 # Fails when:
-#   1. prometheus.yml (template) or services/observability/src/config.ts carries a Render hostname;
+#   1. prometheus.yml (template) or services/observability/src/config.ts carries ANY hostname
+#      (provider-neutral since CLM-0910: hosts live only in targets/<env>.targets);
 #   2. a targets file does not render through the REAL entrypoint, or renders other hosts than it lists;
 #   3. two environments list the same host (a new environment silently scraping the old stack);
 #   4. more than one environment owns paging (duplicate Telegram alerts);
@@ -13,21 +14,24 @@
 #      entrypoint or scripts/ops/health/check-health.py does not refuse to start, the probe run with
 #      every socket blocked (138-L1; collector side: config.test.ts);
 #   7. scripts/ops/health/check-health.py carries a hostname. (Until CLM-0786 this rule also
-#      required service-health.yml to probe the paging owner; that scheduled Render probe was
-#      retired by owner decision on 2026-12-17 — docs/08-infrastructure/RENDER_RETIREMENT_2026-12-17.md.)
+#      required a scheduled probe of the paging owner; that probe was retired by owner decision
+#      on 2026-12-17, and the former hosting platform was removed by D-OWN-DEPLOY, CLM-0910.)
 # Then mutates a copy of the tree for each rule and requires a failure (self-test).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 python3 - <<'PY'
 import os, re, shutil, subprocess, sys, tempfile, yaml
 
+# Any absolute host (scheme://name.tld or a bare name.tld of a public/reserved TLD) — provider-neutral (CLM-0910).
+HOST = re.compile(r"https?://[a-z0-9.-]+\.[a-z]{2,}|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|io|dev|app|cloud|sa|invalid)\b")
+
 def check(root):
     errs = []
     obs = os.path.join(root, "infra/observability")
     tpl = open(os.path.join(obs, "prometheus.yml")).read()
-    if re.search(r"[a-z0-9-]+\.onrender\.com", tpl): errs.append("prometheus.yml template contains a Render hostname")
+    if HOST.search(tpl): errs.append("prometheus.yml template contains a hostname")
     cfg = open(os.path.join(root, "services/observability/src/config.ts")).read()
-    if "onrender.com" in cfg: errs.append("services/observability/src/config.ts contains a Render hostname")
+    if HOST.search(cfg): errs.append("services/observability/src/config.ts contains a hostname")
     if not re.search(r"^COPY targets/ /etc/prometheus/targets/$", open(os.path.join(obs, "Dockerfile.prometheus")).read(), re.M):
         errs.append("Dockerfile.prometheus does not COPY targets/")
     tdir = os.path.join(obs, "targets"); files = sorted(f for f in os.listdir(tdir) if f.endswith(".targets"))
@@ -71,7 +75,7 @@ def check(root):
         if (am[0] == "none") != (ams == []): errs.append(f"{env}: alerting block does not match the alertmanager line")
     if len(owners) > 1: errs.append(f"more than one environment owns paging: {owners}")
     hc = open(os.path.join(root, "scripts/ops/health/check-health.py")).read()
-    if "onrender.com" in hc: errs.append("scripts/ops/health/check-health.py contains a Render hostname")
+    if HOST.search(hc): errs.append("scripts/ops/health/check-health.py contains a hostname")
     for h, envs in hosts.items():
         if len(envs) > 1: errs.append(f"host {h} listed by several environments: {envs}")
     ref = next(iter(names.values()))
@@ -107,34 +111,38 @@ def edit(path, a, b):
 # legitimately moves (blue/green flip: singapore none->AM host, oregon-legacy
 # AM host->none), so mutations anchored on the
 # CURRENT content derive their anchor from the live files instead of literals.
-SG = "infra/observability/targets/render-singapore.targets"
+SG = "infra/observability/targets/production.targets"
 sg_text = open(SG).read()
 sg_host = re.search(r"^service wasla-audit (\S+)$", sg_text, re.M).group(1)
 # The environment the "default environment" mutation injects: any environment other than
 # the paging owner (until CLM-0786 read from service-health.yml, now from the targets files).
 _owner = [f[:-8] for f in os.listdir("infra/observability/targets") if f.endswith(".targets")
           and not re.search(r"^alertmanager none$", open(os.path.join("infra/observability/targets", f)).read(), re.M)]
-other = "render-singapore" if _owner != ["render-singapore"] else "render-oregon-legacy"
+other = "production" if _owner != ["production"] else "retired"
 # the "second paging owner" mutation gives an AM host to a currently-AM-less
 # environment (whichever file declares `alertmanager none`), so it always
 # produces two owners and stays catchable in any paging-owner state.
 none_files = [os.path.join("infra/observability/targets", f) for f in os.listdir("infra/observability/targets")
               if f.endswith(".targets") and re.search(r"^alertmanager none$", open(os.path.join("infra/observability/targets", f)).read(), re.M)]
-second_owner = (edit(none_files[0], "alertmanager none", "alertmanager wasla-alertmanager-x.onrender.com")
-                if none_files else None)
+# With no current paging owner (CLM-0910: shadow mode until a server is chosen) two files gain an AM host.
+_need = 2 - len(_owner)
+def _two_owners(d):
+    for i, nf in enumerate(sorted(none_files)[:_need]):
+        edit(nf, "alertmanager none", f"alertmanager alertmanager-{i}.wasla.invalid")(d)
+second_owner = _two_owners if _need >= 1 and len(none_files) >= _need else None
 cases = [
     ("second paging owner", second_owner),
-    ("hostname in template", edit("infra/observability/prometheus.yml", "__SERVICE_TARGETS__", '          - "wasla-orders.onrender.com"')),
-    ("hostname in collector", edit("services/observability/src/config.ts", "const ENV_NAME", "const X = 'https://wasla-orders.onrender.com';\nconst ENV_NAME")),
-    ("new env scrapes a legacy host", edit(SG, sg_host, "https://wasla-orders.onrender.com")),
+    ("hostname in template", edit("infra/observability/prometheus.yml", "__SERVICE_TARGETS__", '          - "orders.example.com"')),
+    ("hostname in collector", edit("services/observability/src/config.ts", "const ENV_NAME", "const X = 'https://orders.example.com';\nconst ENV_NAME")),
+    ("new env scrapes a retired host", edit(SG, sg_host, "https://audit.retired.invalid")),
     ("service set differs", edit(SG, "service wasla-audit ", "service wasla-audit2 ")),
     ("targets not shipped", edit("infra/observability/Dockerfile.prometheus", "COPY targets/ /etc/prometheus/targets/", "")),
     ("default environment", edit("infra/observability/prometheus-entrypoint.sh", ': "${WASLA_OBS_ENVIRONMENT:?', f'WASLA_OBS_ENVIRONMENT="${{WASLA_OBS_ENVIRONMENT:-{other}}}"; : "${{WASLA_OBS_ENVIRONMENT:?')),
-    ("hostname in health probe", edit("scripts/ops/health/check-health.py", "ENVIRONMENT = ", "X = 'https://wasla-orders.onrender.com'\nENVIRONMENT = ")),
-    ("retired status dropped", edit("infra/observability/targets/render-oregon-legacy.targets", "status retired\n", "")),
+    ("hostname in health probe", edit("scripts/ops/health/check-health.py", "ENVIRONMENT = ", "X = 'https://orders.example.com'\nENVIRONMENT = ")),
+    ("retired status dropped", edit("infra/observability/targets/retired.targets", "status retired\n", "")),
     ("health probe ignores retired", edit("scripts/ops/health/check-health.py", 'if status and status[0][1] == "retired":', 'if False:')),
     ("entrypoint ignores retired", edit("infra/observability/prometheus-entrypoint.sh", "  retired) [", "  retired) true || [")),
-    ("declared environment mismatch", edit(SG, "environment render-singapore", "environment render-oregon-legacy")),
+    ("declared environment mismatch", edit(SG, "environment production", "environment retired")),
 ]
 live_cases = [c for c in cases if c[1] is not None]
 if second_owner is None: print("  ⊘ second-paging-owner mutation N/A: every environment owns paging")

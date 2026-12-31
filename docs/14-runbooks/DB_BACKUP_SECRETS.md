@@ -1,5 +1,7 @@
 # Runbook — Database backup secrets (owner procedure)
 
+> **سجلٌّ تاريخيّ (CLM-0908 · CLM-0910):** آليّةُ النسخِ التي يصفُها هذا الدليلُ أُزيلت بقرارِ المالكِ D-OWN-BKP-SCOPE، ومنصّةُ الاستضافةِ السابقةُ بقرارِه D-OWN-DEPLOY. لا يُعمَلُ به؛ ويبقى نصُّه للتاريخ.
+
 > **الخلاصة بالعربية (الحالةُ النافذة، 2026-12-14):** السرّانِ `SUPABASE_DB_URL` و`BACKUP_PASSPHRASE` موجودانِ في
 > `waslah-app/market` (بالاسمِ والتاريخِ فقط، بلا قراءةِ القيمة)، وأوّلُ نسخةٍ إنتاجيّةٍ مشفّرةٍ من `ppixaauyqoykrogwdxtv`
 > نجحت في التشغيل [49263770115](https://github.com/waslah-app/market/actions/runs/49263770115) مع استعادةِ مخطّطِ `public`

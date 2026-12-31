@@ -1,9 +1,8 @@
-// LEGACY-ONLY (CLM-0502): default base URLs follow the legacy host convention; set the env overrides for any other stack
 /**
  * M4-02 Golden Journey harness — staging URL builder and HTTP client.
  *
- * Service URLs follow the Render convention: https://wasla-<service>.onrender.com
- * The observability collector is at https://wasla-observability.onrender.com
+ * Service URLs come from WASLA_SERVICE_URL_TEMPLATE (provider-neutral, no default host);
+ * the observability collector is the service "observability".
  *
  * Environment:
  *   GOLDEN_STAGING_BASE — if unset, tests skip (not running against staging)
@@ -15,7 +14,7 @@
  */
 
 export interface StagingConfig {
-  /** Base URL convention: https://wasla-<service>.onrender.com */
+  /** Service base URLs: WASLA_SERVICE_URL_TEMPLATE (see serviceUrl) */
   readonly enabled: boolean;
   /** Service auth key (optional — some endpoints require it) */
   readonly authKey?: string;
@@ -31,12 +30,21 @@ export function stagingConfig(): StagingConfig {
   };
 }
 
+/**
+ * Base URL of one deployed service, from the provider-neutral template
+ * WASLA_SERVICE_URL_TEMPLATE (e.g. "https://{service}.your-domain" or
+ * "http://{service}:8080"). No host is baked in (D-OWN-DEPLOY · CLM-0910).
+ */
 export function serviceUrl(service: string, path: string = "/health"): string {
-  return `https://wasla-${service}.onrender.com${path}`;
+  const t = process.env.WASLA_SERVICE_URL_TEMPLATE;
+  if (!t || !t.includes("{service}")) {
+    throw new Error("WASLA_SERVICE_URL_TEMPLATE is not set (it must contain {service}) — no default host");
+  }
+  return `${t.replaceAll("{service}", service).replace(/\/+$/, "")}${path}`;
 }
 
 export function observatoryUrl(path: string = "/healthz"): string {
-  return `https://wasla-observability.onrender.com${path}`;
+  return serviceUrl("observability", path);
 }
 
 export interface FetchResult {
@@ -118,7 +126,7 @@ export const GOLDEN_SERVICES = [
 export type GoldenService = (typeof GOLDEN_SERVICES)[number];
 
 /**
- * Service prefix → service name mapping (from infra/render/app-rewrites.json).
+ * Service prefix → service name mapping (from infra/edge/app-rewrites.json).
  */
 export const SERVICE_PREFIXES: Record<string, string> = {
   "/audit": "audit",
