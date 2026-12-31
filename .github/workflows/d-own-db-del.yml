@@ -113,6 +113,10 @@ jobs:
           bad = set(q) - {"sslmode", "connect_timeout", "application_name"}
           if bad or p.netloc.count("@") != 1 or "," in p.netloc or p.fragment:
               host = ""
+          # R12-173-12: an explicit sslmode in the URL overrides PGSSLMODE=require, so anything weaker
+          # than require (disable, allow, prefer, or a repeated key) is refused.
+          if any(v not in ("require", "verify-ca", "verify-full") for v in q.get("sslmode", [])) or len(q.get("sslmode", [])) > 1:
+              host = ""
           d = re.fullmatch(r"db\.([a-z0-9]{20})\.supabase\.co", host)
           if d and (user == "postgres" or user == f"postgres.{d.group(1)}"):
               ref = d.group(1)
@@ -157,6 +161,10 @@ jobs:
             q "select n.nspname||'.'||c.relname, greatest(c.reltuples,0)::bigint from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind in ('r','p') and n.${NONSYS} order by 1" | sed 's/^/  /'
             echo "tables_total: $(q "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind in ('r','p') and n.${NONSYS}")"
             echo "auth.users count: $(q 'select count(*) from auth.users' 2>/dev/null || echo 'not readable')"
+          # R12-173-13: to_regclass first — a subquery on a missing relation fails at parse time.
+          if q "select to_regclass('auth.audit_log_entries') is not null" | grep -q t; then
+            echo "auth.audit_log_entries count: $(q 'select count(*) from auth.audit_log_entries' 2>/dev/null || echo 'not readable')"
+          else echo "auth.audit_log_entries: absent"; fi
             echo "storage.objects count: $(q 'select count(*) from storage.objects' 2>/dev/null || echo 'not readable')"
             echo "storage.buckets count: $(q 'select count(*) from storage.buckets' 2>/dev/null || echo 'not readable')"
             echo "large_objects count: $(q 'select count(*) from pg_largeobject_metadata' 2>/dev/null || echo 'not readable')"
@@ -223,6 +231,17 @@ jobs:
             echo "truncate auth.users cascade: refused ($(grep -Eo 'permission denied|must be owner|does not exist' "$RUNNER_TEMP/err" | head -1 || echo error))"
           fi
           rm -f "$RUNNER_TEMP/err"
+          # R12-173-13: auth.audit_log_entries has no foreign key to auth.users, so the cascade above
+          # never reaches it; its payloads are cleared on their own and verified below. Absent = nothing to clear.
+          AUDIT=absent
+          if q "select to_regclass('auth.audit_log_entries') is not null" | grep -q t; then
+            if psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 -c "truncate auth.audit_log_entries" >/dev/null 2>"$RUNNER_TEMP/err"; then
+              AUDIT=ok; echo "truncate auth.audit_log_entries: ok"
+            else
+              AUDIT=refused; echo "truncate auth.audit_log_entries: refused ($(grep -Eo 'permission denied|must be owner' "$RUNNER_TEMP/err" | head -1 || echo error))"
+            fi
+            rm -f "$RUNNER_TEMP/err"
+          else echo "auth.audit_log_entries: absent"; fi
           # R12-173-08: large objects live in pg_largeobject, outside every dropped schema. Each is
           # unlinked by the server; a refusal is counted, and any object left fails the verdict.
           psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 >/dev/null 2>"$RUNNER_TEMP/lo" <<'SQL' || true
@@ -250,6 +269,9 @@ jobs:
           LEFT_SCHEMAS="$(q "select coalesce(string_agg(quote_ident(nspname), ',' order by nspname), '') from pg_namespace where ${NONSYS}")"
           LEFT_USERS="$(q 'select count(*) from auth.users' 2>/dev/null || echo unreadable)"
           LEFT_LO="$(q 'select count(*) from pg_largeobject_metadata' 2>/dev/null || echo unreadable)"
+          if q "select to_regclass('auth.audit_log_entries') is not null" | grep -q t; then
+            LEFT_AUDIT="$(q 'select count(*) from auth.audit_log_entries' 2>/dev/null || echo unreadable)"
+          else LEFT_AUDIT=0; fi
           VERDICT=PASS; WHY=""
           [ "${DROPS_REFUSED:-x}" = "0" ] || { VERDICT=FAIL; WHY="${WHY} drops_refused=${DROPS_REFUSED:-unknown}"; }
           [ "$LEFT_TABLES" = "0" ] || { VERDICT=FAIL; WHY="${WHY} tables_left=${LEFT_TABLES}"; }
@@ -259,5 +281,7 @@ jobs:
           [ "$TRUNC" = "ok" ] || { VERDICT=FAIL; WHY="${WHY} auth_truncate=refused"; }
           [ "$LEFT_USERS" = "0" ] || { VERDICT=FAIL; WHY="${WHY} auth_users_left=${LEFT_USERS}"; }
           [ "$LEFT_LO" = "0" ] || { VERDICT=FAIL; WHY="${WHY} large_objects_left=${LEFT_LO}"; }
-          echo "WIPE_VERDICT=${VERDICT}${WHY:+ (${WHY# })} · auth.users=${LEFT_USERS} · large_objects=${LEFT_LO} · storage: counts only (files removed by project deletion)"
+          [ "$AUDIT" != "refused" ] || { VERDICT=FAIL; WHY="${WHY} auth_audit_truncate=refused"; }
+          [ "$LEFT_AUDIT" = "0" ] || { VERDICT=FAIL; WHY="${WHY} auth_audit_left=${LEFT_AUDIT}"; }
+          echo "WIPE_VERDICT=${VERDICT}${WHY:+ (${WHY# })} · auth.users=${LEFT_USERS} · auth.audit_log_entries=${LEFT_AUDIT} · large_objects=${LEFT_LO} · storage: counts only (files removed by project deletion)"
           [ "$VERDICT" = "PASS" ] || { echo "::error::WIPE_VERDICT=FAIL — data remains"; exit 1; }
