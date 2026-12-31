@@ -28,6 +28,6 @@ bash scripts/deploy/k8s-render.sh infra/kubernetes/overlays/home/app | kubectl a
 **ما لا يُدَّعى:** هذه الوثيقةُ ليست إعلانَ READY FOR LOCAL DEPLOYMENT، ولم يجرِ نشرٌ حيّ. وفي [ADR-083](../../docs/15-decisions/ADR-083-portable-deployment.md) §فجوات أربعُ فجواتٍ معروفة:
 
 - مسارُ Ingress لا يقيسُه kind.
-- kindnet لا يفرضُ NetworkPolicy.
+- kindnet في kind v0.33.0 يفرضُ NetworkPolicy، وقيسَ في `deploy-k8s-smoke`: app → edge مرفوض، وapp → search:8080 مسموح (ضابطٌ إيجابيّ). فالرحلةُ الذهبيّةُ تجري داخلَ حاضنةِ marketplace على `127.0.0.1:8080` لا عبرَ الحافّة.
 - فحصُ الجاهزيّةِ على `/health` إلى أن يكتملَ `/ready`.
 - البيئةُ السحابيّةُ لم تُجرَّب على عنقودٍ حقيقيّ.

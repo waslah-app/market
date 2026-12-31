@@ -3,13 +3,13 @@
 التاريخ (UTC): 2026-12-31T01:44:32Z
 الالتزام: 8f5c8c439ce3d1c9a16996251ad40addbdc3c455  الفرع: sec/partners-boundary  شجرةٌ نظيفةٌ
 البيئة: node v26.15.0 · pnpm 9.15.9 · Linux/x86_64 · python 3.12.3
-القفل: pnpm-lock.yaml · 4557 سطراً · sha256 3ced5d20c9c54a90…
+القفل: pnpm-lock.yaml · 4557 سطراً · sha256 95d031fd239b5be1…
 
 العدَّاداتُ الساكنةُ (مُبصَّمةٌ):
   packages                   76
   packages_with_typecheck    72
   packages_with_test         76
-  test_files_tracked         615
+  test_files_tracked         616
   ci_jobs                    14
   ci_allow_failure           0
   governance_checks          29
@@ -22,5 +22,5 @@
   governance_suite_failed    0
   verify_overall             passed
 
-البصمة: sha256:71467a915a2006e9364297cc71010ee9e4ec206f974f7f21fa511b1d32bcbff8
+البصمة: sha256:c5d9a071b038943924b19f3a7b0336ea18617dec26ddb6b84fad47286bd93342
 المرجع: docs/12-testing/BASELINE_FORMAT.md

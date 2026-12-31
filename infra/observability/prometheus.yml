@@ -8,8 +8,10 @@
 #   __ENVIRONMENT__     → the environment name (label)
 # Service targets are NOT in this file: Prometheus discovers them with file_sd from
 # targets/wasla-services.json, which the entrypoint writes next to the rendered config
-# (one target group, `environment` label). Re-pointing an environment rewrites that file
-# only, and Prometheus re-reads it without a restart (P1-DEPLOY-A · CLM-0911 · ADR-083).
+# (one target group, `environment` label). The entrypoint renders it once at start from
+# targets/<env>.targets, which is baked into the image: changing that source takes a
+# redeploy (or restart) of this container. Only an edit to the generated JSON itself is
+# picked up live by file_sd, and that edit does not survive a restart (CLM-0911 · ADR-083).
 #   __PORT__            → the listen port
 # Guard: scripts/checks/validate-observability-targets.sh renders every environment.
 #

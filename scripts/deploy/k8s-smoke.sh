@@ -12,7 +12,7 @@
 #   (5) SIGTERM: حذفُ كلِّ حاضنةٍ ينتهي قبلَ مهلةِ الإيقاف
 #   (5) لا كلمةَ مرورٍ في سجلّاتِ الحاويات
 # لا Ingress controller في kind: الـIngress يُطبَّقُ ويُقبَلُ ولا يُقاسُ مسارُه (مُعلَنٌ في ADR-083)،
-# وkindnet لا ينفّذُ NetworkPolicy فلا يُدَّعى قياسُها هنا.
+# وkindnet في kind v0.33.0 يُنفِّذُ NetworkPolicy، فالمنعُ مقيسٌ هنا مع ضابطٍ إيجابيّ (CLM-0911).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 K="$ROOT/infra/kubernetes/overlays/home"
@@ -81,7 +81,11 @@ replay_diag() {  # عندَ الإخفاقِ فقط: حالةُ جدولِ ال�
 # (الحافّةُ تُقاسُ أعلاهُ عبرَ port-forward). والمنعُ نفسُه يُقاسُ هنا: kindnet يفرضُ NetworkPolicy.
 if GJ_BASE=http://127.0.0.1:8080 bash "$ROOT/scripts/deploy/golden-journey.sh" kubectl -n "$NS" exec -i deploy/marketplace --; then ok "الرحلةُ الذهبيّةُ على marketplace"; else bad "الرحلةُ الذهبيّة"; replay_diag; fi
 np="$(kubectl -n "$NS" exec deploy/marketplace -- node -e 'fetch("http://edge:8080/",{signal:AbortSignal.timeout(5000)}).then(()=>console.log("open"),()=>console.log("blocked"))' 2>/dev/null || true)"
-[[ "$np" == blocked ]] && ok "NetworkPolicy مفروضة: app → edge مرفوض" || bad "NetworkPolicy: app → edge = ${np:-?} (المتوقَّع blocked)"
+# ضابطٌ إيجابيّ: الحاضنةُ نفسُها تبلغُ خدمةً مسموحةً (app → app على 8080)، فـ«blocked» أعلاهُ منعُ السياسة
+# لا شبكةٌ معطّلةٌ ولا DNS. وإن لم يُفرَض شيءٌ (CNI لا يُنفِّذ) ظهرَ «open» للحافّةِ فيُخفِقُ الفحصُ مغلقًا.
+ctl="$(kubectl -n "$NS" exec deploy/marketplace -- node -e 'fetch("http://search:8080/health",{signal:AbortSignal.timeout(5000)}).then(r=>console.log("open "+r.status),()=>console.log("blocked"))' 2>/dev/null || true)"
+[[ "$ctl" == open* ]] && ok "ضابطٌ إيجابيّ: app → search:8080 مسموح (${ctl})" || bad "ضابطٌ إيجابيّ: app → search = ${ctl:-?} (المتوقَّع open)"
+[[ "$np" == blocked && "$ctl" == open* ]] && ok "NetworkPolicy مفروضة: app → edge مرفوض" || bad "NetworkPolicy: app → edge = ${np:-?} (المتوقَّع blocked مع ضابطٍ مفتوح)"
 
 LOGS="$WORK/pods.log"; for p in $(kubectl -n "$NS" get pods -o name); do kubectl -n "$NS" logs "$p" --all-containers >> "$LOGS" 2>&1 || true; done
 leak=0; for s in admin migrator runtime backup; do grep -qF -f "$S/pg_${s}_password" "$LOGS" && leak=1; done

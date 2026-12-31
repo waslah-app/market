@@ -5,7 +5,7 @@
 #     bash scripts/deploy/golden-journey.sh <أمرُ تنفيذٍ داخلَ حاويةِ marketplace…>
 #
 #   Compose:     GJ_BASE=http://edge:80 bash scripts/deploy/golden-journey.sh docker compose … exec -T marketplace
-#   Kubernetes:  GJ_BASE=http://marketplace:8080 bash scripts/deploy/golden-journey.sh kubectl -n wasla-market exec -i deploy/marketplace --
+#   Kubernetes:  GJ_BASE=http://127.0.0.1:8080 bash scripts/deploy/golden-journey.sh kubectl -n wasla-market exec -i deploy/marketplace --
 #
 # الرحلة: مسارُ القراءةِ الحقيقيُّ لـsearch على marketplace (هويّةُ `search`، وصلاحيّاتُها المُعلَنةُ
 # نفسُها في SEARCH_MARKETPLACE_SCOPES، والموقِّعُ نفسُه `createServiceRequestSigner`، ومفاتيحُ الحاويةِ

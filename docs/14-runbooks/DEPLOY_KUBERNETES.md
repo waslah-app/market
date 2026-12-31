@@ -39,7 +39,7 @@ for d in marketplace search delivery edge; do kubectl -n wasla-market rollout st
 
 ## 3. التحقّق
 
-- **الرحلةُ الذهبيّة:** `GJ_BASE=http://edge:8080 bash scripts/deploy/golden-journey.sh kubectl -n wasla-market exec -i deploy/marketplace --`.
+- **الرحلةُ الذهبيّة:** `GJ_BASE=http://127.0.0.1:8080 bash scripts/deploy/golden-journey.sh kubectl -n wasla-market exec -i deploy/marketplace --`. على `127.0.0.1` داخلَ الحاضنة لا `edge:8080`: سياسةُ الشبكةِ تمنعُ طبقةَ التطبيقِ من الحافّة، وهذا مقصود. والحافّةُ تُقاسُ من الخارجِ عبرَ `kubectl port-forward`.
 - **الحافّة:** Ingress إلى `edge` وحدَها. `/health` من الخارجِ 404.
 - **السياسةُ الشبكيّة:** تحتاجُ CNI يفرضُها (ADR-083، الفجوة F2).
 
