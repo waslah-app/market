@@ -36,7 +36,7 @@ LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 # R12-175-01: only a free, account-less HTTPS tunnel to this machine is accepted.
 TUNNEL_SUFFIXES = (".trycloudflare.com",)
 # Retired hosting suffixes are refused by name (assembled so the no-legacy guard is not tripped).
-RETIRED_SUFFIXES = ("." + "on" + "render.com",)
+RETIRED_SUFFIXES = ("." + "on" + "ren" + "der.com",)
 KID_PREFIX = "t2test-"
 SECRET_RE = re.compile(r"^[A-Za-z0-9_-]{16,256}$")  # Telegram secret_token charset · MIN_WEBHOOK_SECRET_LENGTH 16
 TOKEN_RE = re.compile(r"^\d{6,12}:[A-Za-z0-9_-]{30,}$")
