@@ -68,6 +68,19 @@
 - **وثائقُ العقدِ والتوريد:** `doc-gate` على GitHub رفضَ الرأسَ `cfdbf62` لأنّ ملفّاتِ `services/partners/src/http/*` تلزمُ `contract-api` بوثيقةٍ في `docs/04-api/`، والقفلَ يلزمُ `dependencies` بسجلِّ سلسلةِ التوريد. أُضيفتْ `docs/04-api/PARTNERS_HTTP.md` وقسمٌ في `SUPPLY_CHAIN_HARDENING.md`.
 - **Deployment:** none.
 - **CLM-0897:** توسيعُ النطاقِ إلى `docs/12-testing/APP_PORT_WIRING.md` و`BASELINE.json`/`BASELINE.txt`/`baseline-sources/` (WORK_CLAIM_RULE §6).
+# 2026-12-30 — CLM-0898 · CLM-0899 — حذفُ الشرطاتِ الأخيرةِ خطّيّ
+- **Work Item(s):** M1-03 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** sec/service-auth-trailing-slash
+- **النطاق:** packages/service-auth/src/token.ts · packages/service-auth/src/__tests__/token.test.ts · docs/12-testing/ · docs/16-progress/ · ROADMAP.md.
+- **السبب (FACT، مقيس):** `rawPath.replace(/\/+$/, "")` تربيعيٌّ على شرطاتٍ يتبعُها حرف — 10k=80 · 20k=360 · 40k=1301 · 80k=5169 مث.
+- **التغيير:** `stripTrailingSlashes` بحلقةٍ من النهاية؛ الدلالةُ نفسُها.
+- **Evidence:** اختبارُ 80k يفشلُ قبلَ الإصلاح (5241 مث > 100) وينجحُ بعده؛ الحزمة 222/222.
+- **Risk(s):** none — الدالّةُ بعدَ فحصِ التوقيعِ فلا يبلغُها إلّا حاملُ مفتاح (LOW)، والتصنيفُ ليسَ إغلاقًا فأُغلِق.
+- **حدودٌ مُعلَنة:** النمطُ نفسُهُ في 10 مواضعَ أخرى على `baseUrl` من الإعدادِ لا من الطلب — لا مدخلَ لمهاجم؛ لم تُغيَّر.
+- **Deployment:** none.
+- **CLM-0899:** توسيعُ النطاقِ إلى `docs/07-security/SERVICE_AUTH_ENFORCEMENT.md` §9، وثيقةِ الأمانِ التي تشترطُها بوابةُ التوثيقِ لتغييرِ `packages/service-auth/**`.
 - **Next:** مراجعةُ Code Owner.
 
 # 2026-12-30 — CLM-0892 — حدُّ معدلٍ قبلَ التحققِ على مساراتِ جلسةِ الحدّ
