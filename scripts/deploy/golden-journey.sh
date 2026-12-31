@@ -10,7 +10,7 @@
 # الرحلة: مسارُ القراءةِ الحقيقيُّ لـsearch على marketplace (هويّةُ `search`، وصلاحيّاتُها المُعلَنةُ
 # نفسُها في SEARCH_MARKETPLACE_SCOPES، والموقِّعُ نفسُه `createServiceRequestSigner`، ومفاتيحُ الحاويةِ
 # نفسُها من بيئتِها). يُوقِّعُ داخلَ الحاوية، فلا يغادرُها مفتاح:
-#   1. GET /stores/store-1 موقَّعًا ⇒ 200 وslug=store-1
+#   1. GET /stores/store-1 موقَّعًا ⇒ 200 وstore_slug=store-1 (StoreResource)
 #   2. GET /stores/store-1/products موقَّعًا ⇒ 200 وفيه منتجات
 #   ضوابطُ سالبة: 3. بلا توقيع ⇒ 401 · 4. الرمزُ نفسُه مرّةً ثانية (إعادةُ تشغيل) ⇒ 401
 #   5. رمزٌ مربوطٌ بـ/stores/store-1 على /stores/store-2 ⇒ 401
@@ -35,7 +35,7 @@ const get = async (path, headers = {}) => {
 // رمزُ الخطأِ وحدَه (لا الجسمُ كاملًا) يُطبَعُ عندَ الإخفاق ليُعرَفَ السبب.
 const why = (r) => (r.status === 200 ? "" : ` code=${r.body?.error?.code ?? r.body?.code ?? "-"}`);
 const s = await get("/stores/store-1", sign("GET", "/stores/store-1"));
-ok(s.status === 200 && s.body?.slug === "store-1", `GET /stores/store-1 signed → ${s.status} slug=${s.body?.slug}${why(s)}`);
+ok(s.status === 200 && s.body?.store_slug === "store-1", `GET /stores/store-1 signed → ${s.status} store_slug=${s.body?.store_slug}${why(s)}`);
 const p = await get("/stores/store-1/products", sign("GET", "/stores/store-1/products"));
 const n = Array.isArray(p.body?.products) ? p.body.products.length : -1;
 ok(p.status === 200 && n > 0, `GET /stores/store-1/products signed → ${p.status} products=${n}${why(p)}`);

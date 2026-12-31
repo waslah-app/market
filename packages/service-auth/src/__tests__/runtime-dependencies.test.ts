@@ -1,5 +1,5 @@
 /**
- * CLM-0911 · G9: كلُّ حزمةٍ خارجيّةٍ تُستورَدُ في زمنِ التشغيلِ مُعلَنةٌ في `dependencies`.
+ * CLM-0911 · G10: كلُّ حزمةٍ خارجيّةٍ تُستورَدُ في زمنِ التشغيلِ مُعلَنةٌ في `dependencies`.
  *
  * Why: `pg` was a dev + optional peer dependency. The container image installs with
  * `pnpm install --prod`, so `packages/service-auth/node_modules/pg` did not exist and
@@ -37,7 +37,7 @@ function packageName(spec: string): string | null {
   return builtinModules.includes(name) ? null : name;
 }
 
-describe("service-auth runtime dependencies (G9)", () => {
+describe("service-auth runtime dependencies (G10)", () => {
   const files = readdirSync(srcDir).filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"));
 
   it("scans the real source tree", () => {

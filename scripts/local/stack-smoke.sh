@@ -118,8 +118,6 @@ for p in /customers /partners; do check "$p" 503; done
 for p in /identity /orders /health /search/health /delivery/health /delivery/ready /partners/ready /metrics; do check "$p" 404; done
 
 "${PSQL[@]}" -q < "$L/postgres/seed-synthetic.sql"
-SRC_FP="$("${PSQL[@]}" < "$L/postgres/fingerprint.sql" | tail -1)"
-ok "بصمةُ المصدر: $SRC_FP"
 # الرحلةُ الذهبيّةُ نفسُها على كلِّ هدف (CLM-0911): مسارُ قراءةِ search على marketplace عبرَ الحافّة.
 if GJ_BASE=http://edge:80 bash "$ROOT/scripts/deploy/golden-journey.sh" "${COMPOSE[@]}" exec -T marketplace
 then ok "الرحلةُ الذهبيّةُ عبرَ الحافّة"
@@ -140,6 +138,10 @@ catch (e) { console.log("diag store", chain(e)); }
 JS
   "${COMPOSE[@]}" logs --no-color --tail 40 marketplace | cut -c1-400 || true
 fi
+# البصمةُ بعدَ الرحلة لا قبلَها: الرحلةُ تكتبُ آثارَ الرموزِ المقبولة في wasla_service_token_replay (G10)،
+# فبصمةٌ قبلَها تُقارِنُ النسخةَ وdown/up بحالةٍ لم تعُد قائمة.
+SRC_FP="$("${PSQL[@]}" < "$L/postgres/fingerprint.sql" | tail -1)"
+ok "بصمةُ المصدر: $SRC_FP"
 "${COMPOSE[@]}" --profile backup run --rm backup
 DUMP="$(ls "$WASLA_BACKUP_DIR"/*.dump.gpg | head -1)"
 [[ "$(head -c 5 "$DUMP")" != PGDMP ]] && ok "النسخةُ على المضيفِ مشفَّرةٌ (لا تبدأُ بـPGDMP)" || bad "النسخةُ نصٌّ واضح"
