@@ -73,8 +73,15 @@ for p in /stores /products /categories /search /delivery /store-orders; do check
 for p in /customers /partners; do check "$p" 503; done
 for p in /identity /orders /health /search/health /delivery/health /delivery/ready /metrics; do check "$p" 404; done
 
+replay_diag() {  # عندَ الإخفاقِ فقط: حالةُ جدولِ الآثارِ وصلاحيّاتُ دورِ التشغيل (أسماءٌ وأعلامٌ، لا بيانات).
+  "${PSQL[@]}" -c "select to_regclass('wasla_service_token_replay') is not null, has_table_privilege('wasla_runtime','wasla_service_token_replay','INSERT,UPDATE,DELETE,SELECT')" || true
+  kubectl -n "$NS" logs deploy/marketplace --tail 20 | cut -c1-400 || true; }
 "${PSQL[@]}" -q < "$ROOT/infra/compose/postgres/seed-synthetic.sql"
-if GJ_BASE=http://edge:8080 bash "$ROOT/scripts/deploy/golden-journey.sh" kubectl -n "$NS" exec -i deploy/marketplace --; then ok "الرحلةُ الذهبيّةُ عبرَ الحافّة"; else bad "الرحلةُ الذهبيّة"; fi
+# الرحلةُ داخلَ حاضنةِ marketplace على 127.0.0.1: سياسةُ الشبكةِ تمنعُ طبقةَ التطبيقِ من الوصولِ إلى الحافّة
+# (الحافّةُ تُقاسُ أعلاهُ عبرَ port-forward). والمنعُ نفسُه يُقاسُ هنا: kindnet يفرضُ NetworkPolicy.
+if GJ_BASE=http://127.0.0.1:8080 bash "$ROOT/scripts/deploy/golden-journey.sh" kubectl -n "$NS" exec -i deploy/marketplace --; then ok "الرحلةُ الذهبيّةُ على marketplace"; else bad "الرحلةُ الذهبيّة"; replay_diag; fi
+np="$(kubectl -n "$NS" exec deploy/marketplace -- node -e 'fetch("http://edge:8080/",{signal:AbortSignal.timeout(5000)}).then(()=>console.log("open"),()=>console.log("blocked"))' 2>/dev/null || true)"
+[[ "$np" == blocked ]] && ok "NetworkPolicy مفروضة: app → edge مرفوض" || bad "NetworkPolicy: app → edge = ${np:-?} (المتوقَّع blocked)"
 
 LOGS="$WORK/pods.log"; for p in $(kubectl -n "$NS" get pods -o name); do kubectl -n "$NS" logs "$p" --all-containers >> "$LOGS" 2>&1 || true; done
 leak=0; for s in admin migrator runtime backup; do grep -qF -f "$S/pg_${s}_password" "$LOGS" && leak=1; done

@@ -123,7 +123,13 @@ ok "بصمةُ المصدر: $SRC_FP"
 # الرحلةُ الذهبيّةُ نفسُها على كلِّ هدف (CLM-0911): مسارُ قراءةِ search على marketplace عبرَ الحافّة.
 if GJ_BASE=http://edge:80 bash "$ROOT/scripts/deploy/golden-journey.sh" "${COMPOSE[@]}" exec -T marketplace
 then ok "الرحلةُ الذهبيّةُ عبرَ الحافّة"
-else bad "الرحلةُ الذهبيّة"; "${COMPOSE[@]}" logs --no-color --tail 40 marketplace | cut -c1-400 || true; fi
+else bad "الرحلةُ الذهبيّة"
+  # تشخيصٌ عندَ الإخفاقِ فقط: أعلامٌ وأسماءٌ، لا بيانات.
+  "${PSQL[@]}" -c "select to_regclass('wasla_service_token_replay') is not null, has_table_privilege('wasla_runtime','wasla_service_token_replay','INSERT,UPDATE,DELETE,SELECT')" || true
+  "${COMPOSE[@]}" logs --no-color migrate | grep -E 'migrate:|provision-replay' | cut -c1-300 || true
+  "${COMPOSE[@]}" exec -T marketplace sh -c 'cd /app/services/marketplace && node --conditions=wasla-runtime --input-type=module -e "import pg from \"pg\"; const p=new pg.Pool({connectionString:process.env.DATABASE_URL,max:1}); try{await p.query(\"insert into wasla_service_token_replay values (\x27diag\x27,\x27diag\x27,now())\"); console.log(\"diag insert ok\")}catch(e){console.log(\"diag insert\",e.code,e.message.slice(0,120))} await p.end()"' || true
+  "${COMPOSE[@]}" logs --no-color --tail 40 marketplace | cut -c1-400 || true
+fi
 "${COMPOSE[@]}" --profile backup run --rm backup
 DUMP="$(ls "$WASLA_BACKUP_DIR"/*.dump.gpg | head -1)"
 [[ "$(head -c 5 "$DUMP")" != PGDMP ]] && ok "النسخةُ على المضيفِ مشفَّرةٌ (لا تبدأُ بـPGDMP)" || bad "النسخةُ نصٌّ واضح"
