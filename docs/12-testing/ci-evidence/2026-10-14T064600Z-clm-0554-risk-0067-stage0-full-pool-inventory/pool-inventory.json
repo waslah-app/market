@@ -14,13 +14,13 @@
   "connection_target": "both DATABASE_URL and CUSTOMER_DATABASE_URL: Supavisor pooler aws-0-ap-south-1, port 5432 (session mode), same tenant user and database (compared without printing values)",
   "services": [
     {
-      "render_name": "wasla-admin-app",
+      "legacy_name": "wasla-admin-app",
       "type": "static_site",
       "pools": [],
       "ceiling": 0
     },
     {
-      "render_name": "wasla-alertmanager",
+      "legacy_name": "wasla-alertmanager",
       "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
@@ -34,7 +34,7 @@
       "ceiling": 0
     },
     {
-      "render_name": "wasla-audit",
+      "legacy_name": "wasla-audit",
       "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
@@ -61,13 +61,13 @@
       "ceiling": 6
     },
     {
-      "render_name": "wasla-customer-app",
+      "legacy_name": "wasla-customer-app",
       "type": "static_site",
       "pools": [],
       "ceiling": 0
     },
     {
-      "render_name": "wasla-customer-bot",
+      "legacy_name": "wasla-customer-bot",
       "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
@@ -100,7 +100,7 @@
       "ceiling": 8
     },
     {
-      "render_name": "wasla-customers",
+      "legacy_name": "wasla-customers",
       "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
@@ -127,7 +127,7 @@
       "ceiling": 6
     },
     {
-      "render_name": "wasla-delivery",
+      "legacy_name": "wasla-delivery",
       "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
@@ -154,7 +154,7 @@
       "ceiling": 6
     },
     {
-      "render_name": "wasla-dispatch",
+      "legacy_name": "wasla-dispatch",
       "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
@@ -181,13 +181,13 @@
       "ceiling": 6
     },
     {
-      "render_name": "wasla-driver-app",
+      "legacy_name": "wasla-driver-app",
       "type": "static_site",
       "pools": [],
       "ceiling": 0
     },
     {
-      "render_name": "wasla-driver-bot",
+      "legacy_name": "wasla-driver-bot",
       "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
@@ -220,7 +220,7 @@
       "ceiling": 6
     },
     {
-      "render_name": "wasla-drivers",
+      "legacy_name": "wasla-drivers",
       "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
@@ -247,7 +247,7 @@
       "ceiling": 6
     },
     {
-      "render_name": "wasla-geography",
+      "legacy_name": "wasla-geography",
       "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
@@ -274,7 +274,7 @@
       "ceiling": 6
     },
     {
-      "render_name": "wasla-identity",
+      "legacy_name": "wasla-identity",
       "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
@@ -301,7 +301,7 @@
       "ceiling": 6
     },
     {
-      "render_name": "wasla-marketplace",
+      "legacy_name": "wasla-marketplace",
       "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
@@ -328,7 +328,7 @@
       "ceiling": 6
     },
     {
-      "render_name": "wasla-matching",
+      "legacy_name": "wasla-matching",
       "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
@@ -355,7 +355,7 @@
       "ceiling": 6
     },
     {
-      "render_name": "wasla-negotiations",
+      "legacy_name": "wasla-negotiations",
       "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
@@ -382,7 +382,7 @@
       "ceiling": 6
     },
     {
-      "render_name": "wasla-observability",
+      "legacy_name": "wasla-observability",
       "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
@@ -396,7 +396,7 @@
       "ceiling": 0
     },
     {
-      "render_name": "wasla-orders",
+      "legacy_name": "wasla-orders",
       "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
@@ -423,7 +423,7 @@
       "ceiling": 6
     },
     {
-      "render_name": "wasla-otel-collector",
+      "legacy_name": "wasla-otel-collector",
       "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
@@ -437,7 +437,7 @@
       "ceiling": 0
     },
     {
-      "render_name": "wasla-partner-bot",
+      "legacy_name": "wasla-partner-bot",
       "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
@@ -464,7 +464,7 @@
       "ceiling": 6
     },
     {
-      "render_name": "wasla-prometheus",
+      "legacy_name": "wasla-prometheus",
       "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
@@ -478,7 +478,7 @@
       "ceiling": 0
     },
     {
-      "render_name": "wasla-reputation",
+      "legacy_name": "wasla-reputation",
       "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
@@ -505,7 +505,7 @@
       "ceiling": 6
     },
     {
-      "render_name": "wasla-search",
+      "legacy_name": "wasla-search",
       "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
@@ -532,7 +532,7 @@
       "ceiling": 6
     },
     {
-      "render_name": "wasla-subscriptions",
+      "legacy_name": "wasla-subscriptions",
       "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",

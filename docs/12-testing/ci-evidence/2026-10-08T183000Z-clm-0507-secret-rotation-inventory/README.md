@@ -36,7 +36,7 @@ Measured on 2026-10-08T18:20Z through the LegacyHost API (new key) and by readin
 | wasla-partner-bot | `DATABASE_URL` | same | same |
 | wasla-driver-bot | `DATABASE_URL` | same | same |
 | wasla-customer-bot | `DATABASE_URL` and `CUSTOMER_DATABASE_URL` | same | same (2 keys) |
-| GitHub Actions: `db-backup.yml` (scheduled every 6 h), `risk-0056-apply.yml`, `risk-0056-cutover.yml`, `dr-render-cutover.yml` | repo secret `SUPABASE_DB_URL` (also passed as `BACKUP_SOURCE_DB_URL` to `scripts/ops/db-backup/backup.sh` and `scripts/ops/risk-0056/snapshot-dump.mjs`) | GitHub repo `skyosv10-art/wasla` | `gh secret set SUPABASE_DB_URL` (value read from stdin, never shown on the command line) |
+| GitHub Actions: `db-backup.yml` (scheduled every 6 h), `risk-0056-apply.yml`, `risk-0056-cutover.yml`, `dr-legacy-cutover.yml` | repo secret `SUPABASE_DB_URL` (also passed as `BACKUP_SOURCE_DB_URL` to `scripts/ops/db-backup/backup.sh` and `scripts/ops/risk-0056/snapshot-dump.mjs`) | GitHub repo `skyosv10-art/wasla` | `gh secret set SUPABASE_DB_URL` (value read from stdin, never shown on the command line) |
 | Terraform `infra/terraform/render.tf` (`var.supabase_database_url`) | taken from the environment when someone runs Terraform | operator workstation | not run here, so it holds no stored value. Any future `terraform apply` must be given the new URL |
 
 **Measured as not consumers:**
@@ -49,7 +49,7 @@ Measured on 2026-10-08T18:20Z through the LegacyHost API (new key) and by readin
 
 **Gap in the inventory file:** `infra/secrets/secret-inventory.json` lists 13 consumers of `DATABASE_URL`. The live system has 17 services: audit and the 3 bots are missing, and `CUSTOMER_DATABASE_URL` is labelled `ci`, although in production it is a runtime key of customer-bot. This gap is recorded here and will be fixed under a separate claim. This claim leaves the file unchanged.
 
-**Repo tooling gap:** the LegacyHost tools that change env vars (`risk-0056/render-cutover.py`, `m6-18b-dr/render-dr-cutover.py`, and the `m3-07-*` drills) are LEGACY-ONLY tools. `legacy_target.legacy_only` refuses to run them (exit 3) because the legacy workspace is frozen. **The repo has no reviewed tool that rotates a key on the new workspace.** The rotation will therefore call the LegacyHost API directly, one key per request, under this claim. The steps are recorded here, and verification runs through the existing gates in §5.
+**Repo tooling gap:** the LegacyHost tools that change env vars (`risk-0056/legacy-cutover.py`, `m6-18b-dr/legacy-dr-cutover.py`, and the `m3-07-*` drills) are LEGACY-ONLY tools. `legacy_target.legacy_only` refuses to run them (exit 3) because the legacy workspace is frozen. **The repo has no reviewed tool that rotates a key on the new workspace.** The rotation will therefore call the LegacyHost API directly, one key per request, under this claim. The steps are recorded here, and verification runs through the existing gates in §5.
 
 ## 2. Inventory: bot webhook secrets
 
@@ -72,7 +72,7 @@ The bots check the header `x-telegram-bot-api-secret-token` (`packages/contracts
 1. Build the new URL in memory: same host, port, user and database; only the password changes.
 2. `gh secret set SUPABASE_DB_URL` via stdin.
 3. For the 17 services, `PUT /env-vars/DATABASE_URL`, and also `CUSTOMER_DATABASE_URL` on customer-bot. Send one key per request. Read back a hash of the value and confirm it matches, without printing it.
-4. Deploy main to the current Singapore services only, through `render-deploy.yml` (`workflow_dispatch`) or `render-sync.py`. The legacy workspace no longer exists.
+4. Deploy main to the current Singapore services only, through `legacy-deploy.yml` (`workflow_dispatch`) or `legacy-sync.py`. The legacy workspace no longer exists.
 5. Run the gates in §5.B.
 
 **Prohibited:** business writes, any change to roles or permissions, printing the old or new password, storing it in the repo, any DNS change, and recreating the legacy workspace.
@@ -92,7 +92,7 @@ Between steps 2 and 4 Telegram keeps sending the old secret, and the new service
 
 **B: database password**
 - B1. Read back the hash of every one of the 18 env values on LegacyHost and the 1 GitHub secret: all match the new value, and none matches the old one.
-- B2. `render-deploy` verdict PASS, with every service `live` on main's commit.
+- B2. `legacy-deploy` verdict PASS, with every service `live` on main's commit.
 - B3. `/health` and `/ready` on every service with a database: 200 for 3 rounds in a row (a 503 counts only if it recovers, and the response reason must be recorded).
 - B4. Database connection proven by a read-only query (`select 1`) using the new URL from the executor's environment. The old URL is refused (authentication failure).
 - B5. Run `db-backup.yml` once by `workflow_dispatch` (backup plus restore test): verdict success on the new secret. This is the backup-configuration check.

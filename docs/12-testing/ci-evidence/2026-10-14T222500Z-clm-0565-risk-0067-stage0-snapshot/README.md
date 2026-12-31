@@ -46,7 +46,7 @@
 
 ## C. مسارُ الإنذار — تعافى بعدَ حلِّ حادثةِ LegacyHost
 
-[`raw-alert-path-recovery.txt`](raw-alert-path-recovery.txt): Alertmanager وPrometheus (oregon) أجابا 502 `x-render-routing: no-deploy` حتى 22:03Z؛ صفحةُ LegacyHost أعلنت **حلَّ الحادثة 22:18Z**؛ وفي 22:23:23Z أجابا 401 (مصادقةُ Alertmanager = العمليةُ تعمل) و302 بعدَ إيقاظٍ باردٍ ~12 s، وبدأ Prometheus في 22:23:41Z بلا أيِّ `Error sending alert` حتى 22:24:56Z. التزامنُ يقوّي فرضيّةَ أنّ الحادثةَ سببُ عطبِ التوجيه، **ويبقى فرضيّةً**. لم يُعَدْ أيُّ نشر؛ متابعةُ نشرِ Alertmanager `update_failed` (CLM-0563) ما زالت مفتوحة. issue #689 يبقى مفتوحًا حتى يمرَّ فحصُ الصحّةِ المجدولُ التالي.
+[`raw-alert-path-recovery.txt`](raw-alert-path-recovery.txt): Alertmanager وPrometheus (oregon) أجابا 502 `x-legacy-routing: no-deploy` حتى 22:03Z؛ صفحةُ LegacyHost أعلنت **حلَّ الحادثة 22:18Z**؛ وفي 22:23:23Z أجابا 401 (مصادقةُ Alertmanager = العمليةُ تعمل) و302 بعدَ إيقاظٍ باردٍ ~12 s، وبدأ Prometheus في 22:23:41Z بلا أيِّ `Error sending alert` حتى 22:24:56Z. التزامنُ يقوّي فرضيّةَ أنّ الحادثةَ سببُ عطبِ التوجيه، **ويبقى فرضيّةً**. لم يُعَدْ أيُّ نشر؛ متابعةُ نشرِ Alertmanager `update_failed` (CLM-0563) ما زالت مفتوحة. issue #689 يبقى مفتوحًا حتى يمرَّ فحصُ الصحّةِ المجدولُ التالي.
 
 ## D. ما ينقصُ لبدءِ معايرةِ DR (بلا تغييرٍ عن §10.2، مُعادُ القياس)
 

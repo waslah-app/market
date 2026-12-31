@@ -25,7 +25,7 @@ Result: SUCCESS
 
 Result: SUCCESS
 - Plan: 16 to add, 0 to change, 0 to destroy
-- All 16 render_web_service resources planned for creation
+- All 16 legacy_web_service resources planned for creation
 
 ## terraform apply
 

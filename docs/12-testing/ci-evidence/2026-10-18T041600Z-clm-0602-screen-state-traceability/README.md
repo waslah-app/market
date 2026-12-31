@@ -293,7 +293,7 @@
 | SHA الدمجِ على main | `d29e4e0998d6f2a61571a159ce1c0f364a9efa5e` |
 | WASLA CI على main | [run 39098300595](https://github.com/skyosv10-art/wasla/actions/runs/39098300595) — success · 41/41 |
 | Roadmap freshness على main | [run 39098300645](https://github.com/skyosv10-art/wasla/actions/runs/39098300645) — success |
-| النشرُ | كلُّ المساراتِ المعدَّلةِ تحتَ `docs/**` أو `**/*.md` ← `paths-ignore` في `render-deploy.yml` ← **لا تشغيلَ نشرٍ** لـ`d29e4e09` (آخرُ تشغيلٍ لـrender-deploy على `505e7e6d` بتاريخِ 2026-10-17). |
+| النشرُ | كلُّ المساراتِ المعدَّلةِ تحتَ `docs/**` أو `**/*.md` ← `paths-ignore` في `legacy-deploy.yml` ← **لا تشغيلَ نشرٍ** لـ`d29e4e09` (آخرُ تشغيلٍ لـlegacy-deploy على `505e7e6d` بتاريخِ 2026-10-17). |
 
 هذا السندُ يثبتُ دمجَ **وثائقِ التتبّعِ** وسلامةَ CI عليها فقط؛ لا يغيّرُ أيَّ حكمٍ في §3–§8 ولا يُغلقُ أيَّ فجوةٍ.
 

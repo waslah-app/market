@@ -9,8 +9,8 @@
 
 | المصدر | ما فيه |
 |---|---|
-| [سير النشر 39010213462](https://github.com/skyosv10-art/wasla/actions/runs/39010213462) | سير `render-deploy` على دمج #738 · الهدف `505e7e6d1885bc537f2873bcb9d98144aae2de84` · الخلاصة failure |
-| [الأثر 12092701927](https://github.com/skyosv10-art/wasla/actions/runs/39010213462/artifacts/12092701927) | `render-sync.json` الخام — نسخة مجمّدة هنا: `<سجلٌّ محذوف>` (سجلٌّ محذوف، D-OWN-DEPLOY) |
+| [سير النشر 39010213462](https://github.com/skyosv10-art/wasla/actions/runs/39010213462) | سير `legacy-deploy` على دمج #738 · الهدف `505e7e6d1885bc537f2873bcb9d98144aae2de84` · الخلاصة failure |
+| [الأثر 12092701927](https://github.com/skyosv10-art/wasla/actions/runs/39010213462/artifacts/12092701927) | `legacy-sync.json` الخام — نسخة مجمّدة هنا: `<سجلٌّ محذوف>` (سجلٌّ محذوف، D-OWN-DEPLOY) |
 | [تعليق حكم #738](https://github.com/skyosv10-art/wasla/pull/738#issuecomment-6230794320) | أول رصدٍ للإخفاق (قُرئ من سجل التشغيل لا من الأثر) |
 
 ## §2 القياس من الأثر الخام (قراءة مباشرة — لا إعادة قياس)

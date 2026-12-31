@@ -17,7 +17,7 @@ Plan §3 called for a LegacyHost `PUT` per key on 18 keys. The executor cannot r
 | Gate | Measured | Verdict |
 |---|---|---|
 | B1 values | Both group keys share the same value (hash `a56cde2e`), which differs from the old value. User `postgres.ppixaauyqoykrogwdxtv`, host `aws-0-ap-south-1.pooler.supabase.com:5432/postgres`, no placeholder, no whitespace. 17 services linked, 0 service-level database keys left. GitHub `SUPABASE_DB_URL` updated at 21:36:05Z and proven in use by B5 | PASS |
-| B2 deploy | [render-deploy 37848153316](https://github.com/skyosv10-art/wasla/actions/runs/37848153316) `verdict: PASS` | PASS |
+| B2 deploy | [legacy-deploy 37848153316](https://github.com/skyosv10-art/wasla/actions/runs/37848153316) `verdict: PASS` | PASS |
 | B3 health, attempt 1 | 21:42Z and 21:44 to 21:45Z: **14/17** in every round, with the 3 failing services rotating; `/health` 503 `database: down, reason: probe_error` | **BLOCKED** (§3) |
 | B3 health, attempt 2 (pool 40) | 22:21:20Z `{200: 17}` · 22:21:43Z `{200: 17}` · 22:22:06Z `{200: 17}`; after rotation, 22:31:20Z `{200: 17}` | **PASS (17/17 × 3)** |
 | B4 connection | New URL: `select 1` = 1, `transaction_read_only = on`. Old URL: authentication failure. Supavisor `password authentication failed` events: the last one was at 21:38Z (before the deploy, plus the executor's old-URL probe); none since | PASS |

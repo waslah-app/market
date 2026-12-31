@@ -1,6 +1,6 @@
 # M6-18B — live DR drill on LegacyHost + Supabase (first execution)
 
-**Claim:** CLM-0401 · **Measured:** 2026-09-29T12:59Z–13:09Z · **Live commit on the drilled services:** `a6bf604` (verified by `render-sync.py --verify-only`, see `../<سجلٌّ محذوف>/` (سجلٌّ محذوف، D-OWN-DEPLOY))
+**Claim:** CLM-0401 · **Measured:** 2026-09-29T12:59Z–13:09Z · **Live commit on the drilled services:** `a6bf604` (verified by `legacy-sync.py --verify-only`, see `../<سجلٌّ محذوف>/` (سجلٌّ محذوف، D-OWN-DEPLOY))
 **Procedure:** [`M6-18B_DRILL.md`](../../M6-18B_DRILL.md) · **Driver:** [`scripts/deploy/dr-drill.py`](../../../../scripts/deploy/dr-drill.py) (1 s probe interval, every probe logged as raw JSON)
 
 Targets (ADR-052): T1 RTO 15 min / RPO 5 min.

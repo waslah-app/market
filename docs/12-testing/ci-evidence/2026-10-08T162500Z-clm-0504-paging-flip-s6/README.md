@@ -5,7 +5,7 @@
 
 ## 1. STEP B result (CLM-0503 merge → first auto-deploy)
 
-`render-deploy.yml` run [37805377068](https://github.com/skyosv10-art/wasla/actions/runs/37805377068) on the CLM-0503 merge (`057ccb77`): **verdict PASS — 22/22 services live=057ccb77** (render-sync.json artifact), deploy job 2m17s. main CI green: WASLA CI [37805377186](https://github.com/skyosv10-art/wasla/actions/runs/37805377186) success, Roadmap freshness 37805377079 success. Legacy deploys during the run: 0.
+`legacy-deploy.yml` run [37805377068](https://github.com/skyosv10-art/wasla/actions/runs/37805377068) on the CLM-0503 merge (`057ccb77`): **verdict PASS — 22/22 services live=057ccb77** (legacy-sync.json artifact), deploy job 2m17s. main CI green: WASLA CI [37805377186](https://github.com/skyosv10-art/wasla/actions/runs/37805377186) success, Roadmap freshness 37805377079 success. Legacy deploys during the run: 0.
 
 ## 2. S1e / P5-4 — collector + Prometheus measurement
 
@@ -44,7 +44,7 @@ The new workspace is now **24/24** — full parity with legacy (the only 2 missi
 - `legacy-singapore.targets`: `alertmanager none` → `alertmanager legacy-host.invalid` (paging owner).
 - `legacy-oregon-legacy.targets`: `alertmanager legacy-host.invalid` → `none` (retired; its AM is suspended, hosts historical after S12).
 - `service-health.yml`: `WASLA_OBS_ENVIRONMENT` → `legacy-singapore` (the 6-hourly probe now reads the paging owner's registry — the new hosts).
-- **Merging this PR redeploys all 24 new services** (render-deploy), so the new Prometheus re-renders its config from the flipped targets file and starts alerting through the new Alertmanager.
+- **Merging this PR redeploys all 24 new services** (legacy-deploy), so the new Prometheus re-renders its config from the flipped targets file and starts alerting through the new Alertmanager.
 
 ## 7. Guard root-cause fix on this branch (same defect class as CLM-0503)
 

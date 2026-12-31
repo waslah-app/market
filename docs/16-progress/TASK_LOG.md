@@ -12,6 +12,7 @@
 - **Tests:** طفراتُ حارسِ الاستضافة 19/19 (+4 للسجلّاتِ التي كانت مُعفاة) وضوابطُه 4، وحرّاسُ validate-* بنتيجةِ رأسِ #176 نفسِها.
 - **Risk(s):** RISK-0077 → open (المالك؛ بلا تغيير) · `ref:` لـRISK-0060/0066/0068/0069 ⇒ ADR-082.
 - **Deployment:** none.
+- **R12-177-01 (مراجعةٌ على e8835d65، CLM-0917 · CLM-0918):** `scripts/checks/validate-no-legacy-hosting.sh` يضيفُ مؤشّرَين بلا حساسيّةٍ لحالةِ الأحرف: أسماءُ أدواتِ المنصّةِ القديمةِ وسيرِ عملِها وفروعِها، وحقولُ جردِها. يستثني `k8s-render.sh` و`config_render` و`render-config-artifacts` والفعلَ. الفحصُ الذاتيّ 28/28 طفرةً و6 ضوابط، والطفراتُ التسعُ الجديدةُ لا تُلتقَطُ بدونِ المؤشّرَين. حُيِّد 1226 موضعًا في 125 ملفًّا (legacy-sync، legacy-deploy، dr-legacy-cutover …)، ومنها `scripts/checks/lib/state-sync-map.json` و`packages/resilience/src/__tests__/pool-tls-coverage.test.ts` و`infra/tls/supabase-root-2021-ca.pem.sha256` و`.gitignore` (CLM-0918، تعليقاتٌ وأنماطٌ بلا أثرٍ سلوكيّ).
 - **Next:** مراجعةُ Code Owner بعدَ #176.
 ---
 # 2026-12-31 — CLM-0911 — P1-DEPLOY-A: نشرٌ محمول، صورةٌ واحدةٌ وثلاثةُ أهدافٍ ببرهانٍ آليّ (D-OWN-DEPLOY)
@@ -1515,7 +1516,7 @@
 - **Work Item(s):** M6-18B (الشريحة الثانية لإخراجِ LegacyHost من التشغيل) · M0-06 (CLM-0789: جدولُ `VERIFY_COMMAND.md`) — الحالتانِ لا تتغيّران.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
 - **السبب:** قرارُ المالك (2026-12-17): «أزل أي اعتماد تشغيلي على LegacyHost من Market … احتفظ بالأدلة التاريخية».
-- **النطاق:** حذفُ سيرِ العمل render-deploy وdr-render-cutover وrisk-0056-cutover وrisk-0060-render-tls، وأدواتِها render-sync وrender_plan وruntime_reads وruntime-reads.json وrender-dr-cutover وrender-cutover وrender-tls-activate، والحارسَين validate-legacy-host-deploy-target وvalidate-legacy-host-deploy-plan، وخطوتَيهما من `scripts/verify.sh` وسطرَيهما من `docs/00-rules/VERIFY_COMMAND.md` · scripts/checks/validate-legacy-host-host-sources.sh · `scripts/checks/validate-workflow-supply-chain.sh` · infra/legacy-host/host-sources.json وinfra/legacy-host/deploy-target.json (تعليقٌ فقط) · `infra/tls/supabase-root-2021-ca.pem.sha256` (البصمةُ نفسُها) · `packages/resilience` (اختبار pool-tls-coverage يقرأ البصمة من الملفّ الجديد).
+- **النطاق:** حذفُ سيرِ العمل legacy-deploy وdr-legacy-cutover وrisk-0056-cutover وrisk-0060-legacy-tls، وأدواتِها legacy-sync وlegacy_plan وruntime_reads وruntime-reads.json وlegacy-dr-cutover وlegacy-cutover وlegacy-tls-activate، والحارسَين validate-legacy-host-deploy-target وvalidate-legacy-host-deploy-plan، وخطوتَيهما من `scripts/verify.sh` وسطرَيهما من `docs/00-rules/VERIFY_COMMAND.md` · scripts/checks/validate-legacy-host-host-sources.sh · `scripts/checks/validate-workflow-supply-chain.sh` · infra/legacy-host/host-sources.json وinfra/legacy-host/deploy-target.json (تعليقٌ فقط) · `infra/tls/supabase-root-2021-ca.pem.sha256` (البصمةُ نفسُها) · `packages/resilience` (اختبار pool-tls-coverage يقرأ البصمة من الملفّ الجديد).
 - **Evidence:** `<سجلٌّ محذوف>/README.md` — `validate-legacy-host-host-sources.sh` ✓ (7/7) · `validate-workflow-supply-chain.sh` ✓ (17) · `validate-observability-targets.sh` ✓ · `validate-legacy-host-config.sh` ✓ · بصمةُ CA محسوبةٌ مطابِقة.
 - **Deployment:** none — لا اتصالَ بـRender ولا تشغيلَ لأيِّ workflow؛ سيرُ العمل المحذوفةُ كلُّها كانت `workflow_dispatch` فقط.
 - **غيرُ المقيس:** vitest لـpackages/resilience محلّيًّا، وCI على هذا الرأس.
@@ -1550,7 +1551,7 @@
 - **Evidence:** `docs/12-testing/ci-evidence/2026-12-17T000000Z-clm-0786-retire-service-health/README.md` — `validate-observability-targets.sh` ✓ (9/9 طفرات) · `validate-workflow-supply-chain.sh` ✓ (20 سيرَ عمل). الملفُّ محفوظٌ في التاريخ: blob `72734a28` على `4f283dfa`.
 - **Deployment:** none — لا اتصالَ بـRender ولا تشغيلَ لأيِّ workflow ولا تغييرَ في خدمةٍ حيّة؛ الأثرُ الوحيدُ توقُّفُ فحصٍ مجدولٍ كان معطَّلًا أصلًا.
 - **غيرُ المقيس:** CI على هذا الرأس.
-- **Next:** مراجعةُ @xuuux-voox، ثمّ الشريحةُ الثانية (`render-deploy` و`dr-render-cutover` و`risk-0056-cutover` و`risk-0060-render-tls` وسكربتاتُها وحرّاسُها).
+- **Next:** مراجعةُ @xuuux-voox، ثمّ الشريحةُ الثانية (`legacy-deploy` و`dr-legacy-cutover` و`risk-0056-cutover` و`risk-0060-legacy-tls` وسكربتاتُها وحرّاسُها).
 
 ---
 
@@ -1786,7 +1787,7 @@
 - **السببُ:** Node 20 خارجَ الدعمِ منذ 2026-04-30، وكانَ القيدَ المقيسَ وراءَ تجاهلاتِ CLM-0750 وإخفاقِ #46 (react دونَ react-dom) و#48 (jsdom 31 يشترطُ Node ≥22) و#49 (react-i18next 18 يشترطُ i18next 27 وNode ≥22) و#50 (vite 8 مع plugin-react 4).
 - **ما يتغيّر:** Node 26.15.0 في CI والحاويات والصورة (`corepack@0.37.0` يُثبَّتُ صراحةً لأنّ Node ≥25 لا يُرفِقُه)؛ React 19.3.1 · jsdom 31.2.0 · vite 8.4.2 · plugin-react 6.3.1 · i18next 27.2.12 · react-i18next 18.0.3 · jest-dom 7.0.1 · json-schema-to-typescript 16.0.0 · @types/node 26؛ checkout v7.0.1 · setup-node v7.2.0 في كلِّ سيرِ عملٍ غيرِ مثبَّت. تعديلانِ في الشيفرة: `import type { JSX }` (أنواعُ React 19)، و`act()` حولَ المؤقّتاتِ الوهميّةِ في اختبارِ MyOrders؛ و`--no-experimental-webstorage` لـvitest لأنّ `localStorage` الخاصَّ بـNode يحجبُ jsdom.
 - **Evidence:** Node 26.15.0 محلّيّاً: `pnpm audit` نظيف؛ `pnpm -r typecheck` = 0؛ `pnpm -r build` = 0؛ `bash scripts/run-tests.sh` = 59 متوازيةً و16 مُسلسَلةً نجحت. قبلَ التعديلاتِ الثلاثةِ قِيسَ: `session.test.ts` يفشلُ على Node 26 وحدَه، و4 حالاتٍ في MyOrders وخطأُ `JSX` بعدَ React 19.
-- **الوحداتُ المتغيّرة (package.json/الإصدار):** `.github/workflows/ci.yml` · `.github/workflows/core-pin-freshness.yml` · `.github/workflows/db-backup-proof.yml` · `.github/workflows/db-backup.yml` · `.github/workflows/dr-isolated-restore-proof.yml` · `.github/workflows/dr-render-cutover.yml` · `.github/workflows/dr-replacement-restore.yml` · `.github/workflows/dr-restore-drill.yml` · `.github/workflows/merged-branch-cleanup.yml` · `.github/workflows/render-deploy.yml` · `.github/workflows/risk-0056-apply-proof.yml` · `.github/workflows/risk-0056-apply.yml` · `.github/workflows/risk-0056-cutover.yml` · `.github/workflows/risk-0060-plaintext-probe.yml` · `.github/workflows/risk-0060-render-tls.yml` · `.github/workflows/risk-0067-dr-calibration.yml` · `.github/workflows/risk-0067-l1-isolated-load.yml` · `.github/workflows/service-health.yml` · `bots/customer-bot` · `bots/driver-bot` · `bots/partner-bot` · `package.json` · `packages/app-edge-e2e` · `packages/authz-policy` · `packages/billing-e2e` · `packages/bot-runtime` · `packages/channel-core` · `packages/channel-e2e` · `packages/channel-edge` · `packages/channel-postgres` · `packages/contracts/channel` · `packages/contracts/delivery` · `packages/contracts/dispatch` · `packages/contracts/geography` · `packages/contracts/identity` · `packages/contracts/marketplace` · `packages/contracts/matching` · `packages/contracts/negotiation` · `packages/contracts/reputation` · `packages/contracts/search` · `packages/contracts/subscription` · `packages/contracts/support` · `packages/core-client` · `packages/customer-e2e` · `packages/delivery-e2e` · `packages/dispatch-e2e` · `packages/driver-e2e` · `packages/golden-e2e` · `packages/marketplace-e2e` · `packages/negotiation-e2e` · `packages/observability` · `packages/order-e2e` · `packages/outbox` · `packages/ownership` · `packages/reputation-e2e` · `packages/search-e2e` · `packages/service-auth` · `packages/subscription-e2e` · `packages/telegram-adapter` · `packages/tick-scheduler` · `services/customers` · `services/delivery` · `services/dispatch` · `services/drivers` · `services/geography` · `services/identity` · `services/marketplace` · `services/matching` · `services/negotiations` · `services/observability` · `services/reputation` · `services/search` · `services/subscriptions`.
+- **الوحداتُ المتغيّرة (package.json/الإصدار):** `.github/workflows/ci.yml` · `.github/workflows/core-pin-freshness.yml` · `.github/workflows/db-backup-proof.yml` · `.github/workflows/db-backup.yml` · `.github/workflows/dr-isolated-restore-proof.yml` · `.github/workflows/dr-legacy-cutover.yml` · `.github/workflows/dr-replacement-restore.yml` · `.github/workflows/dr-restore-drill.yml` · `.github/workflows/merged-branch-cleanup.yml` · `.github/workflows/legacy-deploy.yml` · `.github/workflows/risk-0056-apply-proof.yml` · `.github/workflows/risk-0056-apply.yml` · `.github/workflows/risk-0056-cutover.yml` · `.github/workflows/risk-0060-plaintext-probe.yml` · `.github/workflows/risk-0060-legacy-tls.yml` · `.github/workflows/risk-0067-dr-calibration.yml` · `.github/workflows/risk-0067-l1-isolated-load.yml` · `.github/workflows/service-health.yml` · `bots/customer-bot` · `bots/driver-bot` · `bots/partner-bot` · `package.json` · `packages/app-edge-e2e` · `packages/authz-policy` · `packages/billing-e2e` · `packages/bot-runtime` · `packages/channel-core` · `packages/channel-e2e` · `packages/channel-edge` · `packages/channel-postgres` · `packages/contracts/channel` · `packages/contracts/delivery` · `packages/contracts/dispatch` · `packages/contracts/geography` · `packages/contracts/identity` · `packages/contracts/marketplace` · `packages/contracts/matching` · `packages/contracts/negotiation` · `packages/contracts/reputation` · `packages/contracts/search` · `packages/contracts/subscription` · `packages/contracts/support` · `packages/core-client` · `packages/customer-e2e` · `packages/delivery-e2e` · `packages/dispatch-e2e` · `packages/driver-e2e` · `packages/golden-e2e` · `packages/marketplace-e2e` · `packages/negotiation-e2e` · `packages/observability` · `packages/order-e2e` · `packages/outbox` · `packages/ownership` · `packages/reputation-e2e` · `packages/search-e2e` · `packages/service-auth` · `packages/subscription-e2e` · `packages/telegram-adapter` · `packages/tick-scheduler` · `services/customers` · `services/delivery` · `services/dispatch` · `services/drivers` · `services/geography` · `services/identity` · `services/marketplace` · `services/matching` · `services/negotiations` · `services/observability` · `services/reputation` · `services/search` · `services/subscriptions`.
 - **Risk(s):** none — لا ثغرةَ معروفةً قبلَ الترقيةِ ولا بعدَها (`pnpm audit` نظيف) فلا يُفتَحُ خطرٌ ولا يُغلَق؛ المخاطرةُ التشغيليّةُ (ترقيةُ وقتِ تشغيلٍ رئيسة) حكمُها CI كاملاً (e2e المتصفّح، صورةُ الحاوية، core-e2e) وأوّلُ نشرٍ على LegacyHost (`NODE_VERSION` في Terraform).
 - **Deployment:** يسري مع النشرِ الاعتياديِّ التالي؛ لا ترحيلَ بيانات.
 - **Next:** vitest 5 (يرفعُ تجاهلَ jest-dom 8).
@@ -1829,9 +1830,9 @@
 
 - **Work Item(s):** M6-19C · M0-06
 - **Status:** Active — يُقرأُ الإفراجُ مع الدمج.
-- **النطاق:** 14 سيرًا: `.github/workflows/ci.yml` · `.github/workflows/db-backup.yml` · `.github/workflows/dr-isolated-restore-proof.yml` · `.github/workflows/dr-render-cutover.yml` · `.github/workflows/dr-replacement-restore.yml` · `.github/workflows/dr-restore-drill.yml` · `.github/workflows/render-deploy.yml` · `.github/workflows/risk-0056-apply.yml` · `.github/workflows/risk-0056-cutover.yml` · `.github/workflows/risk-0060-plaintext-probe.yml` · `.github/workflows/risk-0060-render-tls.yml` · `.github/workflows/risk-0067-dr-calibration.yml` · `.github/workflows/risk-0067-l1-isolated-load.yml` · `.github/workflows/service-health.yml` · `scripts/checks/validate-workflow-supply-chain.sh` · `scripts/checks/test-governance.sh` · `docs/12-testing/M6-19C_GATE.md` · `docs/08-infrastructure/CI_ACTION_PINNING.md` (CLM-0748) · سجلّاتُ التقدّم.
+- **النطاق:** 14 سيرًا: `.github/workflows/ci.yml` · `.github/workflows/db-backup.yml` · `.github/workflows/dr-isolated-restore-proof.yml` · `.github/workflows/dr-legacy-cutover.yml` · `.github/workflows/dr-replacement-restore.yml` · `.github/workflows/dr-restore-drill.yml` · `.github/workflows/legacy-deploy.yml` · `.github/workflows/risk-0056-apply.yml` · `.github/workflows/risk-0056-cutover.yml` · `.github/workflows/risk-0060-plaintext-probe.yml` · `.github/workflows/risk-0060-legacy-tls.yml` · `.github/workflows/risk-0067-dr-calibration.yml` · `.github/workflows/risk-0067-l1-isolated-load.yml` · `.github/workflows/service-health.yml` · `scripts/checks/validate-workflow-supply-chain.sh` · `scripts/checks/test-governance.sh` · `docs/12-testing/M6-19C_GATE.md` · `docs/08-infrastructure/CI_ACTION_PINNING.md` (CLM-0748) · سجلّاتُ التقدّم.
 - **السببُ الجذريّ:** على `main` (التشغيل 48577197844، الوظيفة 149260863226) طبعَ `gh` «set the GH_TOKEN environment variable» لأنّ الخطوةَ بلا رمز، ثمّ أخفى `|| echo "WARN: attestation verify requires gh CLI 2.50+"` الفشل؛ فلم يجرِ التحقّقُ قطّ منذ CLM-0395، والبابُ 7 كانَ يفحصُ **وجودَ** السطرِ لا جريانَه، و`M6-19C_GATE.md` وصفَه بـ«Present».
-- **ما يتغيّر:** (1) خطوةُ التحقّقِ تأخذُ `GH_TOKEN: ${{ github.token }}` وتتحقّقُ من pass1 وpass2 بـ`--repo` و`--signer-workflow` بلا تقنيع؛ (2) البابُ 7 يقرأُ الخطوةَ كاملةً ويرفضُ `||` و`continue-on-error: true` و`; true` وغيابَ `GH_TOKEN`؛ (3) ثلاثُ حالاتِ طفرةٍ جديدةٍ في `test-governance.sh` (17–19)؛ (4) upload-artifact v4→v7.0.2 `cf430e03…` · download-artifact v4→v8.0.2 `9000827c…` (أثرٌ مضغوطٌ من التشغيلِ نفسِه في `dr-render-cutover.yml`، فلا يمسّه تغييرُ v5+ في الأثرِ غيرِ المضغوط) · attest-build-provenance v2→v4.2.2 `4d101475…`، في 14 سيرًا. يحلُّ محلَّ Dependabot #14 و#15 و#16.
+- **ما يتغيّر:** (1) خطوةُ التحقّقِ تأخذُ `GH_TOKEN: ${{ github.token }}` وتتحقّقُ من pass1 وpass2 بـ`--repo` و`--signer-workflow` بلا تقنيع؛ (2) البابُ 7 يقرأُ الخطوةَ كاملةً ويرفضُ `||` و`continue-on-error: true` و`; true` وغيابَ `GH_TOKEN`؛ (3) ثلاثُ حالاتِ طفرةٍ جديدةٍ في `test-governance.sh` (17–19)؛ (4) upload-artifact v4→v7.0.2 `cf430e03…` · download-artifact v4→v8.0.2 `9000827c…` (أثرٌ مضغوطٌ من التشغيلِ نفسِه في `dr-legacy-cutover.yml`، فلا يمسّه تغييرُ v5+ في الأثرِ غيرِ المضغوط) · attest-build-provenance v2→v4.2.2 `4d101475…`، في 14 سيرًا. يحلُّ محلَّ Dependabot #14 و#15 و#16.
 - **Evidence:** الحارسُ يمرُّ على الشجرة (21 سيرًا، 98 فعلًا مثبَّتًا)؛ ويرفضُ `ci.yml` من `origin/main` بالعلّتين (تقنيعٌ وغيابُ رمز)؛ ويرفضُ كلَّ طفرةٍ بعلّتِها. الحكمُ الفعليُّ: وظيفةُ `image-supply-chain` على رأسِ الطلبِ تُثبِتُ أنّ `gh attestation verify` يجري وينجح.
 - **Deployment:** لا نشر؛ تغييرُ CI. سيرُ النسخِ الاحتياطيِّ والاستعادةِ يتغيّرُ فيه سطرُ `uses:` فقط.
 - **Next:** دمجٌ ثمّ إغلاقُ #14/#15/#16 بإحالة؛ ثمّ طلبُ تنظيفٍ لبصماتِ v4 في `WORKFLOW_PINS.json` إن وُجِدَت.
@@ -1934,7 +1935,7 @@
 - **Deployment:** none — لا نشرَ ولا هجرةَ ولا مفتاح: تغييرُ مراجعِ الإجراءاتِ داخلَ سيرِ العملِ فقط.
 - **ما كان:** 96 مرجعَ `uses:` في 20 سيرَ عملٍ تُحلُّ عبر وسومٍ متحرّكة (`@v4`, `@v5`, `@v7`, `@v2`). وسمٌ متحرّكٌ يعني أنّ من يملك force-push عليه يُغيّرُ الشيفرةَ التي تعملُ بصلاحيةِ السير، ولا يُظهرُ المستودعُ ذلك.
 - **ما صار:** كلُّها على SHA كاملٍ من 40 خانةً مع تعليقٍ بالوسم، وحارسٌ `scripts/action-pins-check.sh` باختبارٍ سالبٍ داخليّ (`--self-test`)، ووظيفةُ CI باسم `action-pins`.
-- **الوحداتُ المعدَّلة:** .github/workflows/ci.yml · .github/workflows/db-backup.yml · .github/workflows/db-backup-proof.yml · .github/workflows/dr-isolated-restore-proof.yml · .github/workflows/dr-render-cutover.yml · .github/workflows/dr-replacement-restore.yml · .github/workflows/dr-restore-drill.yml · .github/workflows/merged-branch-cleanup.yml · .github/workflows/render-deploy.yml · .github/workflows/risk-0056-apply.yml · .github/workflows/risk-0056-apply-proof.yml · .github/workflows/risk-0056-cutover.yml · .github/workflows/risk-0060-plaintext-probe.yml · .github/workflows/risk-0060-render-tls.yml · .github/workflows/risk-0067-dr-calibration.yml · .github/workflows/risk-0067-l1-isolated-load.yml · .github/workflows/roadmap.yml · .github/workflows/service-health.yml · `scripts/action-pins-check.sh` · `tools/doc-gate/WORKFLOW_PINS.json`.
+- **الوحداتُ المعدَّلة:** .github/workflows/ci.yml · .github/workflows/db-backup.yml · .github/workflows/db-backup-proof.yml · .github/workflows/dr-isolated-restore-proof.yml · .github/workflows/dr-legacy-cutover.yml · .github/workflows/dr-replacement-restore.yml · .github/workflows/dr-restore-drill.yml · .github/workflows/merged-branch-cleanup.yml · .github/workflows/legacy-deploy.yml · .github/workflows/risk-0056-apply.yml · .github/workflows/risk-0056-apply-proof.yml · .github/workflows/risk-0056-cutover.yml · .github/workflows/risk-0060-plaintext-probe.yml · .github/workflows/risk-0060-legacy-tls.yml · .github/workflows/risk-0067-dr-calibration.yml · .github/workflows/risk-0067-l1-isolated-load.yml · .github/workflows/roadmap.yml · .github/workflows/service-health.yml · `scripts/action-pins-check.sh` · `tools/doc-gate/WORKFLOW_PINS.json`.
 - **Evidence:** `bash scripts/action-pins-check.sh --self-test` → ✓ (المتحرّكُ يُكشَف، المثبَّتُ يمرّ) · الفحصُ → 97 إجراءً بعيداً، 0 غير مثبَّت · `sha256sum` لسيرَي البوابة: `7709994a…b73b` · `1e1c4a39…9162` · بصماتُ الوسومِ من `git ls-remote --tags` على مستودعِ كلِّ إجراء. يُضافُ رقمُ التشغيلِ بعدَ فتحِ الطلب.
 - **الطبقةُ المستقلّة (تحقّق ٤):** `tools/doc-gate/integrity.mjs` صار 1.1.0: يرفضُ كلَّ `uses:` بعيدٍ ليس SHA كامل، وكلَّ صورةٍ (`docker://`، `container:`، `services.*.image:`) بلا `@sha256:`. يعملُ من فرعِ الأساسِ داخل `doc-gate-integrity` — السياقُ المطلوبُ الوحيدُ في Ruleset الحيّ — فلا يستطيعُ الطلبُ تعديلَ الفاحصِ ولا اختبارِه ولا حذفَ استدعائه. وسبعُ صورٍ ثُبِّتت بـdigest: `postgres:17` · `postgis/postgis:17-3.5` · `redis:7-alpine` · `hiett/serverless-redis-http:latest`.
 - **Next:** بصمتا سيرَي عملِ البوابةِ مُدرَجتان هنا أولاً؛ تثبيتُهما نفسِهما في طلبٍ ثانٍ — لأنّ `integrity.mjs` يقرأُ القائمةَ من فرعِ الأساس، فلا يبيّضُ طلبٌ نفسَه.
@@ -2343,7 +2344,7 @@
 - **Work Item(s):** M0-53 (CLM-0678 · RISK-0069 — إصلاحُ جذرِ بقيّةِ مراجعةِ #822: القبولُ بوجودِ الملفِّ وحده).
 - **Status:** Released (تُدمَجُ بعدَ 43/43 على الرأسِ النهائيّ).
 - **Kind:** guard hardening — لا سلوكَ نشرٍ مُغيَّر ولا إذنَ فحصٍ حيّ.
-- **Changed units:** scripts/deploy/render-sync.py (`isolation_evidence_errors()` — E1–E4 وفقَ ADR-073 D4 + استدعاؤه في `load_target()`) · scripts/checks/validate-legacy-host-deploy-target.sh (عينُ VALID_EVIDENCE + 12 حالةً سالبةً + عينٌ موجبٌ P3 + 4 طفراتٍ) · سجلُّ RISK-0069 (إضافةٌ) · دليلُ `ci-evidence/2026-10-24T130000Z-clm-0678-…` · سجلّاتُ التقدّم.
+- **Changed units:** scripts/deploy/legacy-sync.py (`isolation_evidence_errors()` — E1–E4 وفقَ ADR-073 D4 + استدعاؤه في `load_target()`) · scripts/checks/validate-legacy-host-deploy-target.sh (عينُ VALID_EVIDENCE + 12 حالةً سالبةً + عينٌ موجبٌ P3 + 4 طفراتٍ) · سجلُّ RISK-0069 (إضافةٌ) · دليلُ `ci-evidence/2026-10-24T130000Z-clm-0678-…` · سجلّاتُ التقدّم.
 - **Measured (branch):** 12/12 حالةً سالبةً مرفوضةً · العينُ الموجبُ مقبولٌ · 42/42 طفرةً مُكتشفةً (الحارسُ المحليُّ في `raw/guard-local-main.txt`).
 - **Risk(s):** RISK-0069 → open/high بلا تغيير — القفلُ وإزالةُ التجميدِ قرارُ المالكِ.
 - **No-Test-Reason:** حارسٌ فقط — لا تغييرَ في سلوكِ النشرِ؛ القياسُ: الحالاتُ والطفراتُ داخلَ الحارسِ نفسِهِ.
@@ -2377,7 +2378,7 @@
 - **No-Test-Reason:** مراجعةُ خطرٍ وتوثيقٌ — لا سلوكَ مُغيَّر؛ القياسُ سكربتٌ قابلٌ لإعادةِ التشغيلِ بضابطٍ سالبٍ (B5).
 - **Evidence:** docs/12-testing/ci-evidence/2026-10-24T110000Z-clm-0676-risk-0068-review/README.md
 - **Deployment:** none.
-- **Not changed:** deploy-target.json · render-deploy.yml · أيُّ شيفرة · #730/INC-0007 HOLD · production_open · NO-GO · M6-18B Blocked.
+- **Not changed:** deploy-target.json · legacy-deploy.yml · أيُّ شيفرة · #730/INC-0007 HOLD · production_open · NO-GO · M6-18B Blocked.
 
 # 2026-10-24 — CLM-0675 — M0-36: مراجعةُ RISK-0041 الفعليّة (العقودُ المنشورةُ تجاهَ المُصادقةِ المفروضة)
 
@@ -2905,7 +2906,7 @@
 # 2026-10-19 — CLM-0635 — بوّابةُ غرضِ النشرِ المعتمَد + شرطُ أدلّةِ العزل + إجراءُ T2 المحلّيّ (بلا نشر)
 
 - **Work Item(s):** M6-18B (CLM-0635 · CLM-0636 — حجزٌ ثانٍ لـinfra/legacy-host/host-sources.json: تصنيفُ `scripts/test-env/t2_local.py` حارسًا، بعدَ إخفاقِ فحصِ مصادرِ مضيفاتِ LegacyHost في CI ‏39233914743).
-- **Units:** .github/workflows/render-deploy.yml · infra/legacy-host/deploy-target.json · scripts/deploy/render-sync.py · scripts/checks/validate-legacy-host-deploy-target.sh · `scripts/test-env/t2_local.py` · `docs/12-testing/T2_LOCAL_WEBHOOK_PROCEDURE.md` · `<سجلٌّ محذوف>` · `<سجلٌّ محذوف>` · `docs/07-security/RISK_REGISTER.md` · `docs/16-progress/PRODUCT_STATUS_2026-10-19.md` · `docs/00-rules/VERIFY_COMMAND.md` · `docs/16-progress/LAUNCH_EXECUTION_BOARD.md` · `ROADMAP.md` · infra/legacy-host/host-sources.json.
+- **Units:** .github/workflows/legacy-deploy.yml · infra/legacy-host/deploy-target.json · scripts/deploy/legacy-sync.py · scripts/checks/validate-legacy-host-deploy-target.sh · `scripts/test-env/t2_local.py` · `docs/12-testing/T2_LOCAL_WEBHOOK_PROCEDURE.md` · `<سجلٌّ محذوف>` · `<سجلٌّ محذوف>` · `docs/07-security/RISK_REGISTER.md` · `docs/16-progress/PRODUCT_STATUS_2026-10-19.md` · `docs/00-rules/VERIFY_COMMAND.md` · `docs/16-progress/LAUNCH_EXECUTION_BOARD.md` · `ROADMAP.md` · infra/legacy-host/host-sources.json.
 - **Status:** Released. والهدفُ يبقى `frozen`.
 - **Change:**
   - `purpose` قائمةٌ مغلقةٌ (`T1`، `T2`، `FLEET`). ويُعادُ التحقّقُ من اعتمادِ البندِ في `test_plan_items`، ولا يُنشَرُ إلا خدماتُ البند.
@@ -2915,7 +2916,7 @@
   - تصحيحُ مصدرِ تقريرِ المنتج، وتوضيحٌ مؤرَّخٌ في RISK-0068.
 - **Risk(s):** RISK-0068 → open (توضيح) · RISK-0069 → open (E1–E4 غيرُ متحقّقة).
 - **Evidence:** artifact `<سجلٌّ محذوف>` (38/38) · `docs/12-testing/ci-evidence/2026-10-19T200000Z-clm-0635-deploy-purpose-gate/raw/t2-self-test.txt` (16/16) · `docs/12-testing/ci-evidence/2026-10-19T200000Z-clm-0635-deploy-purpose-gate/raw/t2-local-dry-run.txt` · `docs/12-testing/ci-evidence/2026-10-19T200000Z-clm-0635-deploy-purpose-gate/raw/product-status-remeasure-main.txt`.
-- **Deployment:** لا شيء. لا تشغيلَ لـ`render-deploy.yml`، ولا طلبَ نشر.
+- **Deployment:** لا شيء. لا تشغيلَ لـ`legacy-deploy.yml`، ولا طلبَ نشر.
 - **Next:** قرارُ المالكِ في T2 وفي شروطِ E1–E4. [الدليل](../12-testing/ci-evidence/2026-10-19T200000Z-clm-0635-deploy-purpose-gate/README.md)
 
 # 2026-10-19 — CLM-0634 — دليلُ ما بعدَ دمجِ CLM-0632
@@ -2929,11 +2930,11 @@
 
 # 2026-10-19 — CLM-0632 — LegacyHost للاختباراتِ فقط (قرارُ المالك): إيقافُ النشرِ التلقائيِّ وتجميدُ هدفٍ غيرِ معزولٍ
 
-- **Work Item(s):** M6-18B (CLM-0632 · CLM-0633 — حجزٌ ثانٍ لـ`scripts/checks/validate-workflow-supply-chain.sh`: وصفُ `render-deploy.yml` في الجرد).
+- **Work Item(s):** M6-18B (CLM-0632 · CLM-0633 — حجزٌ ثانٍ لـ`scripts/checks/validate-workflow-supply-chain.sh`: وصفُ `legacy-deploy.yml` في الجرد).
 - **Status:** Released · ADR-073 Accepted.
 - **Risk(s):** RISK-0069 → open · RISK-0068 → open · RISK-0066 → open.
 - **Evidence:** `<سجلٌّ محذوف>/README.md` · `<سجلٌّ محذوف>/raw/<سجلٌّ محذوف>` · `<سجلٌّ محذوف>/raw/<سجلٌّ محذوف>` · `<سجلٌّ محذوف>/raw/<سجلٌّ محذوف>`.
-- **Change:** `render-deploy.yml` بلا `push` (يدويٌّ بـ`sha`/`purpose`/`confirm=test-only`) · `deploy-target.json` `frozen` + `environment=test` + `production_database_refs` · `render-sync.py` نيّةُ نشرٍ إلزاميّةٌ + فحصُ عزلٍ قبلَ أيِّ نشرٍ · 21/21 طفرةً.
+- **Change:** `legacy-deploy.yml` بلا `push` (يدويٌّ بـ`sha`/`purpose`/`confirm=test-only`) · `deploy-target.json` `frozen` + `environment=test` + `production_database_refs` · `legacy-sync.py` نيّةُ نشرٍ إلزاميّةٌ + فحصُ عزلٍ قبلَ أيِّ نشرٍ · 21/21 طفرةً.
 - **Finding:** `wasla-prod-db` يربطُ 17 خدمةً بمشروعِ Supabase المسمّى إنتاجًا بالدورِ `postgres` — البيئةُ غيرُ معزولةٍ (41 صفًّا، بلا بياناتِ مستخدمين).
 - **Deployment:** لا نشرَ · لا إنفاقَ · لا تغييرَ خطّةٍ أو حساب. CLM-0622 غيرُ منشورٍ.
 - **Docs:** ADR-073 (سجلٌّ محذوف، D-OWN-DEPLOY) · خطّةُ موارد الاختبار (سجلٌّ محذوف، D-OWN-DEPLOY) · [حالةُ المنتج](PRODUCT_STATUS_2026-10-19.md).
@@ -2944,7 +2945,7 @@
 - **Work Item(s):** M6-18B (CLM-0631).
 - **Status:** Released · توثيقٌ فقط.
 - **Risk(s):** RISK-0068 → open.
-- **Evidence:** artifact `<سجلٌّ محذوف>` · `raw/render-deploy-39212686384.log` · CI 39212686359 success.
+- **Evidence:** artifact `<سجلٌّ محذوف>` · `raw/legacy-deploy-39212686384.log` · CI 39212686359 success.
 - **Deployment:** LegacyHost 39212686384 FAIL — 1/24 مخطَّطٌ، `pipeline_minutes_exhausted`؛ الإنتاجُ على `811341de`.
 - **Next:** انتظارُ تأكيدِ المالكِ لاستعادةِ الدقائقِ ثمَّ فحصُ ما قبلَ التشغيلِ و`workflow_dispatch` بـ`cd5a8648…` و`full=false`. [الدليل](../12-testing/ci-evidence/2026-10-19T170000Z-clm-0631-runtime-reads-merge-run/README.md)
 
@@ -2954,7 +2955,7 @@
 - **Status:** Released عندَ تحويلِ PR من مسوّدةٍ · الحجزُ دُفعَ `Active` قبلَ أيِّ تعديلٍ · مراجعةُ إحكامٍ لا إعادةُ تنفيذِ CLM-0628 ولا ادّعاءُ نشرٍ خاطئٍ.
 - **Risk(s):** RISK-0068 → open.
 - **الفجوةُ (مُعادٌ إنتاجُها على `8958621e`):** مسارٌ مطلقٌ ومركّبٌ وثابتٌ أُعيدَ توجيهُه إلى مطلقٍ — كلُّها `runtime-equivalent` صامتًا ببصمةِ الاسمِ×العددِ.
-- **التغييرُ:** `runtime_reads.py` (ماسحٌ ومُقيِّمٌ محافظٌ · بصمةُ `fn(arg) → target` · تغطيةٌ وتقادمٌ · `unresolved`/`delegated` · ربطٌ/استيرادٌ ديناميكيٌّ/إعادةُ تصديرٍ/`getBuiltinModule`/`start`) · `runtime-reads.json` (30 ملفًّا بالبصمةِ الجديدةِ) · `render_plan.py` (`unresolved_in` محافظٌ · `why`) · `render-sync.py` (`policy` في الخطّةِ أيضًا) · `validate-legacy-host-deploy-plan.sh` (35 حالةً · 36/36).
+- **التغييرُ:** `runtime_reads.py` (ماسحٌ ومُقيِّمٌ محافظٌ · بصمةُ `fn(arg) → target` · تغطيةٌ وتقادمٌ · `unresolved`/`delegated` · ربطٌ/استيرادٌ ديناميكيٌّ/إعادةُ تصديرٍ/`getBuiltinModule`/`start`) · `runtime-reads.json` (30 ملفًّا بالبصمةِ الجديدةِ) · `legacy_plan.py` (`unresolved_in` محافظٌ · `why`) · `legacy-sync.py` (`policy` في الخطّةِ أيضًا) · `validate-legacy-host-deploy-plan.sh` (35 حالةً · 36/36).
 - **Evidence:** artifact `<سجلٌّ محذوف>` · `raw/repro-before-main-8958621e.txt` · `raw/audit-real-repo.txt` · `raw/plan-only-cd5a8648.json` · `raw/preflight-cd5a8648.json` · حكمُ CI على رأسِ PR.
 - **Deployment:** لا تغييرَ صورةٍ ولا نشرَ؛ خطّةُ `cd5a8648` = 1/24 (customer-app). دمجُه يشغّلُ الخطّةَ وتفشلُ حتى استعادةِ الدقائقِ.
 - **Next:** عندَ تأكيدِ المالكِ: إعادةُ فحصِ ما قبلَ التشغيلِ ثمَّ `workflow_dispatch` بـ`cd5a8648…` و`full=false`. [الدليل](../12-testing/ci-evidence/2026-10-19T160000Z-clm-0630-runtime-reads-hardening/README.md)
@@ -2964,7 +2965,7 @@
 - **Work Item(s):** M6-18B (CLM-0629).
 - **Status:** Released · توثيقٌ فقط.
 - **Risk(s):** RISK-0068 → open.
-- **Evidence:** artifact `<سجلٌّ محذوف>` · `raw/render-deploy-39203999638.log` · CI 39203999652 success.
+- **Evidence:** artifact `<سجلٌّ محذوف>` · `raw/legacy-deploy-39203999638.log` · CI 39203999652 success.
 - **Deployment:** LegacyHost 39203999638 FAIL — 1/24 مخطَّطٌ، `pipeline_minutes_exhausted`؛ الإنتاجُ على `811341de`.
 - **Next:** انتظارُ تأكيدِ المالكِ لاستعادةِ الدقائقِ ثمَّ `workflow_dispatch` بـ`cd5a8648…` و`full=false`. [الدليل](../12-testing/ci-evidence/2026-10-19T150000Z-clm-0629-runtime-closure-merge-run/README.md)
 
@@ -2973,7 +2974,7 @@
 - **Work Item(s):** M6-18B (CLM-0628).
 - **Status:** Released عندَ تحويلِ PR من مسوّدةٍ · الحجزُ دُفعَ `Active` قبلَ أيِّ تعديلٍ.
 - **Risk(s):** RISK-0068 → open (السياسةُ صُحِّحتْ؛ الاستعادةُ غيرُ مُثبَتةٍ).
-- **التغييرُ:** scripts/deploy/runtime_reads.py + `runtime-reads.json` (30 ملفًّا) · `render_plan.py` (`runtime-equivalent` · كلُّ البياناتِ · القراءاتُ المُعلَنةُ · `registry_for_target` مُدقَّقٌ على الهدفِ) · `render-sync.py` · `validate-legacy-host-deploy-plan.sh` (انحدارٌ خارجَ الإغلاقِ داخلَ السياقِ · 19/19) · تصحيحٌ بالإضافةِ في دليلِ CLM-0626 §7.
+- **التغييرُ:** scripts/deploy/runtime_reads.py + `runtime-reads.json` (30 ملفًّا) · `legacy_plan.py` (`runtime-equivalent` · كلُّ البياناتِ · القراءاتُ المُعلَنةُ · `registry_for_target` مُدقَّقٌ على الهدفِ) · `legacy-sync.py` · `validate-legacy-host-deploy-plan.sh` (انحدارٌ خارجَ الإغلاقِ داخلَ السياقِ · 19/19) · تصحيحٌ بالإضافةِ في دليلِ CLM-0626 §7.
 - **القياسُ:** مثالٌ مضادٌّ `observability/config.ts` ← `infra/observability/targets/` غائبٌ عن مدخلاتِ CLM-0626 · لا قرارَ خاطئٌ وقعَ (الفارقُ فارغٌ) · خطّةُ `cd5a8648` تحتَ السياسةِ النهائيّةِ 1/24.
 - **Evidence:** artifact `docs/12-testing/ci-evidence/2026-10-19T140000Z-clm-0628-deploy-runtime-closure/raw/plan-only-cd5a8648.json` · `raw/<سجلٌّ محذوف>` · `raw/audit-without-registry.txt` · حكمُ CI على رأسِ PR.
 - **Deployment:** لا تغييرَ صورةٍ؛ دمجُه يشغّلُ الخطّةَ (1/24) وتفشلُ حتى استعادةِ الدقائقِ.
@@ -2995,11 +2996,11 @@
 - **Work Item(s):** M6-18B (CLM-0626).
 - **Status:** Released عندَ فتحِ PR · الحجزُ دُفعَ `Active` قبلَ أيِّ تعديلٍ.
 - **Risk(s):** RISK-0068 → open (السببُ عولِجَ في الشفرةِ؛ الاستعادةُ بقرارِ المالكِ ثمَّ قياسٌ على main).
-- **التغييرُ:** scripts/deploy/render_plan.py (جديدٌ) · `render-sync.py` (يخطّطُ لكلِّ خدمةٍ ويُنشرُ `deploy` وحدَه · `--plan-only` · `--all` · `WASLA_SERVICE` بمفتاحِه) · `render-deploy.yml` (`fetch-depth: 0` · بلا `paths-ignore` · مدخلُ `full`) · `validate-legacy-host-deploy-plan.sh` (جديدٌ، إلزاميٌّ في `verify.sh`) · VERIFY_COMMAND.
+- **التغييرُ:** scripts/deploy/legacy_plan.py (جديدٌ) · `legacy-sync.py` (يخطّطُ لكلِّ خدمةٍ ويُنشرُ `deploy` وحدَه · `--plan-only` · `--all` · `WASLA_SERVICE` بمفتاحِه) · `legacy-deploy.yml` (`fetch-depth: 0` · بلا `paths-ignore` · مدخلُ `full`) · `validate-legacy-host-deploy-plan.sh` (جديدٌ، إلزاميٌّ في `verify.sh`) · VERIFY_COMMAND.
 - **القياسُ:** خطّةٌ حيّةٌ للقراءةِ فقط على `c5ea8a34`: نشرُ 1/24 (`wasla-customer-app` ← #772) · الفحصُ ✓ · 11/11 طفرةً.
 - **Evidence:** artifact `<سجلٌّ محذوف>/raw/plan-only-c5ea8a34.json` (خطّةٌ حيّةٌ للقراءةِ فقط) · `raw/<سجلٌّ محذوف>` · run سابقٌ [39186018063](https://github.com/skyosv10-art/wasla/actions/runs/39186018063) (FAIL 24/24 — السببُ) · حكمُ CI على رأسِ PR بعدَ الدفعِ.
 - **Deployment:** أوّلُ تشغيلٍ بعدَ الدمجِ ينشرُ `wasla-customer-app` وحدَه — وسيفشلُ بنفادِ الدقائقِ حتى قرارِ المالكِ.
-- **Next:** قرارُ المالكِ ثمَّ قياسُ `render-deploy.yml` على main (`live=`) لإغلاقِ نشرِ CLM-0622 وRISK-0068. الدليل (سجلٌّ محذوف، D-OWN-DEPLOY)
+- **Next:** قرارُ المالكِ ثمَّ قياسُ `legacy-deploy.yml` على main (`live=`) لإغلاقِ نشرِ CLM-0622 وRISK-0068. الدليل (سجلٌّ محذوف، D-OWN-DEPLOY)
 
 # 2026-10-19 — CLM-0625 — إعادةُ توليدِ BASELINE (risks_not_closed 23→24)
 
@@ -3018,7 +3019,7 @@
 - **القياسُ:** main `c386a98e`: WASLA CI [39186018083](https://github.com/skyosv10-art/wasla/actions/runs/39186018083) success · freshness success · LegacyHost [39186018063](https://github.com/skyosv10-art/wasla/actions/runs/39186018063) FAIL 24/24 `build_failed` `live=811341d` · سجلُّ البناءِ «run out of build pipeline minutes» · 897 نشرًا منذ 2026-10-01.
 - **التغييرُ:** RISK-0068 · ملاحظةُ G-S9.1 (CI ✓ · غيرُ منشورٍ) · الدليلُ مع raw (بلا أسرارٍ).
 - **Deployment:** وثائقُ فقط ← لا نشرَ (ولا يمكنُ).
-- **Next:** قرارُ المالكِ (حدُّ الإنفاقِ · الخطّةُ · انتظارُ التجدّدِ) ثمَّ إعادةُ `render-deploy.yml` وتسجيلُ `live=` · G-S9 الأمُّ مفتوحةٌ. الدليل (سجلٌّ محذوف، D-OWN-DEPLOY)
+- **Next:** قرارُ المالكِ (حدُّ الإنفاقِ · الخطّةُ · انتظارُ التجدّدِ) ثمَّ إعادةُ `legacy-deploy.yml` وتسجيلُ `live=` · G-S9 الأمُّ مفتوحةٌ. الدليل (سجلٌّ محذوف، D-OWN-DEPLOY)
 
 # 2026-10-19 — CLM-0623 — إغلاقُ G-S9.14 بدليلِ main
 
@@ -3037,7 +3038,7 @@
 - **Risk(s):** none — (سببُ none:) سلوكُ شاشةٍ خلفَ حدٍّ مغلقٍ؛ لا عقدَ ولا حدَّ؛ أربعُ طفراتٍ مُلتقَطةٌ منها عكسيّةٌ.
 - **التغييرُ:** `SavedPlacePicker.tsx` (حارسُ المتجرِ الحيِّ · `role=alert` + إعادةُ محاولةٍ) · `RideOrder.tsx`/`DeliveryOrder.tsx` (مسحُ label المكانِ عندَ التحريرِ اليدويِّ فقط) · i18n `saved_places_load_error` ×3.
 - **القياسُ:** قبلَ: GET×2 · label باقٍ · خطأٌ صامتٌ ← بعدَ: vitest 101/101 · tsc 0 · 4/4 طفراتٍ.
-- **Deployment:** `apps/**` ← render-deploy بعدَ الدمجِ (حدٌّ مغلقٌ).
+- **Deployment:** `apps/**` ← legacy-deploy بعدَ الدمجِ (حدٌّ مغلقٌ).
 - **Next:** الحكمُ بعدَ CI ونشرِ main · G-S9 الأمُّ مفتوحةٌ. [الدليل](../12-testing/ci-evidence/2026-10-19T080000Z-clm-0622-gs9-1-picker-corrections/README.md)
 
 # 2026-10-19 — CLM-0621 — G-S9.14: تصحيحُ تقادمِ CMS §8 (مسارُ marketplace)
@@ -3077,7 +3078,7 @@
 - **Risk(s):** none — (سببُ none:) شاشةٌ تقرأُ عقدًا قائمًا (`GET /customers/:id/places` — G-S7) وتملأُ حقولَ نموذجٍ قائمةً؛ `source=saved_place` معلَنٌ في عقدِ التوقفِ أصلًا؛ لا تغييرَ عقدٍ ولا حدٍّ ولا `production_open`؛ مغطًّى بثلاثِ طفراتٍ مُلتقَطةٍ.
 - **التغييرُ:** `apps/customer-mini-app` — مكوّنُ `SavedPlacePicker` جديدٌ (متجرُ الأماكنِ المشتركُ · إعادةُ المحاولةِ بعدَ فشلٍ) · `RideOrder.tsx`/`DeliveryOrder.tsx`: منتقيانِ (التقاط/وصول) يملآنِ zone_id وlabel ويضبطانِ `source=saved_place`؛ التحريرُ اليدويُّ للمنطقةِ يعيدُ `manual_zone` · `store/order-form.ts`: `pickupSource`/`dropoffSource` (افتراضيٌّ `manual_zone`) يمرّانِ إلى `buildOrderRequest` · i18n بثلاثِ لغاتٍ · السجلُّ: ملاحظتا G-S9.1/RQ-CMA-15.
 - **القياسُ:** customer vitest 96/96 (90→96: 6 اختباراتٍ جديدةً) · tsc 0 · 3 طفراتٍ مُلتقَطةٍ (حذفُ `source=saved_place` · تثبيتُ `manual_zone` · حذفُ تعبئةِ label) · لا ملفَّ اختبارٍ جديدًا (الاختباراتُ داخلَ ملفَّينِ قائمَينِ) · Playwright حكمُهُ من CI.
-- **Deployment:** `apps/**` ← render-deploy بعدَ الدمجِ (التطبيقُ خلفَ حدٍّ مغلقٍ `production_open=false`).
+- **Deployment:** `apps/**` ← legacy-deploy بعدَ الدمجِ (التطبيقُ خلفَ حدٍّ مغلقٍ `production_open=false`).
 - **Next:** إغلاقُ G-S9.1 وRQ-CMA-15 بعدَ CI على main · G-S9 الأمُّ مفتوحةٌ. [الدليل](../12-testing/ci-evidence/2026-10-18T193000Z-clm-0618-gs9-1-saved-place-picker/README.md)
 
 # 2026-10-18 — CLM-0617 — إغلاقُ G-S9.10 بدليلِ main
@@ -3097,7 +3098,7 @@
 - **Risk(s):** none — (سببُ none:) الشاشةُ ترسلُ معاملًا يعلنُه العقدُ ضمنَ حدودِه (5 ∈ 1..50)؛ لا تغييرَ عقدٍ ولا حدٍّ ولا `production_open`؛ مغطًّى بأربعِ طفراتٍ.
 - **التغييرُ:** `apps/customer-mini-app` — `MyOrders.tsx` يرسلُ `limit=5` في التحميلِ الأوّليِّ وعندَ تغييرِ المرشّحِ وإعادتِه، والمرشّحُ محفوظٌ · `services/customers` — اختبارُ HTTP حقيقيٌّ (7 طلباتٍ ← 5 أحدثُها) · السجلُّ: ملاحظتا G-S9.10/RQ-CMA-39 وصفُّ G-S9.15 (اختلافُ `status` — مفتوحٌ).
 - **القياسُ:** customer vitest 90/90 · Playwright 37/37 · customers 152/152 · tsc 0 · 4 طفراتٍ مُلتقَطةٍ · test_files_tracked 578 بلا تغييرٍ.
-- **Deployment:** `apps/**` ← render-deploy بعدَ الدمجِ (خلفَ حدٍّ مغلقٍ).
+- **Deployment:** `apps/**` ← legacy-deploy بعدَ الدمجِ (خلفَ حدٍّ مغلقٍ).
 - **Next:** إغلاقُ G-S9.10 وRQ-CMA-39 بعدَ CI على main · G-S9 الأمُّ مفتوحةٌ. [الدليل](../12-testing/ci-evidence/2026-10-18T140000Z-clm-0616-gs9-10-myorders-last-five/README.md)
 
 # 2026-10-18 — CLM-0615 — سجلُّ الإغلاقِ — أحكامُ M0-53 للشرائحِ المدموجةِ
@@ -3118,7 +3119,7 @@
 - **التغييرُ:** `services/orders` — رفضُ `period` الغائبِ/الخارجِ عن التعدادِ (400) بعدَ الملكيّةِ + 4 اختباراتٍ (التعدادُ · الترتيبُ · نوافذُ الفترةِ · الملغى) · `apps/driver-mini-app` — المكتملةُ فقط للقائمةِ والعدِّ والمجموعِ · النداءُ `?period=` وحدَه · اختبارُ وحدةٍ وE2E.
 - **القياسُ:** orders 664/664 · driver vitest 159/159 · Playwright 38/38 · tsc 0 · 3 طفراتٍ مُلتقَطةٍ.
 - **الأساسُ (BASELINE):** `test_files_tracked` 577 → **578** — ملفُّ اختبارٍ جديدٌ (`apps/driver-mini-app/e2e/earnings-filter.spec.ts`)؛ أُعيدَ التوليدُ بـ`scripts/baseline.sh` من سجلِّ `verify.sh` (أخفقَ على الأساسِ المتقادمِ وحدَه) — BASELINE_FORMAT §5.
-- **Deployment:** `apps/**` و`services/**` ← render-deploy بعدَ الدمجِ.
+- **Deployment:** `apps/**` و`services/**` ← legacy-deploy بعدَ الدمجِ.
 - **Next:** إغلاقُ G-S13 وRQ-DMA-33 بعدَ CI على main. [الدليل](../12-testing/ci-evidence/2026-10-18T110000Z-clm-0614-gs13-earnings-filter/README.md)
 
 # 2026-10-18 — CLM-0613 — G-S10: توفّرُ السائقِ وأهليّتُه ومسارُ غيرِ المؤهَّلِ
@@ -3129,7 +3130,7 @@
 - **التغييرُ:** `apps/driver-mini-app` — Home (تبديلُ التوفّرِ available↔offline وفقَ العقدِ · حكمُ الأهليّةِ · غيرُ المؤهَّلِ/الموقوفُ بكلِّ الأسبابِ ورابطِ الوثائقِ) · Profile (صفُّ الأهليّةِ) · store/types/i18n · `services/drivers` — اختبارُ حدودِ الصلاحيّةِ (403/404/400 بلا تغييرِ بياناتٍ) · ملاحظةٌ مؤرَّخةٌ تحتَ DMS L77.
 - **القياسُ:** driver vitest 158/158 · Playwright 37/37 · drivers 224/224 · tsc 0 · 4 طفراتٍ مُلتقَطةٍ. حاجزانِ: مدخلا الحدِّ رفضَهما الحارسُ 28 (EA-SNAPSHOT-NEW — قرارٌ موثَّقٌ) فأُعيدَ الملفُّ · المهامُ النشطةُ بلا عقدٍ.
 - **الأساسُ (BASELINE):** `test_files_tracked` 575 → **577** — ملفّا اختبارٍ جديدانِ (`services/drivers/src/__tests__/availability-eligibility-boundaries.test.ts` و`apps/driver-mini-app/e2e/home-availability.spec.ts`)؛ أُعيدَ التوليدُ بـ`scripts/baseline.sh` من سجلِّ `verify.sh` (أخفقَ على الأساسِ المتقادمِ وحدَه) — BASELINE_FORMAT §5.
-- **Deployment:** `apps/**` و`services/**` ← render-deploy بعدَ الدمجِ.
+- **Deployment:** `apps/**` و`services/**` ← legacy-deploy بعدَ الدمجِ.
 - **Next:** G-S10.3 شريحةُ عقدٍ · G-S10.4 قرارٌ موثَّقٌ. [الدليل](../12-testing/ci-evidence/2026-10-18T103000Z-clm-0613-gs10-driver-availability-eligibility/README.md)
 
 # 2026-10-18 — CLM-0612 — G-S12: تفكيكُ فجوةِ الإدارةِ إلى نطاقاتٍ قابلةٍ للتحقّقِ
@@ -3161,7 +3162,7 @@
 - **القياسُ:** العميلُ vitest 89/89 · Playwright 37/37 — السائقُ 147/147 · 35/35 · tsc 0 · 4 طفراتٍ مقبوضةٍ.
 - **حدودٌ:** fetch وTelegram محاكيانِ — لا تكاملَ حيٌّ مع edge/identity.
 - **الأساسُ (BASELINE):** `test_files_tracked` 571 → **575** — أربعةُ ملفّاتِ اختبارٍ جديدةٌ (`session-init.test.ts` و`App-session.test.tsx` في التطبيقينِ)؛ أُعيدَ التوليدُ بـ`scripts/baseline.sh` من سجلِّ `verify.sh` (أخفقَ على الأساسِ المتقادمِ وحدَه) — BASELINE_FORMAT §5.
-- **Deployment:** `apps/**` ← render-deploy يعملُ بعدَ الدمجِ.
+- **Deployment:** `apps/**` ← legacy-deploy يعملُ بعدَ الدمجِ.
 - **Next:** إغلاقُ G-S8/RQ-CMA-13/RQ-DMA-9/RQ-DMA-12 بعدَ CI على main. [الدليل](../12-testing/ci-evidence/2026-10-18T090000Z-clm-0610-gs8-session-lifecycle/README.md)
 
 # 2026-10-18 — CLM-0609 — G-S7: Home العميلِ 7 عناصرَ · الأماكنُ من Profile (ADR-072 D1)
@@ -3172,7 +3173,7 @@
 - **التغييرُ:** `apps/customer-mini-app` — Home.tsx (7 عناصرَ بترتيبِ المصدرِ) · Profile.tsx (قسمُ الأماكنِ برابطِ `#/places`) · اختباراتٌ: Home.test.tsx · Profile.test.tsx · e2e/navigation.spec.ts · e2e/places-flow.spec.ts.
 - **القياسُ:** vitest 74/74 · Playwright 36/36 · tsc 0 · طفرتانِ مقبوضتانِ.
 - **حدودٌ:** Playwright محاكًى — لا تكاملَ حيٌّ.
-- **Deployment:** `apps/**` ← render-deploy يعملُ بعدَ الدمجِ.
+- **Deployment:** `apps/**` ← legacy-deploy يعملُ بعدَ الدمجِ.
 - **Next:** إغلاقُ G-S7/RQ-CMA-7/RQ-CMA-54 بعدَ CI على main. [الدليل](../12-testing/ci-evidence/2026-10-18T083000Z-clm-0609-gs7-home-seven-places-profile/README.md)
 
 # 2026-10-18 — CLM-0608 — G-S11: عقدُ أرباحِ السائقِ — قياسٌ ثمَّ تحديثُ المواصفةِ · G-S13 جديدةٌ
@@ -3203,7 +3204,7 @@
 - **Risk(s):** none — (سببُ none:) أسماءُ اختباراتٍ فقط.
 - **التغييرُ:** 3 أسطرِ أسماءٍ — `apps/customer-mini-app` (Home.test.tsx) · `apps/driver-mini-app` (JobDetail.test.tsx) · `apps/admin-portal` (e2e/audit-rbac.spec.ts) — لا توكيدَ ولا محدِّدَ تغيّرَ.
 - **القياسُ:** vitest 72/132/101 مطابقٌ · Playwright audit-rbac 9/9.
-- **Deployment:** `apps/**` غيرُ مستثنًى ← render-deploy يعملُ بعدَ الدمجِ (اختباراتٌ فقط؛ لا تغييرَ تشغيليٌّ).
+- **Deployment:** `apps/**` غيرُ مستثنًى ← legacy-deploy يعملُ بعدَ الدمجِ (اختباراتٌ فقط؛ لا تغييرَ تشغيليٌّ).
 - **Next:** إغلاقُ G-T1 بعدَ CI على main. [الدليل](../12-testing/ci-evidence/2026-10-18T070000Z-clm-0606-gt1-test-names/README.md)
 
 # 2026-10-18 — CLM-0605 — UAT-08: رفضُ تعديلِ سجلِّ التدقيقِ بـ405 + Allow (ADR-072 D2)
@@ -3215,7 +3216,7 @@
 - **التغييرُ:** خطّافُ `onRequest` على `request.is404` في `services/audit/src/http/app.ts` → 405 · `Allow: GET, HEAD, POST` للمجموعةِ · `Allow` فارغٌ للحدثِ المفردِ (PUT/PATCH/DELETE/POST) · العقدُ `api.openapi.yml` · صفٌّ في SERVICE_AUTH_ENFORCEMENT · إضافةٌ مؤرَّخةٌ في M3-04_GATE.
 - **الاختبارُ:** 26/26 محلًّا (كانت 18) · 3 طفراتٍ مقبوضةٌ (تعطيلُ الخطّافِ · Allow خاطئٌ · تعديلُ البياناتِ). حارسا M1-03/M1-05 يمرّانِ.
 - **حدودٌ:** مستودعٌ في الذاكرةِ (الخطّافُ لا يستدعي المستودعَ) · Playwright المحاكى ليس دليلًا حيًّا · لا staging.
-- **Deployment:** `services/**` يغيّرُ مسارًا غيرَ مستثنًى ← `render-deploy.yml` يعملُ على push إلى main؛ تفسيرُ النشرِ الفعليِّ يُسجَّلُ بعدَ الدمجِ.
+- **Deployment:** `services/**` يغيّرُ مسارًا غيرَ مستثنًى ← `legacy-deploy.yml` يعملُ على push إلى main؛ تفسيرُ النشرِ الفعليِّ يُسجَّلُ بعدَ الدمجِ.
 - **Next:** حكمُ RQ-ADM-28 بعدَ CI على main. [الدليل](../12-testing/ci-evidence/2026-10-18T063000Z-clm-0605-uat08-audit-405/README.md)
 
 # 2026-10-18 — CLM-0604 — قرارا المالكِ G-S7 وUAT-08 (ADR-072)
@@ -3236,7 +3237,7 @@
 - **Status:** Released عندَ فتحِ PR. الحجزُ سُجِّلَ `Active` قبلَ أيِّ تعديلٍ (CLM-0603 غيرُ مستعملٍ — grep والفروعُ وPRs).
 - **Risk(s):** none — توثيقٌ فقط.
 - **السندُ:** رأسُ #753 `e1cd21ee` — WASLA CI [39097208972](https://github.com/skyosv10-art/wasla/actions/runs/39097208972) 41/41 · Roadmap freshness [39097205816](https://github.com/skyosv10-art/wasla/actions/runs/39097205816) success · دمجٌ عبرَ الغلافِ (success=42 · failed=0 · pending=0 · بلا `--admin`) ← `d29e4e0998d6f2a61571a159ce1c0f364a9efa5e` · main: WASLA CI [39098300595](https://github.com/skyosv10-art/wasla/actions/runs/39098300595) 41/41 · Roadmap freshness [39098300645](https://github.com/skyosv10-art/wasla/actions/runs/39098300645) success.
-- **Deployment:** none — `paths-ignore` (`docs/**`, `**/*.md`) ينطبقُ؛ لا تشغيلَ render-deploy لـ`d29e4e09`.
+- **Deployment:** none — `paths-ignore` (`docs/**`, `**/*.md`) ينطبقُ؛ لا تشغيلَ legacy-deploy لـ`d29e4e09`.
 - **لم يُمسَّ:** G4 · G-S2 · G7 · G6 (عائقٌ بيئيٌّ) · G-S6..G-S12/G-T1 مفتوحةٌ · #730 HOLD.
 - **Next:** G-S8/G-S10/G-S12 أعمالُ تنفيذٍ مستقلةٌ؛ G-S7/G-S9/G-S11 ورمزُ UAT-08 لمالكِ المصدرِ. [الدليل §11.1](../12-testing/ci-evidence/2026-10-18T041600Z-clm-0602-screen-state-traceability/README.md)
 
@@ -3252,7 +3253,7 @@
 - **(5) فجواتٌ جديدةٌ مستقلةٌ:** G-S7 (Home 7/8) · G-S8 (انتهاءُ الجلسةِ/فشلُ التهيئةِ) · G-S9 (العميلُ أضيقُ من المواصفةِ) · G-S10 (التوفرُ/الأهليةُ في السائقِ) · G-S11 (مسارُ الأرباحِ) · G-S12 (الإدارةُ: دخولٌ · Dashboard · فلترةٌ · UAT-07/08) · G-T1 (أسماءُ اختباراتٍ) · وأُدرجتْ G-S6 (README التفاوضِ — CLM-0601) للظهورِ.
 - **(6) لم يُمسَّ:** G4 · G-S2 · G7 (قراراتُ مالكٍ) · G6 يبقى عائقًا بيئيًّا · #730 HOLD (يحتاجُ إعادةَ قياسِ التباعدِ وقابليةِ الدمجِ مقابلَ main بعدَ شرطِ المالكِ فقط) · لا كودَ · لا مواصفةَ.
 - **(7) الحوكمةُ المحليةُ:** نتائجُ الفحوصِ الأربعةِ في الدليلِ §10 وفي PR.
-- **Deployment:** none (وثائقُ فقط — `render-deploy.yml` `paths-ignore` يُعادُ فحصُهُ قبلَ الدمجِ).
+- **Deployment:** none (وثائقُ فقط — `legacy-deploy.yml` `paths-ignore` يُعادُ فحصُهُ قبلَ الدمجِ).
 - **Next:** حكمُ CI على رأسِ PR · الدمجُ عبرَ الغلافِ · سندُ ما بعدَ الدمجِ · الفجواتُ G-S8/G-S10/G-S12 أعمالُ تنفيذٍ مستقلةٌ تُرفعُ للخارطةِ؛ G-S7/G-S9/G-S11 ورمزُ UAT-08 لمالكِ المصدرِ. [الدليل](../12-testing/ci-evidence/2026-10-18T041600Z-clm-0602-screen-state-traceability/README.md)
 
 # 2026-10-18 — CLM-0601 — M0-53: تصحيحُ محتوى شريحةِ CLM-0600 (مراجعةٌ مستقلةٌ رابعةٌ)
@@ -3537,7 +3538,7 @@
 - **(2) القياس:** أسرارُ GitHub الوصفية: `LEGACY_HOST_API_KEY` 2026-10-08T15:19:45Z · التوكناتُ 2026-10-06 — كلُّها قبلَ التعرّض ⇒ لا تدويرَ ولا تحديث. LegacyHost API قراءةً فقط بالمفتاحِ المُعادِ لصقُهُ: **HTTP 200** ⇒ المفتاحُ المكشوفُ صالحٌ لم يُبطَل؛ 24 موردًا `wasla-*` (21 web + 3 static، كلُّها نسخةً واحدة). #730: 42 SUCCESS + Devin Review SUCCESS · mergeable.
 - **(3) الحكم:** شروطُ الحاجزِ الأربعةُ غيرُ متحققةٍ بالقياسِ ⇒ **#730 يبقى HOLD** وتعليمةُ الدمجِ الشاملِ لا تنطبقُ عليه (فعلُ المالكِ في لوحةِ LegacyHost لم يقع؛ الدمجُ يُطلقُ نشرَ 24 موردًا بمفتاحٍ مكشوف). سُجِّلَ التعارضُ ولم يُتجاوزْ شيءٌ ولا خُفِّفَ فحص.
 - **(4) INC-0007:** تعرّضٌ ثانٍ (إعادةُ لصقِ المفاتيحِ 2026-10-16) وُثِّقَ بالإضافةِ بلا قيم؛ التدويرُ مُلِح.
-- **Deployment:** none — توثيقٌ فقط (`docs/**` مستثنىً من `render-deploy.yml`). لا حمل، لا `workflow_dispatch`، لا RISK-0058.
+- **Deployment:** none — توثيقٌ فقط (`docs/**` مستثنىً من `legacy-deploy.yml`). لا حمل، لا `workflow_dispatch`، لا RISK-0058.
 - **Statuses unchanged:** M6-18B `Blocked` · NO-GO · R-02 · R-07 · P-03 · P-04 · P-05.
 - **Evidence:** [README](../12-testing/ci-evidence/2026-10-16T170500Z-clm-0577-merge-barrier-verification/README.md)
 
@@ -3563,7 +3564,7 @@
 - **(ب) سيرُ النشر 38843128137 (`verdict: PASS`):** سردَ موارد `wasla-*` ونشرَ `becf3c7c` ثم **أعادَ قراءةَ أحدثِ نشرٍ `live` عبرَ LegacyHost API وطابقَ SHA لكلِّ مورد** — **24 موردًا** مطابقًا؛ النوعُ مثبتٌ في التقرير: **21 `web_service` + 3 `static_site`** (فهي ليست 24 خدمةَ ويب)؛ `wasla-alertmanager` ضمنَ المطابقة. `/health` 14/14 (03:18:01Z). القراءةُ قامَ بها السيرُ بسرِّ المستودع؛ لا قراءةَ LegacyHost مستقلّة (INC-0007).
 - **(ج) معايرةُ DR:** HOLD — DR `INACTIVE`؛ غائب: \(S\) لـ5432 للإنتاجِ وDR، ودليلُ تدفّقِ `supavisor_logs` المستهدف، ونافذةٌ مأذونة، و`PREFLIGHT_OK` في النافذة.
 - **(د) INC-0007:** `Open` — أسرارُ GitHub آخرُ تحديثٍ لها قبلَ التعرّض ⇒ لا تدوير؛ تسلسلُ الإغلاقِ مسجّل. **RISK-0066:** HOLD 0/20 — بانتظارِ تغييرِ المالكِ من لوحةِ LegacyHost.
-- **Deployment:** none — توثيقٌ فقط (`docs/**`, `*.md` مستثناةٌ من `render-deploy.yml`). لا حِمل، لا `workflow_dispatch`، لا RISK-0058.
+- **Deployment:** none — توثيقٌ فقط (`docs/**`, `*.md` مستثناةٌ من `legacy-deploy.yml`). لا حِمل، لا `workflow_dispatch`، لا RISK-0058.
 - **Statuses unchanged:** M6-18B `Blocked` · NO-GO · R-02 · R-07 · P-03 · P-04 · P-05.
 - **Evidence:** [README](../12-testing/ci-evidence/2026-10-16T031500Z-clm-0574-clm-0573-post-merge-verification/README.md)
 
@@ -3630,7 +3631,7 @@
 - **Work Item(s):** M6-18B (CLM-0569) · يُغلِقُ CLM-0568 (#722)
 - **Status:** Released — التحقّقُ بعدَ الدمجِ (قراءةٌ فقط)
 - **Risk(s):** RISK-0067 → `mitigating` (لا تغيير) · RISK-0066 → `open` (لا تغيير)
-- **(أ) #722:** head `04624a34` · approval `04624a34` 16:50:08Z (`xuuux-voox`) · 43 success + 1 skipped (بوّابةُ DR-only على PR) · merged via `merge-on-approved-head.sh 722 --squash` → `85b7b155` 22:14:14Z · main WASLA CI 38815711562 success **30/30** (22:14:17Z→22:25:39Z) · Roadmap freshness 38815711731 success · render-deploy 38815711514 success · branch deleted. **CLM-0568 closed.**
+- **(أ) #722:** head `04624a34` · approval `04624a34` 16:50:08Z (`xuuux-voox`) · 43 success + 1 skipped (بوّابةُ DR-only على PR) · merged via `merge-on-approved-head.sh 722 --squash` → `85b7b155` 22:14:14Z · main WASLA CI 38815711562 success **30/30** (22:14:17Z→22:25:39Z) · Roadmap freshness 38815711731 success · legacy-deploy 38815711514 success · branch deleted. **CLM-0568 closed.**
 - **(ب) الالتزامُ الحيّ:** قياسُ LegacyHost API 22:29:54Z — **21/21 خدمة `web_service` live على `85b7b155`**، منها `wasla-alertmanager` آخرَ متبقٍّ على `3c9edc71` ⇒ **انحرافُ 20/21 انحسم إلى 21/21** (يغلقُ متابعةَ CLM-0563/CLM-0566). `/health` 14/14 (سجلُّ الأهدافِ `legacy-singapore`، 22:30:04Z).
 - **(ج) معايرةُ DR:** لم تُشغَّل؛ شروطُ §12.3 كما هي — DR `INACTIVE` و\(S_{DR}\) غيرُ مقيس؛ يلزمُ رمزُ Management API ضيّقٌ عبرَ النموذجِ الآمنِ بعدَ إعادةِ التشغيلِ المأذونة ⇒ **HOLD**، ولا حِملَ ولا قيمةَ بديلةً عن القياس.
 - **Deployment:** none (قراءةٌ فقط). لا حِمل، لا كتابة، لا RISK-0058، لا تغييرَ لخططِ LegacyHost.
@@ -3674,7 +3675,7 @@
 - **Risk(s):** RISK-0066 → `open` (لا تغيير) · RISK-0067 → `mitigating` (لا تغيير)
 - **(a) #719:** head `31efa2f7` · approval `31efa2f7` 22:46:36Z (`xuuux-voox`) · 43/43 · merged via `merge-on-approved-head.sh 719 --squash` → `f8ce36ea` 22:47:59Z · main WASLA CI 38650069824 success 41/41 · Roadmap freshness success. **CLM-0565 closed.**
 - **(b) issue #689:** next scheduled service-health run 38683300086 (head `f8ce36ea`, 04:47:17Z) **success, healthy 14/14** (identity 200 in 43.8 s); issue job skipped. Prometheus logs 2026-10-14T22:20Z→2026-10-15T05:35Z: **0** `Error sending alert`, **0** `level=error`; the process ran only 22:23:41Z→22:38:47Z (named limit: absence of errors ≠ continuous alerting; the free-plan-sleep limit stays with M6-18C/RISK-0066). Closure conditions met ⇒ #689 closed after this evidence merges.
-- **(c) Commit drift:** LegacyHost API 05:29:47Z — 20/21 live on `6280760a`; `wasla-alertmanager` live on `3c9edc71`, latest deploy `update_failed`; no newer deploy. **Open** until 21/21 after the next non-docs deploy; `render-deploy.yml` not re-run.
+- **(c) Commit drift:** LegacyHost API 05:29:47Z — 20/21 live on `6280760a`; `wasla-alertmanager` live on `3c9edc71`, latest deploy `update_failed`; no newer deploy. **Open** until 21/21 after the next non-docs deploy; `legacy-deploy.yml` not re-run.
 - **Hypothesis (separate):** the 2026-10-14 failures relate to LegacyHost's incident (19:32–22:18Z) — not proven.
 - **Deployment:** none. No load, no DR, no RISK-0058 drill, no plan/billing change.
 - **Statuses unchanged:** M6-18B `Blocked` · NO-GO · R-02 · R-07 · P-03 · P-04 · P-05.
@@ -3700,7 +3701,7 @@
 - **Risk(s):** RISK-0010 → mitigating · RISK-0017 → open · RISK-0046 → mitigating · RISK-0047 → open · RISK-0048 → mitigating · RISK-0049 → open · RISK-0058 → mitigating · RISK-0066 → open (all unchanged; reviewed, next review dates only)
 - **Trigger (measured):** `RISK_TODAY=2026-10-16 validate-risk-register.sh` ⇒ FAIL ×3 (RISK-0010 · RISK-0017 · RISK-0066); `2026-10-17` ⇒ +5 (RISK-0046 · 0047 · 0048 · 0049 · 0058). Without a review every PR turns red from 2026-10-16.
 - **Review:** each risk re-measured from a named source (main `ae28df09`, WASLA CI 38636572774; trivy/SBOM; `git grep`; dr-replacement-restore 38527739832; LegacyHost API 21:58:17Z) and the result appended to its row. Next review: RISK-0058 · RISK-0066 → 2026-10-22; the other six → 2026-10-29. **No status changed; nothing closed.** Owners may amend the dates in writing (RISK-0010/0017 owner `@uxxxu`).
-- **RISK-0066 new evidence:** service-health run 38642657952 FAIL (identity 502 ×3, no wake: no log lines 21:16:37Z→21:49:02Z; issue #689 open); Prometheus logged 24 `Error sending alert … 502` 21:04–21:16Z; Prometheus + Alertmanager (oregon) answer 502 `x-render-routing: no-deploy` through 22:03Z while LegacyHost's status page shows "deploys not starting / free deploys paused" (since 19:32Z). Causal link: hypothesis. Paging path: **not delivering (measured)**. Owner decision (§6.3) not given; executor chose nothing.
+- **RISK-0066 new evidence:** service-health run 38642657952 FAIL (identity 502 ×3, no wake: no log lines 21:16:37Z→21:49:02Z; issue #689 open); Prometheus logged 24 `Error sending alert … 502` 21:04–21:16Z; Prometheus + Alertmanager (oregon) answer 502 `x-legacy-routing: no-deploy` through 22:03Z while LegacyHost's status page shows "deploys not starting / free deploys paused" (since 19:32Z). Causal link: hypothesis. Paging path: **not delivering (measured)**. Owner decision (§6.3) not given; executor chose nothing.
 - **Unmeasured:** free-hour usage (API does not expose it); identity 502 headers during the failed run (not stored; artifact download returned 401 to the executor).
 - **Deployment:** none. No LegacyHost/Supavisor/GitHub/plan change, no load, no DR calibration, no RISK-0058 drill.
 - **Statuses unchanged:** RISK-0067 `mitigating` · RISK-0066 `open` · M6-18B `Blocked` · NO-GO · R-02 · R-07 · P-03 · P-04 · P-05.
@@ -3713,7 +3714,7 @@
 - **(أ) #716:** head `d907ba32` · approval `d907ba32` 2026-10-14T19:12:09Z (id 5523294458) · 42/42 success · DRY_RUN OK 20:27:02Z · merged by `scripts/ops/merge-on-approved-head.sh 716 --squash` → `47a1a76d` 20:27:19Z · main WASLA CI 38632212599 41/41 · Roadmap freshness success · branch deleted. **CLM-0562 closed.** Evidence: [closure](../12-testing/ci-evidence/2026-10-14T202719Z-clm-0563-clm-0562-closure/README.md)
 - **Correction (by addition):** CLM-0562 §2 classified the alertmanager failure as a free-plan platform symptom; the evidence does not prove that. Root cause: **unresolved**. Verdict stays FAIL, 20/21 services on `6280760a`.
 - **(ب) Alertmanager follow-up — OPEN:** web_service · docker · free · **oregon** · `healthCheckPath` empty (readiness = port scan). Failed attempt: container start +5m03s, listening on 9093 at 18:01:30, no port detected, `Timed Out` 18:11:28; then `Port scan timeout … no open ports detected` (18:14:28) even for the previous version detected in 9 s at 17:31. Prometheus (oregon) +12m20s start in the same window; singapore services normal. `/-/healthy` → 401 `www-authenticate: Basic` from Alertmanager's own basic auth, not used by LegacyHost during deploy. Evidence: follow-up (سجلٌّ محذوف، D-OWN-DEPLOY)
-- **Owner decision required:** re-run `render-deploy.yml` on a named SHA in a chosen window (not 2026-10-15 01:00–02:00Z LegacyHost maintenance), or wait for the next non-docs deploy, or a written exception. Closure only by live verification of all 21 services on the target SHA.
+- **Owner decision required:** re-run `legacy-deploy.yml` on a named SHA in a chosen window (not 2026-10-15 01:00–02:00Z LegacyHost maintenance), or wait for the next non-docs deploy, or a written exception. Closure only by live verification of all 21 services on the target SHA.
 - **Deployment:** none — no deploy re-run, no LegacyHost/Supavisor/auth/health-check/branch-protection change.
 - **Statuses unchanged:** RISK-0067 `mitigating` · RISK-0066 `open` · M6-18B `Blocked` · NO-GO · R-02 · R-07 · P-03 · P-04 · P-05. No load, no DR calibration, no RISK-0058 drill.
 
@@ -4175,7 +4176,7 @@
 - **Kind:** post-merge-verdict — دمجٌ بقرارِ المالكِ «أدمجَ تلقائيًّا كلَّ أخضرَ بلا سؤالٍ»
 - **Risk(s):** none — لا مخاطرة؛ قراءةُ أحكامٍ منَ الـ API الحي لا تغييرَ فيها.
 - **Evidence:** `gh pr merge 682` → mergeCommit `221a2c4b` (2026-10-11T03:42Z) · WASLA CI [38109270230](https://github.com/skyosv10-art/wasla/actions/runs/38109270230) **success** (40/40 وظيفة؛ `map(select(.conclusion!="success")) == []`) · Roadmap freshness [38109270299](https://github.com/skyosv10-art/wasla/actions/runs/38109270299) **success** · Merged branch cleanup [38109270240](https://github.com/skyosv10-art/wasla/actions/runs/38109270240) **success** («verified: `feat/cleanup-clm-0526` no longer exists»)
-- **Deployment:** none — LegacyHost deploy لم يُطلق عمدًا: الدفعةُ وثائقيةٌ فقط و`paths-ignore` في `render-deploy.yml` يستثنيها؛ لا إعدادٌ ولا سرٌّ ولا ترحيلٌ غُيّرَ بيدِ هذهِ المطالبةِ.
+- **Deployment:** none — LegacyHost deploy لم يُطلق عمدًا: الدفعةُ وثائقيةٌ فقط و`paths-ignore` في `legacy-deploy.yml` يستثنيها؛ لا إعدادٌ ولا سرٌّ ولا ترحيلٌ غُيّرَ بيدِ هذهِ المطالبةِ.
 - **No-Test-Reason:** سجل توثيقي — لا كودَ ولا سطحَ اختبار؛ التحققُ قراءةُ الأحكامِ منَ الـ API الحي وحوكمةُ السجل.
 - **Changed (units):** `docs/12-testing/ci-evidence/2026-10-11T035500Z-clm-0528-post-merge-verdicts/README.md`, `docs/16-progress/TASK_LOG.md`, `docs/16-progress/WORK_CLAIMS.md`, `docs/16-progress/LAUNCH_EXECUTION_BOARD.md`, `ROADMAP.md`
 - **What / Why:** دُمج PR #682 (CLM-0526 — فئةُ `documentation` في خريطة STATE-SYNC) بقرارِ المالكِ الصريحِ، وقُرئت أحكامُ ما بعدَ الدمجِ على `main` منَ الـ API الحي: WASLA CI نجحَ بـ40/40 وظيفةً ناجحةً و0 فاشلةً، وRoadmap freshness نجح، وحارسُ حذفِ الفروعِ المدموجةِ تحقَّقَ من حذفِ `feat/cleanup-clm-0526`. LegacyHost deploy لم يُطلق عمدًا لأنَّ الدفعةَ غيّرت وثائقٍ فقط. لا حجزَ نشطَ بعدَ هذا الإدخال.
@@ -4318,7 +4319,7 @@
 - **Author/Owner:** @skyosv10-art (agent:perplexity-computer)
 - **Status:** Completed
 - **Risk(s):** RISK-0042 → open (لا تغيير)
-- **What / Why:** توثيق أحكام CI الفعلية بعد دمج CLM-0519: WASLA CI على main نجح (37963835520، 7m54s) وRoadmap freshness نجح (37963835584) وRender deploy نجح (37963835582، دليلُ النشرِ render-sync-1db258a4.zip). LegacyHost deploy أُطلق آليًّا لا يدويًّا: سيرُ العملِ مُثبَّتٌ على كلِّ دفعٍ إلى main وpaths-ignore لا يستثني هذه الدفعةَ لأنها كودٌ لا وثائقٌ فقط — لا إعدادُ ولا سرٌّ ولا ترحيلٌ غُيّرَ بيدِ المطالبةِ. البرهانُ الحيُّ على المسارِ (تطبيقٌ حقيقيٌّ يُبدِّلُ جلسةً إلى `wua1`) يبقى مطلوباً قبلَ إعلانِ P-03 COMPLETE — لم يُدَّعَ.
+- **What / Why:** توثيق أحكام CI الفعلية بعد دمج CLM-0519: WASLA CI على main نجح (37963835520، 7m54s) وRoadmap freshness نجح (37963835584) وRender deploy نجح (37963835582، دليلُ النشرِ legacy-sync-1db258a4.zip). LegacyHost deploy أُطلق آليًّا لا يدويًّا: سيرُ العملِ مُثبَّتٌ على كلِّ دفعٍ إلى main وpaths-ignore لا يستثني هذه الدفعةَ لأنها كودٌ لا وثائقٌ فقط — لا إعدادُ ولا سرٌّ ولا ترحيلٌ غُيّرَ بيدِ المطالبةِ. البرهانُ الحيُّ على المسارِ (تطبيقٌ حقيقيٌّ يُبدِّلُ جلسةً إلى `wua1`) يبقى مطلوباً قبلَ إعلانِ P-03 COMPLETE — لم يُدَّعَ.
 - **Changed (units):** `docs/12-testing/ci-evidence/2026-10-09T171500Z-clm-0519-post-merge-verdicts/README.md`, `docs/16-progress/` ledgers, `ROADMAP.md`.
 - **Tests:** No-Test-Reason: سجل توثيقي — لا كود ولا سطح اختبار؛ التحقق هو قراءة الأحكام من الـ API الحي وحوكمة السجل.
 - **Security / Data / Deployment:** لا تغيير (docs-only).
@@ -4487,9 +4488,9 @@
 - **What / Why:** the register's mitigation for RISK-0067 (opened CLM-0509): pg's library default `max: 10` × 17 services = 170 possible demand against 40 Supavisor session slots → `EMAXCONNSESSION` under load. Independent change as the register requires: `withPgPoolDefaults` now sets a bounded `max` on every guarded pool — default 2, per-process `WASLA_PG_POOL_MAX` (integer 1..10, refused at startup otherwise), caller-set `max` (CLIs' `max: 1`) wins. Fleet worst case 17 × 2 = 34 ≤ 40.
 - **Changed (units):** `packages/resilience` (pg-guard.ts + pg-guard.test.ts), 14 db clients (`services/{orders,marketplace,subscriptions,billing,identity,customers,drivers,reputation,geography,dispatch,support,negotiations,matching}/src` + `packages/channel-postgres/src` — `max: config.max ?? 10` → `max: config.max`), `services/partners/src` (hard-coded 10 removed), `packages/config` (env-registry.json + regenerated artifacts), `.env.example`.
 - **Tests:** 6 new cases in `pg-guard.test.ts` (default/caller-wins/env-override/refusal/fleet-arithmetic) — 33/33 pass locally; no `**No-Test-Reason:**` needed.
-- **Security / Data / Deployment:** no secret touched, no production write, no LegacyHost change in this PR; the merged commit deploys through the pinned `render-deploy` workflow (deploy target = Singapore workspace).
+- **Security / Data / Deployment:** no secret touched, no production write, no LegacyHost change in this PR; the merged commit deploys through the pinned `legacy-deploy` workflow (deploy target = Singapore workspace).
 - **Evidence:** `docs/12-testing/ci-evidence/2026-10-09T010000Z-clm-0510-risk-0067-app-pool-limits/README.md`
-- **Deployment:** render-deploy [37869185543](https://github.com/skyosv10-art/wasla/actions/runs/37869185543) on main `59bea99b` — verdict **PASS, 24/24 services live=59bea99** (Singapore workspace; recorded by CLM-0511).
+- **Deployment:** legacy-deploy [37869185543](https://github.com/skyosv10-art/wasla/actions/runs/37869185543) on main `59bea99b` — verdict **PASS, 24/24 services live=59bea99** (Singapore workspace; recorded by CLM-0511).
 - **Next:** RISK-0067 closes only on a load measurement with no `EMAXCONNSESSION` (production load run — owner-level); M6-18B stays Blocked (RISK-0058 / RISK-0060 / RISK-0066); M7 not started.
 - **Primary / Secondary:** @skyosv10-art (agent:perplexity-computer) / —
 
@@ -4508,7 +4509,7 @@
 - **No-Test-Reason:** operational execution + records — no code or test surface; verification is the measured gates in the evidence and the governance suite.
 - **Security / Data / Deployment:** no secret printed or stored; 1 dispatch deploy of main + 3 bot-only deploys of `28d20c91`; no DNS, no transaction mode, no max_connections change, no billing change, no business writes.
 - **Evidence:** `docs/12-testing/ci-evidence/2026-10-08T223500Z-clm-0509-secret-rotation-executed/README.md`
-- **Deployment:** render-deploy 37848153316 (all services, PASS); bot deploys dep-db41hjqj9qps73fqa050, dep-db41i6142hec73fdstgg, dep-db41ioflot8c73ccntp0 (live).
+- **Deployment:** legacy-deploy 37848153316 (all services, PASS); bot deploys dep-db41hjqj9qps73fqa050, dep-db41i6142hec73fdstgg, dep-db41ioflot8c73ccntp0 (live).
 - **Next:** M6-18B stays Blocked on RISK-0058 / RISK-0060 / RISK-0066 / RISK-0067; RISK-0067 needs an independent app-side pool-limit claim; M7 not started.
 - **Primary / Secondary:** @skyosv10-art (agent:perplexity-computer) / —
 
@@ -4536,7 +4537,7 @@
 - **Status:** Blocked
 - **Risk(s):** RISK-0065 → open
 - **What / Why:** the owner classified the production DB password and the 3 bot webhook secrets as compromised (INC-0006: exposure in the executor's session log / a session temp file; nothing entered git) and ordered an independent rotation claim before any other migration work. This claim is read-only inventory + plan; nothing rotated.
-- **Inventory (measured 2026-10-08T18:20Z):** one production credential (`postgres` role, Supabase pooler) shared by 17 LegacyHost services / 18 keys (14 services + 3 bots, customer-bot also `CUSTOMER_DATABASE_URL`) and GitHub secret `SUPABASE_DB_URL` (db-backup.yml every 6 h, risk-0056-apply/cutover, dr-render-cutover); Terraform reads it from the environment only; 0 env groups; `DR_REPLACEMENT_DB_URL` is a separate role (out of scope); no local/generated copy in or out of the repo except the agent's session log. Discoveries: `secret-inventory.json` lists 13 DATABASE_URL consumers (audit + 3 bots missing; CUSTOMER_DATABASE_URL mislabelled ci) — separate claim; no reviewed repo tool rotates a key on the new workspace (all env-writing tools are LEGACY-ONLY, frozen).
+- **Inventory (measured 2026-10-08T18:20Z):** one production credential (`postgres` role, Supabase pooler) shared by 17 LegacyHost services / 18 keys (14 services + 3 bots, customer-bot also `CUSTOMER_DATABASE_URL`) and GitHub secret `SUPABASE_DB_URL` (db-backup.yml every 6 h, risk-0056-apply/cutover, dr-legacy-cutover); Terraform reads it from the environment only; 0 env groups; `DR_REPLACEMENT_DB_URL` is a separate role (out of scope); no local/generated copy in or out of the repo except the agent's session log. Discoveries: `secret-inventory.json` lists 13 DATABASE_URL consumers (audit + 3 bots missing; CUSTOMER_DATABASE_URL mislabelled ci) — separate claim; no reviewed repo tool rotates a key on the new workspace (all env-writing tools are LEGACY-ONLY, frozen).
 - **Changed (units):** `docs/07-security/INCIDENTS.md` (INC-0006), `docs/07-security/RISK_REGISTER.md` (RISK-0065 opened), evidence README, `docs/12-testing/BASELINE.json`/`BASELINE.txt` regenerated (risks_not_closed 22→23; generated from main `28d20c91` with only the register change, dirty_reason in the file), board, claims, roadmap.
 - **No-Test-Reason:** read-only inventory and plan — no code or test surface; verification is the governance suite.
 - **Security / Data / Deployment:** no secret printed (key names, roles and host suffixes only); no production write. Owner action required: reset the `postgres` password in the Supabase dashboard and hand the value over the secure credential form. Webhook rotation ready (partner → driver → customer).
@@ -4591,8 +4592,8 @@
 - **Security / Data / Deployment:** no secret in git (LegacyHost API env copies were made via the API, values never printed); the flip moves paging to the new stack only; legacy untouched by this merge (0 legacy deploys).
 - **Known Issue / Blocker:** free-plan sleep risk on LegacyHost (owner cost decision, recorded CLM-0503 §6); P5-3 probes still deferred (D-3).
 - **Evidence:** `docs/12-testing/ci-evidence/2026-10-08T162500Z-clm-0504-paging-flip-s6/README.md`
-- **Deployment:** this merge redeploys the 24 new services (render-deploy verdict verified post-merge in the follow-up); test alert + S10 validation + S12 legacy deletion (D-7) follow.
-- **Next:** post-merge: verify render-deploy PASS (24/24), fire a test alert through the new AM, verify the Telegram page, run S10 validation, then S12 legacy deletion (D-7) — documented in the follow-up claim.
+- **Deployment:** this merge redeploys the 24 new services (legacy-deploy verdict verified post-merge in the follow-up); test alert + S10 validation + S12 legacy deletion (D-7) follow.
+- **Next:** post-merge: verify legacy-deploy PASS (24/24), fire a test alert through the new AM, verify the Telegram page, run S10 validation, then S12 legacy deletion (D-7) — documented in the follow-up claim.
 - **Primary / Secondary:** @skyosv10-art (agent:perplexity-computer) / —
 
 # 2026-10-08 — CLM-0503 — M6-18B: LegacyHost blue/green Phase 5 STEP B (deploy target → new Singapore workspace)
@@ -4608,11 +4609,11 @@
 - **Measured before the PR (read-only, both keys):** 22 new / 24 legacy services; env key parity 22/22; S1a already set (`WASLA_OBS_ENVIRONMENT=legacy-singapore` on new observability); S1c already set (legacy `autoDeploy=no` ×24, was `yes` at CLM-0502); new bot tokens uncrossed; main CI green on `8ad804fd`; no open PRs/claims.
 - **STEP A executed (owner-secret, outside git):** repository secret `LEGACY_HOST_API_KEY` = new Singapore key; frozen-mode dispatch verification run [37799850193](https://github.com/skyosv10-art/wasla/actions/runs/37799850193) logged FROZEN with 0 LegacyHost calls.
 - **Verification:** `validate-legacy-host-deploy-target.sh`, `validate-state-sync.sh`, `verify-governance.sh` local run before push (output pasted in the PR); CI verdict on this PR is the merge authority.
-- **Security / Data / Deployment:** deployment change only (one JSON file). Merging triggers `render-deploy.yml` → 22 new services redeployed on the merge commit; legacy untouched (0 deploys).
+- **Security / Data / Deployment:** deployment change only (one JSON file). Merging triggers `legacy-deploy.yml` → 22 new services redeployed on the merge commit; legacy untouched (0 deploys).
 - **Known Issue / Blocker:** P5-3 (D-3 DEFER) — authenticated probes not executed; post-cutover follow-up. New services on LegacyHost free plan (sleep risk, owner cost decision).
 - **Evidence:** `<سجلٌّ محذوف>/README.md`
 - **Deployment:** this merge = first auto-deploy to the new workspace (22 services, merge commit); result verified in the follow-up claim.
-- **Next:** verify render-deploy PASS on the merge commit (22/22 live), then S1e collector measurement, S4 webhook cutover (partner → driver → customer), S10 validation, S6 prometheus/alertmanager, S12 legacy deletion (D-7) — each documented in follow-up claims.
+- **Next:** verify legacy-deploy PASS on the merge commit (22/22 live), then S1e collector measurement, S4 webhook cutover (partner → driver → customer), S10 validation, S6 prometheus/alertmanager, S12 legacy deletion (D-7) — each documented in follow-up claims.
 - **Primary / Secondary:** @skyosv10-art (agent:perplexity-computer) / —
 
 # 2026-10-06 — CLM-0491 — BOT_PRECHECK (read-only): BLOCKED_PRECHECK
@@ -4947,7 +4948,7 @@ RISK-0042 stays `open`.
 
 Run 1 (CI 37117434969, `main` `0c045e2`): production backup PASS → restore into `pvyuhjadrygqqdoczmnd` PASS (data RTO 390.5 s, 120/120 tables) → 18 variables switched in 1.1 s → 15 deploys `live`, identity/audit `update_failed` → 12 of 17 services never `/health` 200 on DR (`pg_SELF_SIGNED_CERT_IN_CHAIN`) → read/write on DR PASS from the runner → rollback PASS in 91.7 s (17/17 healthy, readiness ok) → env fingerprint identical (24 services, 0 differences). DB-backed services were unavailable for about 32 min, with no end-user traffic.
 
-Root cause: the DR secret ends in `sslmode=require`; node-postgres reads it as verify-full. Production carries no parameter and no pool sets `ssl`: production DB traffic is plaintext. That is opened as **RISK-0060** (high). Fix in `render-dr-cutover.py`: the LegacyHost value keeps only production's query-parameter names; fail fast on the first failed deploy; DR health budget 300 s. Evidence: `<سجلٌّ محذوف>/`. No full RTO from run 1. M6-18B stays `Blocked`; ADR-052/058 unchanged.
+Root cause: the DR secret ends in `sslmode=require`; node-postgres reads it as verify-full. Production carries no parameter and no pool sets `ssl`: production DB traffic is plaintext. That is opened as **RISK-0060** (high). Fix in `legacy-dr-cutover.py`: the LegacyHost value keeps only production's query-parameter names; fail fast on the first failed deploy; DR health budget 300 s. Evidence: `<سجلٌّ محذوف>/`. No full RTO from run 1. M6-18B stays `Blocked`; ADR-052/058 unchanged.
 
 Decision taken under the written authorisation of 2026-09-30 — "MASTER REPAIR & MERGE".
 
@@ -4959,7 +4960,7 @@ Decision taken under the written authorisation of 2026-09-30 — "MASTER REPAIR 
 - **Author/Owner:** @skyosv10-art (agent:perplexity-computer)
 - **Status:** Completed — PR #599 merged (`0c045e2`); run 1 executed (CI 37117434969); released by CLM-0450
 
-The owner approved a full-RTO measurement with LegacyHost on the isolated DR replacement project `pvyuhjadrygqqdoczmnd`. `dr-render-cutover.yml` (manual, `main`, typed SHA) chains: production backup (`expect_project_ref=ppixaauyqoykrogwdxtv`) → restore of that artifact into DR → `render-dr-cutover.py apply` (18 DB variables on 17 services → DR, deploys pinned to the live commit, `/health` + delivery readiness + committed read/write on DR, rollback to the original values in `finally`, env fingerprint identical). Plan mode was run read-only against LegacyHost: 17 services, 18 variables, all on production, all live on `9b80724`. Plan and limits: `<سجلٌّ محذوف>`. A documented DR measurement, not the production RTO of record. ADR-052/ADR-058 unchanged; M6-18B stays `Blocked`.
+The owner approved a full-RTO measurement with LegacyHost on the isolated DR replacement project `pvyuhjadrygqqdoczmnd`. `dr-legacy-cutover.yml` (manual, `main`, typed SHA) chains: production backup (`expect_project_ref=ppixaauyqoykrogwdxtv`) → restore of that artifact into DR → `legacy-dr-cutover.py apply` (18 DB variables on 17 services → DR, deploys pinned to the live commit, `/health` + delivery readiness + committed read/write on DR, rollback to the original values in `finally`, env fingerprint identical). Plan mode was run read-only against LegacyHost: 17 services, 18 variables, all on production, all live on `9b80724`. Plan and limits: `<سجلٌّ محذوف>`. A documented DR measurement, not the production RTO of record. ADR-052/ADR-058 unchanged; M6-18B stays `Blocked`.
 
 Process note: main CI was red on `9b80724` and `5db398f` with check 4 (claim freshness) because the branch of a still-`Active` claim was deleted on merge. From CLM-0448 on, a merged branch is kept while its claim is `Active` and main CI runs on the merge commit (check 23 accepts a branch with an `Active` claim); it is deleted when the release PR is pushed, because there check 23 rejects a branch whose claim is `Released`. Measured: main CI on `e29619f` went green on rerun once the CLM-0448 branch was restored.
 
@@ -5221,7 +5222,7 @@ Owner decisions applied (2026-09-30): RISK-0013 `accepted` until 2026-12-29; RIS
 - **Author/Owner:** @skyosv10-art (agent:perplexity-computer)
 - **Status:** Active
 
-After PR #541 (871a3b7): 24/24 LegacyHost services live on 871a3b7 (verify-only PASS). /health 200 on 20/20 app services, including delivery and search. Repo secret LEGACY_HOST_API_KEY set; render-deploy.yml re-run on the merge push → success, 24 PASS from Actions. Alertmanager env set (Telegram token + on-call chat id + basic auth). M6-18C live-fire: WASLAServiceDown fired +2m32s, Telegram Notify success +2m43s, resolved delivered, 0 failures. CLM-0401/0402/0403 Released; CLM-0404 opened. M6-18B stays Blocked, M6-18C stays Ready for Gate.
+After PR #541 (871a3b7): 24/24 LegacyHost services live on 871a3b7 (verify-only PASS). /health 200 on 20/20 app services, including delivery and search. Repo secret LEGACY_HOST_API_KEY set; legacy-deploy.yml re-run on the merge push → success, 24 PASS from Actions. Alertmanager env set (Telegram token + on-call chat id + basic auth). M6-18C live-fire: WASLAServiceDown fired +2m32s, Telegram Notify success +2m43s, resolved delivered, 0 failures. CLM-0401/0402/0403 Released; CLM-0404 opened. M6-18B stays Blocked, M6-18C stays Ready for Gate.
 
 ---
 
@@ -5241,7 +5242,7 @@ Root causes from the LegacyHost logs: alertmanager image tag v0.27.1 does not ex
 - **Author/Owner:** @skyosv10-art (agent:perplexity-computer)
 - **Status:** Active
 
-Live drill on `a6bf604`: restart 0 s observed downtime (147 probes); orders suspend/resume RTO 37.6 s (outage 47.6 s); marketplace isolation — delivery kept serving, RTO 36.2 s; process RPO 0 (5 tables SHA-256 identical). DB RPO not met: Supabase PITR off, no backups (RISK-0055). Domain schemas not applied on live DB (RISK-0056). Scenarios 2/3/5 not executed with reasons. M6-18B Ready for Gate → Blocked. Workflow render-deploy.yml declared in the workflow supply-chain guard (secrets=yes, write=no). CLM-0402 opened for RISK_REGISTER.md.
+Live drill on `a6bf604`: restart 0 s observed downtime (147 probes); orders suspend/resume RTO 37.6 s (outage 47.6 s); marketplace isolation — delivery kept serving, RTO 36.2 s; process RPO 0 (5 tables SHA-256 identical). DB RPO not met: Supabase PITR off, no backups (RISK-0055). Domain schemas not applied on live DB (RISK-0056). Scenarios 2/3/5 not executed with reasons. M6-18B Ready for Gate → Blocked. Workflow legacy-deploy.yml declared in the workflow supply-chain guard (secrets=yes, write=no). CLM-0402 opened for RISK_REGISTER.md.
 
 ---
 
@@ -5252,7 +5253,7 @@ Live drill on `a6bf604`: restart 0 s observed downtime (147 probes); orders susp
 - **Status:** Active
 - **Scope:** services/delivery/src/,services/search/src/,.github/workflows/,scripts/deploy/,docs/07-security/AUTHORIZATION_POLICY_MATRIX.md,docs/12-testing/,ROADMAP.md
 
-Measured: LegacyHost live 4894f39 = 195 commits behind main a6bf604; 0 commit-triggered deploys across 24 services; LegacyHost build log "we don't have access to your repo". Root cause: public-URL linking ⇒ LegacyHost auto-deploy unsupported. Fix: commit-pinned deploy workflow + render-sync.py with per-service live-commit verification (fail-closed on missing LEGACY_HOST_API_KEY). Pre-flight: 20/20 live on a6bf604. delivery+search answered 401 on bare /health (prefixed liveness routes); added OPEN /health alias + tests (mutation-checked); OPEN_ROUTES 19⇒21 in the matrix. Claim scope was amended before first push to add services/search/src/ and AUTHORIZATION_POLICY_MATRIX.md (search showed the same 401 at measurement). M6-18B status unchanged (drill not yet run).
+Measured: LegacyHost live 4894f39 = 195 commits behind main a6bf604; 0 commit-triggered deploys across 24 services; LegacyHost build log "we don't have access to your repo". Root cause: public-URL linking ⇒ LegacyHost auto-deploy unsupported. Fix: commit-pinned deploy workflow + legacy-sync.py with per-service live-commit verification (fail-closed on missing LEGACY_HOST_API_KEY). Pre-flight: 20/20 live on a6bf604. delivery+search answered 401 on bare /health (prefixed liveness routes); added OPEN /health alias + tests (mutation-checked); OPEN_ROUTES 19⇒21 in the matrix. Claim scope was amended before first push to add services/search/src/ and AUTHORIZATION_POLICY_MATRIX.md (search showed the same 401 at measurement). M6-18B status unchanged (drill not yet run).
 
 ---
 
@@ -7307,19 +7308,19 @@ Released 2026-09-26: PR [#485](https://github.com/skyosv10-art/wasla/pull/485) m
 ## 2026-09-18 — M2-02: LegacyHost compatibility fixes (CLM-0225)
 
 - **Work Item(s):** M2-02 · **الحجز:** `CLM-0225`
-- **الفرع:** `fix/m2-02d-render-compatibility`
+- **الفرع:** `fix/m2-02d-legacy-compatibility`
 - **المرجع:** ADR-039 (سجلٌّ محذوف، D-OWN-DEPLOY)
 - **النطاق:** تصحيحُ توافقِ تكوينِ LegacyHost مع شفرةِ المستودعِ الفعليّةِ.
-- **ما أُنجِزَ:** `WASLA_SERVICE` (لا `SERVICE_NAME`) بصيغةِ `@wasla/<name>` · إزالةُ `PORT` المُصلَبِ (LegacyHost يُحدِّدُهُ تلقائيّاً) · توثيقُ توافقِ المنفذِ: 11 خدمةً تقرأُ `PORT` (متوافقةٌ) و5 وحداتٍ تقرأُ متغيّراتٍ مخصّصةً (محجوبةٌ) · تصحيحُ ادّعاءِ `terraform plan` (محليٌّ ببياناتٍ اختباريّةٍ، لا ضدَّ حسابِ LegacyHost الحقيقيِّ) · إزالةُ `render_owner_id` variable غيرِ المستخدمَ · استخدامُ صيغةِ `BLOCKED — EXTERNAL/PAID FEATURE REQUIRED` الحرفيّةِ.
+- **ما أُنجِزَ:** `WASLA_SERVICE` (لا `SERVICE_NAME`) بصيغةِ `@wasla/<name>` · إزالةُ `PORT` المُصلَبِ (LegacyHost يُحدِّدُهُ تلقائيّاً) · توثيقُ توافقِ المنفذِ: 11 خدمةً تقرأُ `PORT` (متوافقةٌ) و5 وحداتٍ تقرأُ متغيّراتٍ مخصّصةً (محجوبةٌ) · تصحيحُ ادّعاءِ `terraform plan` (محليٌّ ببياناتٍ اختباريّةٍ، لا ضدَّ حسابِ LegacyHost الحقيقيِّ) · إزالةُ `legacy_owner_id` variable غيرِ المستخدمَ · استخدامُ صيغةِ `BLOCKED — EXTERNAL/PAID FEATURE REQUIRED` الحرفيّةِ.
 - **ما لا يُدَّعى:** `terraform plan`/`apply` الحقيقيُّ يتوقّفُ على بياناتِ اعتمادٍ خارجيةٍ · 5 وحداتٍ تحتاجُ تغييرَ شفرةٍ لتوافقِ المنفذِ.
 - **التحقّقُ:** حكمُ CI هو الفصلُ.
 
 ## 2026-09-18 — M2-02: LegacyHost Free experimental compute (CLM-0224)
 
 - **Work Item(s):** M2-02 · **الحجز:** `CLM-0224`
-- **الفرع:** `feat/m2-02d-render-provider` · **PR:** [#253](https://github.com/skyosv10-art/wasla/pull/253)
+- **الفرع:** `feat/m2-02d-legacy-provider` · **PR:** [#253](https://github.com/skyosv10-art/wasla/pull/253)
 - **المرجع:** ADR-039 (سجلٌّ محذوف، D-OWN-DEPLOY)
-- **النطاق:** إضافةُ موفِّرِ LegacyHost Terraform الرسمي (`legacy-oss/legacy` v1.9.1) وتعريفُ 16 موردَ `render_web_service` (13 خدمةً + 3 بوتاتٍ) وتعيينُ كلِّ وحدةٍ لنوعِ LegacyHost المناسبِ، وحارسٌ بنيويٌّ يمنعُ الأسرارَ في الملفّاتِ ويُثبتُ تغطيةَ الخدماتِ.
+- **النطاق:** إضافةُ موفِّرِ LegacyHost Terraform الرسمي (`legacy-oss/legacy` v1.9.1) وتعريفُ 16 موردَ `legacy_web_service` (13 خدمةً + 3 بوتاتٍ) وتعيينُ كلِّ وحدةٍ لنوعِ LegacyHost المناسبِ، وحارسٌ بنيويٌّ يمنعُ الأسرارَ في الملفّاتِ ويُثبتُ تغطيةَ الخدماتِ.
 - **ما أُنجِزَ:** `terraform init`/`validate` ناجحةٌ · `terraform plan` أثبتَ شكلَ الخطةِ محليّاً ببياناتٍ اختباريّةٍ فقط · جردُ الخدماتِ بتعيينِ كلِّ وحدةٍ · حارسُ `validate-legacy-host-config.sh` مُوصَلٌ من `verify.sh` · ADR-039 · `<سجلٌّ محذوف>`.
 - **ما لا يُدَّعى:** `terraform plan`/`apply` الحقيقيُّ يتوقّفُ على `LEGACY_HOST_API_KEY`/`LEGACY_HOST_OWNER_ID` من البيئةِ · 5 وحداتٍ (marketplace، subscriptions، 3 بوتاتٍ) تقرأُ متغيّراتِ منفذٍ مخصّصةٍ لا `PORT` — تحتاجُ تغييرَ شفرةٍ · Free لا يستقبلُ private traffic · 16 خدمةً تتجاوزُ حصّةَ 750 ساعةً/شهرٍ · هذا إثباتُ قابليةٍ لا إنتاجٌ.
 - **التحقّقُ:** حكمُ CI هو الفصلُ.
@@ -12853,13 +12854,13 @@ This PR releases CLM-0427 and updates BASELINE repo.commit. Branch will NOT be d
 - Code: guards repointed to the new ref; retired ref refused for production and test; `<role>.<ref>` Supavisor form parsed. Local guard matrix 10/10.
 - Evidence: docs/12-testing/ci-evidence/2026-10-01T153000Z-clm-0429-risk-0056-new-production/README.md
 - تم اتخاذ القرار بموجب التفويض الكتابي بتاريخ 2026-09-30 — "MASTER REPAIR & MERGE".
-- Addendum 16:40 UTC: credential not present in any pipeline channel (repo secret unchanged since 13:34 UTC; env secrets empty; vault empty). Added `risk-0056-cutover.yml` + `render-cutover.py` so the cutover runs inside Actions without anyone reading the password. `plan` measured locally: 18 pairs / 17 services → retired ref.
+- Addendum 16:40 UTC: credential not present in any pipeline channel (repo secret unchanged since 13:34 UTC; env secrets empty; vault empty). Added `risk-0056-cutover.yml` + `legacy-cutover.py` so the cutover runs inside Actions without anyone reading the password. `plan` measured locally: 18 pairs / 17 services → retired ref.
 
 
 ### 2026-10-01 · CLM-0429 — RISK-0056 cutover workflow
 - **Work Item(s):** M0-50 · **Claim:** `CLM-0429` · **Branch:** `feat/clm-0429-risk-0056-cutover` · **Status:** In Progress
 - PR #572 merged (d24abd4); main CI, roadmap and LegacyHost deploy green on it. The cutover workflow commit missed #572 and is carried here.
-- Adds `risk-0056-cutover.yml` + `render-cutover.py` (see evidence §K). RISK-0056 stays `open` until the workflow's apply run passes on `ppixaauyqoykrogwdxtv`.
+- Adds `risk-0056-cutover.yml` + `legacy-cutover.py` (see evidence §K). RISK-0056 stays `open` until the workflow's apply run passes on `ppixaauyqoykrogwdxtv`.
 - تم اتخاذ القرار بموجب التفويض الكتابي بتاريخ 2026-09-30 — "MASTER REPAIR & MERGE".
 
 ### 2026-10-01 · CLM-0429 — RISK-0056 cutover executed and closed
@@ -13276,7 +13277,7 @@ Generated the file with `openapi-typescript` 7.13.0. All 15 billing contract tes
 **Work Item(s):** M6-18B · CLM-0454
 
 ### Measured first
-- CLM-0453 on main: PR #602 → `1ba2124`, main CI run 37130067863 success, LegacyHost deploy succeeded; `render-tls-activate.py plan` (read-only) shows 17/17 DB services live on `1ba2124`, all pointing at `ppixaauyqoykrogwdxtv` through `aws-0-ap-south-1.pooler.supabase.com:5432` with no query parameter.
+- CLM-0453 on main: PR #602 → `1ba2124`, main CI run 37130067863 success, LegacyHost deploy succeeded; `legacy-tls-activate.py plan` (read-only) shows 17/17 DB services live on `1ba2124`, all pointing at `ppixaauyqoykrogwdxtv` through `aws-0-ap-south-1.pooler.supabase.com:5432` with no query parameter.
 - `rg "new (pg\.)?Pool\("`: 15 `db:migrate` CLIs and `idempotency-sweep-cli.ts` built pools with no `ssl`. Under Supabase Enforce SSL they would be refused, so migrations would stop. Marketplace and subscriptions migrate through the runtime factory and were already covered.
 - Supabase Management API with the only available token: lists the test project only; `ssl-enforcement` on production and DR → `Missing required permission(s): database_ssl_config_read`.
 
@@ -13285,7 +13286,7 @@ Generated the file with `openapi-typescript` 7.13.0. All 15 billing contract tes
 - 16 CLIs (15 migrate + the sweep): `new Pool({ connectionString, max: 1, ...pgSslFromEnv() })`.
 - `pool-tls-coverage.test.ts`: walks `services/` and `packages/` (not tests, not `*-e2e`), fails on any `new Pool(` whose argument list does not call `withPgPoolDefaults(` or `pgSslFromEnv(`. Mutation check: removing it from `orders/migrate-cli.ts` fails the test at `services/orders/src/db/migrate-cli.ts:18`. 2 `pgSslFromEnv` unit tests. Resilience 66/66.
 - `infra/tls/supabase-root-2021-ca.pem`: Supabase Root 2021 CA (public), SHA-256 pinned in the activation tool.
-- scripts/ops/risk-0060/render-tls-activate.py (reuses the cutover tool's LegacyHost helpers) and .github/workflows/risk-0060-render-tls.yml (main only, typed SHA, plan/apply/rollback), declared in the workflow supply-chain guard.
+- scripts/ops/risk-0060/legacy-tls-activate.py (reuses the cutover tool's LegacyHost helpers) and .github/workflows/risk-0060-legacy-tls.yml (main only, typed SHA, plan/apply/rollback), declared in the workflow supply-chain guard.
 - Evidence: `docs/12-testing/ci-evidence/2026-10-03T150000Z-clm-0454-risk-0060-tls-probe/`.
 - `BASELINE.json`: `test_files_tracked` 553 → 554 (the new test) and its fingerprint, regenerated by `scripts/baseline.sh`; other fields unchanged.
 
@@ -13311,13 +13312,13 @@ Generated the file with `openapi-typescript` 7.13.0. All 15 billing contract tes
 
 ### Measured
 - PR #603 merged as `35a5b84` after the independent review; main CI run 37159460270 success; LegacyHost deploy run 37159460269 success.
-- `risk-0060-render-tls.yml` mode=plan on `35a5b84` (run 37160087422): FAIL, `FileNotFoundError: infra/tls/supabase-root-2021-ca.pem`. No LegacyHost call was made (the CA loads before the first API request).
+- `risk-0060-legacy-tls.yml` mode=plan on `35a5b84` (run 37160087422): FAIL, `FileNotFoundError: infra/tls/supabase-root-2021-ca.pem`. No LegacyHost call was made (the CA loads before the first API request).
 - Root cause: `.gitignore` line 36 `*.pem` (secrets section). `git add -A` skipped the file silently; the local plan run read the untracked copy. `git ls-files infra/tls` on `35a5b84` is empty.
 
 ### What changed
 - `.gitignore`: one named exception, `!infra/tls/supabase-root-2021-ca.pem`, with its reason. `*.pem`, `*.key`, `*.crt` stay ignored everywhere else.
 - `infra/tls/supabase-root-2021-ca.pem` committed (public certificate, DER SHA-256 `807025ad…cafa`).
-- `pool-tls-coverage.test.ts`: the CA exists in the checkout, is a CA, is `Supabase Root 2021 CA`, and its DER SHA-256 equals `CA_SHA256` read from `render-tls-activate.py` (one pinned value, read, not copied). Mutations: file removed → ENOENT; pinned hash changed → mismatch. Resilience 67/67.
+- `pool-tls-coverage.test.ts`: the CA exists in the checkout, is a CA, is `Supabase Root 2021 CA`, and its DER SHA-256 equals `CA_SHA256` read from `legacy-tls-activate.py` (one pinned value, read, not copied). Mutations: file removed → ENOENT; pinned hash changed → mismatch. Resilience 67/67.
 
 ### Not claimed
 - LegacyHost still runs without TLS until the apply run after this merge. Enforce SSL needs a production-scoped Supabase token. RISK-0060 `mitigating`; M6-18B Blocked.
@@ -13863,10 +13864,10 @@ Tests: dispatch 271/271 (+8 in `user-assertion-ownership.test.ts`: off ×2, enfo
 - **Status:** Merged
 - **Risk(s):** RISK-0063 → open
 - **Evidence:** `<سجلٌّ محذوف>/README.md` — 24 legacy deploys `a02a5b8` 24/24 `build_failed`; run 37776416388 cancelled; legacy live 24/24 `93a4e33`; new workspace 0 deploys; guard 6/6 mutations; frozen run → FROZEN, rc 0.
-- **Deployment:** none. The merge of this PR runs `render-deploy.yml` in FROZEN mode (nothing deployed)
+- **Deployment:** none. The merge of this PR runs `legacy-deploy.yml` in FROZEN mode (nothing deployed)
 - **What changed:**
   - infra/legacy-host/deploy-target.json — new, `mode: frozen`.
-  - `scripts/deploy/render-sync.py` — reads the target; no default owner; frozen → no network; deploy → owner check per service.
+  - `scripts/deploy/legacy-sync.py` — reads the target; no default owner; frozen → no network; deploy → owner check per service.
   - scripts/checks/validate-legacy-host-deploy-target.sh · `scripts/verify.sh` · `docs/00-rules/VERIFY_COMMAND.md` — mandatory guard.
   - `docs/07-security/INCIDENTS.md` — INC-0005 (Mitigated). `docs/07-security/RISK_REGISTER.md` — RISK-0063 note, status unchanged.
   - `docs/16-progress/LAUNCH_EXECUTION_BOARD.md` · `WORK_CLAIMS.md` · `ROADMAP.md` — CLM-0501.
@@ -13897,10 +13898,10 @@ Tests: dispatch 271/271 (+8 in `user-assertion-ownership.test.ts`: off ×2, enfo
 - **Status:** Merged
 - **Risk(s):** RISK-0063 → open
 - **Evidence:** `<سجلٌّ محذوف>/README.md`
-- **Deployment:** none. Merging runs `render-deploy.yml` in FROZEN mode (nothing deployed)
+- **Deployment:** none. Merging runs `legacy-deploy.yml` in FROZEN mode (nothing deployed)
 - **Owner decisions recorded:** D-1 KEEP SEPARATE (audit `stg-audit-k6` inherited from M3-07; key convergence after the migration); D-2 KEEP TEMPORARY TARGET (partner Mini App → admin app = staging placeholder, product decision before FIELD_TRIAL); D-3 DEFER (P5-3 BLOCKED); D-4 no custom domains (S7/S8 N/A); D-5 approved (≥24 h, ≥14 days, backup/RPO plus approval).
 - **Measured (read-only):**
-  - Target FROZEN; no workspace id in `render-sync.py`; guards green; legacy and new deploys since 12:30Z = 0.
+  - Target FROZEN; no workspace id in `legacy-sync.py`; guards green; legacy and new deploys since 12:30Z = 0.
   - STEP B simulation (`--verify-only`): NEW/NEW → 22 services, all NEW owner; NEW/OLD key → refuse; OLD target → refuse.
   - Build headroom ≥ 471 min (≈ 17 full redeploys).
   - Menu buttons: `commands` ×3, no Web App, no Main Mini App.
@@ -13908,7 +13909,7 @@ Tests: dispatch 271/271 (+8 in `user-assertion-ownership.test.ts`: off ×2, enfo
   - Legacy LegacyHost `autoDeploy=yes` ×24 has never fired (0 of 1,588 deploys by `new_commit`). Latent, recorded.
 - **What changed (P5-9):**
   - scripts/ops/legacy_target.py — new resolver: `legacy_only` exits 3 while frozen; `explicit_owner` requires `LEGACY_HOST_OWNER_ID`.
-  - Write tools `scripts/ops/m6-18b-dr/render-dr-cutover.py`, `scripts/ops/risk-0056/render-cutover.py`, `scripts/deploy/dr-drill.py`, `scripts/m3-07-audit-drill.py` and `scripts/m3-07-key-rotation-drill.py` (plus `risk-0060/render-tls-activate.py` through its import) now call `legacy_only` and refuse while legacy is frozen.
+  - Write tools `scripts/ops/m6-18b-dr/legacy-dr-cutover.py`, `scripts/ops/risk-0056/legacy-cutover.py`, `scripts/deploy/dr-drill.py`, `scripts/m3-07-audit-drill.py` and `scripts/m3-07-key-rotation-drill.py` (plus `risk-0060/legacy-tls-activate.py` through its import) now call `legacy_only` and refuse while legacy is frozen.
   - Read tools scripts/ops/risk-0042/observe-report.py and scripts/ops/legacy-env-fingerprint.py call `explicit_owner` and have no default workspace.
   - `LEGACY-ONLY (CLM-0502)` markers on terraform apps/cron/observability, `app-rewrites.json`, observability `legacy-blueprint.yaml`, `m3-07-health-scan.py`, and harness defaults.
   - infra/legacy-host/host-sources.json classification; infra/legacy-host/deploy-target.json gains `legacy_owner`.

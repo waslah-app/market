@@ -21,7 +21,7 @@ its verdict.
 
 `.github/workflows/risk-0060-plaintext-probe.yml` — `workflow_dispatch` only:
 
-1. **Typed-commit guard** (the same pattern as `risk-0060-render-tls.yml`): main-only, and the
+1. **Typed-commit guard** (the same pattern as `risk-0060-legacy-tls.yml`): main-only, and the
    caller must type the full 40-char SHA of the run's commit.
 2. **Target parsing:** ref + host parsed from the existing Actions secret `SUPABASE_DB_URL`
    (the same secret `db-backup.yml` already uses; no URL requested from the owner); **only ref and

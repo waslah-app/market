@@ -35,6 +35,6 @@ Defects found in the configuration that would have blocked live-fire even with t
 
 ## 4. Remaining for live-fire
 
-1. Merge. Deploy the three services at the merge commit (`render-sync.py`).
+1. Merge. Deploy the three services at the merge commit (`legacy-sync.py`).
 2. Set the env vars on LegacyHost. The **Telegram chat id of the on-call recipient** is an owner input: the driver bot `@ODD_DR_BOT` has no webhook and no pending updates, so no chat id can be discovered.
 3. Live-fire: suspend a scraped service → `WASLAServiceDown` (`for: 2m`) → Alertmanager → Telegram. Record timings from suspend to firing, to notify success, and to the message being received.

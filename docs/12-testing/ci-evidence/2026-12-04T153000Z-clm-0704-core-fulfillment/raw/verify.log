@@ -83,7 +83,7 @@
     ✓ S15 approved but preflight failing (no token in bot.env): refused, 0 network calls
     ✓ S16 generated files are mode 600: 0o600
     ✓ T2 self-test: 16/16
-  ✓ LegacyHost deploy target declared (frozen, environment=test); render-sync.py has no built-in workspace; frozen mode deploys nothing without network
+  ✓ LegacyHost deploy target declared (frozen, environment=test); legacy-sync.py has no built-in workspace; frozen mode deploys nothing without network
   ✓ test-only: workflow_dispatch only (sha/purpose/confirm=test-only), deploy intent required, isolation preflight blocks production data before any deploy
   ✓ purpose gate (CLM-0635): one approved test-plan item, its services only; full=true never widens an item; FLEET is a separate approval; deploy mode needs isolation evidence
     ✓ deploy to the frozen legacy owner
@@ -93,28 +93,28 @@
     ✓ unknown mode
         caught by: mode 'auto' is not frozen|deploy
     ✓ built-in workspace default returns
-        caught by: render-sync.py hard-codes a workspace id
+        caught by: legacy-sync.py hard-codes a workspace id
     ✓ frozen check removed (would reach LegacyHost)
-        caught by: frozen render-sync.py did not skip cleanly: rc=1 refusing to deploy: LEGACY_HOST_DEPLOY_INTENT=test-only and a LEGACY_HOST_DEPLOY_PURPOSE (test-plan item) are required — LegacyHost is 
-    ✓ workflow stops using render-sync.py
-        caught by: render-deploy.yml does not run render-sync.py
+        caught by: frozen legacy-sync.py did not skip cleanly: rc=1 refusing to deploy: LEGACY_HOST_DEPLOY_INTENT=test-only and a LEGACY_HOST_DEPLOY_PURPOSE (test-plan item) are required — LegacyHost is 
+    ✓ workflow stops using legacy-sync.py
+        caught by: legacy-deploy.yml does not run legacy-sync.py
     ✓ target loses environment=test
         caught by: deploy-target.json must declare environment=test (LegacyHost is a test environment only — CLM-0632)
     ✓ target loses production_database_refs
         caught by: deploy-target.json must list production_database_refs (isolation rule)
     ✓ workflow regains a push trigger
-        caught by: render-deploy.yml must trigger on workflow_dispatch only (got ['push', 'workflow_dispatch'])
+        caught by: legacy-deploy.yml must trigger on workflow_dispatch only (got ['push', 'workflow_dispatch'])
     ✓ workflow gains a schedule
-        caught by: render-deploy.yml must trigger on workflow_dispatch only (got ['schedule', 'workflow_dispatch'])
+        caught by: legacy-deploy.yml must trigger on workflow_dispatch only (got ['schedule', 'workflow_dispatch'])
     ✓ workflow confirm gate removed
-        caught by: render-deploy.yml must gate on confirm=test-only and pass LEGACY_HOST_DEPLOY_INTENT
+        caught by: legacy-deploy.yml must gate on confirm=test-only and pass LEGACY_HOST_DEPLOY_INTENT
     ✓ workflow purpose optional
-        caught by: render-deploy.yml input purpose must be required
+        caught by: legacy-deploy.yml input purpose must be required
     ✓ workflow target defaults to the pushed commit
-        caught by: render-deploy.yml must not default the target to the pushed commit
-    ✓ render-sync accepts environment=production
-        caught by: render-sync.py starts in deploy mode with environment=production
-    ✓ render-sync deploy intent check removed
+        caught by: legacy-deploy.yml must not default the target to the pushed commit
+    ✓ legacy-sync accepts environment=production
+        caught by: legacy-sync.py starts in deploy mode with environment=production
+    ✓ legacy-sync deploy intent check removed
         caught by: N5 purpose blank: expected refusal «LEGACY_HOST_DEPLOY_PURPOSE» with 0 POST, got refused before any call (0 GET) — refusing to deploy: purpose '' is not an item of the approve
     ✓ isolation ignores production-named groups
         caught by: isolation_findings wrong for 'production-named group linked': []
@@ -155,11 +155,11 @@
     ✓ evidence check accepts a linked production group
         caught by: E12 another prod-named group is linked: deploy target loaded
     ✓ workflow purpose is free text
-        caught by: render-deploy.yml purpose must be a choice of exactly ['T1', 'T2', 'FLEET'] (got None)
+        caught by: legacy-deploy.yml purpose must be a choice of exactly ['T1', 'T2', 'FLEET'] (got None)
     ✓ workflow accepts full=true outside FLEET
-        caught by: render-deploy.yml must reject unknown purposes and full=true outside FLEET
+        caught by: legacy-deploy.yml must reject unknown purposes and full=true outside FLEET
     ✓ workflow accepts unknown purposes
-        caught by: render-deploy.yml must reject unknown purposes and full=true outside FLEET
+        caught by: legacy-deploy.yml must reject unknown purposes and full=true outside FLEET
     ✓ T2 register ignores the owner approval
         caught by: T2 local self-test failed: ✗ S12 register while T2 is not approved: preflight failed (1): bot.env: CUSTOMER_BOT_TOKEN missing or not a bot token | ✗ S12 register not refu
     ✓ T2 preflight accepts a remote database
@@ -169,7 +169,7 @@
     ✓ T2 preflight accepts reused service-auth keys
         caught by: T2 local self-test failed: ✗ S8 a reused (non-T2) service-auth key: [] | ✗ S8 a reused (non-T2) service-auth key: [] | ✗ T2 self-test: 15/16
     ✓ workflow options drift from the plan
-        caught by: render-deploy.yml purpose must be a choice of exactly ['T1', 'T2', 'FLEET'] (got ['T1', 'T2', 'T3', 'FLEET'])
+        caught by: legacy-deploy.yml purpose must be a choice of exactly ['T1', 'T2', 'FLEET'] (got ['T1', 'T2', 'T3', 'FLEET'])
   ✓ self-test: 42/42 mutations caught
 
 ── نشرُ LegacyHost الانتقائيُّ: الحيُّ ← المستهدَفُ (CLM-0626 · RISK-0068)
@@ -341,22 +341,22 @@
         caught by: H11 start script names a path outside its package — O2 = runtime-equivalent (runtime inputs identical between live 804b5720 and target (image bytes not compared: COPY . .)), want deploy
     ✓ CLM-0630 re-export check and module-name check both removed
         caught by: H7 fs reached through a literal dynamic import — audit on target: want 'outside a static import', got ["services/o2/src/config.ts: out-of-package path 'services/b/config.json' not covered by register
-    ✓ render-sync deploys every service
-        caught by: wiring — render-sync.py does not deploy only `deploy` decisions
-    ✓ render-sync reads the whole env list
-        caught by: wiring — render-sync.py must read WASLA_SERVICE by key, never the env-var list
-    ✓ render-sync skips the registry audit
-        caught by: wiring — render-sync.py does not audit the runtime-read registry against the target
-    ✓ render-sync drops why inputs were not derivable
-        caught by: wiring — render-sync.py does not record why inputs were not derivable
-    ✓ render-sync.json no longer states image bytes are not compared
-        caught by: wiring — render-sync.json (plan and result) must state that image bytes are not compared
-    ✓ plan-only render-sync.json drops the policy
-        caught by: wiring — render-sync.json (plan and result) must state that image bytes are not compared
+    ✓ legacy-sync deploys every service
+        caught by: wiring — legacy-sync.py does not deploy only `deploy` decisions
+    ✓ legacy-sync reads the whole env list
+        caught by: wiring — legacy-sync.py must read WASLA_SERVICE by key, never the env-var list
+    ✓ legacy-sync skips the registry audit
+        caught by: wiring — legacy-sync.py does not audit the runtime-read registry against the target
+    ✓ legacy-sync drops why inputs were not derivable
+        caught by: wiring — legacy-sync.py does not record why inputs were not derivable
+    ✓ legacy-sync.json no longer states image bytes are not compared
+        caught by: wiring — legacy-sync.json (plan and result) must state that image bytes are not compared
+    ✓ plan-only legacy-sync.json drops the policy
+        caught by: wiring — legacy-sync.json (plan and result) must state that image bytes are not compared
     ✓ workflow shallow clone
-        caught by: wiring — render-deploy.yml must fetch full history (fetch-depth: 0)
+        caught by: wiring — legacy-deploy.yml must fetch full history (fetch-depth: 0)
     ✓ workflow deploys on every push again
-        caught by: wiring — render-deploy.yml must not deploy on push/schedule/PR/workflow_run (LegacyHost is test-only — CLM-0632)
+        caught by: wiring — legacy-deploy.yml must not deploy on push/schedule/PR/workflow_run (LegacyHost is test-only — CLM-0632)
   ✓ self-test: 36/36 mutations caught
 
 ── مصادرُ مضيفاتِ LegacyHost وأدواتُ القديم (CLM-0502 · P5-9)

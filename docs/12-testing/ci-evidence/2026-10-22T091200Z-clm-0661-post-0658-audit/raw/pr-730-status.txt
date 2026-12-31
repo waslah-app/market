@@ -25,5 +25,5 @@ scripts/checks/validate-workflow-supply-chain.sh
 scripts/ci/test-verify-sbom-attestations-live.sh
 scripts/ci/test-verify-sbom-attestations.sh
 scripts/ci/verify-sbom-attestations.sh
-# render-deploy.yml trigger on main: workflow_dispatch only (no push/schedule) — a merge does not start a deploy by itself; deploy-target.json mode=frozen environment=test owner_id=null isolation_evidence=null
+# legacy-deploy.yml trigger on main: workflow_dispatch only (no push/schedule) — a merge does not start a deploy by itself; deploy-target.json mode=frozen environment=test owner_id=null isolation_evidence=null
 # verdict: HOLD. Approvals on c5480eb6 are review evidence, not owner authorization for INC-0007. The head is 102 commits behind main and conflicts (dirty); its checks are from 2026-10-17 on base 9d82ea2f, so none of them is evidence for a merge onto ac3af2a5.

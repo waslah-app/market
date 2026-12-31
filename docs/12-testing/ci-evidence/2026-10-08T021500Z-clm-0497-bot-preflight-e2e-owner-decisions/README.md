@@ -12,14 +12,14 @@ All values below are names, IDs, hosts or public bot IDs. No secret value is rec
 
 | Fact | Measured |
 |---|---|
-| Deploy path | `.github/workflows/render-deploy.yml` → `scripts/deploy/render-sync.py` → `POST /services/{id}/deploys` with `commitId=<sha>` (commit-pinned). LegacyHost auto-deploy is inert (repo linked by URL, CLM-0401). |
+| Deploy path | `.github/workflows/legacy-deploy.yml` → `scripts/deploy/legacy-sync.py` → `POST /services/{id}/deploys` with `commitId=<sha>` (commit-pinned). LegacyHost auto-deploy is inert (repo linked by URL, CLM-0401). |
 | Trigger filter | `push` to `main` with `paths-ignore: docs/**, **/*.md` + `workflow_dispatch` (default `sha` = workflow commit). |
 | Last non-docs commits after `93a4e33` | `60018e9` (CLM-0478) · `078ad9a` (#638). Every later commit is docs/md only → no push-triggered deploy. |
 | Bot deploy history | customer: `078ad9a` build_failed 2026-10-08T01:11:21Z (api) · `078ad9a` build_failed 10-06T09:50Z · `60018e9` build_failed 10-06T03:00Z · **`93a4e33` live 10-06T01:58Z**. driver/partner: same without the 10-08 attempt. Every failure event = `pipeline_minutes_exhausted`. |
 | 2026-10-08T01:11:21Z customer-bot attempt | `trigger=api`, not from this session (this session's LegacyHost calls were GET only). Actor not identifiable from the API. |
 | `078ad9a` vs `aab1796`/`69c6627` | `git diff 078ad9a <main> -- . ':(exclude)docs/**' ':(exclude)*.md'` = **empty**. |
 
-**Conclusion:** LegacyHost "picks" `078ad9a` because it is the last commit `render-deploy.yml` was triggered for (last non-docs change). A `workflow_dispatch` without `sha` would target current `main`, whose non-docs tree is identical to `078ad9a`; docs differ, and `COPY . .` copies docs into the image, so the image bytes are not identical even then.
+**Conclusion:** LegacyHost "picks" `078ad9a` because it is the last commit `legacy-deploy.yml` was triggered for (last non-docs change). A `workflow_dispatch` without `sha` would target current `main`, whose non-docs tree is identical to `078ad9a`; docs differ, and `COPY . .` copies docs into the image, so the image bytes are not identical even then.
 
 ### 1.2 `078ad9a` vs `93a4e33` — bot runtime/build inputs
 
@@ -102,7 +102,7 @@ Measured: last successful build durations 7–43 s per web service (21 services,
 | C. Wait for the monthly reset | $0 | builds stay disabled "for the remainder of the current month" ([build pipeline](https://legacy-host.invalid/docs/build-pipeline)) → expected 2026-11-01 (exact reset time not documented) | blocked ~24 days | blocked; RISK-0058/0060 reviews fall due first |
 | D. Manual restart without build | not stated whether it consumes minutes | immediate | **does not help**: same commit and same configuration as the running instance; env changes not incorporated ([deploys](https://legacy-host.invalid/docs/deploys)) | none |
 
-Note (no change made): `render-deploy.yml` deploys all 24 services on every non-docs push; at 500 min/month (Hobby) that pattern is what exhausted the minutes. Per-service filtering is a candidate follow-up.
+Note (no change made): `legacy-deploy.yml` deploys all 24 services on every non-docs push; at 500 min/month (Hobby) that pattern is what exhausted the minutes. Per-service filtering is a candidate follow-up.
 
 ---
 

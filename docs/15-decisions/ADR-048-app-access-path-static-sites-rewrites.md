@@ -70,6 +70,6 @@
 ## References
 
 - [LegacyHost — Static Site Redirects and Rewrites](https://legacy-host.invalid/docs/redirects-rewrites)
-- [render_static_site — Terraform provider](https://registry.terraform.io/providers/legacy-oss/legacy/latest/docs/resources/static_site)
+- [legacy_static_site — Terraform provider](https://registry.terraform.io/providers/legacy-oss/legacy/latest/docs/resources/static_site)
 - ADR-039 — LegacyHost Free experimental compute (سجلٌّ محذوف، D-OWN-DEPLOY)
 - [ADR-044/045/047 — معماريّات التطبيقاتِ الثلاثة](ADR-044-customer-mini-app-architecture.md)

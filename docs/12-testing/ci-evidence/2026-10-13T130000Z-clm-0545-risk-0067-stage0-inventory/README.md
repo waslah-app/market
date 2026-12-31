@@ -22,7 +22,7 @@
 | `buildPlan` | `starter` | — |
 | `runtime` | `docker` (Dockerfile في جذر المستودع) | — |
 
-**الجردُ الكاملُ من LegacyHost API (`render_inventory.json`):**
+**الجردُ الكاملُ من LegacyHost API (`legacy_inventory.json`):**
 
 | الخدمة | plan | numInstances | WASLA_PG_POOL_MAX (من env-vars) | healthCheckPath |
 |---|---|---|---|---|

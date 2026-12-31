@@ -246,7 +246,7 @@ These are atomic with the schema. If the schema commits, the seeds are committed
 
 - The schema is applied (tables, indexes, functions, triggers exist), but one or more services' `/health` or domain routes do not respond correctly.
 - **Do not drop tables.** Investigate the root cause:
-  - Is the service running the latest commit? (check `render-sync.py` output)
+  - Is the service running the latest commit? (check `legacy-sync.py` output)
   - Is `DATABASE_URL` correct on LegacyHost?
   - Are the service's runtime queries compatible with the applied schema?
 - If the issue is a code defect, fix the code, deploy, and re-run smoke tests.

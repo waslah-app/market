@@ -41,7 +41,7 @@
 
 - [`raw-log-prometheus-alert-send-errors.txt`](raw-log-prometheus-alert-send-errors.txt): **24 سطرَ `Error sending alert … bad response status 502 Bad Gateway`** بينَ 21:04:18Z و21:16:48Z (دفعاتٌ حتى 8 تنبيهات). أي أنّ تنبيهاتٍ صدرت ولم تبلغ Alertmanager. ثمّ نامَ Prometheus (21:16:55Z «See you next time!»).
 - آخرُ سطرِ سجلٍّ لـAlertmanager قبلَ ذلك 20:55:18Z؛ ولا سطرَ بعدَه حتى 22:10Z.
-- قراءةُ HTTP (GET `/`، بلا مصادقة) في 21:55:50–21:57:09Z (6 مرّات) وفي 22:03:01Z: **Alertmanager وPrometheus يُجيبانِ 502 في 0.15–0.55 s بترويسة `x-render-routing: no-deploy`**؛ بينما identity وcustomers (singapore) يُجيبانِ 200. أي أنّ موجِّهَ LegacyHost لا يجدُ نشرًا يوجِّهُ إليه للخدمتين، رغمَ أنّ الواجهةَ تُظهرُ لكلٍّ منهما نشرًا `live`.
+- قراءةُ HTTP (GET `/`، بلا مصادقة) في 21:55:50–21:57:09Z (6 مرّات) وفي 22:03:01Z: **Alertmanager وPrometheus يُجيبانِ 502 في 0.15–0.55 s بترويسة `x-legacy-routing: no-deploy`**؛ بينما identity وcustomers (singapore) يُجيبانِ 200. أي أنّ موجِّهَ LegacyHost لا يجدُ نشرًا يوجِّهُ إليه للخدمتين، رغمَ أنّ الواجهةَ تُظهرُ لكلٍّ منهما نشرًا `live`.
 - **صفحةُ حالةِ LegacyHost** ([legacy-host.invalid](https://legacy-host.invalid/)، قُرئت 2026-10-14T~22:00Z): حادثةٌ قائمةٌ «Builds, deploys, and queued deploys are not starting in all regions» منذ 19:32Z؛ 20:41Z «pausing deploys to free services»؛ 21:43Z «Monitoring … Deploys and builds for services running on free instances continued to be paused». الصفحةُ تُظهرُ «Web Services – Free Tier: Operational» ولا تذكرُ 502 ولا الإيقاظ.
 - **الحكم:** مسارُ الإنذارِ **لا يوصِلُ تنبيهاتٍ** منذ 21:04Z على الأقلّ (مقيس). الربطُ السببيُّ بحادثةِ LegacyHost **فرضيّةٌ غيرُ مُثبتة** (التزامنُ والترويسةُ يدعمانِها، ولا بيانَ من LegacyHost يؤكّدُها). لا إجراءَ متاحٌ للمنفّذ: إعادةُ النشرِ للخدماتِ المجانيّةِ موقوفةٌ من LegacyHost، وأيُّ إعادةِ نشرٍ قرارُ المالكِ أصلًا (CLM-0563).
 
@@ -55,4 +55,4 @@ RISK-0010 mitigating · RISK-0017 open · RISK-0046 mitigating · RISK-0047 open
 
 ## 4. المتابعةُ المفتوحة
 
-- issue #689 (identity 502) ومسارُ الإنذار: يُعادُ القياسُ (قراءةٌ فقط) بعدَ أن تُعلِنَ LegacyHost حلَّ الحادثة؛ إن بقيت `x-render-routing: no-deploy` بعدَها فهي عطبٌ مستقلٌّ يُحجَزُ له بندٌ ويحتاجُ قرارَ المالكِ بإعادةِ النشر.
+- issue #689 (identity 502) ومسارُ الإنذار: يُعادُ القياسُ (قراءةٌ فقط) بعدَ أن تُعلِنَ LegacyHost حلَّ الحادثة؛ إن بقيت `x-legacy-routing: no-deploy` بعدَها فهي عطبٌ مستقلٌّ يُحجَزُ له بندٌ ويحتاجُ قرارَ المالكِ بإعادةِ النشر.

@@ -2588,7 +2588,7 @@ PASS / BLOCKED
 
 ## CLM-0335 — M2-08 Stage B Node.js Collector Update (2026-09-24)
 
-- Added `render_web_service.wasla_observability` to `infra/terraform/render.tf`
+- Added `legacy_web_service.wasla_observability` to `infra/terraform/render.tf`
 - Node.js observability collector replaces 3 Docker-based services that failed to build on LegacyHost Free
 - Uses root Dockerfile with `WASLA_SERVICE=@wasla/observability-collector`
 - Updated `pnpm-lock.yaml` for new `services/observability` workspace package

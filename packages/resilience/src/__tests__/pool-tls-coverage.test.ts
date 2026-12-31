@@ -86,7 +86,7 @@ describe("the pinned Supabase CA ships with the checkout (RISK-0060, CLM-0455)",
   // plan run passed on an untracked file and the first workflow run failed on a
   // clean checkout. CI runs on a clean checkout, so this fails there if it recurs.
   const caPath = join(ROOT, "infra/tls/supabase-root-2021-ca.pem");
-  // CLM-0787: the pin moved from render-tls-activate.py (removed with the former hosting platform) to a sidecar file.
+  // CLM-0787: the pin moved from legacy-tls-activate.py (removed with the former hosting platform) to a sidecar file.
   const pinFile = readFileSync(join(ROOT, "infra/tls/supabase-root-2021-ca.pem.sha256"), "utf8");
 
   it("exists and its DER SHA-256 equals the hash pinned in supabase-root-2021-ca.pem.sha256", () => {

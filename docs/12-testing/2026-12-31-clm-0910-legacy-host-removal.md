@@ -11,7 +11,7 @@
 ## ما حُذف
 - **Terraform:**
   - `infra/terraform/render.tf` و`apps/` و`cron/` و`observability/`.
-  - مزوِّدُ `versions.tf`، و`render_service_urls`، ومتغيّراتُ المنطقةِ والخطّة.
+  - مزوِّدُ `versions.tf`، و`legacy_service_urls`، ومتغيّراتُ المنطقةِ والخطّة.
   - يبقى الهيكلُ المحايدُ الذي يحرسُه `validate-terraform-scaffold.sh` (PASS).
 - **`infra/legacy-host/`:** `deploy-target.json` و`host-sources.json`، و`app-rewrites.json` الذي نُقل (انظر أدناه).
 - **ملفُّ الـblueprint:** `services/observability/legacy-blueprint.yaml`.

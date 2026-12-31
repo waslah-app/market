@@ -45,7 +45,7 @@ paging:      wasla-prometheus, wasla-alertmanager (the legacy AM was already sus
 
 ## 5. Rollback (post-deletion)
 
-S12 has no LegacyHost-side rollback (recorded in CLM-0502 §11.7). Recovery path if ever needed: redeploy from `main` via `render-sync.py` (the 22 service definitions are the repo + API), re-register webhooks with the bot tokens. The Telegram webhook secrets and bot tokens are held by the owner; no secret was printed or stored during this execution.
+S12 has no LegacyHost-side rollback (recorded in CLM-0502 §11.7). Recovery path if ever needed: redeploy from `main` via `legacy-sync.py` (the 22 service definitions are the repo + API), re-register webhooks with the bot tokens. The Telegram webhook secrets and bot tokens are held by the owner; no secret was printed or stored during this execution.
 
 ## 6. Migration completeness (the owner's D-7 precondition)
 

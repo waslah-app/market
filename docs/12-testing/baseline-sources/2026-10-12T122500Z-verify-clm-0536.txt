@@ -36,7 +36,7 @@
   ✓ self-test: 10/10 mutations caught
 
 [1m── هدفُ نشرِ LegacyHost مُعلَنٌ (CLM-0501 · INC-0005)[0m
-  ✓ LegacyHost deploy target declared (deploy); render-sync.py has no built-in workspace; frozen mode deploys nothing without network
+  ✓ LegacyHost deploy target declared (deploy); legacy-sync.py has no built-in workspace; frozen mode deploys nothing without network
   ✓ self-test: 6/6 mutations caught
 
 [1m── مصادرُ مضيفاتِ LegacyHost وأدواتُ القديم (CLM-0502 · P5-9)[0m

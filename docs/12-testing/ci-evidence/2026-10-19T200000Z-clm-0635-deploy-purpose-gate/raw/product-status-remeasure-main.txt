@@ -30,7 +30,7 @@ bots/customer-bot/src/main.ts:17:void runBotApp(BOT, () => buildApp());
 (no match)
 ## D-06 escalated_community publisher in bots
 (no match)
-## render-deploy triggers
+## legacy-deploy triggers
 ['workflow_dispatch']
 ## deploy target
 frozen None test

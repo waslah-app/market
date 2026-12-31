@@ -59,7 +59,7 @@
 |---|---|
 | WASLA CI بعدَ الدمجِ | [Run 39070940926](https://github.com/skyosv10-art/wasla/actions/runs/39070940926) على `4ef4e19f` — `completed` · `success` · 41/41 وظيفةً |
 | Roadmap freshness بعدَ الدمجِ | [Run 39070940813](https://github.com/skyosv10-art/wasla/actions/runs/39070940813) على `4ef4e19f` — `completed` · `success` |
-| النشرُ | `render-deploy.yml` يشترطُ `push` إلى `main` مع `paths-ignore: docs/** · **/*.md` — تغييراتُ الشريحةِ كلُّها وثائقيةٌ (`git diff fd5303d7 4ef4e19f --name-only` = ROADMAP.md · docs/…) ⇒ **استُبعدَ المسارُ شرطًا لا صمتًا** — لا تشغيلَ ولا واجهةً حيّةً مطلوبةً |
+| النشرُ | `legacy-deploy.yml` يشترطُ `push` إلى `main` مع `paths-ignore: docs/** · **/*.md` — تغييراتُ الشريحةِ كلُّها وثائقيةٌ (`git diff fd5303d7 4ef4e19f --name-only` = ROADMAP.md · docs/…) ⇒ **استُبعدَ المسارُ شرطًا لا صمتًا** — لا تشغيلَ ولا واجهةً حيّةً مطلوبةً |
 
 **الانحرافانِ المسجَّلانِ (لا يُغطَّيان بأثرٍ رجعيٍّ):**
 1. نطاقُ حجزِ CLM-0594 وُسِّعَ بعدَ بدءِ الكتابةِ (أُضيف `REQUIREMENTS_REGISTRY.md` بعدَ إنشاءِ الدليلِ) — الحارسُ نجحَ **بعدَ التوسيعِ** لا قبلهُ (مخالفةُ WORK_CLAIM_RULE §6).

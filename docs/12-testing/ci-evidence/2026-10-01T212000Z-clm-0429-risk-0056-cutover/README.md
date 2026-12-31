@@ -52,7 +52,7 @@ The verifier requires each live deploy to BE the post-cutover deploy: 17/17. Dep
 - Artifact `db-backup-pre-migration-20261001T212122Z` (751,023 bytes, retained 90 days, expires 2026-12-30).
 
 ## 5. Old production `snlpxywskyqrjattbpgn`
-Kept, not deleted, no client sessions. Its final restore-verified backup is run 36884804585 (90 days). **Rollback path:** run `render-cutover.py` with the refs swapped and redeploy. This is not automated and is used only as a documented recovery step. Writes made on the new project after 21:20 UTC exist only there.
+Kept, not deleted, no client sessions. Its final restore-verified backup is run 36884804585 (90 days). **Rollback path:** run `legacy-cutover.py` with the refs swapped and redeploy. This is not automated and is used only as a documented recovery step. Writes made on the new project after 21:20 UTC exist only there.
 
 ## 6. Data old → new (precise)
 - 103 of the 111 common tables: same row count and same content hash.

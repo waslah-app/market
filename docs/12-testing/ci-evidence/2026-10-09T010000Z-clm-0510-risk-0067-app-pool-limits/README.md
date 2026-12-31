@@ -69,6 +69,6 @@ default): a value that re-creates the 170-demand worst case is refused, not bles
 - RISK-0067 is **not closed**: the register's closure condition is *"a load measurement shows no
   `EMAXCONNSESSION`"*. Code + tests merged ≠ production-proven. Status → `mitigating`.
 - No production change in this PR; the LegacyHost deploy of the merged commit is the pipeline's own
-  pinned `render-deploy` workflow (deploy target = Singapore workspace, per `deploy-target.json`).
+  pinned `legacy-deploy` workflow (deploy target = Singapore workspace, per `deploy-target.json`).
 - The production value of `WASLA_PG_POOL_MAX` (if the owner wants > 2) is an owner decision; the
   default needs no env var set anywhere.

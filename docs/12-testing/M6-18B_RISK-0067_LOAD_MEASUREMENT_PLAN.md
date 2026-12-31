@@ -25,7 +25,7 @@
 
 | البيئة | الوصول | الصلاحيّةُ للمعايرة |
 |---|---|---|
-| **قاعدةُ DR البديلة** | سرُّ Actions `DR_REPLACEMENT_DB_URL` (موجود، يستعملُهُ `dr-replacement-restore.yml` و`dr-render-cutover.yml`) | **المرشَّحُ الوحيدُ للمعايرة** على غيرِ الإنتاج. حجمُ تجمّعِهِ غيرُ مقيس |
+| **قاعدةُ DR البديلة** | سرُّ Actions `DR_REPLACEMENT_DB_URL` (موجود، يستعملُهُ `dr-replacement-restore.yml` و`dr-legacy-cutover.yml`) | **المرشَّحُ الوحيدُ للمعايرة** على غيرِ الإنتاج. حجمُ تجمّعِهِ غيرُ مقيس |
 | PostgreSQL محلّيٌّ في CI (مصفوفةُ db-integration) | متاح | يقيسُ سلوكَ `pg.Pool` وحدَه. **لا Supavisor**، فلا يُنتِجُ `EMAXCONNSESSION` أصلاً. لا يصلحُ دليلاً للإغلاق |
 | المشروعُ المتقاعد `snlpxywskyqrjattbpgn` | لا سلسلةَ اتصالٍ في الأسرار | غيرُ متاح |
 | بيئةُ staging على LegacyHost | لا توجد. والـharness (`packages/load-testing`) يتبعُ أسماءَ مضيفي المساحةِ القديمة (`LEGACY-ONLY`، CLM-0502) | غيرُ متاح دونَ تعديل |

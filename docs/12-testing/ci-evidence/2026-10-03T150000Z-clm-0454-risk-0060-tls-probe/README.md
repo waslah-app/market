@@ -15,7 +15,7 @@
 | Subject = Issuer | `C=US, ST=Delware, L=New Castle, O=Supabase Inc, CN=Supabase Root 2021 CA` (self-signed root) |
 | Validity | 2021-04-28 → **2031-04-26** |
 | SHA-256 (DER) | `807025ad50d4ed219d2c9c7d299c004f824eb00cf7f65afef607d07b72e6cafa` |
-| Stored | `infra/tls/supabase-root-2021-ca.pem` (public certificate, no secret). `render-tls-activate.py` refuses a file with any other hash. |
+| Stored | `infra/tls/supabase-root-2021-ca.pem` (public certificate, no secret). `legacy-tls-activate.py` refuses a file with any other hash. |
 
 ## 2. The chain the poolers serve (openssl, `-starttls postgres`)
 
@@ -37,7 +37,7 @@ the server reports the Supavisor → Postgres leg, not ours.
 
 ## 4. What this does not show
 
-- Production LegacyHost services still run `off`. Activation is `risk-0060-render-tls.yml` (CLM-0454).
+- Production LegacyHost services still run `off`. Activation is `risk-0060-legacy-tls.yml` (CLM-0454).
 - Supabase "Enforce SSL" is still off on production; plaintext is still accepted by the server.
 
 تم اتخاذ القرار بموجب التفويض الكتابي بتاريخ 2026-09-30 — "MASTER REPAIR & MERGE".

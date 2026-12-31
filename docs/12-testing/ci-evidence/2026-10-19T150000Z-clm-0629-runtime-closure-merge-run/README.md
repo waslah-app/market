@@ -6,7 +6,7 @@
 |---|---|
 | PR | #776 مدموجٌ `0cc964287162b27c0dd28060ffeff5e0fe94be7e` عبرَ `merge-on-approved-head.sh` (42/42 نجاحًا على الرأسِ `5e7d7854`) |
 | CI على main | WASLA CI 39203999652 — success |
-| LegacyHost | run 39203999638 — **FAIL** ([log](raw/render-deploy-39203999638.log) · render-sync.json (سجلٌّ محذوف، D-OWN-DEPLOY)) |
+| LegacyHost | run 39203999638 — **FAIL** ([log](raw/legacy-deploy-39203999638.log) · legacy-sync.json (سجلٌّ محذوف، D-OWN-DEPLOY)) |
 | السياسةُ في الملفِّ | `runtime-input equivalence (CLM-0628); image bytes not compared` |
 | السجلُّ | `runtime-read registry from target, audited on target` — أوّلُ تشغيلٍ بسجلِّ الهدفِ نفسِه |
 | الخطّةُ | deploy 1/24 (`wasla-customer-app`، حيٌّ `811341de`) · 23 `runtime-equivalent` (كلُّها حيّةٌ `811341de`) |

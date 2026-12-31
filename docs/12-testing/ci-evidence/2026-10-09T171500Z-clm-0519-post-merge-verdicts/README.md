@@ -8,7 +8,7 @@
 |---|---|---|
 | WASLA CI (على main بعد الدمج) | 37963835520 | **success** (7m54s) |
 | Roadmap freshness (main) | 37963835584 | **success** |
-| LegacyHost deploy (main → LegacyHost, commit-pinned `1db258a4`) | 37963835582 | **success** (2m28s؛ دليلُ النشرِ مُرفَع: `render-sync-1db258a4…zip`) |
+| LegacyHost deploy (main → LegacyHost, commit-pinned `1db258a4`) | 37963835582 | **success** (2m28s؛ دليلُ النشرِ مُرفَع: `legacy-sync-1db258a4…zip`) |
 
 ## ملاحظات
 

@@ -24,6 +24,12 @@ IND = re.compile("|".join([
     P + r"-env-fingerprint", r"validate-" + P + r"-", r"\btea-[a-z0-9]{16,}\b", r"\b" + P.capitalize() + r"\b",
     # R12-175: a literal legacy API key value, whatever variable holds it (the removed config guard's rule).
     r"\brnd_[A-Za-z0-9]{30,}\b",
+    # R12-177-01: the former platform's tool, workflow, guard and branch names (render-sync, render-deploy,
+    # dr-render-cutover, risk-0060-render-tls, x-render-routing …) and its inventory fields (render_name,
+    # TF_VAR_render_plan, render_web_service …), any case. Not indicators: k8s-render.sh, config_render,
+    # render-config-artifacts, "render-only" / "render-time" (the verb), WASLA_OBS_RENDER_ONLY.
+    r"(?i:(?<![a-z0-9])" + P + r"-(?!config-artifacts\b|only\b|time\b)[a-z0-9])",
+    r"(?i:(?<![a-z0-9])" + P + r"_(?:name|plan|web_service|static_site|service_urls|owner_id|inventory)\b)",
 ]))
 # R12-175: the tracked PATH is checked too, so a blueprint with neutral content is still caught.
 PATH_IND = re.compile(r"(?:^|/)" + P + r"\.ya?ml$|(?:^|/)infra/" + P + r"(?:/|$)|(?:^|/)validate-" + P + r"-|(?:^|/)" + P + r"_target\b")
@@ -79,6 +85,16 @@ mutate "dated historical record"          docs/12-testing/2026-01-01-old.md "${C
 mutate "CI evidence record"               docs/12-testing/ci-evidence/2026-01-01T000000Z-x/README.md "https://x.on${P}.com"
 mutate "task log entry"                   docs/16-progress/TASK_LOG.md "deployed on ${CAP}"
 mutate "old ADR"                          docs/15-decisions/ADR-001-x.md "${CAP} free plan"
+# R12-177-01: tool / workflow / inventory names of the former platform
+mutate "sync tool name"                   docs/16-progress/TASK_LOG.md "ran ${P}-sync apply"
+mutate "deploy workflow name"             docs/12-testing/2026-01-01-x.md ".github/workflows/${P}-deploy.yml"
+mutate "DR cutover workflow"              docs/15-decisions/ADR-001-x.md "dr-${P}-cutover dry run"
+mutate "TLS risk workflow"                docs/07-security/RISK_REGISTER.md "risk-0060-${P}-tls.yml"
+mutate "routing header"                   docs/12-testing/ci-evidence/x/README.md "x-${P}-routing: abc"
+mutate "branch name"                      ROADMAP.md                     "ops/clm-0787-remove-${P}-operational-paths"
+mutate "plan variable, any case"          docs/12-testing/2026-01-02-x.md "TF_VAR_${P}_plan=free"
+mutate "inventory field"                  docs/12-testing/ci-evidence/y/pool.json "{\\\"${P}_name\\\": \\\"x\\\"}"
+mutate "upper-case tool name"             docs/16-progress/TASK_LOG.md "$(printf '%s' "${UP}")-SYNC"
 # negative controls: the verb and template rendering are NOT indicators
 ok_control() {
   rm -rf "$T/c"; mkdir -p "$T/c/scripts/checks/lib" "$T/c/$(dirname "$1")"
@@ -90,5 +106,7 @@ ok_control apps/a.tsx          "root.${P}(<App/>); // ${P} the page"
 ok_control scripts/checks/x.py "from config_${P} import ${P}_env_example; WASLA_OBS_${UP}_ONLY=1"
 ok_control docs/12-testing/2026-01-01-old.md "LegacyHost deploy PASS at legacy-host.invalid (neutral placeholder, CLM-0917)"
 ok_control scripts/config/${P}-config-artifacts.py "# template ${P}ing, not the platform"
+ok_control docs/14-runbooks/DEPLOY_KUBERNETES.md "bash scripts/deploy/k8s-${P}.sh overlays/cloud/app; python3 scripts/config/${P}-config-artifacts.py"
+ok_control apps/b.tsx          "// read the live store, not the ${P}-time snapshot; ${P}-only mode; ${P}_env_example()"
 [ "$caught" -eq "$n" ] || exit 1
-echo "  ✓ self-test: $caught/$n mutations caught · 4 negative controls pass"
+echo "  ✓ self-test: $caught/$n mutations caught · 6 negative controls pass"

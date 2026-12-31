@@ -3,7 +3,7 @@
 - **Claim:** `CLM-0676` · **Work Item:** M6-18B (يبقى **Blocked**) · **الأساسُ المقيس:** main `7b7afa45348d654595145fc5c9b62e2f351c4af4`
 - **الخطر:** RISK-0068 · `sev:high` · `owner:@skyosv10-art (agent)` · `opened:2026-10-19` · `status:open` · `review:2026-10-26`.
 - **التكليف (المالك، 2026-10-24):** مراجعةٌ منفصلة؛ لا تمديدَ ولا إغلاقَ ولا تغييرَ شدّةٍ لمجرّدِ المراجعة. **قراءةٌ فقط:** لا نشرَ ولا dispatch ولا تعديلَ `deploy-target.json` ولا LegacyHost API ولا أسرار.
-- **الوصفُ في السجلّ:** دقائقُ خطِّ البناءِ في مساحةِ `tea-redacted` مستنفدةٌ (run 39186018063)؛ سببُ التكرارِ عولِجَ في الشفرة (CLM-0626/0628 نشرٌ انتقائيّ)؛ ثمّ **CLM-0632 (قرارُ المالك 2026-10-19): LegacyHost للاختباراتِ فقط، بلا إنفاق، والهدفُ `frozen`**. يُغلَقُ بتشغيلِ `render-deploy.yml` ناجحٍ مقيسٍ بعدَ العزل، أو بقرارِ المالك.
+- **الوصفُ في السجلّ:** دقائقُ خطِّ البناءِ في مساحةِ `tea-redacted` مستنفدةٌ (run 39186018063)؛ سببُ التكرارِ عولِجَ في الشفرة (CLM-0626/0628 نشرٌ انتقائيّ)؛ ثمّ **CLM-0632 (قرارُ المالك 2026-10-19): LegacyHost للاختباراتِ فقط، بلا إنفاق، والهدفُ `frozen`**. يُغلَقُ بتشغيلِ `legacy-deploy.yml` ناجحٍ مقيسٍ بعدَ العزل، أو بقرارِ المالك.
 
 ## إعادةُ القياس
 
@@ -16,9 +16,9 @@ bash docs/12-testing/ci-evidence/2026-10-24T110000Z-clm-0676-risk-0068-review/me
 
 | # | السؤال | النتيجة |
 |---|---|---|
-| B1 | محفّزاتُ `render-deploy.yml` | `workflow_dispatch` فقط — لا `push` ولا `schedule` |
+| B1 | محفّزاتُ `legacy-deploy.yml` | `workflow_dispatch` فقط — لا `push` ولا `schedule` |
 | B2 | هدفُ النشر (قراءة) | `mode: frozen` · `environment: test` · `isolation_evidence: null` · T1/T2/الأسطول غيرُ معتمَدة · آخرُ تعديلٍ `5ef51643` 2026-10-19 |
-| B3 | تشغيلاتُ `render-deploy.yml` | 98 تشغيلًا إجمالًا (96 push · 2 dispatch) · آخرُها 2026-10-19T07:25Z (39215840449، فشل) · **0 تشغيلٍ بعدَ التجميد** |
+| B3 | تشغيلاتُ `legacy-deploy.yml` | 98 تشغيلًا إجمالًا (96 push · 2 dispatch) · آخرُها 2026-10-19T07:25Z (39215840449، فشل) · **0 تشغيلٍ بعدَ التجميد** |
 | B4 | الحرّاسُ المحلّيّة | `validate-legacy-host-deploy-target` 38/38 طفرة · `validate-legacy-host-deploy-plan` 36/36 · `validate-legacy-host-config` ✓ · `validate-legacy-host-host-sources` 7/7 |
 | B5 | ضابطٌ سالب: إضافةُ `push` إلى المحفّزات | **مرفوضٌ** من `validate-legacy-host-deploy-target` ومن `validate-legacy-host-deploy-plan` (و`validate-workflow-supply-chain` لا يخصُّه — مقبول) |
 
@@ -39,4 +39,4 @@ bash docs/12-testing/ci-evidence/2026-10-24T110000Z-clm-0676-risk-0068-review/me
 - **رصيدُ دقائقِ البناءِ الحاليّ وموعدُ تجدّدِ الدورة:** غيرُ مقيس — يحتاجُ LegacyHost API ببياناتِ اعتمادٍ لم تُستعمل.
 - أنّ نشرًا يدويًّا (`workflow_dispatch`) سينجح: لم يُشغَّل، ولن يُشغَّلَ بلا إذن.
 
-**لم يتغيّر:** `deploy-target.json` · `render-deploy.yml` · أيُّ شيفرة · #730/INC-0007 HOLD · production_open=false · customer-bot→search محجوب · NO-GO · M6-18B Blocked.
+**لم يتغيّر:** `deploy-target.json` · `legacy-deploy.yml` · أيُّ شيفرة · #730/INC-0007 HOLD · production_open=false · customer-bot→search محجوب · NO-GO · M6-18B Blocked.
