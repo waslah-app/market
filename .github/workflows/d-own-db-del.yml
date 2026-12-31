@@ -177,6 +177,19 @@ jobs:
           [ -n "$EXPECTED_SCHEMAS" ] || { echo "::error::wipe needs expected_schemas (copy it from an inventory run)"; exit 1; }
           [ "$MEASURED" = "$EXPECTED_SCHEMAS" ] || { echo "::error::measured schemas differ from expected_schemas — refusing (stop gate)"; exit 1; }
 
+          # R12-173-14: DROP SCHEMA public also drops its ALTER DEFAULT PRIVILEGES entries (pg_default_acl),
+          # which the platform uses to grant new public objects to its API roles. They are captured here,
+          # as server-quoted statements (format %I), and replayed after public is recreated. Entries whose
+          # owner role this connection cannot act for are counted (they cannot be replayed by any SQL we run).
+          PUB_NS="(select oid from pg_namespace where nspname='public')"
+          DEFACL_SIG="select coalesce(string_agg(x, ',' order by x), '') from (select format('%s|%s|%s|%s|%s', d.defaclrole::regrole, d.defaclobjtype, case when a.grantee = 0 then 'PUBLIC' else a.grantee::regrole::text end, a.privilege_type, a.is_grantable) x from pg_default_acl d cross join lateral aclexplode(d.defaclacl) a where d.defaclnamespace = ${PUB_NS} and SCOPE) s"
+          sig() { q "${DEFACL_SIG/SCOPE/$1}"; }
+          CAN="pg_has_role(current_user, d.defaclrole, 'USAGE')"
+          DEFACL_BEFORE="$(sig "$CAN")" || { echo "::error::cannot read public default privileges"; exit 1; }
+          DEFACL_FOREIGN="$(q "select count(*) from pg_default_acl d cross join lateral aclexplode(d.defaclacl) a where d.defaclnamespace = ${PUB_NS} and not ${CAN}")" || exit 1
+          q "select format('alter default privileges for role %I in schema public grant %s on %s to %s%s;', r.rolname, a.privilege_type, case d.defaclobjtype when 'r' then 'tables' when 'S' then 'sequences' when 'f' then 'functions' when 'T' then 'types' end, case when a.grantee = 0 then 'public' else quote_ident(g.rolname) end, case when a.is_grantable then ' with grant option' else '' end) from pg_default_acl d join pg_roles r on r.oid = d.defaclrole cross join lateral aclexplode(d.defaclacl) a left join pg_roles g on g.oid = a.grantee where d.defaclnamespace = ${PUB_NS} and ${CAN} and d.defaclobjtype in ('r','S','f','T') order by 1" >"$RUNNER_TEMP/defacl.sql" || exit 1
+          echo "public default privileges: restorable=$(grep -c . "$RUNNER_TEMP/defacl.sql" || true) not_restorable_by_this_role=${DEFACL_FOREIGN}"
+
           echo "== wipe =="
           # R12-173-01: names are quoted by the server (format %I) inside one DO block — never
           # interpolated by the shell, so a crafted schema name cannot inject a second statement.
@@ -224,6 +237,13 @@ jobs:
             psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 -c "create schema public; grant usage on schema public to postgres, anon, authenticated, service_role; grant all on schema public to postgres, service_role;" >/dev/null 2>&1 \
               && echo "public: recreated empty" || echo "public: recreate refused"
           fi
+          # R12-173-14: replay the captured default privileges, then compare the signature.
+          if [ -s "$RUNNER_TEMP/defacl.sql" ]; then
+            psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 -1 -f "$RUNNER_TEMP/defacl.sql" >/dev/null 2>&1 \
+              && echo "public default privileges: replayed" || echo "public default privileges: replay refused"
+          fi
+          rm -f "$RUNNER_TEMP/defacl.sql"
+          DEFACL_AFTER="$(sig "$CAN" 2>/dev/null || echo unreadable)"
           TRUNC=refused
           if psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 -c "truncate auth.users cascade" >/dev/null 2>"$RUNNER_TEMP/err"; then
             TRUNC=ok; echo "truncate auth.users cascade: ok"
@@ -283,5 +303,7 @@ jobs:
           [ "$LEFT_LO" = "0" ] || { VERDICT=FAIL; WHY="${WHY} large_objects_left=${LEFT_LO}"; }
           [ "$AUDIT" != "refused" ] || { VERDICT=FAIL; WHY="${WHY} auth_audit_truncate=refused"; }
           [ "$LEFT_AUDIT" = "0" ] || { VERDICT=FAIL; WHY="${WHY} auth_audit_left=${LEFT_AUDIT}"; }
-          echo "WIPE_VERDICT=${VERDICT}${WHY:+ (${WHY# })} · auth.users=${LEFT_USERS} · auth.audit_log_entries=${LEFT_AUDIT} · large_objects=${LEFT_LO} · storage: counts only (files removed by project deletion)"
+          # R12-173-14: every default privilege this role could replay must be back, exactly.
+          [ "$DEFACL_AFTER" = "$DEFACL_BEFORE" ] || { VERDICT=FAIL; WHY="${WHY} public_default_privileges_not_restored"; }
+          echo "WIPE_VERDICT=${VERDICT}${WHY:+ (${WHY# })} · auth.users=${LEFT_USERS} · auth.audit_log_entries=${LEFT_AUDIT} · large_objects=${LEFT_LO} · public_default_privileges=$([ "$DEFACL_AFTER" = "$DEFACL_BEFORE" ] && echo restored || echo differ) (not_restorable_by_this_role=${DEFACL_FOREIGN}) · storage: counts only (files removed by project deletion)"
           [ "$VERDICT" = "PASS" ] || { echo "::error::WIPE_VERDICT=FAIL — data remains"; exit 1; }
