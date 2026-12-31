@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # 2026-12-31 — CLM-0907 — D-OWN-DB-DEL: سيرُ عملٍ مؤقّتٌ لجردِ قاعدةِ الإنتاجِ ومحوِها
 - **Work Item(s):** M6-18B — والحالةُ لا تتغيّرُ في هذا الطلب.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
@@ -18,6 +19,22 @@
 - **R12-173-04:** المخطّطاتُ المؤقّتةُ تُستثنى بتعبيرٍ مُرسًّى بدلَ LIKE. الإيجابُ الكاذبُ مُثبَتٌ قبلَ الإصلاح، ويُلتقطُ بعدَه (T4 في دليلِ الاختبار).
 - **R12-173-05:** الحذفُ يقتصرُ على المجموعةِ المؤكَّدة؛ إعادةُ قياسٍ داخلَ المعاملةِ تُجهضُ قبلَ أيِّ حذفٍ عندَ الاختلاف، والتسلسلُ بـ`quote_ident` (T5: قائمةٌ ملتبسةٌ وسباقٌ يُرفَضان، والموجبُ PASS).
 - **R12-173-06..09:** التشغيلُ للمالكِ وحدَه (actor وtriggering_actor)، والمرجعُ مربوطٌ بمضيفٍ معروفٍ لا باسمِ المستخدم، و`lo_unlink` للكائناتِ الكبيرةِ مع فحصِ بقاياها، وفشلٌ مغلقٌ عندَ رفضِ `truncate` أو حالةٍ لا تُقاس. وصُحِّحَ وصفُ السيرِ في `scripts/checks/validate-workflow-supply-chain.sh` (T6–T9).
+=======
+# 2026-12-31 — CLM-0906 — تصحيحٌ وثائقيّ: CORE عامّ (M8-02)
+- **Work Item(s):** M8-02 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** docs/m8-02-core-public
+- **Kind:** state-correction — LAUNCH_EXECUTION_BOARD M8-02 كان يصف CORE بأنه خاص، والمقيس (gh repo view waslah-app/core) أنه عام؛ يصحح سجل M8-02.
+- **النطاق:** docs/16-progress/LAUNCH_EXECUTION_BOARD.md · docs/16-progress/WORK_CLAIMS.md · docs/16-progress/TASK_LOG.md · ROADMAP.md.
+- **السبب (FACT):** `gh api repos/waslah-app/core --jq .visibility` = `public`، وصفُّ M8-02 يقولُ «CORE خاصٌّ بلا سرِّ سحب» (من CLM-0703، 2026-12-04). ملاحظةُ المراجعِ في تقرير المالك 11-5.
+- **الأثرُ على CI (FACT من `ci.yml`):** وظيفةُ `core-e2e` تسحبُ `waslah-app/core` عندَ `WASLA_CORE_SHA` بلا رمزٍ ولا سرّ، وتشغّلُ `core-client ⇄ real CORE (WASLA_CORE_IT_REQUIRED=1)`؛ و`core-e2e` فحصٌ إلزاميٌّ في قواعدِ main. فاختبارُ `core-client` أمامَ CORE حقيقيٍّ **يجري في CI**، والحدُّ المذكورُ قديم.
+- **التغيير:** إضافةُ جملةِ تصحيحٍ بعدَ النصِّ الأصليّ، بلا حذف.
+- **No-Test-Reason:** تصحيحٌ وثائقيٌّ بلا شيفرة.
+- **Risk(s):** none.
+- **Deployment:** none.
+- **Next:** مراجعةُ Code Owner.
+>>>>>>> origin/main
 ---
 # 2026-12-31 — CLM-0905 — js-yaml ^4.3.3 يغلقُ GHSA-2xrw-5p2q-h55j ويعيدُ main إلى الأخضر
 - **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
