@@ -150,6 +150,30 @@ jobs:
           # inventory, the drop loop and the leftover check (false WIPE_VERDICT=PASS).
           NONSYS="nspname NOT IN (${SYS}) AND nspname !~ '^pg_(toast_)?temp_[0-9]+\$'"
 
+          # R12-173-15: platform tables in the excluded schemas that hold data or keep running after the
+          # drops (pg_cron jobs, Vault secrets, pg_net queue/responses, Realtime messages, Auth sessions and
+          # tokens). Names are constants of this file. Each is counted (absent | <n> | unreadable), cleared
+          # in an isolated step, and must measure 0 (or absent) for a PASS. supabase_migrations: counts only.
+          PLAT="cron.job cron.job_run_details vault.secrets net.http_request_queue net._http_response realtime.messages auth.sessions auth.refresh_tokens auth.identities auth.flow_state auth.one_time_tokens"
+          declare -A KEY=([cron.job]=cron_jobs [cron.job_run_details]=cron_runs [vault.secrets]=vault [net.http_request_queue]=net_queue [net._http_response]=net_responses [realtime.messages]=realtime_messages [auth.sessions]=auth_sessions [auth.refresh_tokens]=auth_refresh_tokens [auth.identities]=auth_identities [auth.flow_state]=auth_flow_state [auth.one_time_tokens]=auth_one_time_tokens)
+          cnt() {
+            local e; e="$(q "select to_regclass('$1') is not null" 2>/dev/null)" || { echo unreadable; return 0; }
+            [ "$e" = t ] || { echo absent; return 0; }
+            q "select count(*) from $1" 2>/dev/null || echo unreadable
+          }
+          PLAT_REFUSED=""
+          clear_plat() {  # $1 table, then one or more statements tried in order until the table measures 0
+            local t="$1" c; shift
+            c="$(cnt "$t")"
+            [ "$c" = absent ] && { echo "clear ${t}: absent"; return 0; }
+            for sql in "$@"; do
+              [ "$c" = 0 ] && break
+              psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 -c "$sql" >/dev/null 2>"$RUNNER_TEMP/err" || true
+              rm -f "$RUNNER_TEMP/err"; c="$(cnt "$t")"
+            done
+            if [ "$c" = 0 ]; then echo "clear ${t}: ok"; else echo "clear ${t}: refused (left=${c})"; PLAT_REFUSED="${PLAT_REFUSED} ${KEY[$t]}_wipe=refused"; fi
+          }
+
           inventory() {
             echo "== inventory ($1) =="
             echo "database: $(q 'select current_database()')"
@@ -157,8 +181,8 @@ jobs:
             echo "databases_on_server (non-template): $(q 'select count(*) from pg_database where not datistemplate')"
             echo "non_system_schemas_count: $(q "select count(*) from pg_namespace where ${NONSYS}")"
             echo "non_system_schemas: $(q "select coalesce(string_agg(quote_ident(nspname), ',' order by nspname), '') from pg_namespace where ${NONSYS}")"
-            echo "tables (schema.table · approx_rows):"
-            q "select n.nspname||'.'||c.relname, greatest(c.reltuples,0)::bigint from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind in ('r','p') and n.${NONSYS} order by 1" | sed 's/^/  /'
+            echo "tables (schema.table · approx_rows; unknown = never analysed, not empty):"
+            q "select n.nspname||'.'||c.relname, case when c.reltuples < 0 then 'unknown' else c.reltuples::bigint::text end from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind in ('r','p') and n.${NONSYS} order by 1" | sed 's/^/  /'
             echo "tables_total: $(q "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind in ('r','p') and n.${NONSYS}")"
             echo "auth.users count: $(q 'select count(*) from auth.users' 2>/dev/null || echo 'not readable')"
           # R12-173-13: to_regclass first — a subquery on a missing relation fails at parse time.
@@ -168,6 +192,7 @@ jobs:
             echo "storage.objects count: $(q 'select count(*) from storage.objects' 2>/dev/null || echo 'not readable')"
             echo "storage.buckets count: $(q 'select count(*) from storage.buckets' 2>/dev/null || echo 'not readable')"
             echo "large_objects count: $(q 'select count(*) from pg_largeobject_metadata' 2>/dev/null || echo 'not readable')"
+            for t in $PLAT supabase_migrations.schema_migrations; do echo "${t} count: $(cnt "$t")"; done
           }
 
           inventory before
@@ -232,6 +257,9 @@ jobs:
           fi
           DROPS_REFUSED="$(grep -Eo 'WIPE drops ok=[0-9]+ refused=[0-9]+' "$RUNNER_TEMP/wipe" | sed -E 's/.*refused=//' || true)"
           rm -f "$RUNNER_TEMP/wipe"
+          # R12-173-15: stop scheduled jobs right after the stop gates have passed (an abort above changes nothing),
+          # so no job re-creates data while the rest is cleared.
+          clear_plat cron.job "select cron.unschedule(jobid) from cron.job" "delete from cron.job"
           # Recreate an empty public schema (Supabase expects it) with the platform's default grants.
           if q "select 1 from pg_namespace where nspname='public'" | grep -q 1; then echo "public: still present"; else
             psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 -c "create schema public; grant usage on schema public to postgres, anon, authenticated, service_role; grant all on schema public to postgres, service_role;" >/dev/null 2>&1 \
@@ -280,6 +308,15 @@ jobs:
           SQL
           grep -Eo 'WIPE large objects .*' "$RUNNER_TEMP/lo" || echo "WIPE large-object block did not run"
           rm -f "$RUNNER_TEMP/lo"
+          # R12-173-15: the remaining platform data (each step isolated; a refusal is counted).
+          clear_plat cron.job_run_details "truncate cron.job_run_details"
+          clear_plat net.http_request_queue "truncate net.http_request_queue"
+          clear_plat net._http_response "truncate net._http_response"
+          clear_plat realtime.messages "truncate realtime.messages"
+          clear_plat vault.secrets "delete from vault.secrets"
+          for t in auth.sessions auth.refresh_tokens auth.identities auth.flow_state auth.one_time_tokens; do
+            clear_plat "$t" "truncate $t cascade"
+          done
           # R12-173-03: storage is NOT deleted with SQL (that orphans the files in the object store).
           # Counts are printed by the inventory; files go with the project deletion (owner action).
           inventory after
@@ -303,7 +340,16 @@ jobs:
           [ "$LEFT_LO" = "0" ] || { VERDICT=FAIL; WHY="${WHY} large_objects_left=${LEFT_LO}"; }
           [ "$AUDIT" != "refused" ] || { VERDICT=FAIL; WHY="${WHY} auth_audit_truncate=refused"; }
           [ "$LEFT_AUDIT" = "0" ] || { VERDICT=FAIL; WHY="${WHY} auth_audit_left=${LEFT_AUDIT}"; }
+          # R12-173-15: every platform table must measure 0 (absent = nothing to clear); unreadable is a FAIL.
+          PLAT_LEFT=""
+          for t in $PLAT; do
+            c="$(cnt "$t")"
+            case "$c" in 0|absent) ;; *) VERDICT=FAIL; PLAT_LEFT="${PLAT_LEFT} ${KEY[$t]}_left=${c}";; esac
+          done
+          [ -z "$PLAT_REFUSED" ] || { VERDICT=FAIL; WHY="${WHY}${PLAT_REFUSED}"; }
+          WHY="${WHY}${PLAT_LEFT}"
+          MIGR="$(cnt supabase_migrations.schema_migrations)"
           # R12-173-14: every default privilege this role could replay must be back, exactly.
           [ "$DEFACL_AFTER" = "$DEFACL_BEFORE" ] || { VERDICT=FAIL; WHY="${WHY} public_default_privileges_not_restored"; }
-          echo "WIPE_VERDICT=${VERDICT}${WHY:+ (${WHY# })} · auth.users=${LEFT_USERS} · auth.audit_log_entries=${LEFT_AUDIT} · large_objects=${LEFT_LO} · public_default_privileges=$([ "$DEFACL_AFTER" = "$DEFACL_BEFORE" ] && echo restored || echo differ) (not_restorable_by_this_role=${DEFACL_FOREIGN}) · storage: counts only (files removed by project deletion)"
+          echo "WIPE_VERDICT=${VERDICT}${WHY:+ (${WHY# })} · auth.users=${LEFT_USERS} · auth.audit_log_entries=${LEFT_AUDIT} · large_objects=${LEFT_LO} · public_default_privileges=$([ "$DEFACL_AFTER" = "$DEFACL_BEFORE" ] && echo restored || echo differ) (not_restorable_by_this_role=${DEFACL_FOREIGN}) · platform_tables=$([ -z "$PLAT_LEFT" ] && echo empty || echo left) · supabase_migrations=${MIGR} (counts only) · storage: counts only (files removed by project deletion) · point-in-time at $(date -u +%Y-%m-%dT%H:%M:%SZ): Auth stays live, final closure is the project deletion (owner action)"
           [ "$VERDICT" = "PASS" ] || { echo "::error::WIPE_VERDICT=FAIL — data remains"; exit 1; }
