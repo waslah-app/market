@@ -88,6 +88,9 @@ for svc in expected:
         print(f"{svc}: base_url_env is not WASLA_TICK_BASE_URL_{svc.upper()}")
     if not str(j.get("schedule", "")).strip():
         print(f"{svc}: no schedule")
+    # R12-175: the per-job filter is part of the spec — without it runTicks hits all five routes.
+    if (j.get("env") or {}).get("WASLA_TICK_SERVICES") != svc:
+        print(f"{svc}: env.WASLA_TICK_SERVICES is not {svc}")
 sec = set(d.get("env_from_secrets", []))
 for k in ("WASLA_SERVICE_AUTH_KEYS", "WASLA_SERVICE_AUTH_ACTIVE_KID"):
     if k not in sec:
@@ -120,6 +123,8 @@ mutate "متغيّرُ عنوانٍ خاطئ" 'd["jobs"][1]["base_url_env"]="WAS
 mutate "حذفُ مفتاحِ الهويّة" 'd["env_from_secrets"]=["WASLA_SERVICE_AUTH_KEYS"]'
 mutate "مدخلٌ آخر" 'd["image_entry"]["WASLA_SERVICE"]="@wasla/other"'
 mutate "جدولٌ فارغ" 'd["jobs"][2]["schedule"]=""'
+mutate "وظيفةٌ بلا مرشِّحِ WASLA_TICK_SERVICES" 'd["jobs"][3].pop("env")'
+mutate "مرشِّحٌ يسمّي كلَّ الخدمات" 'd["jobs"][0]["env"]["WASLA_TICK_SERVICES"]="dispatch,negotiations,reputation,subscriptions,drivers"'
 [ "$caught" = "$total" ]
 check "اختبارٌ سلبيّ: ${caught}/${total} طفراتٍ مُلتقَطة" "$?"
 

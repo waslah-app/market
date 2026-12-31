@@ -38,7 +38,6 @@ scrape_configs:
 __SERVICE_TARGETS__
         labels:
           environment: __ENVIRONMENT__
-          platform: render
 
   # ── Prometheus self-monitoring ────────────────────────────────────────
   - job_name: "prometheus"

@@ -1,3 +1,23 @@
+# 2026-12-31 — CLM-0910 · CLM-0916 — R12-175: إغلاقُ ملاحظاتِ المراجعةِ العشر على P1-DEPLOY-B
+- **Work Item(s):** M6-20 — Cancelled (لا تتغيّر).
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** ops/clm-0910-legacy-host-removal
+- **الوحداتُ المعدَّلةُ والمضافة:** `.github/workflows/ci.yml` · `docs/12-testing/M4-02_GOLDEN_JOURNEYS.md` · `docs/12-testing/T2_LOCAL_WEBHOOK_PROCEDURE.md` · `docs/12-testing/2026-12-31-clm-0910-legacy-host-removal.md` · `docs/16-progress/WORK_CLAIMS.md` · `docs/16-progress/TASK_LOG.md` · `ROADMAP.md` · `infra/observability/prometheus.yml` · `infra/schedule/tick-jobs.json` · `infra/test-env/t2-approval.json` · `packages/golden-e2e/src/harness.ts` · `packages/incident-ops/src/harness.ts` · `packages/incident-ops/src/__tests__/incident-ops.test.ts` · `scripts/checks/lib/legacy-hosting-allowlist.txt` · `scripts/checks/validate-no-legacy-hosting.sh` · `scripts/checks/validate-observability-targets.sh` · `scripts/checks/validate-tick-scheduler.sh` · `scripts/test-env/t2_local.py` · `services/observability/src/index.ts`.
+- **التغيير:**
+  - أداةُ T2 أُعيدت محايدةً: الموافقةُ في `infra/test-env/t2-approval.json` (approved=false)، وأيُّ `*_URL` غيرِ محلّيٍّ مرفوض، وفحصُها الذاتيُّ (16) خطوةٌ في CI.
+  - قائمةُ السماحِ تسمّي الملفّاتِ التاريخيّةَ بأعيانِها بدلَ `docs/12-testing/*`، والحارسُ يلتقطُ معرّفاتِ الخدماتِ ومساراتِ الأصولِ القديمة.
+  - لا وسمَ `platform` في أهدافِ المراقبة، وحارسُها يمشي YAML بنيويًّا.
+  - كلُّ وظيفةِ نبضةٍ تحملُ `WASLA_TICK_SERVICES=<service>`، وإلّا أصابت المساراتِ الخمسة.
+  - خطواتُ التراجعِ في incident-ops تنفيذيّةٌ لكلِّ هدف (Compose بإعادةِ تثبيتِ البصمة، وKubernetes بـ`rollout undo`).
+  - golden staging يرفضُ قاعدةً بلا `WASLA_SERVICE_URL_TEMPLATE` صالح.
+- **Evidence:** `docs/12-testing/2026-12-31-clm-0910-legacy-host-removal.md` (قسم R12-175).
+- **No-Test-Reason:** —
+- **Tests:** t2_local self-test 16/16، وطفراتُ حارسِ الاستضافةِ 15/15 وضوابطُه 4، وطفراتُ أهدافِ المراقبةِ 15/15، وطفراتُ النبضةِ 8/8، وincident-ops vitest 10 (+2 skipped).
+- **Risk(s):** RISK-0077 → open (المالك) · لا خطرَ جديد.
+- **Deployment:** none.
+- **Next:** إعادةُ المراجعةِ من Code Owner، ثمّ دمجُ #175 في #176.
+---
 # 2026-12-31 — CLM-0910 — P1-DEPLOY-B: إزالةُ منصّةِ الاستضافةِ القديمةِ نهائيًّا (D-OWN-DEPLOY)
 - **Work Item(s):** M6-20 ⇒ Cancelled.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.

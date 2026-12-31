@@ -22,10 +22,16 @@ IND = re.compile("|".join([
     r"on" + P + r"\.com", r"\b" + P + r"\.com\b", P + r"-oss", r"(?<![A-Za-z0-9_])" + P.upper() + r"_[A-Z][A-Z_]*",
     P + r"-(?:oregon|singapore)", r"\b" + P + r"\.ya?ml\b", r"infra/" + P + r"\b", P + r"_target\b",
     P + r"-env-fingerprint", r"validate-" + P + r"-", r"\btea-[a-z0-9]{16,}\b", r"\b" + P.capitalize() + r"\b",
+    # R12-175: a literal legacy API key value, whatever variable holds it (the removed config guard's rule).
+    r"\brnd_[A-Za-z0-9]{30,}\b",
 ]))
+# R12-175: the tracked PATH is checked too, so a blueprint with neutral content is still caught.
+PATH_IND = re.compile(r"(?:^|/)" + P + r"\.ya?ml$|(?:^|/)infra/" + P + r"(?:/|$)|(?:^|/)validate-" + P + r"-|(?:^|/)" + P + r"_target\b")
 bad = []
 for f in files:
     if any(fnmatch.fnmatchcase(f, g) for g in allow): continue
+    if PATH_IND.search(f):
+        bad.append(f"{f}:path"); continue
     p = R / f
     if not p.is_file(): continue
     try: s = p.read_text(encoding="utf-8")
@@ -63,6 +69,11 @@ mutate "legacy directory"                 scripts/c.py                   "open('
 mutate "capitalised platform name"        docs/08-infrastructure/X.md    "Deploy on ${CAP} free plan."
 mutate "workspace id"                     infra/a.json                   "{\"owner\": \"tea-abcdefghijklmnop12\"}"
 mutate "live doc not on the allowlist"    docs/14-runbooks/NEW.md        "${CAP} dashboard"
+mutate "blueprint path, neutral content"  ${P}.yaml                      "services: []"
+mutate "blueprint path in a subdirectory" services/observability/${P}.yml "services: []"
+mutate "legacy directory path"            infra/${P}/x.json              "{}"
+mutate "legacy API key value"             scripts/ops/c.sh               "KEY=rnd_$(printf 'A%.0s' $(seq 1 32))"
+mutate "active testing procedure"         docs/12-testing/NEW_PROCEDURE.md "Deploy on ${CAP}."
 # negative controls: the verb and template rendering are NOT indicators
 ok_control() {
   rm -rf "$T/c"; mkdir -p "$T/c/scripts/checks/lib" "$T/c/$(dirname "$1")"
@@ -72,6 +83,7 @@ ok_control() {
 }
 ok_control apps/a.tsx          "root.${P}(<App/>); // ${P} the page"
 ok_control scripts/checks/x.py "from config_${P} import ${P}_env_example; WASLA_OBS_${UP}_ONLY=1"
-ok_control docs/12-testing/old.md "${CAP} deploy PASS (historical evidence)"
+ok_control docs/12-testing/2026-01-01-old.md "${CAP} deploy PASS (historical evidence)"
+ok_control scripts/config/${P}-config-artifacts.py "# template ${P}ing, not the platform"
 [ "$caught" -eq "$n" ] || exit 1
-echo "  ✓ self-test: $caught/$n mutations caught · 3 negative controls pass"
+echo "  ✓ self-test: $caught/$n mutations caught · 4 negative controls pass"

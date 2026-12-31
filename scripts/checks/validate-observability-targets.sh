@@ -25,11 +25,33 @@ import os, re, shutil, subprocess, sys, tempfile, yaml
 # Any absolute host (scheme://name.tld or a bare name.tld of a public/reserved TLD) — provider-neutral (CLM-0910).
 HOST = re.compile(r"https?://[a-z0-9.-]+\.[a-z]{2,}|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|io|dev|app|cloud|sa|invalid)\b")
 
+# R12-175: a bare host[:port] of ANY suffix, as a whole YAML string value (no fixed TLD list).
+BARE = re.compile(r"^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z][a-z0-9-]*[a-z0-9](?::\d+)?$", re.I)
+FILE_EXT = {"yml", "yaml", "json", "rules", "txt", "pem", "crt", "key"}
+LOCAL = re.compile(r"^(?:localhost|127\.0\.0\.1|\[::1\]):(?:\d+|__PORT__)$")
+
+def template_strings(tpl):
+    """Every string value of the template, placeholders substituted with host-free stand-ins."""
+    y = yaml.safe_load(tpl.replace("__ALERTING__", "  alertmanagers: []").replace("__SERVICE_TARGETS__", "")
+                          .replace("__ENVIRONMENT__", "env").replace("__PORT__", "9090"))
+    out = []
+    def walk(v):
+        if isinstance(v, dict): [walk(x) for x in v.values()]
+        elif isinstance(v, list): [walk(x) for x in v]
+        elif isinstance(v, str): out.append(v)
+    walk(y); return out
+
 def check(root):
     errs = []
     obs = os.path.join(root, "infra/observability")
     tpl = open(os.path.join(obs, "prometheus.yml")).read()
     if HOST.search(tpl): errs.append("prometheus.yml template contains a hostname")
+    try:
+        for v in template_strings(tpl):
+            if "/" in v or LOCAL.match(v) or v.rsplit(".", 1)[-1].lower() in FILE_EXT: continue
+            if BARE.match(v): errs.append(f"prometheus.yml template contains a bare host ({len(v)} chars)"); break
+    except yaml.YAMLError: errs.append("prometheus.yml template is not valid YAML after placeholder substitution")
+    if re.search(r"^\s*platform:", tpl, re.M): errs.append("prometheus.yml template carries a platform label (CLM-0910)")
     cfg = open(os.path.join(root, "services/observability/src/config.ts")).read()
     if HOST.search(cfg): errs.append("services/observability/src/config.ts contains a hostname")
     if not re.search(r"^COPY targets/ /etc/prometheus/targets/$", open(os.path.join(obs, "Dockerfile.prometheus")).read(), re.M):
@@ -133,6 +155,9 @@ second_owner = _two_owners if _need >= 1 and len(none_files) >= _need else None
 cases = [
     ("second paging owner", second_owner),
     ("hostname in template", edit("infra/observability/prometheus.yml", "__SERVICE_TARGETS__", '          - "orders.example.com"')),
+    ("bare host with an unlisted suffix in a non-service scrape", edit("infra/observability/prometheus.yml", '          - "localhost:__PORT__"', '          - "localhost:__PORT__"\n  - job_name: "x"\n    static_configs:\n      - targets: ["api.example.uk:443"]')),
+    ("bare host in a hard-coded alerting block", edit("infra/observability/prometheus.yml", "alerting:\n__ALERTING__", "alerting:\n  alertmanagers:\n    - static_configs:\n        - targets: [\"am.example.museum\"]")),
+    ("platform label returns", edit("infra/observability/prometheus.yml", "          environment: __ENVIRONMENT__\n", "          environment: __ENVIRONMENT__\n          platform: legacy\n")),
     ("hostname in collector", edit("services/observability/src/config.ts", "const ENV_NAME", "const X = 'https://orders.example.com';\nconst ENV_NAME")),
     ("new env scrapes a retired host", edit(SG, sg_host, "https://audit.retired.invalid")),
     ("service set differs", edit(SG, "service wasla-audit ", "service wasla-audit2 ")),
