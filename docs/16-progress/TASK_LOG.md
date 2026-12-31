@@ -29,7 +29,7 @@
   - تحديثُ مسارات: `docs/14-runbooks/DB_BACKUP_SECRETS.md` · `docs/08-infrastructure/LOCAL_HOSTING.md` (G8 مُغلَقة) · `docs/08-infrastructure/HA_CAPACITY_DR.md` · `docs/08-infrastructure/FRESH_INFRASTRUCTURE_AND_DR_DESIGN.md` · `docs/00-rules/SECURITY_RULES.md` · `docs/00-rules/VERIFY_COMMAND.md` · `docs/15-decisions/ADR-079-local-hosting-compose-bundle.md`.
 - **المحذوف:** infra/kubernetes/.gitkeep · .github/workflows/local-stack.yml (أُعيدَت تسميتُه) · infra/local (نُقل).
 - **Evidence:** `docs/12-testing/2026-12-31-clm-0911-portable-deploy.md`.
-- **No-Test-Reason:** —
+- **No-Test-Reason:** التغييرُ في `services/search/src/http/server.ts` و`services/delivery/src/http/server.ts` هو معالجُ SIGTERM في جذرِ التركيب (`main`)، وهذا لا يُستورَدُ في اختبارِ وحدة. يُقاسُ على الحاويةِ الحقيقيّةِ في `deploy-compose-smoke` (خروج 0 عندَ stop) و`deploy-k8s-smoke` (الحذفُ قبلَ المهلة). وتغييراتُ البنيةِ والأدواتِ تحرسُها طفراتُ الحرّاسِ الذاتيّة.
 - **Tests:**
   - محليًّا: K1–K9 16/16، وأهدافُ المراقبة 14/14، وPrometheus 3.5.0 حقيقيٌّ يكتشفُ 15 هدفًا عبرَ file_sd، والمثبِّتات 17/17.
   - وفي CI: deploy-compose-smoke وdeploy-k8s-smoke على رأسِ الطلب.
