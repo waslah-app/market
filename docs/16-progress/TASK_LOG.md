@@ -1,3 +1,16 @@
+# 2026-12-31 — CLM-0907 — D-OWN-DB-DEL: سيرُ عملٍ مؤقّتٌ لجردِ قاعدةِ الإنتاجِ ومحوِها
+- **Work Item(s):** M6-18B — والحالةُ لا تتغيّرُ في هذا الطلب.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** ops/clm-0907-d-own-db-del
+- **النطاق:** .github/workflows/d-own-db-del.yml · scripts/checks/validate-workflow-supply-chain.sh · docs/12-testing/2026-12-31-clm-0907-d-own-db-del.md · docs/16-progress/ · ROADMAP.md.
+- **السبب:** قرارُ المالكِ D-OWN-DB-DEL (2026-12-31 08:10 +03) بمحوِ القاعدةِ التي يشيرُ إليها `SUPABASE_DB_URL`، ثم حذفِ المشروعِ إن أمكن، ثم حذفِ الأسرار. قيمةُ السرِّ لا تُقرأُ إلا داخلَ سيرِ عمل، وmarket عامّ.
+- **التغيير:** `d-own-db-del.yml` (dispatch، main، `confirm=D-OWN-DB-DEL`، `permissions: {}`، بلا أثر). `inventory` يطبعُ أعدادًا وأسماءً فقط. `wipe` يرفضُ ما لم يكن المرجعُ `ppixaauyqoykrogwdxtv` وما لم تطابقْ المخطّطاتُ المقيسةُ `expected_schemas`. وإعلانُهُ في جردِ `validate-workflow-supply-chain.sh`.
+- **Evidence:** `docs/12-testing/2026-12-31-clm-0907-d-own-db-del.md`: تشغيلُ نصِّ الخطوةِ على PostgreSQL 18 مؤقّت، وضابطانِ سالبانِ (مخطّطاتٌ غيرُ مطابقة، ومرجعٌ آخر) يرفضانِ قبلَ أيِّ حذف، ومحوٌ موجبٌ يتركُ `tables_total: 0`. ومحليًّا: `validate-workflow-supply-chain.sh` و`validate-install-steps-no-secrets.py` و`download-hash-check.py` و`scan-secrets.sh` PASS.
+- **Risk(s):** المحوُ نهائيٌّ بعدَ حذفِ النسخ (D-OWN-F001)، وهو قرارُ المالك. المخاطرُ المتعلّقةُ تُحدَّثُ في طلبِ إزالةِ آليّةِ النسخ (D-OWN-BKP-SCOPE).
+- **Deployment:** none — لا يجري إلا بتشغيلٍ يدويٍّ بعدَ الدمج.
+- **Next:** مراجعةُ Code Owner على الرأس، ثم `inventory`، ثم `wipe`، ثم طلبٌ يحذفُ السيرَ والأسرار.
+---
 # 2026-12-31 — CLM-0905 — js-yaml ^4.3.3 يغلقُ GHSA-2xrw-5p2q-h55j ويعيدُ main إلى الأخضر
 - **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.

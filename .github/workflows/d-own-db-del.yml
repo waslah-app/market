@@ -1,0 +1,164 @@
+name: D-OWN-DB-DEL — inventory / wipe of the database behind SUPABASE_DB_URL (temporary)
+
+# CLM-0907 · owner decision D-OWN-DB-DEL (2026-12-31 08:10 +03):
+#   «عليه ان يقوم بحذف قاعدة البيانات عبر التوكن واذا استطاع عليه ان يحذف قاعدة
+#    البيانات نفسها ثم يزيل الاسرار من المستودعات»
+# Backups were deleted first (D-OWN-F001), so `wipe` is FINAL — no restore exists.
+#
+# This repository is PUBLIC: run logs are world-readable. Therefore:
+#   * the connection string, host, user and password are masked and never printed;
+#   * only counts, schema names, table names and approximate row counts are printed —
+#     never a row value, a user name or an e-mail;
+#   * no artifact is uploaded; no repository write (`permissions: {}`).
+#
+# Gates (all fail closed):
+#   1. workflow_dispatch only, ref = refs/heads/main, `confirm` = D-OWN-DB-DEL.
+#   2. The project ref parsed from the secret must equal the production ref of record
+#      (ppixaauyqoykrogwdxtv — already public in RISK_REGISTER/RISK-0060). Anything
+#      else ⇒ refuse (the stop gate of the directive: "the secret points elsewhere").
+#   3. `wipe` re-measures the non-system schemas and refuses unless the sorted,
+#      comma-separated list equals the `expected_schemas` input typed by a human
+#      after reading an `inventory` run. An unknown schema ⇒ no wipe.
+#
+# Temporary: removed by a follow-up PR right after the wipe (directive round 12 (2), item 2.6).
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "inventory (read-only, counts) or wipe (irreversible)"
+        type: choice
+        options: [inventory, wipe]
+        default: inventory
+        required: true
+      confirm:
+        description: "Type exactly: D-OWN-DB-DEL"
+        type: string
+        required: true
+      expected_schemas:
+        description: "wipe only — the exact sorted comma list of non-system schemas printed by inventory"
+        type: string
+        required: false
+        default: ""
+
+permissions: {}
+
+concurrency:
+  group: d-own-db-del
+  cancel-in-progress: false
+
+jobs:
+  run:
+    name: D-OWN-DB-DEL (${{ inputs.mode }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Refuse anything but a typed confirmation on main
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          set -euo pipefail
+          [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "::error::ref $GITHUB_REF is not refs/heads/main"; exit 1; }
+          [ "$CONFIRM" = "D-OWN-DB-DEL" ] || { echo "::error::confirm must be exactly D-OWN-DB-DEL"; exit 1; }
+
+      - name: Ensure psql (no secret in this step)
+        run: |
+          set -euo pipefail
+          command -v psql >/dev/null 2>&1 || { sudo apt-get update -q && sudo apt-get install -y -q postgresql-client; }
+          psql --version
+
+      - name: Inventory, then (wipe only) drop — counts and names only
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          MODE: ${{ inputs.mode }}
+          EXPECTED_SCHEMAS: ${{ inputs.expected_schemas }}
+          EXPECTED_REF: ppixaauyqoykrogwdxtv
+        run: |
+          set -euo pipefail
+          [ -n "${SUPABASE_DB_URL:-}" ] || { echo "::error::SUPABASE_DB_URL is empty"; exit 1; }
+          echo "::add-mask::${SUPABASE_DB_URL}"
+          # Mask every component before anything else can echo it.
+          python3 - <<'PY' > "$RUNNER_TEMP/mask.txt"
+          import os, urllib.parse
+          p = urllib.parse.urlparse(os.environ["SUPABASE_DB_URL"])
+          for v in (p.hostname, p.username, urllib.parse.unquote(p.username or ""), p.password,
+                    urllib.parse.unquote(p.password or "")):
+              if v:
+                  print(f"::add-mask::{v}")
+          PY
+          cat "$RUNNER_TEMP/mask.txt"; rm -f "$RUNNER_TEMP/mask.txt"
+          REF_OK="$(python3 - <<'PY'
+          import os, re, urllib.parse
+          p = urllib.parse.urlparse(os.environ["SUPABASE_DB_URL"])
+          user = urllib.parse.unquote(p.username or "")
+          host = p.hostname or ""
+          m = re.search(r"postgres\.([a-z0-9]{20})", user) or re.match(r"(?:db\.)?([a-z0-9]{20})\.supabase\.co$", host)
+          print("yes" if m and m.group(1) == os.environ["EXPECTED_REF"] else "no")
+          PY
+          )"
+          echo "target is the production ref of record: ${REF_OK}"
+          [ "$REF_OK" = "yes" ] || { echo "::error::the secret does not point to the expected project — refusing (stop gate)"; exit 1; }
+
+          command -v psql >/dev/null 2>&1 || { echo "::error::psql missing"; exit 1; }
+          export PGSSLMODE=require PGCONNECT_TIMEOUT=20
+          # psql stderr may name the host or an IP — never let it reach the public log.
+          q() {
+            local out rc=0
+            out="$(psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -t -A -F $'\t' -c "$1" 2>"$RUNNER_TEMP/qerr")" || rc=$?
+            if [ "$rc" -ne 0 ]; then
+              echo "query failed: $(grep -Eo 'permission denied|does not exist|timeout|authentication failed|SSL|could not connect' "$RUNNER_TEMP/qerr" | head -1 || echo error)" >&2
+              rm -f "$RUNNER_TEMP/qerr"; return "$rc"
+            fi
+            rm -f "$RUNNER_TEMP/qerr"; printf '%s\n' "$out"
+          }
+          q 'select 1' >/dev/null || { echo "::error::cannot connect (details withheld: public log)"; exit 1; }
+
+          # Supabase / PostgreSQL platform schemas — never dropped, never counted as "ours".
+          SYS="'pg_catalog','information_schema','pg_toast','auth','storage','extensions','graphql','graphql_public','realtime','_realtime','supabase_functions','supabase_migrations','vault','pgsodium','pgsodium_masks','net','cron','pgbouncer','_analytics','pgtle','topology','tiger','tiger_data'"
+          NONSYS="nspname NOT IN (${SYS}) AND nspname NOT LIKE 'pg_temp_%' AND nspname NOT LIKE 'pg_toast_temp_%'"
+
+          inventory() {
+            echo "== inventory ($1) =="
+            echo "database: $(q 'select current_database()')"
+            echo "server_version: $(q 'show server_version')"
+            echo "databases_on_server (non-template): $(q 'select count(*) from pg_database where not datistemplate')"
+            echo "non_system_schemas_count: $(q "select count(*) from pg_namespace where ${NONSYS}")"
+            echo "non_system_schemas: $(q "select coalesce(string_agg(nspname, ',' order by nspname), '') from pg_namespace where ${NONSYS}")"
+            echo "tables (schema.table · approx_rows):"
+            q "select n.nspname||'.'||c.relname, greatest(c.reltuples,0)::bigint from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind in ('r','p') and n.${NONSYS} order by 1" | sed 's/^/  /'
+            echo "tables_total: $(q "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind in ('r','p') and n.${NONSYS}")"
+            echo "auth.users count: $(q 'select count(*) from auth.users' 2>/dev/null || echo 'not readable')"
+            echo "storage.objects count: $(q 'select count(*) from storage.objects' 2>/dev/null || echo 'not readable')"
+            echo "storage.buckets count: $(q 'select count(*) from storage.buckets' 2>/dev/null || echo 'not readable')"
+          }
+
+          inventory before
+          [ "$MODE" = "wipe" ] || { echo "mode=inventory — nothing changed."; exit 0; }
+
+          MEASURED="$(q "select coalesce(string_agg(nspname, ',' order by nspname), '') from pg_namespace where ${NONSYS}")"
+          [ -n "$EXPECTED_SCHEMAS" ] || { echo "::error::wipe needs expected_schemas (copy it from an inventory run)"; exit 1; }
+          [ "$MEASURED" = "$EXPECTED_SCHEMAS" ] || { echo "::error::measured schemas differ from expected_schemas — refusing (stop gate)"; exit 1; }
+
+          echo "== wipe =="
+          IFS=',' read -r -a SCHEMAS <<< "$MEASURED"
+          for s in "${SCHEMAS[@]}"; do
+            if psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 -c "drop schema \"${s}\" cascade" >/dev/null 2>"$RUNNER_TEMP/err"; then
+              echo "drop schema ${s}: ok"
+            else
+              echo "drop schema ${s}: refused ($(grep -Eo 'permission denied|must be owner|does not exist|cannot drop' "$RUNNER_TEMP/err" | head -1 || echo error))"
+            fi
+          done
+          # Recreate an empty public schema (Supabase expects it to exist) with the platform's default grants.
+          if q "select 1 from pg_namespace where nspname='public'" | grep -q 1; then echo "public: still present"; else
+            psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 -c "create schema public; grant usage on schema public to postgres, anon, authenticated, service_role; grant all on schema public to postgres, service_role;" >/dev/null 2>&1 \
+              && echo "public: recreated empty" || echo "public: recreate refused"
+          fi
+          for stmt in "truncate auth.users cascade" "delete from storage.objects" "delete from storage.buckets"; do
+            if psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 -c "$stmt" >/dev/null 2>"$RUNNER_TEMP/err"; then
+              echo "${stmt}: ok"
+            else
+              echo "${stmt}: refused ($(grep -Eo 'permission denied|must be owner|does not exist' "$RUNNER_TEMP/err" | head -1 || echo error))"
+            fi
+          done
+          rm -f "$RUNNER_TEMP/err"
+          inventory after
