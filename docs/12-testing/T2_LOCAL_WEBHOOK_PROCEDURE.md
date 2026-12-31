@@ -1,7 +1,7 @@
 # T2 — Webhook Telegram إلى بوتِ العميلِ محلّيًّا، بلا منصّةِ استضافة (CLM-0635 · CLM-0910)
 
 > **الحالة:** إجراءٌ جاهزٌ وفحوصُه آليّةٌ — **لا يُنفَّذُ الشقُّ الذي يلمسُ Telegram** (`register` · `info`) قبلَ أن يعتمدَ المالكُ البندَ T2 صراحةً (`test_plan_items.T2.approved=true` + `approval` في `infra/test-env/t2-approval.json` بـPR مُراجَعٍ). الأداةُ ترفضُ قبلَ ذلك ولا ترسلُ شيئًا.
-> **الأداة:** [`scripts/test-env/t2_local.py`](../../scripts/test-env/t2_local.py) · فحصُها الذاتيُّ (16 حالةً، بلا شبكة) خطوةٌ في وظيفةِ `repo-structure` المُلزِمة في `.github/workflows/ci.yml` (CLM-0910).
+> **الأداة:** [`scripts/test-env/t2_local.py`](../../scripts/test-env/t2_local.py) · فحصُها الذاتيُّ (19 حالةً، بلا شبكة) خطوةٌ في وظيفةِ `repo-structure` المُلزِمة في `.github/workflows/ci.yml` (CLM-0910).
 > **T1 مؤجَّلٌ** حتى يُوصَلَ `buildAppWithEdge` في `bots/customer-bot/src/main.ts` ويُصحَّحَ `allowlistUrl` وتنجحَ اختباراتُهما.
 > **تحديثٌ مؤرَّخٌ (CLM-0691 · 2026-10-25):** وصَلَ الترطيبُ (وحدةُ D6) وقُيِسَ بالحارسِ 29 (`validate-edge-wiring.sh` وطفراتُه M1–M4)، و`allowlistUrl` كانَ قد أُصلِحَ في CLM-0662 (#809). المتبقي لاعتمادِ T1 قرارُ المالكِ (`approved=false` + `approval=null`) وقياسٌ من البيئةِ الحيّةِ — لا اختبارٌ محلّيٌّ بديلٌ عنها.
 
@@ -46,7 +46,7 @@ cloudflared tunnel --url http://127.0.0.1:18083
 python3 scripts/test-env/t2_local.py probe https://<random>.trycloudflare.com ~/.wasla-t2
 
 # ── يتوقّفُ هنا حتى اعتمادِ T2 ──
-# 8) تسجيلُ Webhook (يرفضُ ما لم يُعتمَدْ T2 ويَنجحِ الفحصُ ويكنِ العنوانُ https نفقًا لا localhost)
+# 8) تسجيلُ Webhook (يرفضُ ما لم يُعتمَدْ T2 ويَنجحِ الفحصُ ويكنِ العنوانُ https على نطاقِ نفقٍ معتمَد *.trycloudflare.com؛ ويُرفَضُ صراحةً نطاقُ الاستضافةِ المُتقاعِدة، وlocalhost، وأيُّ نطاقٍ آخر — R12-175-01)
 python3 scripts/test-env/t2_local.py register https://<random>.trycloudflare.com ~/.wasla-t2
 # 9) أرسلْ /start إلى بوتِ الاختبارِ من حسابِ Telegram، ثمّ:
 python3 scripts/test-env/t2_local.py info ~/.wasla-t2      # pending_update_count=0 · last_error_message=null
