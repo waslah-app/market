@@ -12,6 +12,7 @@
 - **مراجعةٌ آليّةٌ على #174 (CLM-0908 وCLM-0915):** السيناريو 2 (قاعدةٌ غيرُ متاحةٍ، حقنُ أعطالٍ بلا سرٍّ ولا استعادة) ليس آليّةَ نسخ، فأُبقيَ وحدَه في `.github/workflows/dr-scenario2-fault-injection.yml` مع إعلانِه في `scripts/checks/validate-workflow-supply-chain.sh` (15 سيرًا، مطابِق)، فيبقى كلُّ تغييرٍ في `packages/resilience/**` يُشغِّلُه. و`docs/14-runbooks/DB_BACKUP_SECRETS.md` صار تاريخيًّا لا يُتَّبَع (Superseded)، ورابطُه في `docs/08-infrastructure/HA_CAPACITY_DR.md` موسومٌ كذلك. الحجز: `docs/16-progress/WORK_CLAIMS.md`.
 - **Risk(s):** RISK-0072 → closed · RISK-0076 → accepted
 - **Deployment:** none.
+- **R12-174-01 (مراجعةٌ على e3e3630d):** صفُّ RISK-0067 في `docs/07-security/RISK_REGISTER.md` يؤجّلُ معايرةَ L2 إلى مرحلةِ الإنتاجِ وفقَ D-OWN-BKP-SCOPE (المراجعة 2027-03-31، والحالةُ `mitigating`)، و`docs/12-testing/M6-18B_RISK-0067_LOAD_MEASUREMENT_PLAN.md` موسومٌ تاريخيًّا.
 - **Next:** مراجعةُ Code Owner بعدَ دمجِ #173 والمحو.
 ---
 # 2026-12-31 — CLM-0905 — js-yaml ^4.3.3 يغلقُ GHSA-2xrw-5p2q-h55j ويعيدُ main إلى الأخضر
