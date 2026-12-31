@@ -1,3 +1,20 @@
+# 2026-12-31 — CLM-0909 — D-OWN-DB-DEL: المحوُ تمّ، والسرّانِ حُذفا، وسيرُ العملِ المؤقّتُ يُحذف
+- **Work Item(s):** M6-18B — والحالةُ لا تتغيّرُ في هذا الطلب.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** ops/clm-0909-remove-db-del
+- **النطاق:** .github/workflows/d-own-db-del.yml (محذوف) · `scripts/checks/validate-workflow-supply-chain.sh` · `docs/12-testing/2026-12-31-clm-0907-d-own-db-del.md` · docs/16-progress/ · ROADMAP.md.
+- **السبب:** قرارُ المالكِ D-OWN-DB-DEL وتوجيهُ الجولة 12 (2) البند 2.6: يُحذفُ السيرُ المؤقّتُ بعدَ المحوِ وحذفِ الأسرار.
+- **التغيير:** حُذفَ d-own-db-del.yml، وحُذفَ مُدخلُه من جردِ `scripts/checks/validate-workflow-supply-chain.sh`. وأُضيفَ قسمُ النتيجةِ إلى `docs/12-testing/2026-12-31-clm-0907-d-own-db-del.md`.
+- **Evidence:**
+  - inventory run 53040957308: `public` وحدَه، و120 جدولًا، وجداولُ المنصّةِ 0 أو absent.
+  - wipe run 53041120436: `WIPE_VERDICT=PASS`، و0 جدولٍ بعدَ المحو، والقياسُ عند 2026-12-31T21:31:02Z.
+  - حذفُ السرَّين: total_count=0.
+  - جردُ سلسلةِ التوريد: 23 سيرًا.
+- **Risk(s):** الحكمُ لقطةٌ لحظيّة؛ Auth يبقى حيًّا حتى يحذفَ المالكُ مشروعَ Supabase، وهو الإغلاقُ النهائيّ. وما بقيَ من سيرِ النسخِ على main يفشلُ مغلقًا بلا سرّ، ويُزالُ في CLM-0908.
+- **Deployment:** none.
+- **Next:** يحذفُ المالكُ مشروعَ Supabase، ثمّ يفصلُ حسابَ uxxxug.
+
 # 2026-12-31 — CLM-0907 — D-OWN-DB-DEL: سيرُ عملٍ مؤقّتٌ لجردِ قاعدةِ الإنتاجِ ومحوِها
 - **Work Item(s):** M6-18B — والحالةُ لا تتغيّرُ في هذا الطلب.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
