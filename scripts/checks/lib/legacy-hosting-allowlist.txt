@@ -2,7 +2,25 @@
 # HISTORICAL paths only: records whose text is evidence and must not be edited
 # (P1-DEPLOY-B step 5). One glob per line (fnmatch, matched against the repo path).
 # Adding a NON-historical path here is a review finding, not a fix.
-docs/12-testing/*
+# docs/12-testing: evidence directories and dated records only (R12-175 review). Undated files
+# there are scanned unless listed one by one below as a closed historical record; active
+# procedures (T2_LOCAL_WEBHOOK_PROCEDURE.md, M4-02_GOLDEN_JOURNEYS.md) are never listed.
+docs/12-testing/ci-evidence/*
+docs/12-testing/baseline-sources/*
+docs/12-testing/observability-evidence/*
+docs/12-testing/20[0-9][0-9]-*
+docs/12-testing/M[0-9]-[0-9][0-9]_GATE.md
+docs/12-testing/M[0-9]-[0-9][0-9][A-Z]_GATE.md
+docs/12-testing/ENGINEERING_COMPLETION_MATRIX.md
+docs/12-testing/M4-03_LOAD_CAPACITY_CHAOS.md
+docs/12-testing/M4-04_INCIDENT_ONCALL_ROLLBACK.md
+docs/12-testing/M4-05_PRIVACY_COMPLIANCE_REVIEW.md
+docs/12-testing/M4-06_CONTROLLED_PILOT_FEEDBACK.md
+docs/12-testing/M6-18B_DRILL.md
+docs/12-testing/M6-18B_RENDER_DR_CUTOVER_PLAN.md
+docs/12-testing/M6-18B_RISK-0067_LOAD_MEASUREMENT_PLAN.md
+docs/12-testing/M6_DEPENDENCY_MATRIX.md
+docs/12-testing/OWNER_DECISION_M2_COMPLETED.md
 docs/16-progress/*
 docs/15-decisions/ADR-0[0-7][0-9]-*.md
 ROADMAP.md

@@ -117,10 +117,33 @@ export const ON_CALL_ROLES: readonly OnCallRole[] = [
 
 // ── Rollback Runbooks ─────────────────────────────────────────────────
 
+export type DeploymentTarget = "compose" | "kubernetes";
+
+/**
+ * Executable rollback steps per deployment target (R12-175 · ADR-083). There is no shared
+ * "service history" UI: Compose rolls back by re-pinning the previous image digest, and
+ * Kubernetes by its rollout revisions. One image serves every service (WASLA_SERVICE selects it).
+ */
+export function rollbackSteps(service: string): Readonly<Record<DeploymentTarget, readonly string[]>> {
+  return {
+    compose: [
+      "1. Find the previous good image digest (release record or `docker image ls --digests`)",
+      "2. Set WASLA_MARKET_IMAGE to that <repo>@sha256:<digest> in the deployment's env file",
+      `3. docker compose up -d --no-deps ${service}`,
+      `4. docker compose ps ${service} — wait for (healthy), then check /ready`,
+    ],
+    kubernetes: [
+      `1. kubectl -n wasla-market rollout history deployment/${service}`,
+      `2. kubectl -n wasla-market rollout undo deployment/${service} [--to-revision=<N>]`,
+      `3. kubectl -n wasla-market rollout status deployment/${service} --timeout=5m`,
+      "4. Pin the same digest in the overlay so the next apply does not roll forward again",
+    ],
+  };
+}
+
 export interface RollbackRunbook {
   readonly service: string;
-  readonly renderServiceId?: string;
-  readonly rollbackSteps: readonly string[];
+  readonly rollbackSteps: Readonly<Record<DeploymentTarget, readonly string[]>>;
   readonly verificationSteps: readonly string[];
   readonly estimatedTimeMin: number;
 }
@@ -128,13 +151,7 @@ export interface RollbackRunbook {
 export const ROLLBACK_RUNBOOKS: readonly RollbackRunbook[] = [
   {
     service: "identity",
-    rollbackSteps: [
-      "1. Check the current deployment on the deployment target (compose or kubernetes)",
-      "2. Navigate to service history",
-      "3. Select previous stable deployment",
-      "4. Click 'Rollback to this deploy'",
-      "5. Wait for service to become live (2-5 min)",
-    ],
+    rollbackSteps: rollbackSteps("identity"),
     verificationSteps: [
       "1. GET <WASLA_SERVICE_URL_TEMPLATE with identity>/health — expect 200",
       "2. Verify /metrics endpoint returns Prometheus format",
@@ -144,13 +161,7 @@ export const ROLLBACK_RUNBOOKS: readonly RollbackRunbook[] = [
   },
   {
     service: "customers",
-    rollbackSteps: [
-      "1. Check the current deployment on the deployment target (compose or kubernetes)",
-      "2. Navigate to service history",
-      "3. Select previous stable deployment",
-      "4. Click 'Rollback to this deploy'",
-      "5. Wait for service to become live (2-5 min)",
-    ],
+    rollbackSteps: rollbackSteps("customers"),
     verificationSteps: [
       "1. GET <WASLA_SERVICE_URL_TEMPLATE with customers>/health — expect 200",
       "2. Verify /metrics endpoint returns Prometheus format",
@@ -160,13 +171,7 @@ export const ROLLBACK_RUNBOOKS: readonly RollbackRunbook[] = [
   },
   {
     service: "orders",
-    rollbackSteps: [
-      "1. Check the current deployment on the deployment target (compose or kubernetes)",
-      "2. Navigate to service history",
-      "3. Select previous stable deployment",
-      "4. Click 'Rollback to this deploy'",
-      "5. Wait for service to become live (2-5 min)",
-    ],
+    rollbackSteps: rollbackSteps("orders"),
     verificationSteps: [
       "1. GET <WASLA_SERVICE_URL_TEMPLATE with orders>/health — expect 200",
       "2. Verify /metrics endpoint returns Prometheus format",
@@ -176,13 +181,7 @@ export const ROLLBACK_RUNBOOKS: readonly RollbackRunbook[] = [
   },
   {
     service: "search",
-    rollbackSteps: [
-      "1. Check the current deployment on the deployment target (compose or kubernetes)",
-      "2. Navigate to service history",
-      "3. Select previous stable deployment",
-      "4. Click 'Rollback to this deploy'",
-      "5. Wait for service to become live (2-5 min)",
-    ],
+    rollbackSteps: rollbackSteps("search"),
     verificationSteps: [
       "1. GET <WASLA_SERVICE_URL_TEMPLATE with search>/health — expect 200",
       "2. Verify /metrics endpoint returns Prometheus format",
@@ -192,13 +191,7 @@ export const ROLLBACK_RUNBOOKS: readonly RollbackRunbook[] = [
   },
   {
     service: "observability",
-    rollbackSteps: [
-      "1. Check the wasla-observability service on the deployment target",
-      "2. Navigate to service history (srv-daqk61h42hec73a0koo0)",
-      "3. Select previous stable deployment",
-      "4. Click 'Rollback to this deploy'",
-      "5. Wait for service to become live (2-5 min)",
-    ],
+    rollbackSteps: rollbackSteps("observability"),
     verificationSteps: [
       "1. GET <WASLA_SERVICE_URL_TEMPLATE with observability>/healthz — expect 200",
       "2. GET <WASLA_SERVICE_URL_TEMPLATE with observability>/metrics — expect Prometheus format",

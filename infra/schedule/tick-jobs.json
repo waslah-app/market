@@ -1,12 +1,52 @@
 {
-  "_comment": "Provider-neutral tick-scheduler job spec (G8 · CLM-0328/0330 · moved by CLM-0910 under ADR-082). Every deployment target (Compose, Kubernetes CronJob, home server cron) runs one job per entry from the same image. Boot is through the image entrypoint via WASLA_SERVICE only; no start/command override (an override is passed to entrypoint.sh as a package name and exits 66). Values come from the target's secret store; this file holds names only. Guarded by scripts/checks/validate-tick-scheduler.sh.",
-  "image_entry": { "WASLA_SERVICE": "@wasla/tick-scheduler" },
-  "env_from_secrets": ["WASLA_SERVICE_AUTH_KEYS", "WASLA_SERVICE_AUTH_ACTIVE_KID"],
+  "_comment": "Provider-neutral tick-scheduler job spec (G8 · CLM-0328/0330 · moved by CLM-0910 under ADR-082). Every deployment target (Compose, Kubernetes CronJob, home server cron) runs one job per entry from the same image, and passes that entry's `env` verbatim: WASLA_TICK_SERVICES=<service> is mandatory, because runTicks defaults a missing filter to all five routes and four would then be misconfigured (R12-175). Boot is through the image entrypoint via WASLA_SERVICE only; no start/command override (an override is passed to entrypoint.sh as a package name and exits 66). Values come from the target's secret store; this file holds names only. Guarded by scripts/checks/validate-tick-scheduler.sh.",
+  "image_entry": {
+    "WASLA_SERVICE": "@wasla/tick-scheduler"
+  },
+  "env_from_secrets": [
+    "WASLA_SERVICE_AUTH_KEYS",
+    "WASLA_SERVICE_AUTH_ACTIVE_KID"
+  ],
   "jobs": [
-    { "service": "dispatch", "schedule": "*/5 * * * *", "base_url_env": "WASLA_TICK_BASE_URL_DISPATCH" },
-    { "service": "negotiations", "schedule": "*/5 * * * *", "base_url_env": "WASLA_TICK_BASE_URL_NEGOTIATIONS" },
-    { "service": "reputation", "schedule": "*/10 * * * *", "base_url_env": "WASLA_TICK_BASE_URL_REPUTATION" },
-    { "service": "subscriptions", "schedule": "*/10 * * * *", "base_url_env": "WASLA_TICK_BASE_URL_SUBSCRIPTIONS" },
-    { "service": "drivers", "schedule": "*/5 * * * *", "base_url_env": "WASLA_TICK_BASE_URL_DRIVERS" }
+    {
+      "service": "dispatch",
+      "schedule": "*/5 * * * *",
+      "base_url_env": "WASLA_TICK_BASE_URL_DISPATCH",
+      "env": {
+        "WASLA_TICK_SERVICES": "dispatch"
+      }
+    },
+    {
+      "service": "negotiations",
+      "schedule": "*/5 * * * *",
+      "base_url_env": "WASLA_TICK_BASE_URL_NEGOTIATIONS",
+      "env": {
+        "WASLA_TICK_SERVICES": "negotiations"
+      }
+    },
+    {
+      "service": "reputation",
+      "schedule": "*/10 * * * *",
+      "base_url_env": "WASLA_TICK_BASE_URL_REPUTATION",
+      "env": {
+        "WASLA_TICK_SERVICES": "reputation"
+      }
+    },
+    {
+      "service": "subscriptions",
+      "schedule": "*/10 * * * *",
+      "base_url_env": "WASLA_TICK_BASE_URL_SUBSCRIPTIONS",
+      "env": {
+        "WASLA_TICK_SERVICES": "subscriptions"
+      }
+    },
+    {
+      "service": "drivers",
+      "schedule": "*/5 * * * *",
+      "base_url_env": "WASLA_TICK_BASE_URL_DRIVERS",
+      "env": {
+        "WASLA_TICK_SERVICES": "drivers"
+      }
+    }
   ]
 }

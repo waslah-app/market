@@ -65,3 +65,17 @@
   - validate-edge-wiring، وvalidate-ci-mandatory، وvalidate-guard-pipelines، وvalidate-repo-structure.
   - validate-risk-register، وvalidate-launch-board، وtest_health_targets (17).
 - **`bash scripts/verify.sh` كاملًا** (vitest وtypecheck): في CI، لأنّ Node 26 وpnpm غيرُ متاحَين محليًّا.
+
+## R12-175 — ملاحظاتُ المراجعةِ العشر
+| # | الملاحظة | الإصلاح | الدليلُ المحلّيّ |
+|---|---|---|---|
+| 1 | متغيّرُ القالبِ غيرُ مسجَّل | سُجِّلَ `WASLA_SERVICE_URL_TEMPLATE` (دفعةٌ سابقة) | validate-config-schema PASS |
+| 2 | حذفُ أداةِ T2 | أُعيدت محايدةً، والموافقةُ في `infra/test-env/t2-approval.json` (false) | self-test 16/16، وخطوةٌ في CI |
+| 3 | تراجعٌ بخطواتِ واجهةٍ عامّة | `rollbackSteps(service)` لكلِّ هدف: Compose وKubernetes | incident-ops vitest 10 |
+| 4 | `docs/12-testing/*` كلُّه مسموح | أعيانُ الملفّاتِ وأدلّةُ CI المؤرَّخة فقط | ضابطٌ سلبيٌّ بملفٍّ جديد |
+| 5 | M4-02 يسمّي المنصّة | محايدٌ ويوثّقُ القالب | الحارس PASS |
+| 6 | وظائفُ النبضةِ بلا مرشِّح | `env.WASLA_TICK_SERVICES` لكلِّ وظيفة | طفراتٌ 8/8 |
+| 7 | golden staging بلا قالب | `serviceUrlTemplateProblem()` يرمي | — |
+| 8 | معرّفاتُ الخدماتِ ومساراتُ الأصول | مؤشّرُ `rnd_…` وفحصُ المسارات | طفراتٌ 15/15 وضوابطُ 4 |
+| 9 | وسمُ platform | حُذفَ من prometheus.yml و/api/v1/targets | — |
+| 10 | حارسُ المراقبةِ نصّيّ | مشيٌ بنيويٌّ لـYAML ومضيفٌ بأيِّ لاحقة | طفراتٌ 15/15 |

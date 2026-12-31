@@ -21,8 +21,20 @@ export interface StagingConfig {
   readonly authKid?: string;
 }
 
+/** Why WASLA_SERVICE_URL_TEMPLATE cannot be used, or null when it can. */
+export function serviceUrlTemplateProblem(t: string | undefined): string | null {
+  if (!t || !t.includes("{service}")) {
+    return "WASLA_SERVICE_URL_TEMPLATE is not set (it must contain {service}) — no default host";
+  }
+  return null;
+}
+
 export function stagingConfig(): StagingConfig {
   const enabled = !!process.env.GOLDEN_STAGING_BASE;
+  // R12-175: the opt-in is refused up front when the URL template is unusable, so a run that
+  // sets only GOLDEN_STAGING_BASE fails with one clear reason instead of on its first lookup.
+  const problem = enabled ? serviceUrlTemplateProblem(process.env.WASLA_SERVICE_URL_TEMPLATE) : null;
+  if (problem) throw new Error(`GOLDEN_STAGING_BASE is set but ${problem}`);
   return {
     enabled,
     authKey: process.env.GOLDEN_SERVICE_AUTH_KEY,
@@ -37,9 +49,8 @@ export function stagingConfig(): StagingConfig {
  */
 export function serviceUrl(service: string, path: string = "/health"): string {
   const t = process.env.WASLA_SERVICE_URL_TEMPLATE;
-  if (!t || !t.includes("{service}")) {
-    throw new Error("WASLA_SERVICE_URL_TEMPLATE is not set (it must contain {service}) — no default host");
-  }
+  const problem = serviceUrlTemplateProblem(t);
+  if (problem || !t) throw new Error(problem ?? "WASLA_SERVICE_URL_TEMPLATE is not set");
   return `${t.replaceAll("{service}", service).replace(/\/+$/, "")}${path}`;
 }
 

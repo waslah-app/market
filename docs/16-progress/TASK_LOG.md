@@ -36,10 +36,31 @@
 - **G10 (CLM-0914):** `pg` صارت في `dependencies` لـ`packages/service-auth/package.json` (وأُزيلت من devDependencies وpeerDependencies)، و`pnpm-lock.yaml` أُعيدَ توليدُه بـpnpm 9.15.9 (`--lockfile-only`، ستّةُ أسطر). الاختبار `packages/service-auth/src/__tests__/runtime-dependencies.test.ts`. والسبب: الصورةُ بلا `pg` لهذه الحزمة، فكلُّ نداءٍ مُصادَقٍ 503. والوحداتُ أيضًا `docs/08-infrastructure/LOCAL_HOSTING.md` و`docs/16-progress/WORK_CLAIMS.md`.
 - **G11 والرحلة (CLM-0911):** `scripts/local/stack-smoke.sh` يأخذُ بصمةَ المصدرِ بعدَ الرحلةِ الذهبيّة (الرحلةُ تكتبُ آثارَ الرموز)، و`scripts/deploy/golden-journey.sh` يفحصُ `store_slug` كما في `StoreResource`. السجلّ: `docs/08-infrastructure/LOCAL_HOSTING.md` و`docs/12-testing/2026-12-31-clm-0911-portable-deploy.md`.
 - **مراجعةٌ آليّةٌ على #176 (CLM-0911):** `scripts/deploy/k8s-config.sh` بوضعِ `--external-secrets` لا يكتبُ Secret (7/7)؛ `scripts/deploy/k8s-smoke.sh` يضيفُ ضابطًا إيجابيًّا لـNetworkPolicy؛ `infra/observability/prometheus.yml` و`docs/15-decisions/ADR-083-portable-deployment.md` يصحّحان ادّعاءَ file_sd وF2؛ `docs/14-runbooks/DEPLOY_KUBERNETES.md` و`infra/kubernetes/README.md` يجريان الرحلةَ على `127.0.0.1:8080`؛ و`docs/12-testing/BASELINE.json` و`docs/12-testing/BASELINE.txt` يُحدَّثان لملفِّ اختبارٍ جديدٍ وبصمةِ القفل.
+- **دمجُ #175 (R12-175):** أهدافُ المراقبةِ على file_sd مع طفراتِ #175 الثلاث (مضيفٌ بلاحقةٍ غيرِ مدرجة، وكتلةُ alerting مثبَّتة، ووسمُ platform) في `scripts/checks/validate-observability-targets.sh`: 17/17.
 - **Risk(s):** RISK-0077 → open (المالك؛ بلا تغيير).
 - **Deployment:** none — لا نشرَ حيّ، ولا إنفاق، ولا DNS، وليس إعلانَ READY FOR LOCAL DEPLOYMENT.
 - **BLOCKED (المالك):** جعلُ deploy-compose-smoke وdeploy-k8s-smoke فحصَين مطلوبَين بعدَ ثلاثِ مرّاتٍ خضراءَ متتالية (ruleset).
 - **Next:** F1–F4 في ADR-083 (Ingress وإنفاذُ NetworkPolicy و/ready والتجربةُ السحابيّة).
+---
+# 2026-12-31 — CLM-0910 · CLM-0916 — R12-175: إغلاقُ ملاحظاتِ المراجعةِ العشر على P1-DEPLOY-B
+- **Work Item(s):** M6-20 — Cancelled (لا تتغيّر).
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** ops/clm-0910-legacy-host-removal
+- **الوحداتُ المعدَّلةُ والمضافة:** `.github/workflows/ci.yml` · `docs/12-testing/M4-02_GOLDEN_JOURNEYS.md` · `docs/12-testing/T2_LOCAL_WEBHOOK_PROCEDURE.md` · `docs/12-testing/2026-12-31-clm-0910-legacy-host-removal.md` · `docs/16-progress/WORK_CLAIMS.md` · `docs/16-progress/TASK_LOG.md` · `ROADMAP.md` · `infra/observability/prometheus.yml` · `infra/schedule/tick-jobs.json` · `infra/test-env/t2-approval.json` · `packages/golden-e2e/src/harness.ts` · `packages/incident-ops/src/harness.ts` · `packages/incident-ops/src/__tests__/incident-ops.test.ts` · `scripts/checks/lib/legacy-hosting-allowlist.txt` · `scripts/checks/validate-no-legacy-hosting.sh` · `scripts/checks/validate-observability-targets.sh` · `scripts/checks/validate-tick-scheduler.sh` · `scripts/test-env/t2_local.py` · `services/observability/src/index.ts`.
+- **التغيير:**
+  - أداةُ T2 أُعيدت محايدةً: الموافقةُ في `infra/test-env/t2-approval.json` (approved=false)، وأيُّ `*_URL` غيرِ محلّيٍّ مرفوض، وفحصُها الذاتيُّ (16) خطوةٌ في CI.
+  - قائمةُ السماحِ تسمّي الملفّاتِ التاريخيّةَ بأعيانِها بدلَ `docs/12-testing/*`، والحارسُ يلتقطُ معرّفاتِ الخدماتِ ومساراتِ الأصولِ القديمة.
+  - لا وسمَ `platform` في أهدافِ المراقبة، وحارسُها يمشي YAML بنيويًّا.
+  - كلُّ وظيفةِ نبضةٍ تحملُ `WASLA_TICK_SERVICES=<service>`، وإلّا أصابت المساراتِ الخمسة.
+  - خطواتُ التراجعِ في incident-ops تنفيذيّةٌ لكلِّ هدف (Compose بإعادةِ تثبيتِ البصمة، وKubernetes بـ`rollout undo`).
+  - golden staging يرفضُ قاعدةً بلا `WASLA_SERVICE_URL_TEMPLATE` صالح.
+- **Evidence:** `docs/12-testing/2026-12-31-clm-0910-legacy-host-removal.md` (قسم R12-175).
+- **No-Test-Reason:** —
+- **Tests:** t2_local self-test 16/16، وطفراتُ حارسِ الاستضافةِ 15/15 وضوابطُه 4، وطفراتُ أهدافِ المراقبةِ 15/15، وطفراتُ النبضةِ 8/8، وincident-ops vitest 10 (+2 skipped).
+- **Risk(s):** RISK-0077 → open (المالك) · لا خطرَ جديد.
+- **Deployment:** none.
+- **Next:** إعادةُ المراجعةِ من Code Owner، ثمّ دمجُ #175 في #176.
 ---
 # 2026-12-31 — CLM-0910 — P1-DEPLOY-B: إزالةُ منصّةِ الاستضافةِ القديمةِ نهائيًّا (D-OWN-DEPLOY)
 - **Work Item(s):** M6-20 ⇒ Cancelled.
@@ -67,6 +88,7 @@
 - **Evidence:** `docs/12-testing/2026-12-31-clm-0908-bkp-scope.md`، والحرّاسُ العامّةُ PASS محليًّا.
 - **No-Test-Reason:** حذفٌ لا سلوكَ جديدًا فيه. الاختبارُ هو الحرّاسُ العامّةُ الباقيةُ وحزمةُ `verify` في CI.
 - **الوحداتُ المتغيّرة:** `.github/workflows/ci.yml`، .github/workflows/db-backup-proof.yml، .github/workflows/dr-isolated-restore-proof.yml، .github/workflows/dr-replacement-restore.yml، .github/workflows/dr-restore-drill.yml، .github/workflows/risk-0056-apply-proof.yml، .github/workflows/risk-0056-apply.yml، .github/workflows/risk-0060-plaintext-probe.yml، .github/workflows/risk-0067-dr-calibration.yml، `scripts/checks/validate-workflow-supply-chain.sh`، `scripts/checks/verify-governance.sh`، scripts/ops/db-backup/check-secret-shape.py، scripts/ops/db-backup/fixtures/pgdg-ACCC4CF8.asc، scripts/ops/db-backup/pgdg-apt-selftest.sh، scripts/ops/db-backup/pgdg-apt.sh، scripts/ops/dr-drill/checksum-settings.txt، scripts/ops/dr-drill/local-restore-test.sh، scripts/ops/dr-drill/pick-backup-run.sh، scripts/ops/dr-drill/pick-run-selftest.sh، scripts/ops/dr-drill/restore-drill.sh، scripts/ops/dr-drill/rpo-from-history.py، scripts/ops/dr-drill/seed-synthetic.mjs، scripts/ops/dr-drill/table-checksums.sh، scripts/ops/m6-18b-dr/guard-replacement.py، scripts/ops/m6-18b-dr/replacement-restore.sh، scripts/ops/m6-18b-dr/service-on-replacement.mts، scripts/ops/risk-0056/apply.sh، scripts/ops/risk-0056/boot-health.sh، scripts/ops/risk-0056/check-apply-workflow.py، scripts/ops/risk-0056/guard-target.py، scripts/ops/risk-0056/guard-test-db.py، scripts/ops/risk-0056/inventory.mjs، scripts/ops/risk-0056/lock-timeout-preload.mjs، scripts/ops/risk-0056/lock-timeout-proof.mjs، scripts/ops/risk-0056/prove-lock-stop.sh، scripts/ops/risk-0056/schema-rw-smoke.mjs، scripts/ops/risk-0056/schema-sha256.txt، scripts/ops/risk-0056/snapshot-dump.mjs، scripts/ops/risk-0056/verify-backup.sh، scripts/ops/risk-0067-dr-calibration/calibrate.mjs، scripts/ops/risk-0067-dr-calibration/calibrate.test.mjs، `docs/00-rules/SECURITY_RULES.md`، `scripts/checks/test_validate_no_backtick_substitution.py`، و`docs/16-progress/WORK_CLAIMS.md` (CLM-0913).
+- **مراجعةٌ آليّةٌ على #174 (CLM-0908 وCLM-0915):** السيناريو 2 (قاعدةٌ غيرُ متاحةٍ، حقنُ أعطالٍ بلا سرٍّ ولا استعادة) ليس آليّةَ نسخ، فأُبقيَ وحدَه في `.github/workflows/dr-scenario2-fault-injection.yml` مع إعلانِه في `scripts/checks/validate-workflow-supply-chain.sh` (15 سيرًا، مطابِق)، فيبقى كلُّ تغييرٍ في `packages/resilience/**` يُشغِّلُه. و`docs/14-runbooks/DB_BACKUP_SECRETS.md` صار تاريخيًّا لا يُتَّبَع (Superseded)، ورابطُه في `docs/08-infrastructure/HA_CAPACITY_DR.md` موسومٌ كذلك. الحجز: `docs/16-progress/WORK_CLAIMS.md`.
 - **Risk(s):** RISK-0072 → closed · RISK-0076 → accepted
 - **Deployment:** none.
 - **Next:** مراجعةُ Code Owner بعدَ دمجِ #173 والمحو.
