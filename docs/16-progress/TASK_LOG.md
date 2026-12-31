@@ -33,6 +33,7 @@
 - **Tests:**
   - محليًّا: K1–K9 16/16، وأهدافُ المراقبة 14/14، وPrometheus 3.5.0 حقيقيٌّ يكتشفُ 15 هدفًا عبرَ file_sd، والمثبِّتات 17/17.
   - وفي CI: deploy-compose-smoke وdeploy-k8s-smoke على رأسِ الطلب.
+- **G9 (CLM-0914):** `pg` صارت في `dependencies` لـ`packages/service-auth/package.json` (وأُزيلت من devDependencies وpeerDependencies)، و`pnpm-lock.yaml` أُعيدَ توليدُه بـpnpm 9.15.9 (`--lockfile-only`، ستّةُ أسطر). الاختبار `packages/service-auth/src/__tests__/runtime-dependencies.test.ts`. والسبب: الصورةُ بلا `pg` لهذه الحزمة، فكلُّ نداءٍ مُصادَقٍ 503. والوحداتُ أيضًا `docs/08-infrastructure/LOCAL_HOSTING.md` و`docs/16-progress/WORK_CLAIMS.md`.
 - **Risk(s):** RISK-0077 → open (المالك؛ بلا تغيير).
 - **Deployment:** none — لا نشرَ حيّ، ولا إنفاق، ولا DNS، وليس إعلانَ READY FOR LOCAL DEPLOYMENT.
 - **BLOCKED (المالك):** جعلُ deploy-compose-smoke وdeploy-k8s-smoke فحصَين مطلوبَين بعدَ ثلاثِ مرّاتٍ خضراءَ متتالية (ruleset).

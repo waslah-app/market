@@ -62,3 +62,9 @@ F1–F5 في [ADR-083](../15-decisions/ADR-083-portable-deployment.md). وF5، �
 ## المحاولةُ الثانية (تشغيل 52921852851)
 - **`deploy-compose-smoke`:** رمزُ الخطأِ `SERVICE_AUTH_REPLAY_STORE_UNAVAILABLE`، وسجلُّ marketplace يقولُ `replay_store_unavailable`. محلّيًّا على PG18 بـleast-privilege.sql: جدولٌ يُنشئُه wasla_migrator يحصلُ wasla_runtime فيه على `arwd`، وINSERT … ON CONFLICT وDELETE ينجحان. فالسببُ ليس الصلاحيّاتِ الافتراضيّة. أُضيفَ تشخيصٌ عندَ الإخفاقِ فقط: وجودُ الجدولِ وصلاحيّةُ دورِ التشغيل، وسطورُ migrate، وإدراجٌ تجريبيٌّ برمزِ خطأِ PostgreSQL.
 - **`deploy-k8s-smoke`:** الحافّةُ صارت جاهزة، وفحوصُها عبرَ port-forward نجحت. لكنَّ الرحلةَ من حاضنةِ marketplace إلى `edge:8080` انتهت بمهلة: NetworkPolicy تمنعُ طبقةَ التطبيقِ من الوصولِ إلى الحافّة، أي أنَّ kindnet **يفرضُها**. صارت الرحلةُ على `127.0.0.1:8080` داخلَ الحاضنة، وصارَ المنعُ نفسُه فحصًا (app → edge = blocked). يُراجَعُ F2 في ADR-083 بعدَ نتيجةٍ خضراء.
+
+## المحاولةُ الثالثة: السببُ الجذريُّ لـ503 (G9)
+- التشخيصُ فتحَ مخزنَ الآثارِ كما تفتحُه الخدمة: `ReplayStoreConfigError` ← `ERR_MODULE_NOT_FOUND: Cannot find package 'pg' imported from /app/packages/service-auth/dist/replay-store.js`. والإدراجُ المباشرُ بدورِ التشغيلِ نجح (ثمّ تُراجِعَ عنه).
+- السبب: `pg` كانت devDependency ونظيرًا اختياريًّا في `@wasla/service-auth`، والصورةُ تُثبَّتُ بـ`--prod`، فلا `pg` تحتَ هذه الحزمة. وهذا يعني أنَّ كلَّ نداءٍ مُصادَقٍ في أيِّ حاويةٍ من هذه الصورةِ كان يُجابُ 503. الحزمُ الأخرى لم تكشفْه لأنَّ الخدمةَ نفسَها تملكُ `pg`.
+- الإصلاح (CLM-0914): `pg` في `dependencies`. والاختبارُ الجديدُ يرفضُ أيَّ استيرادِ تشغيلٍ (ثابتٍ أو ديناميكيّ، غيرِ `import type`) غيرِ مُعلَنٍ في `dependencies`. ومحاكاتُه محلّيًّا على `src/` تجدُ خمسَ حزم، كلُّها مُعلَنةٌ الآن، وكانت `pg` ستُرفَضُ قبلَ الإصلاح.
+- NetworkPolicy: `✓ NetworkPolicy مفروضة: app → edge مرفوض` في `deploy-k8s-smoke`.

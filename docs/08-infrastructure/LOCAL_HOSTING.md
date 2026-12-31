@@ -90,5 +90,6 @@
 | G5 | مواصفاتُ الخادم · DNS · النسخُ خارجَ الموقع | المالك |
 | G7 | **TLS:** `WASLA_SITE_ADDRESS=localhost` (والافتراضيّ) يجعلُ Caddy يُصدِرُ من CA داخليٍّ له؛ لا دليلَ هنا على شهادةٍ عامّةٍ حقيقيّةٍ ولا على تجديدِها، والاختبارُ يعملُ على `:80` بلا TLS. يُقاسُ على الخادمِ بنطاقِه الحقيقيّ | المالك |
 | G8 | ~~`wasla_service_token_replay` بلا هجرة، فالنداءاتُ المُصادَقةُ تُجابُ 503 لدورِ التشغيل~~ **مُغلَقة (CLM-0911):** خطوةُ `migrate` تُنشئُ الجدولَ بدورِ `wasla_migrator` (`scripts/deploy/provision-replay-table.mjs`)، والرحلةُ الذهبيّةُ في `deploy-compose-smoke` و`deploy-k8s-smoke` تقيسُ نداءً مُصادَقًا 200 ثم إعادتَه 401 | — |
+| G9 | ~~`pg` تبعيّةُ تطويرٍ ونظيرٌ اختياريٌّ في `@wasla/service-auth`، فالصورةُ (`pnpm install --prod`) بلا `pg` لها، وكلُّ نداءٍ مُصادَقٍ يُجابُ `503 SERVICE_AUTH_REPLAY_STORE_UNAVAILABLE`~~ **مُغلَقة (CLM-0911 · CLM-0914):** `pg` في `dependencies`، واختبارُ `runtime-dependencies.test.ts` يرفضُ أيَّ استيرادِ تشغيلٍ غيرِ مُعلَن. قِيسَ الخطأُ في `deploy-compose-smoke` (ERR_MODULE_NOT_FOUND). | — |
 | G9 | `services/search` (`rebuildAll` → `clearAll`) يستعملُ `TRUNCATE`، فإعادةُ البناءِ الكاملةُ ستُرفَضُ لدورِ التشغيل | Market |
 | G6 | الحزمةُ تعتمدُ على `db:migrate:runtime` من PR #75 — لا تُدمَجُ قبلَه | — |

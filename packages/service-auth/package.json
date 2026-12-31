@@ -37,24 +37,20 @@
     "@wasla/authz-policy": "workspace:*",
     "@wasla/errors": "workspace:*",
     "@wasla/config": "workspace:*",
-    "@wasla/resilience": "workspace:*"
+    "@wasla/resilience": "workspace:*",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "vitest": "^5.1.2",
     "fastify": "^5.12.10",
-    "pg": "^8.23.1",
     "@types/pg": "^8.23.1"
   },
   "peerDependencies": {
-    "fastify": "^5.12.10",
-    "pg": "^8.23.1"
+    "fastify": "^5.12.10"
   },
   "peerDependenciesMeta": {
     "fastify": {
-      "optional": true
-    },
-    "pg": {
       "optional": true
     }
   }
