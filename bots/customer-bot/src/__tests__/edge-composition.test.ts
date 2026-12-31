@@ -13,8 +13,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildAppWithEdge } from "../edge.js";
 
 /** بيئةُ تركيبٍ مكتملةٌ — مفتاحُ اختبارٍ لا يُعرفُ لأيِّ بيئةٍ حقيقيةٍ. */
+// (CLM-0900) رمزٌ بطولٍ مقبولٍ لا يُعرفُ لأيِّ روبوتٍ حقيقيّ: الرمزُ القصيرُ خطأُ تهيئةٍ
+// يُرَدُّ 503 قبلَ التحقّق، فكانت طلباتُ ما قبلَ الحدِّ 503 لا 401.
 const ENV = {
-  CUSTOMER_BOT_TOKEN: "token-value",
+  CUSTOMER_BOT_TOKEN: "1000000001:test-customer-bot-token-not-a-real-one",
   CUSTOMER_BOT_WEBHOOK_SECRET: "customer-bot-test-webhook-secret",
   CUSTOMER_BOT_MINI_APP_URL: "https://apps.wasla.test/customer",
   IDENTITY_SERVICE_URL: "http://identity:8080",
@@ -101,7 +103,8 @@ describe("حدُّ المعدلِ قبلَ التحققِ في التركيبِ 
         // انتحالُ XFF لا يُغيّرُ المفتاحَ: لا وكيلَ موثوقًا في هذا التركيب.
         headers: { "x-forwarded-for": `198.51.100.${i}` },
       });
-      expect(res.statusCode).not.toBe(429);
+      // قبلَ الحدّ: رفضٌ دلاليٌّ من التحقّقِ نفسِهِ (401)، لا 503 ولا 429.
+      expect(res.statusCode).toBe(401);
     }
     const over = await app.inject({
       method: "POST",
@@ -111,6 +114,7 @@ describe("حدُّ المعدلِ قبلَ التحققِ في التركيبِ 
       headers: { "x-forwarded-for": "198.51.100.250" },
     });
     expect(over.statusCode).toBe(429);
+    expect(JSON.parse(over.body).code).toBe("EDGE_RATE_LIMITED");
     const logout = await app.inject({
       method: "POST",
       url: "/edge/session/logout",
