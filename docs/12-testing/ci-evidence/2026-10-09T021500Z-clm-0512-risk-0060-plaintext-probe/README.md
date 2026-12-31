@@ -9,7 +9,7 @@
 
 RISK-0060's closure condition, verbatim: *"production connections are measured TLS-verified and
 plaintext is refused by the server."* TLS-verified is measured (CLM-0495: verify-full + pinned CA on
-Render, read back via the API). Plaintext-refusal has only **incidental** evidence (db-backup run
+LegacyHost, read back via the API). Plaintext-refusal has only **incidental** evidence (db-backup run
 [37199256304](https://github.com/skyosv10-art/wasla/actions/runs/37199256304), 2026-10-04:
 `ESSLREQUIRED` on a plaintext connection). CLM-0497 §7 prepared the deliberate probe and recorded
 why it was not executed then (it requires a new workflow file — its own claim — and the owner's

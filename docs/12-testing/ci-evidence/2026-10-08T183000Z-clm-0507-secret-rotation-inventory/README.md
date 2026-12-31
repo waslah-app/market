@@ -13,13 +13,13 @@
 
 ## 1. Inventory: production database credential
 
-Measured on 2026-10-08T18:20Z through the Render API (new key) and by reading the repo. Values were compared in memory and only key names were printed.
+Measured on 2026-10-08T18:20Z through the LegacyHost API (new key) and by reading the repo. Values were compared in memory and only key names were printed.
 
-**There is one production database credential.** All 18 database URLs on Render use the same user and password: role `postgres` through the Supabase pooler (`*.pooler.supabase.com:5432/postgres`, with no `sslmode` parameter; that last point matters for RISK-0060).
+**There is one production database credential.** All 18 database URLs on LegacyHost use the same user and password: role `postgres` through the Supabase pooler (`*.pooler.supabase.com:5432/postgres`, with no `sslmode` parameter; that last point matters for RISK-0060).
 
 | Consumer | Secret name | Environment | Update mechanism |
 |---|---|---|---|
-| wasla-audit | `DATABASE_URL` | Render Singapore `tea-db0vtkpsrm7s739dm5c0` (production) | Render API `PUT /services/{id}/env-vars/{key}`, one key per request (never `PUT …/env-vars`, which replaces every key: INC-0002), then a commit-pinned deploy |
+| wasla-audit | `DATABASE_URL` | LegacyHost Singapore `tea-redacted` (production) | LegacyHost API `PUT /services/{id}/env-vars/{key}`, one key per request (never `PUT …/env-vars`, which replaces every key: INC-0002), then a commit-pinned deploy |
 | wasla-customers | `DATABASE_URL` | same | same |
 | wasla-delivery | `DATABASE_URL` | same | same |
 | wasla-dispatch | `DATABASE_URL` | same | same |
@@ -40,7 +40,7 @@ Measured on 2026-10-08T18:20Z through the Render API (new key) and by reading th
 | Terraform `infra/terraform/render.tf` (`var.supabase_database_url`) | taken from the environment when someone runs Terraform | operator workstation | not run here, so it holds no stored value. Any future `terraform apply` must be given the new URL |
 
 **Measured as not consumers:**
-- Render env groups: there are none (0).
+- LegacyHost env groups: there are none (0).
 - `DR_REPLACEMENT_DB_URL` uses a separate role (`dr_restore`) on the DR replacement database, so it is not this credential and is not in scope.
 - `ci.yml` has no database secrets.
 - `infra/terraform` has no tfstate in the repo.
@@ -49,15 +49,15 @@ Measured on 2026-10-08T18:20Z through the Render API (new key) and by reading th
 
 **Gap in the inventory file:** `infra/secrets/secret-inventory.json` lists 13 consumers of `DATABASE_URL`. The live system has 17 services: audit and the 3 bots are missing, and `CUSTOMER_DATABASE_URL` is labelled `ci`, although in production it is a runtime key of customer-bot. This gap is recorded here and will be fixed under a separate claim. This claim leaves the file unchanged.
 
-**Repo tooling gap:** the Render tools that change env vars (`risk-0056/render-cutover.py`, `m6-18b-dr/render-dr-cutover.py`, and the `m3-07-*` drills) are LEGACY-ONLY tools. `render_target.legacy_only` refuses to run them (exit 3) because the legacy workspace is frozen. **The repo has no reviewed tool that rotates a key on the new workspace.** The rotation will therefore call the Render API directly, one key per request, under this claim. The steps are recorded here, and verification runs through the existing gates in §5.
+**Repo tooling gap:** the LegacyHost tools that change env vars (`risk-0056/render-cutover.py`, `m6-18b-dr/render-dr-cutover.py`, and the `m3-07-*` drills) are LEGACY-ONLY tools. `legacy_target.legacy_only` refuses to run them (exit 3) because the legacy workspace is frozen. **The repo has no reviewed tool that rotates a key on the new workspace.** The rotation will therefore call the LegacyHost API directly, one key per request, under this claim. The steps are recorded here, and verification runs through the existing gates in §5.
 
 ## 2. Inventory: bot webhook secrets
 
-| Bot (order) | Render service | Secret name | Host (setWebhook URL) | Update mechanism |
+| Bot (order) | LegacyHost service | Secret name | Host (setWebhook URL) | Update mechanism |
 |---|---|---|---|---|
-| 1. partner `@ZizoGoBot` | wasla-partner-bot | `PARTNER_BOT_WEBHOOK_SECRET` | `https://wasla-partner-bot-tri8.onrender.com/channel/partner/webhook` | Render per-key PUT → deploy → Telegram `setWebhook(secret_token=…)` |
-| 2. driver `@ODD_DR_BOT` | wasla-driver-bot | `DRIVER_BOT_WEBHOOK_SECRET` | `https://wasla-driver-bot-d8dv.onrender.com/channel/driver/webhook` | same |
-| 3. customer `@ODD_CU_BOT` | wasla-customer-bot | `CUSTOMER_BOT_WEBHOOK_SECRET` | `https://wasla-customer-bot-fw29.onrender.com/channel/customer/webhook` | same |
+| 1. partner `@ZizoGoBot` | wasla-partner-bot | `PARTNER_BOT_WEBHOOK_SECRET` | `https://legacy-host.invalid/channel/partner/webhook` | LegacyHost per-key PUT → deploy → Telegram `setWebhook(secret_token=…)` |
+| 2. driver `@ODD_DR_BOT` | wasla-driver-bot | `DRIVER_BOT_WEBHOOK_SECRET` | `https://legacy-host.invalid/channel/driver/webhook` | same |
+| 3. customer `@ODD_CU_BOT` | wasla-customer-bot | `CUSTOMER_BOT_WEBHOOK_SECRET` | `https://legacy-host.invalid/channel/customer/webhook` | same |
 
 The bots check the header `x-telegram-bot-api-secret-token` (`packages/contracts/channel` `WEBHOOK_SECRET_HEADER`). GitHub holds no copy of these secrets: no workflow references them.
 
@@ -91,7 +91,7 @@ Between steps 2 and 4 Telegram keeps sending the old secret, and the new service
 ## 5. Verification gates (exact)
 
 **B: database password**
-- B1. Read back the hash of every one of the 18 env values on Render and the 1 GitHub secret: all match the new value, and none matches the old one.
+- B1. Read back the hash of every one of the 18 env values on LegacyHost and the 1 GitHub secret: all match the new value, and none matches the old one.
 - B2. `render-deploy` verdict PASS, with every service `live` on main's commit.
 - B3. `/health` and `/ready` on every service with a database: 200 for 3 rounds in a row (a 503 counts only if it recovers, and the response reason must be recorded).
 - B4. Database connection proven by a read-only query (`select 1`) using the new URL from the executor's environment. The old URL is refused (authentication failure).
@@ -105,13 +105,13 @@ Between steps 2 and 4 Telegram keeps sending the old secret, and the new service
 - C4. The service's `/health` → 200.
 - C5. Neither secret is printed, and nothing is written to disk.
 
-## 6. Old Render API key: revocation readiness (read-only)
+## 6. Old LegacyHost API key: revocation readiness (read-only)
 
-- GitHub secrets: there is no secret for the old key. `RENDER_API_KEY` was updated to the new key on 2026-10-08T15:19:45Z.
+- GitHub secrets: there is no secret for the old key. `LEGACY_HOST_API_KEY` was updated to the new key on 2026-10-08T15:19:45Z.
 - The repo tree contains no literal of either key.
-- **`RENDER_OWNER_ID`**, the GitHub repo secret last updated on 2026-10-06T13:30:34Z, still holds the legacy owner `tea-damm8…`. **No workflow reads it** (`rg secrets.RENDER_OWNER_ID .github/workflows` finds nothing). In the repo it appears only in Terraform comments, `secret-inventory.json`, and the LEGACY-ONLY tools in `render_target`, which are frozen anyway. It is obsolete.
-- `infra/render/deploy-target.json` keeps `legacy_owner` and `frozen_owners = [tea-damm8…]` as a guard that blocks the legacy-only tools. That is a deliberate fail-closed reference, not a credential, so it stays.
+- **`LEGACY_HOST_OWNER_ID`**, the GitHub repo secret last updated on 2026-10-06T13:30:34Z, still holds the legacy owner `tea-damm8…`. **No workflow reads it** (`rg secrets.LEGACY_HOST_OWNER_ID .github/workflows` finds nothing). In the repo it appears only in Terraform comments, `secret-inventory.json`, and the LEGACY-ONLY tools in `legacy_target`, which are frozen anyway. It is obsolete.
+- `infra/legacy-host/deploy-target.json` keeps `legacy_owner` and `frozen_owners = [tea-damm8…]` as a guard that blocks the legacy-only tools. That is a deliberate fail-closed reference, not a credential, so it stays.
 - **Readiness: READY.** The old key has no consumer.
-  - Owner action: revoke the old key in the old Render account (Account Settings → API Keys).
-  - Executor action, after the owner confirms: `gh secret delete RENDER_OWNER_ID`, and update the `secret-inventory.json` entry under a separate claim.
-  - The new `RENDER_API_KEY` remains the only deploy credential.
+  - Owner action: revoke the old key in the old LegacyHost account (Account Settings → API Keys).
+  - Executor action, after the owner confirms: `gh secret delete LEGACY_HOST_OWNER_ID`, and update the `secret-inventory.json` entry under a separate claim.
+  - The new `LEGACY_HOST_API_KEY` remains the only deploy credential.

@@ -28,7 +28,7 @@ The D4 investigation (2026-10-06) found:
 
 **D4 = DEFERRED / ACCEPTED AS LATENT RISK.**
 
-No implementation, no implementation/execution claim, no production changes, no migrations, no authz grants, no Render changes.
+No implementation, no implementation/execution claim, no production changes, no migrations, no authz grants, no LegacyHost changes.
 
 ### Rationale
 

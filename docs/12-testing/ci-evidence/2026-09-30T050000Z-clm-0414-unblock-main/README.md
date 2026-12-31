@@ -98,7 +98,7 @@ So the risk cannot be closed on the current evidence on any PostgreSQL version. 
 
 - No CI verdict here. See the PR run.
 - Nothing about the nine other risks with review dates of 2026-09-30 and 2026-10-05. Their rows are **untouched**, and proposals are in the PR description only.
-- No production, Supabase, Render, secret or branch-protection change.
+- No production, Supabase, LegacyHost, secret or branch-protection change.
 
 ## 7. Addendum (2026-09-30, after the "MASTER REPAIR & MERGE" mandate)
 

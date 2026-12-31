@@ -7,7 +7,7 @@
   وبـ`2026-10-17` تُضافُ خمسٌ (RISK-0046 · RISK-0047 · RISK-0048 · RISK-0049 · RISK-0058). فبلا مراجعةٍ يصيرُ كلُّ PR أحمرَ من 2026-10-16.
 - **ما هذه المراجعة:** لكلِّ خطرٍ قِيسَت حالُه اليومَ من مصدرٍ مسمّى، وكُتبَت النتيجةُ في صفِّه بالإضافة، ثمّ ضُبطَ تاريخُ مراجعةٍ تالٍ.
   **لم تتغيّر حالُ أيِّ خطرٍ** ولم يُغلَق شيء. التاريخُ التالي اختيارُ المنفّذِ بصفته المالكَ المسجَّلَ للصفّ (`agent:perplexity-computer`)، ويجوزُ للمالكِ تعديلُه كتابةً.
-- **ما لم يُفعَل:** لا نشر، لا تغييرَ إعدادٍ في Render أو Supavisor أو GitHub، لا حمل، لا معايرةَ DR، لا تمرينَ RISK-0058، لا اختيارَ خطّةٍ مدفوعة.
+- **ما لم يُفعَل:** لا نشر، لا تغييرَ إعدادٍ في LegacyHost أو Supavisor أو GitHub، لا حمل، لا معايرةَ DR، لا تمرينَ RISK-0058، لا اختيارَ خطّةٍ مدفوعة.
 
 ## 1. نتائجُ المراجعة
 
@@ -17,18 +17,18 @@
 | RISK-0017 | open | `scripts/ci/run-shared-db-integration.sh` ما زالَ يشغّلُ ترتيبَ المصفوفةِ حرفًا (لا تبديلَ ولا ترتيبَ ثانٍ)؛ `db-integration-shared` في run 38636572774: «ناجحةٌ (14)» بالترتيبِ نفسِه. لم يُفحَص أيُّ ترتيبٍ آخر. | 2026-10-29 |
 | RISK-0046 | mitigating | governance-guard في run 38636572774 success، وطفرتا القراءةِ الخامّ (`process.env` و`env["..."]` في `packages/config/src`) تُسقِطانِ الفحصَ كما هو متوقّع. قرارُ الإقفالِ لمالكِ البرنامجِ (§9) ولم يُتَّخذ. | 2026-10-29 |
 | RISK-0047 | open | 19 ملفَّ `package.json` أمرُ `start` فيها `node --import tsx …` (`git grep` على `ae28df09`). image-supply-chain في run 38636572774: trivy قاسَ 61 نتيجةً في الصورة (CRITICAL=1 · HIGH=24 · MEDIUM=28 · LOW=3 · UNKNOWN=5)، 25 معرّفًا مستثنىً بخطرَي RISK-0047/RISK-0050 حتى 2026-12-15، والبوّابةُ «لا ثغرةَ عاليةً أو حرجةً لها إصلاحٌ منشور». تبعيّاتُ التطويرِ باقيةٌ في الصورة. | 2026-10-29 |
-| RISK-0048 | mitigating | `services/delivery` و`services/search` لهما `start` = `node --import tsx src/http/server.ts`؛ عقدُ الصورة «18 حزمةً قابلةً للتشغيل · غيرُ جِذر» (run 38636572774). **دليلٌ إضافيٌّ لا يُغلِقُ وحدَه:** الخدمتان تعملانِ على Render من `6280760a` وأجابتا `/health` 200 في run 38642657952 (delivery 34.9 s · search 54.1 s). الإقفالُ يتبعُ حكمَ `M2-02` كما في الصفّ. | 2026-10-29 |
+| RISK-0048 | mitigating | `services/delivery` و`services/search` لهما `start` = `node --import tsx src/http/server.ts`؛ عقدُ الصورة «18 حزمةً قابلةً للتشغيل · غيرُ جِذر» (run 38636572774). **دليلٌ إضافيٌّ لا يُغلِقُ وحدَه:** الخدمتان تعملانِ على LegacyHost من `6280760a` وأجابتا `/health` 200 في run 38642657952 (delivery 34.9 s · search 54.1 s). الإقفالُ يتبعُ حكمَ `M2-02` كما في الصفّ. | 2026-10-29 |
 | RISK-0049 | open | image-supply-chain في run 38636572774: طبقةُ النظام `alpine 3.23.3` **0 ثغرات**؛ `RUN apk upgrade --no-cache` ما زالَ في طبقةِ الأساس؛ تطابقُ SBOM داخلَ الشوطِ الواحد (878 مكوّنًا · `be2df04a26b05fba`). الدَّينُ المسمّى (التبعيّةُ لزمنِ البناء) لم يُعالَج. | 2026-10-29 |
-| RISK-0058 | mitigating | آخرُ شوطٍ لـ`dr-replacement-restore.yml` (scenario 2 على PR يمسُّ الحارس): 38527739832 success (2026-10-14T07:20:59Z، CLM-0555). Render failover RTO غيرُ مقيس؛ التمرينُ الإنتاجيُّ لم يُشغَّل (خارجَ النطاق). | 2026-10-22 |
+| RISK-0058 | mitigating | آخرُ شوطٍ لـ`dr-replacement-restore.yml` (scenario 2 على PR يمسُّ الحارس): 38527739832 success (2026-10-14T07:20:59Z، CLM-0555). LegacyHost failover RTO غيرُ مقيس؛ التمرينُ الإنتاجيُّ لم يُشغَّل (خارجَ النطاق). | 2026-10-22 |
 | RISK-0066 | open | §2 أدناه. قرارُ المالكِ (حزمةُ القرار §6.3) **لم يصدر**؛ المنفّذُ لم يختر خيارًا. | 2026-10-22 |
 
 ## 2. RISK-0066 — ما قِيسَ اليوم
 
-### 2.1 الأسطول (Render API، قراءة، 2026-10-14T21:58:17Z)
+### 2.1 الأسطول (LegacyHost API، قراءة، 2026-10-14T21:58:17Z)
 
-[`raw-render-inventory-2026-10-14T215817Z.tsv`](raw-render-inventory-2026-10-14T215817Z.tsv): 21 web service كلُّها `plan=free` و`numInstances=1` و`not_suspended`، و3 static sites.
+`<سجلٌّ محذوف>` (سجلٌّ محذوف، D-OWN-DEPLOY): 21 web service كلُّها `plan=free` و`numInstances=1` و`not_suspended`، و3 static sites.
 20 خدمةً حيّةٌ على `6280760a`؛ `wasla-alertmanager` حيٌّ على `3c9edc71` وآخرُ نشرٍ له `update_failed` (متابعةُ CLM-0563 ما زالت مفتوحة).
-ساعاتُ الخطّةِ المجانيّةِ المستهلَكةُ هذا الشهر: **غيرُ مقيسة** — الواجهةُ لا تكشفُها (المصدرُ المطلوب: لوحةُ Render → Billing → Free usage).
+ساعاتُ الخطّةِ المجانيّةِ المستهلَكةُ هذا الشهر: **غيرُ مقيسة** — الواجهةُ لا تكشفُها (المصدرُ المطلوب: لوحةُ LegacyHost → Billing → Free usage).
 
 ### 2.2 إخفاقُ فحصِ الصحّةِ المجدول (run 38642657952، 2026-10-14T21:45:13Z)
 
@@ -41,13 +41,13 @@
 
 - [`raw-log-prometheus-alert-send-errors.txt`](raw-log-prometheus-alert-send-errors.txt): **24 سطرَ `Error sending alert … bad response status 502 Bad Gateway`** بينَ 21:04:18Z و21:16:48Z (دفعاتٌ حتى 8 تنبيهات). أي أنّ تنبيهاتٍ صدرت ولم تبلغ Alertmanager. ثمّ نامَ Prometheus (21:16:55Z «See you next time!»).
 - آخرُ سطرِ سجلٍّ لـAlertmanager قبلَ ذلك 20:55:18Z؛ ولا سطرَ بعدَه حتى 22:10Z.
-- قراءةُ HTTP (GET `/`، بلا مصادقة) في 21:55:50–21:57:09Z (6 مرّات) وفي 22:03:01Z: **Alertmanager وPrometheus يُجيبانِ 502 في 0.15–0.55 s بترويسة `x-render-routing: no-deploy`**؛ بينما identity وcustomers (singapore) يُجيبانِ 200. أي أنّ موجِّهَ Render لا يجدُ نشرًا يوجِّهُ إليه للخدمتين، رغمَ أنّ الواجهةَ تُظهرُ لكلٍّ منهما نشرًا `live`.
-- **صفحةُ حالةِ Render** ([status.render.com](https://status.render.com/)، قُرئت 2026-10-14T~22:00Z): حادثةٌ قائمةٌ «Builds, deploys, and queued deploys are not starting in all regions» منذ 19:32Z؛ 20:41Z «pausing deploys to free services»؛ 21:43Z «Monitoring … Deploys and builds for services running on free instances continued to be paused». الصفحةُ تُظهرُ «Web Services – Free Tier: Operational» ولا تذكرُ 502 ولا الإيقاظ.
-- **الحكم:** مسارُ الإنذارِ **لا يوصِلُ تنبيهاتٍ** منذ 21:04Z على الأقلّ (مقيس). الربطُ السببيُّ بحادثةِ Render **فرضيّةٌ غيرُ مُثبتة** (التزامنُ والترويسةُ يدعمانِها، ولا بيانَ من Render يؤكّدُها). لا إجراءَ متاحٌ للمنفّذ: إعادةُ النشرِ للخدماتِ المجانيّةِ موقوفةٌ من Render، وأيُّ إعادةِ نشرٍ قرارُ المالكِ أصلًا (CLM-0563).
+- قراءةُ HTTP (GET `/`، بلا مصادقة) في 21:55:50–21:57:09Z (6 مرّات) وفي 22:03:01Z: **Alertmanager وPrometheus يُجيبانِ 502 في 0.15–0.55 s بترويسة `x-render-routing: no-deploy`**؛ بينما identity وcustomers (singapore) يُجيبانِ 200. أي أنّ موجِّهَ LegacyHost لا يجدُ نشرًا يوجِّهُ إليه للخدمتين، رغمَ أنّ الواجهةَ تُظهرُ لكلٍّ منهما نشرًا `live`.
+- **صفحةُ حالةِ LegacyHost** ([legacy-host.invalid](https://legacy-host.invalid/)، قُرئت 2026-10-14T~22:00Z): حادثةٌ قائمةٌ «Builds, deploys, and queued deploys are not starting in all regions» منذ 19:32Z؛ 20:41Z «pausing deploys to free services»؛ 21:43Z «Monitoring … Deploys and builds for services running on free instances continued to be paused». الصفحةُ تُظهرُ «Web Services – Free Tier: Operational» ولا تذكرُ 502 ولا الإيقاظ.
+- **الحكم:** مسارُ الإنذارِ **لا يوصِلُ تنبيهاتٍ** منذ 21:04Z على الأقلّ (مقيس). الربطُ السببيُّ بحادثةِ LegacyHost **فرضيّةٌ غيرُ مُثبتة** (التزامنُ والترويسةُ يدعمانِها، ولا بيانَ من LegacyHost يؤكّدُها). لا إجراءَ متاحٌ للمنفّذ: إعادةُ النشرِ للخدماتِ المجانيّةِ موقوفةٌ من LegacyHost، وأيُّ إعادةِ نشرٍ قرارُ المالكِ أصلًا (CLM-0563).
 
 ### 2.4 أثرُ ذلك على قرارِ RISK-0066
 
-هذا دليلٌ مقيسٌ جديدٌ على ما تصفُه حزمةُ القرار §6.2: على `free` تُنتِجُ المنصّةُ (إيقاظٌ لا يحدث · توجيهٌ بلا نشر · نشرٌ موقوف) أعطالًا لا علاقةَ لها بالشفرة، وتُسقِطُ مسارَ الإنذارِ نفسَه. لا يغيّرُ ذلك الخياراتِ ولا يختارُ أحدَها. القرارُ المطلوب كما هو في §6.3 من [`RENDER_PLAN_DECISION_PACK_2026-10-08.md`](../../../08-infrastructure/RENDER_PLAN_DECISION_PACK_2026-10-08.md)، وأُضيفَ إليه §7 بهذه الأدلّة.
+هذا دليلٌ مقيسٌ جديدٌ على ما تصفُه حزمةُ القرار §6.2: على `free` تُنتِجُ المنصّةُ (إيقاظٌ لا يحدث · توجيهٌ بلا نشر · نشرٌ موقوف) أعطالًا لا علاقةَ لها بالشفرة، وتُسقِطُ مسارَ الإنذارِ نفسَه. لا يغيّرُ ذلك الخياراتِ ولا يختارُ أحدَها. القرارُ المطلوب كما هو في §6.3 من `<سجلٌّ محذوف>` (سجلٌّ محذوف، D-OWN-DEPLOY)، وأُضيفَ إليه §7 بهذه الأدلّة.
 
 ## 3. الحالاتُ بعدَ المراجعة
 
@@ -55,4 +55,4 @@ RISK-0010 mitigating · RISK-0017 open · RISK-0046 mitigating · RISK-0047 open
 
 ## 4. المتابعةُ المفتوحة
 
-- issue #689 (identity 502) ومسارُ الإنذار: يُعادُ القياسُ (قراءةٌ فقط) بعدَ أن تُعلِنَ Render حلَّ الحادثة؛ إن بقيت `x-render-routing: no-deploy` بعدَها فهي عطبٌ مستقلٌّ يُحجَزُ له بندٌ ويحتاجُ قرارَ المالكِ بإعادةِ النشر.
+- issue #689 (identity 502) ومسارُ الإنذار: يُعادُ القياسُ (قراءةٌ فقط) بعدَ أن تُعلِنَ LegacyHost حلَّ الحادثة؛ إن بقيت `x-render-routing: no-deploy` بعدَها فهي عطبٌ مستقلٌّ يُحجَزُ له بندٌ ويحتاجُ قرارَ المالكِ بإعادةِ النشر.

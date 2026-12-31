@@ -1,12 +1,12 @@
 {
-  "environment": "render-singapore",
+  "environment": "legacy-singapore",
   "checked_at": "2026-10-15T22:30:04Z",
   "healthy": 14,
   "total": 14,
   "results": [
     {
       "service": "audit",
-      "url": "https://wasla-audit-pz7l.onrender.com/health",
+      "url": "https://legacy-host.invalid/health",
       "http_status": 200,
       "attempt": 1,
       "elapsed_s": 0.4,
@@ -14,7 +14,7 @@
     },
     {
       "service": "customers",
-      "url": "https://wasla-customers-nzgs.onrender.com/health",
+      "url": "https://legacy-host.invalid/health",
       "http_status": 200,
       "attempt": 1,
       "elapsed_s": 1.6,
@@ -22,7 +22,7 @@
     },
     {
       "service": "delivery",
-      "url": "https://wasla-delivery-3rm5.onrender.com/health",
+      "url": "https://legacy-host.invalid/health",
       "http_status": 200,
       "attempt": 1,
       "elapsed_s": 1.6,
@@ -30,7 +30,7 @@
     },
     {
       "service": "dispatch",
-      "url": "https://wasla-dispatch-bsba.onrender.com/health",
+      "url": "https://legacy-host.invalid/health",
       "http_status": 200,
       "attempt": 1,
       "elapsed_s": 1.6,
@@ -38,7 +38,7 @@
     },
     {
       "service": "drivers",
-      "url": "https://wasla-drivers-1bwi.onrender.com/health",
+      "url": "https://legacy-host.invalid/health",
       "http_status": 200,
       "attempt": 1,
       "elapsed_s": 1.2,
@@ -46,7 +46,7 @@
     },
     {
       "service": "geography",
-      "url": "https://wasla-geography-ossq.onrender.com/health",
+      "url": "https://legacy-host.invalid/health",
       "http_status": 200,
       "attempt": 1,
       "elapsed_s": 1.2,
@@ -54,7 +54,7 @@
     },
     {
       "service": "identity",
-      "url": "https://wasla-identity-rl0b.onrender.com/health",
+      "url": "https://legacy-host.invalid/health",
       "http_status": 200,
       "attempt": 1,
       "elapsed_s": 0.8,
@@ -62,7 +62,7 @@
     },
     {
       "service": "marketplace",
-      "url": "https://wasla-marketplace-qa01.onrender.com/health",
+      "url": "https://legacy-host.invalid/health",
       "http_status": 200,
       "attempt": 1,
       "elapsed_s": 1.2,
@@ -70,7 +70,7 @@
     },
     {
       "service": "matching",
-      "url": "https://wasla-matching-h26c.onrender.com/health",
+      "url": "https://legacy-host.invalid/health",
       "http_status": 200,
       "attempt": 1,
       "elapsed_s": 1.7,
@@ -78,7 +78,7 @@
     },
     {
       "service": "negotiations",
-      "url": "https://wasla-negotiations-i32q.onrender.com/health",
+      "url": "https://legacy-host.invalid/health",
       "http_status": 200,
       "attempt": 1,
       "elapsed_s": 1.6,
@@ -86,7 +86,7 @@
     },
     {
       "service": "orders",
-      "url": "https://wasla-orders-9p85.onrender.com/health",
+      "url": "https://legacy-host.invalid/health",
       "http_status": 200,
       "attempt": 1,
       "elapsed_s": 1.1,
@@ -94,7 +94,7 @@
     },
     {
       "service": "reputation",
-      "url": "https://wasla-reputation-a0ph.onrender.com/health",
+      "url": "https://legacy-host.invalid/health",
       "http_status": 200,
       "attempt": 1,
       "elapsed_s": 1.0,
@@ -102,7 +102,7 @@
     },
     {
       "service": "search",
-      "url": "https://wasla-search-wjcz.onrender.com/health",
+      "url": "https://legacy-host.invalid/health",
       "http_status": 200,
       "attempt": 1,
       "elapsed_s": 1.3,
@@ -110,7 +110,7 @@
     },
     {
       "service": "subscriptions",
-      "url": "https://wasla-subscriptions-5t78.onrender.com/health",
+      "url": "https://legacy-host.invalid/health",
       "http_status": 200,
       "attempt": 1,
       "elapsed_s": 1.6,

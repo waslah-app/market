@@ -1,6 +1,6 @@
 # RISK-0056 — cutover of production to `ppixaauyqoykrogwdxtv` (CLM-0429)
 
-**Date:** 2026-10-01 (21:12–21:30 UTC) · **Claim:** CLM-0429 · **main:** `09d888978b56dba6d6ececcd585367b2c1812a53` (PR #573 merged, approved by xuuux-voox; main WASLA CI / roadmap / Render deploy = success on this SHA).
+**Date:** 2026-10-01 (21:12–21:30 UTC) · **Claim:** CLM-0429 · **main:** `09d888978b56dba6d6ececcd585367b2c1812a53` (PR #573 merged, approved by xuuux-voox; main WASLA CI / roadmap / LegacyHost deploy = success on this SHA).
 تم اتخاذ القرار بموجب التفويض الكتابي بتاريخ 2026-09-30 — "MASTER REPAIR & MERGE".
 No secret value appears here. The DB password exists only as GitHub secrets set by the owner (`SUPABASE_DB_URL` 20:41 UTC, Environment `production-migration` `PRODUCTION_MIGRATION_DB_URL` 21:10 UTC); the agent never read it.
 
@@ -8,7 +8,7 @@ No secret value appears here. The DB password exists only as GitHub secrets set 
 - `guard-target.py production` on `PRODUCTION_MIGRATION_DB_URL` **and** `SUPABASE_DB_URL`: both `project ref ppixaauyqoykrogwdxtv · port 5432`.
 - `apply.sh` preflight: `schema.sql sha256: 14/14 identical … at 09d8889` · `server=17.11 public_tables=120` · nothing written.
 - `schema-rw-smoke.mjs` (write → read-back → ROLLBACK): 14/14 services `schema_ok read_ok write_ok`.
-- Render mapping before apply: 18 variables / 17 services → `snlpxywskyqrjattbpgn`.
+- LegacyHost mapping before apply: 18 variables / 17 services → `snlpxywskyqrjattbpgn`.
 - Drift check on the old project immediately before apply (agent, read-only): the 13 non-empty tables have the same row count and content hash as at the 15:3x UTC comparison, so the cutover lost no data.
 
 ## 2. Apply — run [36927646063](https://github.com/skyosv10-art/wasla/actions/runs/36927646063) — success (all 4 jobs)
@@ -35,13 +35,13 @@ No secret value appears here. The DB password exists only as GitHub secrets set 
 The verifier requires each live deploy to BE the post-cutover deploy: 17/17. Deploys reached a terminal state: 17/17 `live`. Delivery readiness: HTTP 200, `status: ready`, `database ok: true`. Verdict PASS.
 
 ## 3. Independent post-cutover checks (agent, outside the workflow)
-- **Render sweep** (Render API, refs only): 18/18 DB variables → `ppixaauyqoykrogwdxtv`; **0** variables on any wasla-* service reference `snlpxywskyqrjattbpgn`. The 7 non-DB services (4 observability, 3 static apps) have no DB variables.
+- **LegacyHost sweep** (LegacyHost API, refs only): 18/18 DB variables → `ppixaauyqoykrogwdxtv`; **0** variables on any wasla-* service reference `snlpxywskyqrjattbpgn`. The 7 non-DB services (4 observability, 3 static apps) have no DB variables.
 - **Old project `pg_stat_activity`**: no client sessions; only its internal `pg_net` background worker (started 2026-09-11).
 - **New project `pg_stat_activity`**: `postgres` sessions via `Supavisor` opened at 21:20 UTC (after the cutover deploys).
 - **Live /health (17/17 = 200)**: services that report persistence report `postgres` (customers, dispatch, drivers, marketplace, matching, negotiations, orders, reputation, subscriptions); the rest report `status: ok`.
 - **Delivery readiness**: `checks: [database ok:true]`, `status: ready`, `marketplace_catalog ok:true`.
 - **Read / write / read-after-write on the new project**: `audit_events` count 10 → INSERT id 14 (`probe-clm-0429-postcutover`, metadata.target `ppixaauyqoykrogwdxtv`) → SELECT by id returns it → DELETE 1 row → count 10.
-- **Known gap, unrelated to the DB**: the 3 bots answer `/health` 200 with `status: degraded`. In `packages/bot-runtime`, `degraded` means `identityDegraded` (no `IDENTITY_SERVICE_URL`). None of the 3 bots has that variable on Render (measured). This configuration gap existed before the cutover; it is outside RISK-0056 and recorded here.
+- **Known gap, unrelated to the DB**: the 3 bots answer `/health` 200 with `status: degraded`. In `packages/bot-runtime`, `degraded` means `identityDegraded` (no `IDENTITY_SERVICE_URL`). None of the 3 bots has that variable on LegacyHost (measured). This configuration gap existed before the cutover; it is outside RISK-0056 and recorded here.
 
 ## 4. Backup + restore of the NEW production — same run, job `backup` — success
 - `backup source project ref: ppixaauyqoykrogwdxtv (as expected)`.

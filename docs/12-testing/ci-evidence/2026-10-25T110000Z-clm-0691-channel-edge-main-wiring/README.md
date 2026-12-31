@@ -14,7 +14,7 @@
 | `scripts/checks/validate-edge-wiring.sh` + `scripts/checks/lib/edge_wiring_guard.py` | **الحارسُ 29:** يقيسُ الاستيرادَ والتمريرَ، وحلَّ `allowlistUrl` من موقعِ الوحدةِ (`import.meta.url`) إلى ملفٍّ موجودٍ صالحِ JSON في البوتَين. لا شبكةَ ولا git — مرورٌ أو إخفاقٌ |
 | `scripts/checks/lib/gov-cases-edge-wiring.sh` | 6 حالاتٍ: طفراتُ M1–M4 (مدخلٌ بلا حدٍّ · مسارُ قائمةٍ غائبٌ · JSON مكسورٌ · وحدةٌ مفقودةٌ) + ضابطٌ موجبٌ + عزلُ البابَينِ (M1 يُسقِطُ البابَينِ معًا) |
 | `scripts/checks/test-governance.sh` · `scripts/checks/verify-governance.sh` | تسجيلُ الحارسِ 29 في المجموعةِ والبوّابةِ |
-| `docs/08-infrastructure/RENDER_TEST_ENVIRONMENT_PLAN.md` · `docs/12-testing/T2_LOCAL_WEBHOOK_PROCEDURE.md` · `infra/render/deploy-target.json` (نصُّ `note` فقط) | تصحيحٌ مؤرَّخٌ: وثائقُ T1 قالت «`allowlistUrl` يحلُّ إلى ملفٍّ مفقودٍ» — **متحجِّرةٌ منذ CLM-0662 (#809 · `771beb7f`)** الذي أصلَحَ الحلَّ إلى `import.meta.url`. القياسُ الحيُّ (الحارسُ 29) يُثبتُ الحلولَ في البوتَينِ |
+| `<سجلٌّ محذوف>` · `docs/12-testing/T2_LOCAL_WEBHOOK_PROCEDURE.md` · `infra/legacy-host/deploy-target.json` (نصُّ `note` فقط) | تصحيحٌ مؤرَّخٌ: وثائقُ T1 قالت «`allowlistUrl` يحلُّ إلى ملفٍّ مفقودٍ» — **متحجِّرةٌ منذ CLM-0662 (#809 · `771beb7f`)** الذي أصلَحَ الحلَّ إلى `import.meta.url`. القياسُ الحيُّ (الحارسُ 29) يُثبتُ الحلولَ في البوتَينِ |
 | ADR-025 §6.11 · TASK_LOG · ROADMAP · WORK_CLAIMS · `BASELINE.json`/`txt` | التوثيقُ وإعادةُ توليدِ الأساسِ بقرارٍ مكتوبٍ (`governance_checks` 28→29 — أثرُ الحارسِ الجديدِ لا نطاقٌ جديدٌ) |
 
 ## النتائجُ المحليّة (ليست CI — السجلّاتُ في `raw/`)
@@ -28,7 +28,7 @@
 | `test-governance.sh` كاملًا | 824 ناجح · 0 فاشل (818 + 6 حالاتِ الحارسِ 29) | `raw/test-governance-local.log` |
 | `verify-governance.sh` | ✓ كلُّ الفحوصِ المنفَّذةِ نجحت (فحصٌ واحدٌ تُخطّي محليًا: «CI مانع» — القياسُ الحيُّ للواجهةِ في CI) | `raw/verify-governance-local.log` |
 | `scripts/verify.sh` كاملًا (قبلَ إعادةِ توليدِ الأساسِ) | 2 فشلَ كلُّهما جذرُه انحرافُ الأساسِ 28→29 — أُصلِحَ بإعادةِ التوليدِ | `raw/verify-local.log` |
-| `validate-render-deploy-target.sh` | 42/42 · `approved=false` + `approval=null` بلا تغييرٍ | `raw/render-deploy-target-guard.log` |
+| `validate-legacy-host-deploy-target.sh` | 42/42 · `approved=false` + `approval=null` بلا تغييرٍ | `raw/<سجلٌّ محذوف>` |
 
 ## ما لا يُثبِتُه هذا الدليل (حدودٌ مُعلَنة)
 

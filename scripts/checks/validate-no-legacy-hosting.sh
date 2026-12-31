@@ -3,8 +3,8 @@
 # The former hosting platform must not return to any ACTIVE path. Every tracked file is scanned
 # for the platform's indicators (its hosts, API, Terraform provider, credentials, region names,
 # blueprint file, legacy directory, tools and guards, and the capitalised platform name).
-# Only the explicit HISTORICAL allowlist in scripts/checks/lib/legacy-hosting-allowlist.txt
-# is exempt. The lowercase verb "render" (UI rendering, template rendering such as
+# Only the guard itself (scripts/checks/lib/legacy-hosting-allowlist.txt) is exempt: the historical
+# records were removed or neutralised by owner decision (CLM-0917). The lowercase verb "render" (UI rendering, template rendering such as
 # scripts/checks/lib/config_render.py or WASLA_OBS_RENDER_ONLY) is NOT an indicator.
 # Self-test: each mutation of a temporary copy must be caught (negative tests).
 set -euo pipefail
@@ -74,6 +74,11 @@ mutate "blueprint path in a subdirectory" services/observability/${P}.yml "servi
 mutate "legacy directory path"            infra/${P}/x.json              "{}"
 mutate "legacy API key value"             scripts/ops/c.sh               "KEY=rnd_$(printf 'A%.0s' $(seq 1 32))"
 mutate "active testing procedure"         docs/12-testing/NEW_PROCEDURE.md "Deploy on ${CAP}."
+# CLM-0917: historical records are no longer exempt (owner decision: removed too)
+mutate "dated historical record"          docs/12-testing/2026-01-01-old.md "${CAP} deploy PASS"
+mutate "CI evidence record"               docs/12-testing/ci-evidence/2026-01-01T000000Z-x/README.md "https://x.on${P}.com"
+mutate "task log entry"                   docs/16-progress/TASK_LOG.md "deployed on ${CAP}"
+mutate "old ADR"                          docs/15-decisions/ADR-001-x.md "${CAP} free plan"
 # negative controls: the verb and template rendering are NOT indicators
 ok_control() {
   rm -rf "$T/c"; mkdir -p "$T/c/scripts/checks/lib" "$T/c/$(dirname "$1")"
@@ -83,7 +88,7 @@ ok_control() {
 }
 ok_control apps/a.tsx          "root.${P}(<App/>); // ${P} the page"
 ok_control scripts/checks/x.py "from config_${P} import ${P}_env_example; WASLA_OBS_${UP}_ONLY=1"
-ok_control docs/12-testing/2026-01-01-old.md "${CAP} deploy PASS (historical evidence)"
+ok_control docs/12-testing/2026-01-01-old.md "LegacyHost deploy PASS at legacy-host.invalid (neutral placeholder, CLM-0917)"
 ok_control scripts/config/${P}-config-artifacts.py "# template ${P}ing, not the platform"
 [ "$caught" -eq "$n" ] || exit 1
 echo "  ✓ self-test: $caught/$n mutations caught · 4 negative controls pass"

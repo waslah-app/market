@@ -33,7 +33,7 @@
 | الدليل | المحتوى | المرجع |
 |---|---|---|
 | Implementation | `infra/terraform/render.tf` · متغيّرات إدخال · backend محليّ | [`ci-evidence/2026-09-21T095800Z-m2-02-terraform-apply/`](ci-evidence/2026-09-21T095800Z-m2-02-terraform-apply/README.md) |
-| Verification | `terraform apply` نُفِّذَ · 16 خدمة Render أُنشئت بمعرّفات وروابط فعلية | PR #335 (squash dc84bf4) |
+| Verification | `terraform apply` نُفِّذَ · 16 خدمة LegacyHost أُنشئت بمعرّفات وروابط فعلية | PR #335 (squash dc84bf4) |
 | Gate | CI أخضر 35/35 · الأدلة على main | PR #335/#336 |
 
 ### M2-03 — Secrets/KMS/rotation
@@ -81,8 +81,8 @@
 ## 2. القيود المُعلَنة
 
 1. **M2-01:** الصورة ليست «آمنة» — 22 ثغرة (1 CRITICAL + 21 HIGH) لـ `esbuild` خارج استثناءٍ واحدٍ مُعلَنٍ مؤقّتٍ محروسٍ (مهلة 2026-12-15).
-2. **M2-02:** Render Free tier — لا شبكة خاصّة، سبات بعد 15 دقيقة، 750 ساعة/شهر. الحالة المحلية.
-3. **M2-03:** Render API ليس KMS سحابيًّا — هو مستوى إدارة الأسرار. KMS الفعليّ (AWS KMS / GCP KMS) غير مُنشأ.
+2. **M2-02:** LegacyHost Free tier — لا شبكة خاصّة، سبات بعد 15 دقيقة، 750 ساعة/شهر. الحالة المحلية.
+3. **M2-03:** LegacyHost API ليس KMS سحابيًّا — هو مستوى إدارة الأسرار. KMS الفعليّ (AWS KMS / GCP KMS) غير مُنشأ.
 4. **M2-05/M2-06:** الاختبارات ضد Supabase pooler لا قاعدة إنتاج.
 5. **M2-10:** المشروع لا يزال YELLOW (مشروط) — M2-07/M2-08/M2-09 مفتوحة.
 

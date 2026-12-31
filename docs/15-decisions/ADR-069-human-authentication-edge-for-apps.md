@@ -9,7 +9,7 @@
 | **يبني على (لا يبطل)** | [ADR-001](ADR-001-identity-decoupled-from-telegram.md) · [ADR-018](ADR-018-unified-principal-model-and-user-service-boundary.md) · [ADR-019](ADR-019-human-session-lifecycle-and-init-data-verification.md) · [ADR-020](ADR-020-service-to-service-identity.md) · [ADR-027](ADR-027-authorization-policy-matrix.md) · [ADR-028](ADR-028-token-bound-owner-binding.md) · [ADR-029](ADR-029-tenant-membership-binding.md) · [ADR-036](ADR-036-request-binding-includes-query.md) · [ADR-060](ADR-060-end-user-assertion-propagation.md) |
 | **يعدّل بالإضافة** | [ADR-048](ADR-048-app-access-path-static-sites-rewrites.md): وجهة إعادة الكتابة تصير حدّ القناة بدل الخدمة مباشرة (§2.7). جدول البادئات يبقى المصدر الوحيد. |
 | **المراجعات** | r1 (2026-10-09): النص الأول، اعتمده xuuux-voox تقنيًا. **r2 (2026-10-09، `CLM-0518`):** إغلاق ملاحظة أمان قبل موافقة المالك — قائمة السماح لم تعد «مشتقة آليًا من الفحص 24»، بل جدول إنفاذ لكل مسار (§2.8)؛ ومسارات تعتمد على `wua1` أو بلا ربط ملكية تُستبعد من قائمة الإنتاج؛ وصُحّحت E-08؛ وأضيفت E-18…E-27 وبوابة G-ENF. |
-| **لا يغيّر** | الإنتاج · Render · قواعد البيانات · مسارات المصادقة الحالية · `WASLA_USER_ASSERTION_MODE` · صلاحيات الخدمات — كلها خارج هذه المرحلة |
+| **لا يغيّر** | الإنتاج · LegacyHost · قواعد البيانات · مسارات المصادقة الحالية · `WASLA_USER_ASSERTION_MODE` · صلاحيات الخدمات — كلها خارج هذه المرحلة |
 
 تم إعداد هذا القرار بموجب التفويض التنفيذي للمالك، ويبقى مقترحًا حتى موافقته الصريحة.
 
@@ -25,8 +25,8 @@
 | إصدار الجلسة والتحقق منها وسحبها (رمز معتم 32 بايت، `sha256` مخزّن، منع إعادة بقيد `uq_identity_sessions_init_data`) | `services/identity/src/use-cases/session.ts` | موجود، مختبر على Postgres (`channel-e2e/m1-02-session-gate`) — **بلا مسار HTTP ولا مستدعٍ** |
 | جدول الجلسات | `identity_sessions` في `services/identity/drizzle/0000_*.sql` (`actor_type IN ('customer','driver','admin','support')`) | مُرحَّل |
 | هوية الخدمة `wsvc3` (HMAC، ربط بالطلب، منع إعادة، `obo`) | `packages/service-auth` · ترويسة `x-wasla-service-auth` | مفروضة على 17 حدًّا |
-| تأكيد المستخدم `wua1` (Ed25519، المصدر `identity` وحدها) | `packages/service-auth/src/user-assertion.ts` · `POST /identity/assertions` | P1 منفّذ؛ المستقبلون `off` في الإنتاج؛ لا مفتاح توقيع مضبوط على Render (ADR-060 §6) |
-| جدول التوجيه | `infra/render/app-rewrites.json` (ADR-048) | موسوم LEGACY-ONLY؛ غير مطبّق على حزمة Singapore |
+| تأكيد المستخدم `wua1` (Ed25519، المصدر `identity` وحدها) | `packages/service-auth/src/user-assertion.ts` · `POST /identity/assertions` | P1 منفّذ؛ المستقبلون `off` في الإنتاج؛ لا مفتاح توقيع مضبوط على LegacyHost (ADR-060 §6) |
+| جدول التوجيه | `infra/legacy-host/app-rewrites.json` (ADR-048) | موسوم LEGACY-ONLY؛ غير مطبّق على حزمة Singapore |
 
 ### 1.2 ما ليس موصولًا
 
@@ -232,7 +232,7 @@ ADR-048 رفض البوابة **حلًّا للتوجيه**، لأن الحاج�
 
 ## 5. الأثر التشغيلي والمخاطر
 
-- **RISK-0066 (خطة Render):** العميل والسائق بلا عملية جديدة. أما admin-edge فعملية جديدة تستهلك ساعات مجانية إن بقيت مستيقظة، والمرحلة 4 مشروطة بقرار المالك في الخطة.
+- **RISK-0066 (خطة LegacyHost):** العميل والسائق بلا عملية جديدة. أما admin-edge فعملية جديدة تستهلك ساعات مجانية إن بقيت مستيقظة، والمرحلة 4 مشروطة بقرار المالك في الخطة.
 - **الحمل على identity (RISK-0067):** نداء `exchange` لكل نداء تطبيق، والمسبح محدود بـ`max=2` (CLM-0510). فقبل الفتح الحي يُضاف سيناريو التطبيقات إلى خطة الحمل المعزولة L1، ولا يُغيَّر `pool_size` قبل القياس.
 - **نطاق الضرر:** اختراق customer-bot اليوم يعطي مفتاح الأسطول، وكذلك بعد القرار، فلا يتسع حد الثقة. ويضاف سطح HTTP عام جديد على عملية الروبوت، وتخفيفه قائمة السماح (§2.6-6) وحد المعدل وحذف الترويسات.
 - **RISK-0042:** لا يتغير. فالحد يجعل `obo` مشتقًا من جلسة متحقَّق منها، لكن إغلاقه يبقى بشرط ADR-060 P3 (`enforce` في الإنتاج).
@@ -327,7 +327,7 @@ ADR-048 رفض البوابة **حلًّا للتوجيه**، لأن الحاج�
 2. إعادة الكتابة من الموقع الثابت إلى الحد تحفظ `Authorization` والجسم والمسار.
 3. زمن `exchange` تحت الحمل ضمن ميزانية p95، وعدم استنزاف مسبح identity (يرتبط بـRISK-0067).
 4. السحب يُرى فورًا في الإنتاج.
-5. لا رمز في سجلات Render (فحص نصّي لسجلات النشر).
+5. لا رمز في سجلات LegacyHost (فحص نصّي لسجلات النشر).
 6. **(r2، لبوابة G-ENF)** قبل نقل أي مسار W: دليل قراءة فقط أن `WASLA_USER_ASSERTION_MODE=enforce` مضبوط على الخدمة المستقبلة المنشورة، وأن طلبًا عبر الحد بتأكيد مفقود أو مخالف يُرفض فعلًا بـ401/403 في البيئة المنشورة. ولا يكفي اختبار CI يفرض `enforce`.
 7. **(r2)** القائمة المنشورة في الحد تطابق ملف `allowlist` المدموج (بصمة الملف في `/health` الحد أو في سجل الإقلاع)، فلا يُكشف مسار لم يمر بالفحص.
 

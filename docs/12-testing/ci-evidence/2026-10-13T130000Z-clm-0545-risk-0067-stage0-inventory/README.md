@@ -10,11 +10,11 @@
 
 ## 1. نتيجةُ الجردِ الفعلية (مقيسةٌ لا مُفترضة)
 
-### 1.1 أسطول Render — العددُ الفعلي والنسخ
+### 1.1 أسطول LegacyHost — العددُ الفعلي والنسخ
 
 | المصدر | القيمة المقيسة | ملاحظة |
 |---|---|---|
-| Render API `/v1/services` | **24 خدمة** (21 `web_service` + 3 `static_site`) | الخطةُ كانت تُفترِضُ 17 — القياسُ الفعليُّ 21 |
+| LegacyHost API `/v1/services` | **24 خدمة** (21 `web_service` + 3 `static_site`) | الخطةُ كانت تُفترِضُ 17 — القياسُ الفعليُّ 21 |
 | `plan` لكل `web_service` | **`free`** (كلها) | نفس الافتراض (RISK-0066) |
 | `numInstances` لكل `web_service` | **1** (كلها) | يُثبِتُ أن الافتراض «نسخة واحدة» صحيح |
 | `suspended` | **`not_suspended`** (كلها) | لا إيقاف عند لحظة القياس |
@@ -22,7 +22,7 @@
 | `buildPlan` | `starter` | — |
 | `runtime` | `docker` (Dockerfile في جذر المستودع) | — |
 
-**الجردُ الكاملُ من Render API (`render_inventory.json`):**
+**الجردُ الكاملُ من LegacyHost API (`render_inventory.json`):**
 
 | الخدمة | plan | numInstances | WASLA_PG_POOL_MAX (من env-vars) | healthCheckPath |
 |---|---|---|---|---|
@@ -50,7 +50,7 @@
 
 ### 1.2 متغيّر `WASLA_PG_POOL_MAX` — القيمةُ الفعلية
 
-**النتيجة:** غائبٌ من `env-vars` لكل خدمة `web_service` (21/21). هذا **قياسٌ فعليٌّ من Render API**، لا تخمين.
+**النتيجة:** غائبٌ من `env-vars` لكل خدمة `web_service` (21/21). هذا **قياسٌ فعليٌّ من LegacyHost API**، لا تخمين.
 
 **معنى هذا:**
 - الحارس `withPgPoolDefaults` (الملف `packages/resilience/src/pg-guard.ts`) يقرأ `WASLA_PG_POOL_MAX` من `process.env` عند بدء التشغيل. غيابُه يعني أن `PG_GUARD_DEFAULTS.poolMax` يبقى **2** (الافتراضي).
@@ -63,7 +63,7 @@
 - `withPgPoolDefaults` يفرض `max` محدودًا: الافتراضي 2، أو `WASLA_PG_POOL_MAX`، أو `max` صريح من المستدعي (فقط `migrate-cli` يستخدم `max: 1`).
 - لا يوجد تجاوزٌ صريحٌ (`?? 10`) في أي كود تشغيل — أُزيلَت كلها في CLM-0510.
 
-**قيمةٌ غير مقيسة:** لا يمكن إثباتُ أن `numInstances=1` يقابلُ عمليةً واحدة (process) داخل الحاوية — Docker قد يشغّل عملياتٍ متعددة. سجّلنا `numInstances` من Render API، وهو ما يعرفه Render، لكن عدد العمليات داخل الحاوية **غير مقيس**. الحارسُ يفرضُ الحدَّ لكل عمليةٍ، فإن تعددت العمليات داخل حاويةٍ واحدةٍ فالحدُّ الفعليُّ يضاعف.
+**قيمةٌ غير مقيسة:** لا يمكن إثباتُ أن `numInstances=1` يقابلُ عمليةً واحدة (process) داخل الحاوية — Docker قد يشغّل عملياتٍ متعددة. سجّلنا `numInstances` من LegacyHost API، وهو ما يعرفه LegacyHost، لكن عدد العمليات داخل الحاوية **غير مقيس**. الحارسُ يفرضُ الحدَّ لكل عمليةٍ، فإن تعددت العمليات داخل حاويةٍ واحدةٍ فالحدُّ الفعليُّ يضاعف.
 
 ### 1.4 عددُ النسخ الفعلي — الحساب
 
@@ -92,7 +92,7 @@
 | `EMAXCONNSESSION` في آخر 24 ساعة | **0** | `query_logs`، 2026-10-13 |
 | `default_pool_size` (Supavisor) | **غير مقيس** — لا يظهر في `pg_settings` (Supavisor منفصلٌ عن PostgreSQL) ولا في سجلات الإقلاع | يحتاج واجهة إدارة Supabase أو استعلامًا مباشرًا — القياسُ 40 من CLM-0509 (2026-10-08) لا يُعتدُّ به اليوم |
 
-**تنبيهٌ مهم:** لا توجد أيُّ اتصالاتٍ من أسطول Render ظاهرةٌ في `pg_stat_activity` (كل الاتصالات 13 هي أدوات Supabase الداخلية: `pg_net`, `PostgREST`, `pg_cron`, `postgres_exporter`, `mgmt-api`, `pgbouncer`). هذا **دليلٌ قويٌّ** على أن أسطول Render لا يحملُ اتصالًا فعليًّا إلى قاعدة البيانات في هذه اللحظة، أو أن الاتصال يتم عبر مسارٍ آخر غير ظاهر هنا.
+**تنبيهٌ مهم:** لا توجد أيُّ اتصالاتٍ من أسطول LegacyHost ظاهرةٌ في `pg_stat_activity` (كل الاتصالات 13 هي أدوات Supabase الداخلية: `pg_net`, `PostgREST`, `pg_cron`, `postgres_exporter`, `mgmt-api`, `pgbouncer`). هذا **دليلٌ قويٌّ** على أن أسطول LegacyHost لا يحملُ اتصالًا فعليًّا إلى قاعدة البيانات في هذه اللحظة، أو أن الاتصال يتم عبر مسارٍ آخر غير ظاهر هنا.
 
 ---
 
@@ -140,7 +140,7 @@
 
 ### النتيجة
 - **على افتراض عملية واحدة لكل حاوية:** \( 21 \times 1 \times 2 = \mathbf{42} \) اتصال نظري.
-- **الاتصالات الفعلية الملحوظة الآن:** 13 (كلها أدوات Supabase الداخلية، لا شيء من أسطول Render).
+- **الاتصالات الفعلية الملحوظة الآن:** 13 (كلها أدوات Supabase الداخلية، لا شيء من أسطول LegacyHost).
 - **الهامش من Supavisor (40 slots):** إذا كان الحدُّ النظريُّ 42 > 40 slots، فالأسطولُ **يتجاوزُ سعة Supavisor نظريًّا** — لكن لا يوجد حمل فعلي يُثبت ذلك. القياسُ الحيُّ للحمل لا يزال غائبًا.
 
 ### القيمُ غيرُ المقيسة (لا يُستبدلُ بأي افتراض)
@@ -155,7 +155,7 @@
 - لا فتحُ اتصالاتٍ اختبارية بغرض الضغط.
 - لا إنشاءُ حمل.
 - لا كتابةٌ على الإنتاج أو DR.
-- لا تغييرُ إعدادات Render أو Supavisor.
+- لا تغييرُ إعدادات LegacyHost أو Supavisor.
 - لا تشغيلُ تمرين RISK-0058.
 
 ## 7. الأثرُ على تصحيحِ الخطة (المرحلة التالية)
@@ -172,8 +172,8 @@
 
 | القيمة | المصدر | التوقيت |
 |---|---|---|
-| عددُ الخدمات (24) و`numInstances` (1) و`plan` (free) و`suspended` | Render API `/v1/services` + `/v1/services/{id}/env-vars` | 2026-10-13 |
-| غياب `WASLA_PG_POOL_MAX` من env-vars | Render API `/v1/services/{id}/env-vars` | 2026-10-13 |
+| عددُ الخدمات (24) و`numInstances` (1) و`plan` (free) و`suspended` | LegacyHost API `/v1/services` + `/v1/services/{id}/env-vars` | 2026-10-13 |
+| غياب `WASLA_PG_POOL_MAX` من env-vars | LegacyHost API `/v1/services/{id}/env-vars` | 2026-10-13 |
 | `max_connections=60` وعدد الاتصالات (13) | Supabase connector `execute_sql` على `ppixaauyqoykrogwdxtv` | 2026-10-13 |
 | سجلات `supavisor_logs` متاحة | Supabase connector `query_logs` | 2026-10-13 |
 | `EMAXCONNSESSION` = 0 في آخر 24 ساعة | Supabase connector `query_logs` | 2026-10-13 |
@@ -199,4 +199,4 @@
 2. **قياس `default_pool_size` لـSupavisor على DR والإنتاج** من واجهة الإدارة (Supabase dashboard أو API إداري) — القياسُ من `pg_settings` لا يعمل لأن Supavisor منفصلٌ عن PostgreSQL.
 3. **قياس عدد العمليات داخل كل حاوية** (عبر SSH أو من Dockerfile) — إن تعددت فالحدُّ يضاعف.
 4. **موافقة المالك على إضافة workflow للمعايرة** (تغيير في `.github/workflows/`) — بمراجعة CODEOWNERS.
-5. **حسم RISK-0066** (استهلاك ساعات Render المجانية) قبل أي حملٍ يستهلك ساعات.
+5. **حسم RISK-0066** (استهلاك ساعات LegacyHost المجانية) قبل أي حملٍ يستهلك ساعات.

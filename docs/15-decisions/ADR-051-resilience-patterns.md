@@ -10,7 +10,7 @@
 ## Context
 
 The WASLA platform operates 20+ microservices that depend on shared
-infrastructure (Postgres, Supabase, Telegram Bot API, Render). When any
+infrastructure (Postgres, Supabase, Telegram Bot API, LegacyHost). When any
 downstream dependency fails or slows down, cascading failures can propagate
 across services. Prior to M6-18A, only the channel-core package had a
 retry policy with exponential backoff and jitter. There was no:

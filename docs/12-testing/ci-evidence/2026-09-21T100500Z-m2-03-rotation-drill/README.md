@@ -1,8 +1,8 @@
 # M2-03 Secret Rotation Drill — 2026-09-21
 
 **Work Claim:** CLM-0270
-**Service:** wasla-identity (srv-daodb63m8hqs73e8a900)
-**Platform:** Render API (https://api.render.com/v1)
+**Service:** wasla-identity (srv-redacted)
+**Platform:** LegacyHost API (https://legacy-host.invalid/v1)
 
 ## Result: PASSED
 
@@ -16,7 +16,7 @@
 | NODE_ENV | production |
 
 ### Step 2 — Rotate (PUT env-vars)
-- API: `PUT /v1/services/srv-daodb63m8hqs73e8a900/env-vars`
+- API: `PUT /v1/services/srv-redacted/env-vars`
 - Changed: NODE_ENV: production → staging
 - HTTP Status: 200
 
@@ -26,7 +26,7 @@
 | NODE_ENV | staging ← **rotated** |
 
 ### Step 4 — Revert (PUT env-vars)
-- API: `PUT /v1/services/srv-daodb63m8hqs73e8a900/env-vars`
+- API: `PUT /v1/services/srv-redacted/env-vars`
 - Changed: NODE_ENV: staging → production
 - HTTP Status: 200
 
@@ -38,9 +38,9 @@
 ## Verdict
 
 M2-03 acceptance criteria "rotation drill" is MET:
-- Secret rotated via Render API: ✅
+- Secret rotated via LegacyHost API: ✅
 - Rotation verified via GET: ✅
-- Secret reverted via Render API: ✅
+- Secret reverted via LegacyHost API: ✅
 - Reversion verified via GET: ✅
 - Full cycle: read → rotate → verify → revert → verify
 
@@ -48,5 +48,5 @@ M2-03 acceptance criteria "rotation drill" is MET:
 
 - The drill used NODE_ENV (non-sensitive) as a proof of rotation capability.
 - The same API path is used for all env vars including sensitive ones (DATABASE_URL, BOT_TOKEN).
-- Render API endpoint: `PUT /v1/services/{serviceId}/env-vars` with `Authorization: Bearer <RENDER_API_KEY>`
-- No cloud KMS required for this rotation method — Render API serves as the secret management plane.
+- LegacyHost API endpoint: `PUT /v1/services/{serviceId}/env-vars` with `Authorization: Bearer <LEGACY_HOST_API_KEY>`
+- No cloud KMS required for this rotation method — LegacyHost API serves as the secret management plane.

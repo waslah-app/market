@@ -1,6 +1,6 @@
 # CLM-0787 — بصمةُ CA في ملفٍّ مستقلّ (اختبارُ `pool-tls-coverage`)
 
-**السياق:** حذفُ مساراتِ Render (CLM-0787، قرارُ المالك 2026-12-17) يحذفُ `scripts/ops/risk-0060/render-tls-activate.py`،
+**السياق:** حذفُ مساراتِ LegacyHost (CLM-0787، قرارُ المالك 2026-12-17) يحذفُ `scripts/ops/risk-0060/render-tls-activate.py`،
 وهو الملفُّ الذي كان يحملُ `CA_SHA256`. واختبارُ `packages/resilience/src/__tests__/pool-tls-coverage.test.ts`
 (RISK-0060 · CLM-0455) كان يقرأُ البصمةَ منه ليُثبتَ أنّ `infra/tls/supabase-root-2021-ca.pem` يُشحَنُ مع الشجرة ولم يُسقِطه `.gitignore`.
 

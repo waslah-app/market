@@ -38,4 +38,4 @@
 
 ## ما لم يتغيّر
 
-ADR-066 · حالةُ RISK-0055 · لا DR حيٌّ · لا إنفاقَ · لا نشرَ · Render مجمَّدٌ · `production_open=false` · M6-18B Blocked · NO-GO.
+ADR-066 · حالةُ RISK-0055 · لا DR حيٌّ · لا إنفاقَ · لا نشرَ · LegacyHost مجمَّدٌ · `production_open=false` · M6-18B Blocked · NO-GO.

@@ -34,4 +34,4 @@
 ## ما لم يتغيّر
 
 - `packages/channel-edge/allowlist/customer-mini-app.json` بلا تعديلٍ: `production_open=false` و`blocked_until` قائمانِ.
-- لا شيفرةَ · لا نشرَ · Render مجمَّدٌ · T1/T2 غيرُ مُشغَّلَين · M0-53 In Progress · **NO-GO**.
+- لا شيفرةَ · لا نشرَ · LegacyHost مجمَّدٌ · T1/T2 غيرُ مُشغَّلَين · M0-53 In Progress · **NO-GO**.

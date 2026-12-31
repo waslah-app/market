@@ -7,10 +7,10 @@ No secret value was printed or written to disk. Values were compared in memory, 
 
 ## 1. Database password: update mechanism (a deviation from plan §3, and why)
 
-Plan §3 called for a Render `PUT` per key on 18 keys. The executor cannot receive the new password: the secure credential form injects values only as HTTP auth headers, not as data. So the owner entered the value once and the executor wired it in:
-- **Owner:** reset the `postgres` password in Supabase; created the Render env group `wasla-prod-db` (`evg-db40ojmb7d7c739u51jg`) with `DATABASE_URL` and `CUSTOMER_DATABASE_URL`; updated the GitHub secret `SUPABASE_DB_URL` (21:36:05Z).
+Plan §3 called for a LegacyHost `PUT` per key on 18 keys. The executor cannot receive the new password: the secure credential form injects values only as HTTP auth headers, not as data. So the owner entered the value once and the executor wired it in:
+- **Owner:** reset the `postgres` password in Supabase; created the LegacyHost env group `wasla-prod-db` (`evg-db40ojmb7d7c739u51jg`) with `DATABASE_URL` and `CUSTOMER_DATABASE_URL`; updated the GitHub secret `SUPABASE_DB_URL` (21:36:05Z).
 - **Executor:** verified the group in memory and linked it to the 17 database services. It then deleted the 18 service-level keys (service-level values override group values; every `DELETE` returned 204; key counts dropped only by the database keys).
-- **Result:** one source of truth on Render for the credential. A future rotation is one edit to the group.
+- **Result:** one source of truth on LegacyHost for the credential. A future rotation is one edit to the group.
 
 ## 2. Gates B1 to B6
 
@@ -67,10 +67,10 @@ C5: no secret was printed or written to disk. The values lived only in the execu
 - **Credentials vault:**
   - The first credential saved for `api.supabase.com` was not a personal access token (`JWT could not be decoded`, 401). It was never used, and the owner may delete it.
   - The personal access token is now in the owner's vault. The owner may revoke it if it is not wanted for future read-backs.
-- **Exposed in chat:** the Render API keys (old and new), the 3 bot tokens and the test-project Supabase token were pasted in chat during this session. These are not part of INC-0006's classification. The owner may consider rotating them:
-  - bot tokens: BotFather `/revoke`, then update Render and `setWebhook`;
-  - new Render key: create a replacement, then `gh secret set RENDER_API_KEY`;
-  - old Render key: revoke it (CLM-0507 §6: READY).
+- **Exposed in chat:** the LegacyHost API keys (old and new), the 3 bot tokens and the test-project Supabase token were pasted in chat during this session. These are not part of INC-0006's classification. The owner may consider rotating them:
+  - bot tokens: BotFather `/revoke`, then update LegacyHost and `setWebhook`;
+  - new LegacyHost key: create a replacement, then `gh secret set LEGACY_HOST_API_KEY`;
+  - old LegacyHost key: revoke it (CLM-0507 §6: READY).
 
 ## 7. Status after this claim
 

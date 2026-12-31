@@ -22,15 +22,15 @@
   التطبيقُ الحيُّ محجوبٌ حتى توافرِ بياناتِ اعتمادِ مزوّدِ السحابةِ (ADR-038).
 
 
-── إعدادُ Render (M2-02D · ADR-039)
-[Render Config Guard · ADR-039]
-  ✓ No Render API key values in tracked files
-  ✓ No Render owner ID values in tracked files
-  ✓ Render provider is pinned with a version
+── إعدادُ LegacyHost (M2-02D · ADR-039)
+[LegacyHost Config Guard · ADR-039]
+  ✓ No LegacyHost API key values in tracked files
+  ✓ No LegacyHost owner ID values in tracked files
+  ✓ LegacyHost provider is pinned with a version
   ✓ All services and bots with start scripts have Terraform resources
-  ✓ No Render Postgres resources (Supabase remains the DB)
+  ✓ No LegacyHost Postgres resources (Supabase remains the DB)
 
-✓ Render config guard passed.
+✓ LegacyHost config guard passed.
 
 ── حزمةُ الاستضافةِ المحلّيّة infra/local (CLM-0791 · ADR-079)
 ✓ أساسٌ سليم
@@ -58,8 +58,8 @@ validate-local-stack: سليم
   ✓ targets per environment: template and collector host-free; every environment renders through the real entrypoint; no shared host; ≤1 paging owner; fail closed without environment
   ✓ self-test: 9/9 mutations caught
 
-── مصادرُ مضيفاتِ Render وأدواتُ القديم (CLM-0502 · P5-9)
-  ✓ Render host sources classified (23 files); no default workspace; 3 legacy write tools refuse while frozen; 2 read tools need RENDER_OWNER_ID; legacy files marked
+── مصادرُ مضيفاتِ LegacyHost وأدواتُ القديم (CLM-0502 · P5-9)
+  ✓ LegacyHost host sources classified (23 files); no default workspace; 3 legacy write tools refuse while frozen; 2 read tools need LEGACY_HOST_OWNER_ID; legacy files marked
   ✓ self-test: 7/7 mutations caught
 
 ── مُجدوِلُ النبضاتِ (G8 · CLM-0328)
@@ -91,7 +91,7 @@ validate-local-stack: سليم
   ✓ No actual secret values in inventory
   ✓ All secret vars in env-registry.json are in inventory
   ✓ All required_secrets in environment manifests are in inventory
-  ✓ M2-03 blocked secrets exist in inventory (MIGRATION_DATABASE_URL RENDER_API_KEY RENDER_OWNER_ID KMS_KEY_ID KMS_KEY_ARN TLS_CERTIFICATE_ARN TLS_PRIVATE_KEY_ARN DNS_API_TOKEN WASLA_CORE_SERVICE_TOKEN WASLA_CORE_WEBHOOK_SECRET WASLA_CORE_IT_MARKET_TOKEN WASLA_CORE_IT_OPERATOR_TOKEN WASLA_CORE_E2E_MARKET_TOKEN WASLA_CORE_E2E_MOVE_TOKEN WASLA_CORE_E2E_OPERATOR_TOKEN WASLA_CORE_E2E_MARKET_SECRET WASLA_CORE_E2E_MOVE_SECRET)
+  ✓ M2-03 blocked secrets exist in inventory (MIGRATION_DATABASE_URL LEGACY_HOST_API_KEY LEGACY_HOST_OWNER_ID KMS_KEY_ID KMS_KEY_ARN TLS_CERTIFICATE_ARN TLS_PRIVATE_KEY_ARN DNS_API_TOKEN WASLA_CORE_SERVICE_TOKEN WASLA_CORE_WEBHOOK_SECRET WASLA_CORE_IT_MARKET_TOKEN WASLA_CORE_IT_OPERATOR_TOKEN WASLA_CORE_E2E_MARKET_TOKEN WASLA_CORE_E2E_MOVE_TOKEN WASLA_CORE_E2E_OPERATOR_TOKEN WASLA_CORE_E2E_MARKET_SECRET WASLA_CORE_E2E_MOVE_SECRET)
   ✓ Each secret has required fields (name, type, consumers, environments, storage, rotation_policy, status)
 
 ✓ Secret inventory guard passed. (6 checks)
@@ -3511,10 +3511,10 @@ stdout | src/__tests__/phase06-exit-gate.e2e.test.ts
   ✓ نجح   بنيةُ المستودعِ والوثائقُ الحاكمة
   ✓ نجح   هيكلُ Terraform البنيويُّ (M2-02B)
   ✓ نجح   كتالوجُ البيئاتِ (M2-02C)
-  ✓ نجح   إعدادُ Render (M2-02D · ADR-039)
+  ✓ نجح   إعدادُ LegacyHost (M2-02D · ADR-039)
   ✓ نجح   حزمةُ الاستضافةِ المحلّيّة infra/local (CLM-0791 · ADR-079)
   ✓ نجح   أهدافُ المراقبةِ لكلِّ بيئة (CLM-0499 · ADR-068)
-  ✓ نجح   مصادرُ مضيفاتِ Render وأدواتُ القديم (CLM-0502 · P5-9)
+  ✓ نجح   مصادرُ مضيفاتِ LegacyHost وأدواتُ القديم (CLM-0502 · P5-9)
   ✓ نجح   مُجدوِلُ النبضاتِ (G8 · CLM-0328)
   ✓ نجح   جردُ الأسرار (M2-03A)
   ✓ نجح   تدويرُ الأسرار (M6-19B)

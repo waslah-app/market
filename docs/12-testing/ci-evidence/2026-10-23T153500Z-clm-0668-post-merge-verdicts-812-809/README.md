@@ -39,7 +39,7 @@
 
 ## 5. الحواجزُ — بلا تغييرٍ
 
-#730 / INC-0007 **HOLD** (لا دليلَ على تدويرِ مفتاحِ Render ولا إبطالِ القديمِ ولا تدويرِ توكناتِ البوتاتِ الثلاثةِ) · `production_open=false` · `deploy-target.json` لم يُمَسَّ · Launch **NO-GO** · M6-18B **Blocked** · RISK-0027 `open` · RISK-0070 `mitigating` · RISK-0071 `open` · RISK-0058/0066/0067 بحالاتِها.
+#730 / INC-0007 **HOLD** (لا دليلَ على تدويرِ مفتاحِ LegacyHost ولا إبطالِ القديمِ ولا تدويرِ توكناتِ البوتاتِ الثلاثةِ) · `production_open=false` · `deploy-target.json` لم يُمَسَّ · Launch **NO-GO** · M6-18B **Blocked** · RISK-0027 `open` · RISK-0070 `mitigating` · RISK-0071 `open` · RISK-0058/0066/0067 بحالاتِها.
 
 ## 6. شرطُ إغلاقِ CLM-0666
 

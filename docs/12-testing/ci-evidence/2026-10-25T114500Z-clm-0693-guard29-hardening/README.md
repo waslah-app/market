@@ -32,4 +32,4 @@
 - تقويةُ قياسٍ محليّةٌ — **ليست تشغيلَ T1** ولا دليلَ D4.3 (كلاهما بإذنِ المالكِ).
 - مدخلُ بوتِ السائقِ ما زالَ على `buildApp` (وحدةٌ لاحقةٌ).
 - `WASLA_EDGE_ENABLED` غيرُ مسجَّلٍ في env-registry (فشلٌ مغلقٌ بقرارٍ).
-- **لم يتغيّر:** `production_open=false` · `approved=false` + `approval=null` · لا نشرَ · Render مجمَّدٌ · NO-GO.
+- **لم يتغيّر:** `production_open=false` · `approved=false` + `approval=null` · لا نشرَ · LegacyHost مجمَّدٌ · NO-GO.

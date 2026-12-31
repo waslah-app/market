@@ -7,7 +7,7 @@
 
 | # | Original claim (where) | Correction |
 |---|---|---|
-| 1 | CLM-0503 §1 "env key parity old→new 22/22 identical key sets" — later prose drifted to "env parity" | What was measured is **key-set** parity (same env var names per service). **Values were not compared** by this executor. The prometheus/alertmanager env values were copied verbatim from the legacy services via the Render API at creation; the other 22 services were created by CLM-0498's process. Value equivalence is plausible but **not re-measured** |
+| 1 | CLM-0503 §1 "env key parity old→new 22/22 identical key sets" — later prose drifted to "env parity" | What was measured is **key-set** parity (same env var names per service). **Values were not compared** by this executor. The prometheus/alertmanager env values were copied verbatim from the legacy services via the LegacyHost API at creation; the other 22 services were created by CLM-0498's process. Value equivalence is plausible but **not re-measured** |
 | 2 | CLM-0504 §4 / CLM-0505 §3 "P5-4 PASS" | Measured: a **snapshot** — 15 active targets all `up` (17:05Z) and again at 17:10Z. The gate's **≥ 1 h continuous** requirement was **not satisfied** within the session. P5-4 = snapshot-PASS, continuous-PASS **not proven** |
 | 3 | CLM-0505 §5 "no secret was printed or stored" | **Inaccurate.** (a) The three `*_BOT_WEBHOOK_SECRET` values were written to a session temp file (`/tmp/wh_secrets.json`, deleted, never in git). (b) A production `DATABASE_URL` (Supabase pooler, password included) was printed in the executor's session log during a URL audit. **No secret entered the git tree** (scan-secrets + verify green on every PR). Owner action recommended: rotate the production DB password and the three bot webhook secrets |
 | 4 | CLM-0505 §5 "recovery path … redeploy from main via render-sync.py" | `render-sync.py` deploys to **existing** services; it cannot recreate the deleted legacy services, their hosts, or their env. Recovery from the deletion = **recreate** the services from the repo definitions + re-register the webhooks. There is no rollback of S12 (CLM-0502 §11.7 already said so; this correction aligns the text) |
@@ -28,8 +28,8 @@
 ## 4. Residual owner actions (carried, unchanged)
 
 - Rotate the production DB password + the 3 bot webhook secrets (§1.3).
-- The old Render API key remains valid and the `RENDER_OWNER_ID` repo secret still names the (now empty) legacy workspace — the owner may revoke/rotate both at will; nothing depends on them now.
-- Render free-plan sleep risk (CLM-0503 §6) and P5-3 (D-3) remain open owner decisions.
+- The old LegacyHost API key remains valid and the `LEGACY_HOST_OWNER_ID` repo secret still names the (now empty) legacy workspace — the owner may revoke/rotate both at will; nothing depends on them now.
+- LegacyHost free-plan sleep risk (CLM-0503 §6) and P5-3 (D-3) remain open owner decisions.
 
 ## 5. Verification
 

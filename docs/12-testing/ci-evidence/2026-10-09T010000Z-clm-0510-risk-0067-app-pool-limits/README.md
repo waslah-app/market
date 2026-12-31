@@ -54,13 +54,13 @@ default): a value that re-creates the 170-demand worst case is refused, not bles
 **Post-merge `main` (`59bea99b`)** — all green:
 - WASLA CI [37869185503](https://github.com/skyosv10-art/wasla/actions/runs/37869185503) — **success** (7m24s).
 - Roadmap freshness [37869185443](https://github.com/skyosv10-art/wasla/actions/runs/37869185443) — **success**.
-- Render deploy [37869185543](https://github.com/skyosv10-art/wasla/actions/runs/37869185543) — **success, verdict PASS**: 24/24 services live on `59bea99` (per-service live-commit verification, deploy target = Singapore workspace per `deploy-target.json`).
+- LegacyHost deploy [37869185543](https://github.com/skyosv10-art/wasla/actions/runs/37869185543) — **success, verdict PASS**: 24/24 services live on `59bea99` (per-service live-commit verification, deploy target = Singapore workspace per `deploy-target.json`).
 
 ## 6. Run links
 
 - PR head: WASLA CI 37867359929 · Roadmap freshness 37867344357 · DR scenario 2 37867359991.
 - Merge: `59bea99b` (PR #668).
-- Post-merge main: WASLA CI 37869185503 · Roadmap freshness 37869185443 · Render deploy 37869185543 (PASS, 24/24 live=59bea99).
+- Post-merge main: WASLA CI 37869185503 · Roadmap freshness 37869185443 · LegacyHost deploy 37869185543 (PASS, 24/24 live=59bea99).
 
 *(Recorded by CLM-0511 — a documentation-only follow-up claim; local green was never treated as the CI verdict, and this section is the merge-time verdict read from the live API.)*
 
@@ -68,7 +68,7 @@ default): a value that re-creates the 170-demand worst case is refused, not bles
 
 - RISK-0067 is **not closed**: the register's closure condition is *"a load measurement shows no
   `EMAXCONNSESSION`"*. Code + tests merged ≠ production-proven. Status → `mitigating`.
-- No production change in this PR; the Render deploy of the merged commit is the pipeline's own
+- No production change in this PR; the LegacyHost deploy of the merged commit is the pipeline's own
   pinned `render-deploy` workflow (deploy target = Singapore workspace, per `deploy-target.json`).
 - The production value of `WASLA_PG_POOL_MAX` (if the owner wants > 2) is an owner decision; the
   default needs no env var set anywhere.

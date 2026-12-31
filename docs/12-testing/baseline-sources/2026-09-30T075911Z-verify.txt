@@ -21,15 +21,15 @@
 [2m  التطبيقُ الحيُّ محجوبٌ حتى توافرِ بياناتِ اعتمادِ مزوّدِ السحابةِ (ADR-038).[0m
 
 
-[1m── إعدادُ Render (M2-02D · ADR-039)[0m
-[1m[Render Config Guard · ADR-039][0m
-  [32m✓[0m No Render API key values in tracked files
-  [32m✓[0m No Render owner ID values in tracked files
-  [32m✓[0m Render provider is pinned with a version
+[1m── إعدادُ LegacyHost (M2-02D · ADR-039)[0m
+[1m[LegacyHost Config Guard · ADR-039][0m
+  [32m✓[0m No LegacyHost API key values in tracked files
+  [32m✓[0m No LegacyHost owner ID values in tracked files
+  [32m✓[0m LegacyHost provider is pinned with a version
   [32m✓[0m All services and bots with start scripts have Terraform resources
-  [32m✓[0m No Render Postgres resources (Supabase remains the DB)
+  [32m✓[0m No LegacyHost Postgres resources (Supabase remains the DB)
 
-[32m✓ Render config guard passed.[0m
+[32m✓ LegacyHost config guard passed.[0m
 
 [1m── مُجدوِلُ النبضاتِ (G8 · CLM-0328)[0m
 [1m── حارسُ مُجدوِلِ النبضاتِ (G8 · CLM-0330) ──[0m
@@ -60,7 +60,7 @@
   [32m✓[0m No actual secret values in inventory
   [32m✓[0m All secret vars in env-registry.json are in inventory
   [32m✓[0m All required_secrets in environment manifests are in inventory
-  [32m✓[0m M2-03 blocked secrets exist in inventory (RENDER_API_KEY RENDER_OWNER_ID KMS_KEY_ID KMS_KEY_ARN TLS_CERTIFICATE_ARN TLS_PRIVATE_KEY_ARN DNS_API_TOKEN)
+  [32m✓[0m M2-03 blocked secrets exist in inventory (LEGACY_HOST_API_KEY LEGACY_HOST_OWNER_ID KMS_KEY_ID KMS_KEY_ARN TLS_CERTIFICATE_ARN TLS_PRIVATE_KEY_ARN DNS_API_TOKEN)
   [32m✓[0m Each secret has required fields (name, type, consumers, environments, storage, rotation_policy, status)
 
 [32m[1m✓ Secret inventory guard passed.[0m (6 checks)
@@ -2493,7 +2493,7 @@ stdout | src/__tests__/phase06-exit-gate.e2e.test.ts
   [32m✓ نجح[0m   بنيةُ المستودعِ والوثائقُ الحاكمة
   [32m✓ نجح[0m   هيكلُ Terraform البنيويُّ (M2-02B)
   [32m✓ نجح[0m   كتالوجُ البيئاتِ (M2-02C)
-  [32m✓ نجح[0m   إعدادُ Render (M2-02D · ADR-039)
+  [32m✓ نجح[0m   إعدادُ LegacyHost (M2-02D · ADR-039)
   [32m✓ نجح[0m   مُجدوِلُ النبضاتِ (G8 · CLM-0328)
   [32m✓ نجح[0m   جردُ الأسرار (M2-03A)
   [32m✓ نجح[0m   تدويرُ الأسرار (M6-19B)

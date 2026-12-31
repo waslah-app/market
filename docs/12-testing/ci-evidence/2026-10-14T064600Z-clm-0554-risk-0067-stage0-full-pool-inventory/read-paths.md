@@ -1,10 +1,10 @@
-# CLM-0554 — مساراتُ القراءةِ لكلِّ خدمةٍ على Render (من الكود عند main `79729e07`)
+# CLM-0554 — مساراتُ القراءةِ لكلِّ خدمةٍ على LegacyHost (من الكود عند main `79729e07`)
 
-القاعدة: لا يُفترضُ وجودُ `/ready`. كلُّ سطرٍ مأخوذٌ من موضعِ تسجيلِ المسارِ في الكود، ومسارُ فحصِ الصحةِ في Render من `serviceDetails.healthCheckPath` (Render API، 2026-10-14T06:46Z).
+القاعدة: لا يُفترضُ وجودُ `/ready`. كلُّ سطرٍ مأخوذٌ من موضعِ تسجيلِ المسارِ في الكود، ومسارُ فحصِ الصحةِ في LegacyHost من `serviceDetails.healthCheckPath` (LegacyHost API، 2026-10-14T06:46Z).
 
 ## 1. الجدول
 
-| الخدمة | المسارُ المفتوح | الموضع | المصادقة | يلمسُ قاعدةَ البيانات؟ | أثرٌ جانبي | Render healthCheckPath |
+| الخدمة | المسارُ المفتوح | الموضع | المصادقة | يلمسُ قاعدةَ البيانات؟ | أثرٌ جانبي | LegacyHost healthCheckPath |
 |---|---|---|---|---|---|---|
 | audit | `GET /health` | `services/audit/src/http/app.ts:64` + `server.ts:66` | مفتوح (`OPEN`) | مجسُّ كلِّ مجمعٍ مسجَّل، مخزَّنٌ 1 ث | لا | `/health` |
 | customers | `GET /health` | `server.ts:324` | مفتوح | مجسٌّ مخزَّن 1 ث | لا | (فارغ) |
@@ -23,7 +23,7 @@
 | search | `GET /search/ready` | `service-identity.ts:15` | **رمزُ خدمة** | نعم | **كتابةُ صفِّ إعادة** (انظر §2) | — |
 | subscriptions | `GET /health` | `app.ts:273` + `server.ts:73/119` | مفتوح | مجسٌّ مخزَّن 1 ث | لا | (فارغ) |
 | customer-bot · driver-bot · partner-bot | `GET /health` | `packages/bot-runtime/src/http/app.ts:304` + `server.ts:111` | مفتوح | مجسٌّ مخزَّن 1 ث لكلِّ مجمعٍ مسجَّل | لا | (فارغ) |
-| observability | `GET /healthz` | Render config | مفتوح | لا مجمع | لا | `/healthz` |
+| observability | `GET /healthz` | LegacyHost config | مفتوح | لا مجمع | لا | `/healthz` |
 | otel-collector · alertmanager · prometheus | (لم يُجرَد مسارٌ في الكود — صورٌ جاهزة) | — | — | لا مجمع | — | (فارغ) |
 
 «مجسٌّ مخزَّن 1 ث»: `attachDatabaseHealth` يستدعي `guard.probe()` لكلِّ مجمعٍ مسجَّلٍ في `REGISTRY` (`packages/resilience/src/pg-guard.ts:532-553`)، والنتيجةُ مخزَّنةٌ `probeCacheMs = 1000` (`pg-guard.ts:45,452`) ⇒ حِملُ `/health` لا يولّدُ أكثرَ من مجسٍّ واحدٍ في الثانيةِ لكلِّ مجمع، **فهو لا يختبرُ سعةَ المجمعاتِ** — يختبرُ وصولَ HTTP فقط. وتسجيلُ مجمعِ `service-auth-replay` في `REGISTRY` لا يحدثُ إلّا بعدَ أوّلِ طلبٍ مصادَق.

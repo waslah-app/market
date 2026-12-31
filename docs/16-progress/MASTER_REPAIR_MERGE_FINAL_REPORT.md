@@ -43,9 +43,9 @@
 - `SUPABASE_PUBLISHABLE_KEY`: مُحدَّث
 - `SUPABASE_ANON_KEY`: مُحدَّث
 
-### 4. خدمات Render
+### 4. خدمات LegacyHost
 
-جميع خدمات Render الأربع والعشرين مُتحقَّق منها. الخدمات الخلفية الأربع عشرة كانت تستخدم بالفعل pooler (IPv4) للاتصال بقاعدة البيانات `snlpxywskyqrjattbpgn`. لم تكن هناك حاجة لتغيير أسرار Render.
+جميع خدمات LegacyHost الأربع والعشرين مُتحقَّق منها. الخدمات الخلفية الأربع عشرة كانت تستخدم بالفعل pooler (IPv4) للاتصال بقاعدة البيانات `snlpxywskyqrjattbpgn`. لم تكن هناك حاجة لتغيير أسرار LegacyHost.
 
 ---
 
@@ -149,7 +149,7 @@
 | قراءة/كتابة/قراءة-بعد-كتابة | PASS |
 | GitHub: SUPABASE_URL/SERVICE_ROLE_KEY/ANON_KEY/PUBLISHABLE_KEY | محدَّثة إلى الجديد |
 | GitHub: SUPABASE_DB_URL · PRODUCTION_MIGRATION_DB_URL | معلَّقة — تحتاج كلمة مرور `postgres` للمشروع الجديد |
-| Render DATABASE_URL (17 خدمة) | معلَّقة — للسبب نفسه |
+| LegacyHost DATABASE_URL (17 خدمة) | معلَّقة — للسبب نفسه |
 | صحة الخدمات/الجاهزية/النسخ الاحتياطي+الاستعادة على الجديد | لم تُنفَّذ بعد |
 
 الدليل: [2026-10-01T153000Z-clm-0429-risk-0056-new-production](../12-testing/ci-evidence/2026-10-01T153000Z-clm-0429-risk-0056-new-production/README.md).

@@ -129,10 +129,10 @@
 | DB-01 | ترحيلات up/down لـ15 خدمة + تكامل CI | — | `migrate-cli` | — | 15 خدمة | CI-PG | db-integration jobs | main CI 37923590657 أخضر | **COMPLETE** |
 | DB-02 | مخطط الشركاء | — | — | partners | `contracts/schema.sql` بلا ترحيلات مرقّمة up/down | — | 3 تكامل | — | **PARTIAL** |
 | DB-03 | الدعم والتدقيق على Postgres حقيقي | — | — | support، audit | ترحيل واحد لكلٍّ | **0 اختبار تكامل** | — | `inventory.json` db | **PARTIAL** |
-| O-01 | نشر Render مثبّت على commit | — | workflow | `scripts/deploy/render-sync.py` | — | LIVE (صحة) | 24/24 | run 37869185543 | **COMPLETE** |
+| O-01 | نشر LegacyHost مثبّت على commit | — | workflow | `scripts/deploy/render-sync.py` | — | LIVE (صحة) | 24/24 | run 37869185543 | **COMPLETE** |
 | O-02 | احتواء فشل قاعدة البيانات (RISK-0058) | — | — | `@wasla/resilience` في الخدمات الـ17 | — | معزول على billing فقط | `db-failure-containment.test.ts` | تمرين الإنتاج بوابة مالك منفصلة | **PARTIAL** |
 | O-03 | سعة الاتصالات تحت الحمل (RISK-0067) | — | — | الإصلاح مدموج (#668/59bea99b) — لم يُعَد | — | **لا بيئة معزولة بـ Supavisor** | — | خطة §5 | **BLOCKED** |
-| O-04 | خطة Render (RISK-0066) | — | — | — | — | — | — | قرار مالك | **BLOCKED** |
+| O-04 | خطة LegacyHost (RISK-0066) | — | — | — | — | — | — | قرار مالك | **BLOCKED** |
 | O-05 | استثناءات ثغرات الصور (RISK-0050) | — | — | — | — | — | البوابة فعّالة | المهلة 2026-12-15 (لا تمديد ولا إزالة آلية) | **DEFERRED** |
 | O-06 | M6-19A | — | — | — | — | — | — | اعتماد خارجي | **BLOCKED** |
 | O-07 | M7 (M7-01..06) | — | — | — | — | — | — | Not Started بأمر المالك | **DEFERRED** |
@@ -184,7 +184,7 @@
 | البند | الحالة الفعلية في السجل | الاعتماد |
 |---|---|---|
 | RISK-0058 | `mitigating` (التوقع كان OPEN — لم يُغيَّر) | تمرين احتواء على الإنتاج = بوابة مالك |
-| RISK-0066 | `open` | قرار المالك بخطة Render المدفوعة |
+| RISK-0066 | `open` | قرار المالك بخطة LegacyHost المدفوعة |
 | RISK-0067 | `mitigating` | مشروع اختبار معزول (L2) |
 | RISK-0050 | `open`، مراجعة 2026-12-15 | إصدار esbuild بـGo مُصلَح (upstream) |
 | RISK-0060 | `closed` | — |

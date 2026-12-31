@@ -34,9 +34,9 @@ Incident response, on-call rotation, and rollback operations for the WASLA platf
 
 ## Rollback Runbooks
 
-Each service on Render supports deployment rollback via the dashboard:
+Each service on LegacyHost supports deployment rollback via the dashboard:
 
-1. Navigate to service in Render dashboard
+1. Navigate to service in LegacyHost dashboard
 2. Go to deployment history
 3. Select previous stable deployment
 4. Click "Rollback to this deploy"
@@ -45,13 +45,13 @@ Each service on Render supports deployment rollback via the dashboard:
 
 ### Critical Service Runbooks
 
-| Service | Render URL | Est. Time |
+| Service | LegacyHost URL | Est. Time |
 |---|---|---|
-| identity | wasla-identity.onrender.com | 7 min |
-| customers | wasla-customers.onrender.com | 7 min |
-| orders | wasla-orders.onrender.com | 7 min |
-| search | wasla-search.onrender.com | 7 min |
-| observability | wasla-observability.onrender.com | 7 min |
+| identity | legacy-host.invalid | 7 min |
+| customers | legacy-host.invalid | 7 min |
+| orders | legacy-host.invalid | 7 min |
+| search | legacy-host.invalid | 7 min |
+| observability | legacy-host.invalid | 7 min |
 
 ## Tabletop Exercise Scenarios
 
@@ -65,7 +65,7 @@ Each service on Render supports deployment rollback via the dashboard:
 
 ### 3. Observability Outage (SEV-2)
 - **Trigger:** Observability collector down
-- **Response:** Acknowledge, check Render status, rollback if needed, verify metrics restored
+- **Response:** Acknowledge, check LegacyHost status, rollback if needed, verify metrics restored
 
 ### 4. Cascading Failure (SEV-1)
 - **Trigger:** Multiple service alerts simultaneously
@@ -88,5 +88,5 @@ packages/incident-ops/
 
 - M2-08 (observability stack) — for alerting and health verification
 - M4-02 (golden E2E) — for staging URL conventions
-- Render dashboard — for deployment rollback
-- Render API — for service status checks
+- LegacyHost dashboard — for deployment rollback
+- LegacyHost API — for service status checks

@@ -1,7 +1,7 @@
 # CLM-0508 — Record corrections (owner review 2026-10-08) + free-plan decision pack
 
 **Date:** 2026-10-08T19:00Z · **Work item:** M6-18B · **Base:** main `cb7ba371` (rebased after #664 merged)
-**Owner verdict recorded:** `RENDER_MIGRATION = COMPLETE` · `PROGRAM_CLOSEOUT = NOT_COMPLETE` · `M7 = BLOCKED`. No attempt to recreate the legacy environment or to reverse S12.
+**Owner verdict recorded:** `LEGACY_HOST_MIGRATION = COMPLETE` · `PROGRAM_CLOSEOUT = NOT_COMPLETE` · `M7 = BLOCKED`. No attempt to recreate the legacy environment or to reverse S12.
 
 ## 1. Governance review record — correction by addition (to CLM-0506 §3.2)
 
@@ -32,7 +32,7 @@ Recorded by addition under INC-0005 (`docs/07-security/INCIDENTS.md`): S12 (dele
 
 ## 4. Free-plan decision (owner) + decision pack
 
-Owner decision: **the free plan is NOT approved for a field trial / real operation of critical webhook-driven services.** Decision pack: [`RENDER_PLAN_DECISION_PACK_2026-10-08.md`](../../../08-infrastructure/RENDER_PLAN_DECISION_PACK_2026-10-08.md) — critical tiers, options, monthly cost (recommended minimum B = 20 × $7 = $140/month), and the consequence. **New finding opened as RISK-0066:** with 15 targets scraped every 30 s, ~17 free services never sleep, so the workspace's 750 free hours/month are exhausted in ~44 h of wall time, after which Render suspends **all** free services (bots + paging) to month end (estimate; usage not exposed by the API). No billing change made — waits for owner approval.
+Owner decision: **the free plan is NOT approved for a field trial / real operation of critical webhook-driven services.** Decision pack: `<سجلٌّ محذوف>` (سجلٌّ محذوف، D-OWN-DEPLOY) — critical tiers, options, monthly cost (recommended minimum B = 20 × $7 = $140/month), and the consequence. **New finding opened as RISK-0066:** with 15 targets scraped every 30 s, ~17 free services never sleep, so the workspace's 750 free hours/month are exhausted in ~44 h of wall time, after which LegacyHost suspends **all** free services (bots + paging) to month end (estimate; usage not exposed by the API). No billing change made — waits for owner approval.
 
 ## 5. Status
 

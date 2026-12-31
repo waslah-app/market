@@ -13,14 +13,14 @@
   - `infra/terraform/render.tf` و`apps/` و`cron/` و`observability/`.
   - مزوِّدُ `versions.tf`، و`render_service_urls`، ومتغيّراتُ المنطقةِ والخطّة.
   - يبقى الهيكلُ المحايدُ الذي يحرسُه `validate-terraform-scaffold.sh` (PASS).
-- **`infra/render/`:** `deploy-target.json` و`host-sources.json`، و`app-rewrites.json` الذي نُقل (انظر أدناه).
-- **ملفُّ الـblueprint:** `services/observability/render.yaml`.
-- **أدوات:** `scripts/ops/render_target.py`، و`scripts/ops/render-env-fingerprint.py`، و`scripts/deploy/dr-drill.py`، و`scripts/m3-07-{audit-drill,key-rotation-drill,health-scan}.py`، و`scripts/ops/risk-0042/observe-report.py`، و`scripts/test-env/t2_local.py`. كلُّها لا تعملُ إلّا على واجهةِ المنصّة، ولا يستدعيها غيرُها.
-- **حارسان:** `validate-render-config.sh` و`validate-render-host-sources.sh`، ومعهما خطوتاهما في `scripts/verify.sh`.
-- **الجرد:** `RENDER_API_KEY` و`RENDER_OWNER_ID` من `infra/secrets/secret-inventory.json` ومن `SECRET_INVENTORY.md`.
+- **`infra/legacy-host/`:** `deploy-target.json` و`host-sources.json`، و`app-rewrites.json` الذي نُقل (انظر أدناه).
+- **ملفُّ الـblueprint:** `services/observability/legacy-blueprint.yaml`.
+- **أدوات:** `scripts/ops/legacy_target.py`، و`scripts/ops/legacy-env-fingerprint.py`، و`scripts/deploy/dr-drill.py`، و`scripts/m3-07-{audit-drill,key-rotation-drill,health-scan}.py`، و`scripts/ops/risk-0042/observe-report.py`، و`scripts/test-env/t2_local.py`. كلُّها لا تعملُ إلّا على واجهةِ المنصّة، ولا يستدعيها غيرُها.
+- **حارسان:** `validate-legacy-host-config.sh` و`validate-legacy-host-host-sources.sh`، ومعهما خطوتاهما في `scripts/verify.sh`.
+- **الجرد:** `LEGACY_HOST_API_KEY` و`LEGACY_HOST_OWNER_ID` من `infra/secrets/secret-inventory.json` ومن `SECRET_INVENTORY.md`.
 
 ## ما نُقل أو عُمِّم (لا إضعاف)
-- **جدولُ البادئات:** نُقل `infra/render/app-rewrites.json` إلى `infra/edge/app-rewrites.json`، وحُدِّث كلُّ مَن يقرؤه:
+- **جدولُ البادئات:** نُقل `infra/legacy-host/app-rewrites.json` إلى `infra/edge/app-rewrites.json`، وحُدِّث كلُّ مَن يقرؤه:
   - Caddyfile، و`validate-local-stack.py`، و`gov-cases-app-api-routes.sh`.
   - كتلةُ `app-api-rewrites` في `APP_API_ROUTES.md`.
   - golden-e2e، وREADME خدمةِ negotiations.

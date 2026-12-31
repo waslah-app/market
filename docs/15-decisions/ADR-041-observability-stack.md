@@ -1,11 +1,11 @@
 # ADR-041: Observability Stack — Logs, Metrics, Traces
 
-**Status:** Accepted (2026-09-24, CLM-0333) — Stage A + Stage B complete; metrics live on 14 staging services, SLI alerts defined, OTLP collector configured. Render Docker build for observability services pending (known issue: free plan limitation).
+**Status:** Accepted (2026-09-24, CLM-0333) — Stage A + Stage B complete; metrics live on 14 staging services, SLI alerts defined, OTLP collector configured. LegacyHost Docker build for observability services pending (known issue: free plan limitation).
 **Date:** 2026-09-19
 **Decision Owner:** Program Owner
 **Supersedes:** None
 **Superseded by:** None
-**Related:** ADR-038 (Platform Provider — Supabase), ADR-039 (Render Free Compute)
+**Related:** ADR-038 (Platform Provider — Supabase), ADR-039 (LegacyHost Free Compute)
 
 ## Context
 
@@ -76,6 +76,6 @@ These are Stage A targets — development-grade, not production SLAs.
 ## References
 
 - [ADR-038: Platform Provider & IaC Toolchain](ADR-038-platform-provider-iac-toolchain.md)
-- [ADR-039: Render Free Experimental Compute](ADR-039-render-experimental-compute.md)
+- ADR-039: LegacyHost Free Experimental Compute (سجلٌّ محذوف، D-OWN-DEPLOY)
 - [M2-08 Observability Evidence](../12-testing/observability-evidence/2026-09-19-m2-08-synthetic-trace.md)
 - [SLI Baseline](../12-testing/observability-evidence/SLI_BASELINE.md)

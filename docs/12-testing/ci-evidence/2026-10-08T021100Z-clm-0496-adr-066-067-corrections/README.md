@@ -19,14 +19,14 @@ Source: `gh run list --workflow db-backup.yml --limit 60` (GitHub API, read-only
 
 | Fact | Measured value | Source |
 |---|---|---|
-| Render services | 21 `web_service` in `oregon` + 3 `static_site` (no region) = 24 | Render API `GET /v1/services` (2026-10-08) |
-| Bot instance plan | `free` (customer/driver/partner bots) | Render API `serviceDetails.plan` |
-| Production pooler host | `aws-0-ap-south-1.pooler.supabase.com` (Mumbai) | CLM-0495 (Render env of `wasla-identity`, host only) |
+| LegacyHost services | 21 `web_service` in `oregon` + 3 `static_site` (no region) = 24 | LegacyHost API `GET /v1/services` (2026-10-08) |
+| Bot instance plan | `free` (customer/driver/partner bots) | LegacyHost API `serviceDetails.plan` |
+| Production pooler host | `aws-0-ap-south-1.pooler.supabase.com` (Mumbai) | CLM-0495 (LegacyHost env of `wasla-identity`, host only) |
 | `aws-0-ap-northeast-2` | Seoul — the **test** project `snlpxywskyqrjattbpgn` pooler | owner-supplied test URL; [Supabase regions](https://supabase.com/docs/guides/platform/regions) |
-| Render regions | Oregon, Ohio, Virginia, Frankfurt, Singapore (no India region) | [Render regions](https://render.com/docs/regions) |
+| LegacyHost regions | Oregon, Ohio, Virginia, Frankfurt, Singapore (no India region) | [LegacyHost regions](https://legacy-host.invalid/docs/regions) |
 | Supabase `us-west-2` | exists (West US, Oregon) | [Supabase regions](https://supabase.com/docs/guides/platform/regions) |
 
 ## 3. What changed / not changed
 
 - ADR-066 and ADR-067: status `Accepted` → `Proposed` (awaiting explicit Program Owner ratification of the corrected text); factual corrections inline; a **Corrections** table quotes every original sentence (nothing erased).
-- Not changed: RISK-0055 / RISK-0061 status (closed), ADR-052, ADR-058, Render, Supabase, any code. No ratification is recorded here.
+- Not changed: RISK-0055 / RISK-0061 status (closed), ADR-052, ADR-058, LegacyHost, Supabase, any code. No ratification is recorded here.

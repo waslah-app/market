@@ -1,4 +1,4 @@
-# RISK-0060 · TLS probe before the Render activation (CLM-0454) · **PASS**
+# RISK-0060 · TLS probe before the LegacyHost activation (CLM-0454) · **PASS**
 
 | | |
 |---|---|
@@ -37,7 +37,7 @@ the server reports the Supavisor → Postgres leg, not ours.
 
 ## 4. What this does not show
 
-- Production Render services still run `off`. Activation is `risk-0060-render-tls.yml` (CLM-0454).
+- Production LegacyHost services still run `off`. Activation is `risk-0060-render-tls.yml` (CLM-0454).
 - Supabase "Enforce SSL" is still off on production; plaintext is still accepted by the server.
 
 تم اتخاذ القرار بموجب التفويض الكتابي بتاريخ 2026-09-30 — "MASTER REPAIR & MERGE".

@@ -25,7 +25,7 @@ Per-step (60 s each):
 
 - WASLA CI: **success**
 - Roadmap freshness: **success**
-- Render deploy: **success** (commit-pinned, 24/24 live on 2a5f6c31 per its log)
+- LegacyHost deploy: **success** (commit-pinned, 24/24 live on 2a5f6c31 per its log)
 
 ## What this proves and what it does NOT prove (from the matrix §5)
 

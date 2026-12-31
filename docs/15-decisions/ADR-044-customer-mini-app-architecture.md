@@ -69,11 +69,11 @@ A single `apiClient` module that:
 
 > **Implementation note (CLM-0289, 2026-09-22):** Playwright and axe-core are no longer deferred. Wave 6 delivers 32 E2E tests (session security, navigation smoke, order flow, places CRUD) and 9 axe-core accessibility audits (WCAG 2.0 A/AA, 0 violations). A dedicated CI job `customer-mini-app-e2e` runs in the WASLA CI workflow. See [M3-01_CUSTOMER_MINI_APP_E2E_ACCESSIBILITY.md](../12-testing/M3-01_CUSTOMER_MINI_APP_E2E_ACCESSIBILITY.md) for full evidence.
 
-### Decision 8 — Build output is static files served by Render
+### Decision 8 — Build output is static files served by LegacyHost
 
 The Vite build produces static files in `apps/customer-mini-app/dist/`. These are served:
 - In development: Vite dev server with proxy to backend services
-- In staging/production: Render static site or a lightweight Fastify static handler
+- In staging/production: LegacyHost static site or a lightweight Fastify static handler
 
 The Mini App URL must be HTTPS (Telegram requirement, ADR-007 §5).
 

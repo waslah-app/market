@@ -47,7 +47,7 @@ git ls-tree -r --name-only 6c4a8fa6 | grep -cE '\.(test|integration)\.ts$'   # =
 | ملفات `events.json` | `git ls-tree` | 16 |
 | سير عمل GitHub | `ls .github/workflows` (الشجرةِ العاملةِ المطابقةِ للرأسِ) | 17 |
 | سكربتات الحوكمة في `scripts/checks` | `ls` | 47 |
-| صحة الخدمات الحية على Render (قراءة فقط) | سجل تشغيل 38968137240 | **14/14 healthy** (2026-10-16T21:16Z) — **حدُّها:** 14 خدمةً فقط تُفحصُ في هذا السيرِ لا 84 مكوّنًا |
+| صحة الخدمات الحية على LegacyHost (قراءة فقط) | سجل تشغيل 38968137240 | **14/14 healthy** (2026-10-16T21:16Z) — **حدُّها:** 14 خدمةً فقط تُفحصُ في هذا السيرِ لا 84 مكوّنًا |
 
 **حدود القياس (تُقال صريحة):** هذا جرد هيكلي (وجود ملفات متتبعة) لا جرد سلوكي. وجود 525 ملف اختبار لا يثبت أن الاختبارات تمر؛ وجود `api.openapi.yml` لا يثبت مطابقة الكود للعقد. لا يُستنتج من هذا الجرد أي نسبة اكتمال كلية للمشروع. **وقياسُ 14/14 healthy تاريخيٌّ لحظيٌّ** (تشغيلُ 38968137240 · 2026-10-16T21:16Z) لا يُدَّعى أنه تحققٌ سلوكيٌّ للـ84 مكوّنًا ولا أنه مستمرٌّ الآن.
 
@@ -60,7 +60,7 @@ git ls-tree -r --name-only 6c4a8fa6 | grep -cE '\.(test|integration)\.ts$'   # =
 | `packages/contracts/` | نعم | **144 ملفًا** (47 TS · 59 اختبار · 12 package.json في أدلة فرعية) | **IMPLEMENTED_UNVERIFIED** — ليس placeholder |
 | `infra/environments/` | نعم | 7 ملفات (5 environment.json · README) | **IMPLEMENTED_UNVERIFIED** |
 | `infra/observability/` | نعم | 11 ملفًا (3 Dockerfiles · prometheus/alertmanager/otel-collector yml) | **IMPLEMENTED_UNVERIFIED** |
-| `infra/render/` | نعم | 3 ملفات JSON | **IMPLEMENTED_UNVERIFIED** |
+| `infra/legacy-host/` | نعم | 3 ملفات JSON | **IMPLEMENTED_UNVERIFIED** |
 | `infra/terraform/` | نعم | 16 ملفًا (main.tf · environments · variables) | **IMPLEMENTED_UNVERIFIED** |
 | `infra/migrations/` | نعم | 1 ملف (`migration-owners.json`) | **IMPLEMENTED_UNVERIFIED** (ملفُ ملكيةٍ لا سكربتاتِ ترحيلٍ — المجلدُ لا يحملُ سكربتاتِ الترحيلِ الفعليةَ لأنها تعيشُ في `services/*/db/`) |
 | `infra/secrets/` | نعم | 1 ملف (`secret-inventory.json` · 28 سرًا) | **IMPLEMENTED_UNVERIFIED** |

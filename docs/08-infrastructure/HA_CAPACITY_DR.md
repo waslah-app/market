@@ -3,7 +3,7 @@
 **Last Updated:** 2026-09-28  
 **Authority:** M6-18B (CLM-0381)  
 **ADR:** [ADR-052](../15-decisions/ADR-052-ha-capacity-dr.md)  
-**Related:** [SLO](SLO.md), [Render Service Inventory](RENDER_SERVICE_INVENTORY.md), [Platform](PLATFORM.md)
+**Related:** [SLO](SLO.md), LegacyHost Service Inventory (سجلٌّ محذوف، D-OWN-DEPLOY), [Platform](PLATFORM.md)
 
 ---
 
@@ -18,9 +18,9 @@ verified by the DR drill in [M6-18B_DRILL.md](../12-testing/M6-18B_DRILL.md).
 
 | Component | Platform | Tier | HA Status |
 |-----------|----------|------|-----------|
-| 16 HTTP services | Render Free | — | Auto-restart, no HA |
+| 16 HTTP services | LegacyHost Free | — | Auto-restart, no HA |
 | Database | Supabase managed PG | — | Managed, PITR available |
-| Static apps | Render static sites | — | CDN-backed |
+| Static apps | LegacyHost static sites | — | CDN-backed |
 | CI/CD | GitHub Actions | — | Platform-managed |
 
 ---
@@ -42,18 +42,18 @@ Recovery Point Objective (RPO) = how much data loss is acceptable.
 
 | Service | Tier | RTO | RPO | Recovery Method |
 |---------|------|-----|-----|------------------|
-| orders | T1 | 15 min | 5 min | Render restart + Supabase PITR |
-| billing | T1 | 15 min | 5 min | Render restart + outbox replay + PITR |
-| dispatch | T1 | 15 min | 5 min | Render restart + outbox replay + PITR |
-| customers | T2 | 30 min | 15 min | Render restart + PITR |
-| marketplace | T2 | 30 min | 15 min | Render restart + outbox replay + PITR |
-| matching | T2 | 30 min | 15 min | Render restart + PITR |
-| delivery | T2 | 30 min | 15 min | Render restart + outbox replay + PITR |
-| identity | T1 | 15 min | 5 min | Render restart + PITR (auth-critical) |
-| geography | T3 | 1 hour | 1 hour | Render restart (read-mostly) |
-| search | T3 | 1 hour | 1 hour | Render restart (rebuildable from source) |
-| reputation | T3 | 1 hour | 1 hour | Render restart + outbox replay |
-| notifications | T3 | 1 hour | 1 hour | Render restart (best-effort delivery) |
+| orders | T1 | 15 min | 5 min | LegacyHost restart + Supabase PITR |
+| billing | T1 | 15 min | 5 min | LegacyHost restart + outbox replay + PITR |
+| dispatch | T1 | 15 min | 5 min | LegacyHost restart + outbox replay + PITR |
+| customers | T2 | 30 min | 15 min | LegacyHost restart + PITR |
+| marketplace | T2 | 30 min | 15 min | LegacyHost restart + outbox replay + PITR |
+| matching | T2 | 30 min | 15 min | LegacyHost restart + PITR |
+| delivery | T2 | 30 min | 15 min | LegacyHost restart + outbox replay + PITR |
+| identity | T1 | 15 min | 5 min | LegacyHost restart + PITR (auth-critical) |
+| geography | T3 | 1 hour | 1 hour | LegacyHost restart (read-mostly) |
+| search | T3 | 1 hour | 1 hour | LegacyHost restart (rebuildable from source) |
+| reputation | T3 | 1 hour | 1 hour | LegacyHost restart + outbox replay |
+| notifications | T3 | 1 hour | 1 hour | LegacyHost restart (best-effort delivery) |
 
 ---
 
@@ -63,9 +63,9 @@ Recovery Point Objective (RPO) = how much data loss is acceptable.
 
 | Resource | Limit | Current Usage | Headroom |
 |----------|-------|---------------|----------|
-| Render services | 16/16 | 16 deployed | 0 (at capacity) |
-| Render RAM per service | 512 MB | <100 MB typical | ~80% |
-| Render CPU per service | Shared | Low | Adequate |
+| LegacyHost services | 16/16 | 16 deployed | 0 (at capacity) |
+| LegacyHost RAM per service | 512 MB | <100 MB typical | ~80% |
+| LegacyHost CPU per service | Shared | Low | Adequate |
 | Supabase DB connections | 60 (direct) / 200 (pooler) | <10 per service | ~85% |
 | Supabase DB storage | 500 MB | <50 MB | ~90% |
 | GitHub Actions minutes | 2,000/mo | ~500/mo | ~75% |
@@ -82,9 +82,9 @@ Recovery Point Objective (RPO) = how much data loss is acceptable.
 
 ### Scaling Strategy
 
-1. **Vertical (Render Starter):** Upgrade individual services to Starter ($7/mo)
+1. **Vertical (LegacyHost Starter):** Upgrade individual services to Starter ($7/mo)
    for dedicated CPU/RAM when a service exceeds Free tier limits.
-2. **Horizontal (Render instances):** Render supports scaling to N instances
+2. **Horizontal (LegacyHost instances):** LegacyHost supports scaling to N instances
    on paid plans. The circuit breaker + bulkhead patterns from M6-18A enable
    safe horizontal scaling without cascading failures.
 3. **Database (Supabase Pro):** Upgrade to Pro ($25/mo) for PITR, more
@@ -129,7 +129,7 @@ Recovery Point Objective (RPO) = how much data loss is acceptable.
 
 | Component | Backup Method | Location |
 |-----------|--------------|----------|
-| Terraform state | Remote backend (Render) | `infra/terraform/` |
+| Terraform state | Remote backend (LegacyHost) | `infra/terraform/` |
 | Environment configs | Git (encrypted secrets) | `infra/environments/` |
 | Service inventory | Git | `docs/08-infrastructure/` |
 
@@ -139,9 +139,9 @@ Recovery Point Objective (RPO) = how much data loss is acceptable.
 
 ### Service-Level Failover
 
-Each Render service has:
+Each LegacyHost service has:
 - **Health check:** `GET /health` endpoint (Fastify, returns 200 when healthy)
-- **Auto-restart:** Render restarts crashed services automatically
+- **Auto-restart:** LegacyHost restarts crashed services automatically
 - **Circuit breaker:** Prevents cascading failures to downstream services (M6-18A)
 - **Bulkhead:** Limits concurrent in-flight operations (M6-18A)
 
@@ -159,7 +159,7 @@ For Free tier:
 
 ### Regional Failover
 
-Current: Single-region (Supabase ap-northeast-2, Render same region).  
+Current: Single-region (Supabase ap-northeast-2, LegacyHost same region).  
 Future: Multi-region deployment when traffic justifies (Stage D/Kubernetes).
 
 ---
@@ -179,7 +179,7 @@ The DR drill verifies that:
 1. **Simulate service crash:** Stop a T1 service (e.g., billing)
 2. **Verify health check:** Confirm `/health` returns non-200
 3. **Verify circuit breaker:** Confirm downstream services reject calls (M6-18A)
-4. **Restart service:** `render restart <service-id>` or Render auto-restart
+4. **Restart service:** `render restart <service-id>` or LegacyHost auto-restart
 5. **Verify recovery:** Confirm `/health` returns 200
 6. **Verify outbox replay:** Confirm pending outbox events are delivered
 7. **Measure RTO:** Record time from crash to recovery
@@ -201,7 +201,7 @@ The resilience patterns from M6-18A provide the following failure behavior:
 | Supabase DB | Slow query | Timeout fires at configured deadline | Retry with backoff |
 | Downstream service | Unavailable | Circuit breaker rejects calls | Half-open probe after cooldown |
 | Downstream service | Slow response | Timeout fires | Retry with backoff |
-| Render platform | Service crash | Auto-restart | Health check recovery |
+| LegacyHost platform | Service crash | Auto-restart | Health check recovery |
 | Network | Partition | Circuit breaker isolates | Probe-based recovery |
 | Process restart | State loss | Circuit breaker can be reset | Outbox replay recovers events |
 
@@ -247,7 +247,7 @@ Each consumer maintains a consumed-event ledger:
 ### Correction by addition: measured dependency-failure behaviour (CLM-0436, 2026-10-02)
 
 The table in §7 describes the **intended** behaviour of M6-18A. What DR scenario 2 measured on the unchanged billing service ([evidence](../12-testing/ci-evidence/2026-10-02T153600Z-clm-0436-m6-18b-dr-scenario2-replacement/README.md)) is different:
-- **DB connection drop:** the process crashes (unhandled pool `'error'`). Render restarts it, so this is not degradation.
+- **DB connection drop:** the process crashes (unhandled pool `'error'`). LegacyHost restarts it, so this is not degradation.
 - **DB down:** `503` on every call, with no circuit breaker. `@wasla/resilience` is imported by no service.
 - **Partition:** calls hang without a bound (no `connectionTimeoutMillis`).
 - **Health:** `/health` reports `ok` during the outage.
@@ -257,7 +257,7 @@ RISK-0058 tracks the fix.
 **Replacement-project restore** (`pvyuhjadrygqqdoczmnd`, $0):
 - `public` 120/120 tables, 38/38 rows; data RTO 471.1 s; first DB-backed service answer after 2.6 s.
 - auth, storage and vault: 0 rows at the source. They need separate setup: auth settings and keys, storage file bytes, and the vault root key.
-- **Still not proven:** production failover RTO including the Render repoint; RPO 5 min (ADR-058 exception).
+- **Still not proven:** production failover RTO including the LegacyHost repoint; RPO 5 min (ADR-058 exception).
 
 ## Database failure containment (CLM-0438, 2026-10-02)
 
@@ -269,7 +269,7 @@ The §7 "DB down" row is now wired as follows, per [ADR-059](../15-decisions/ADR
 
 DR scenario 2 re-run (local): PASS 19/19, with recovery about 1 s after the DB returns ([evidence](../12-testing/ci-evidence/2026-10-02T180000Z-clm-0438-risk-0058-db-failure-containment/README.md)).
 
-DR environment: the replacement Supabase project `pvyuhjadrygqqdoczmnd` is kept for periodic DR drills only. It has no cutover, no Render link and no live use, and it is isolated from production `ppixaauyqoykrogwdxtv`.
+DR environment: the replacement Supabase project `pvyuhjadrygqqdoczmnd` is kept for periodic DR drills only. It has no cutover, no LegacyHost link and no live use, and it is isolated from production `ppixaauyqoykrogwdxtv`.
 
 تم اتخاذ القرار بموجب التفويض الكتابي بتاريخ 2026-09-30 — "MASTER REPAIR & MERGE".
 
@@ -291,5 +291,5 @@ DR environment: the replacement Supabase project `pvyuhjadrygqqdoczmnd` is kept 
 ## Scenario 2-only dispatch guard (CLM-0821, 2026-12-20)
 
 - `dr-replacement-restore.yml` now keeps the external replacement restore fail-closed: `replacement` is skipped on `pull_request` and `push`, and on `workflow_dispatch` it requires both `run_replacement=true` and the owner-controlled repository variable `DR_REPLACEMENT_RESTORE_APPROVED=true`.
-- A dispatch with the default `run_replacement=false` runs `scenario2` only. It uses no secret and does not connect to the replacement project, production, Supabase, or Render.
+- A dispatch with the default `run_replacement=false` runs `scenario2` only. It uses no secret and does not connect to the replacement project, production, Supabase, or LegacyHost.
 - The guard is a workflow gate, not an independent approval record. No replacement run is executed or authorized by this change; the replacement project `pvyuhjadrygqqdoczmnd` remains DR-only and isolated from production `ppixaauyqoykrogwdxtv`.

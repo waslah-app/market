@@ -37,7 +37,7 @@
 | Requirement | Status | Evidence |
 |-------------|--------|----------|
 | Pentest plan | ✅ | PENTEST_PLAN.md with scope, methodology, procurement |
-| Scope defined | ✅ | 16 services + Supabase + Render + GitHub Actions |
+| Scope defined | ✅ | 16 services + Supabase + LegacyHost + GitHub Actions |
 | Methodology | ✅ | OWASP Top 10 + API Top 10 + manual exploratory |
 | Procurement requirements | ✅ | 2 weeks, 2 testers, $8K–$15K budget |
 | Remediation process | ✅ | Critical/High block launch; tracked in RISK_REGISTER.md |

@@ -8,7 +8,7 @@
 |---|---|---|
 | WASLA CI | [39159736345](https://github.com/skyosv10-art/wasla/actions/runs/39159736345) | **success** (42/42 — منها db-integration (customer) ✓ وcustomer-mini-app-e2e ✓ وdoc-coverage ✓ وgovernance-guard ✓ وverify ✓) |
 | Roadmap freshness | [39159736277](https://github.com/skyosv10-art/wasla/actions/runs/39159736277) | **success** |
-| Render deploy (commit-pinned) | [39159736279](https://github.com/skyosv10-art/wasla/actions/runs/39159736279) | **success** — نشرُ `811341de` (سلوكُ المستودعِ القائمُ؛ لا إعدادُ ولا سرٌّ غُيِّرَ بيدِ المطالبةِ) |
+| LegacyHost deploy (commit-pinned) | [39159736279](https://github.com/skyosv10-art/wasla/actions/runs/39159736279) | **success** — نشرُ `811341de` (سلوكُ المستودعِ القائمُ؛ لا إعدادُ ولا سرٌّ غُيِّرَ بيدِ المطالبةِ) |
 
 ## §2 ما الذي أُغلقَ
 
