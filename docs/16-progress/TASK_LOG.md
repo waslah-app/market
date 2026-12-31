@@ -1,3 +1,18 @@
+# 2026-12-31 — CLM-0906 — تصحيحٌ وثائقيّ: CORE عامّ (M8-02)
+- **Work Item(s):** M8-02 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** docs/m8-02-core-public
+- **Kind:** state-correction — LAUNCH_EXECUTION_BOARD M8-02 كان يصف CORE بأنه خاص، والمقيس (gh repo view waslah-app/core) أنه عام؛ يصحح سجل M8-02.
+- **النطاق:** docs/16-progress/LAUNCH_EXECUTION_BOARD.md · docs/16-progress/WORK_CLAIMS.md · docs/16-progress/TASK_LOG.md · ROADMAP.md.
+- **السبب (FACT):** `gh api repos/waslah-app/core --jq .visibility` = `public`، وصفُّ M8-02 يقولُ «CORE خاصٌّ بلا سرِّ سحب» (من CLM-0703، 2026-12-04). ملاحظةُ المراجعِ في تقرير المالك 11-5.
+- **الأثرُ على CI (FACT من `ci.yml`):** وظيفةُ `core-e2e` تسحبُ `waslah-app/core` عندَ `WASLA_CORE_SHA` بلا رمزٍ ولا سرّ، وتشغّلُ `core-client ⇄ real CORE (WASLA_CORE_IT_REQUIRED=1)`؛ و`core-e2e` فحصٌ إلزاميٌّ في قواعدِ main. فاختبارُ `core-client` أمامَ CORE حقيقيٍّ **يجري في CI**، والحدُّ المذكورُ قديم.
+- **التغيير:** إضافةُ جملةِ تصحيحٍ بعدَ النصِّ الأصليّ، بلا حذف.
+- **No-Test-Reason:** تصحيحٌ وثائقيٌّ بلا شيفرة.
+- **Risk(s):** none.
+- **Deployment:** none.
+- **Next:** مراجعةُ Code Owner.
+---
 # 2026-12-31 — CLM-0905 — js-yaml ^4.3.3 يغلقُ GHSA-2xrw-5p2q-h55j ويعيدُ main إلى الأخضر
 - **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
