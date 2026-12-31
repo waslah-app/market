@@ -27,8 +27,15 @@ on:
       - 'packages/resilience/**'
       - 'packages/service-auth/**'
       - 'Dockerfile'
-      - 'services/*/src/db/**'
+      # R12-176-03: any runtime source the image runs (services, packages, bots) triggers the proof,
+      # e.g. a SIGTERM handler in services/*/src/http/server.ts.
+      - 'services/*/src/**'
       - 'services/*/package.json'
+      - 'packages/*/src/**'
+      - 'packages/*/package.json'
+      - 'bots/*/src/**'
+      - 'bots/*/package.json'
+      - 'pnpm-lock.yaml'
   push:
     branches: [main]
     paths:
@@ -37,6 +44,10 @@ on:
       - 'infra/kubernetes/**'
       - 'scripts/deploy/**'
       - 'Dockerfile'
+      - 'services/*/src/**'
+      - 'packages/*/src/**'
+      - 'bots/*/src/**'
+      - 'pnpm-lock.yaml'
   workflow_dispatch:
 
 permissions:

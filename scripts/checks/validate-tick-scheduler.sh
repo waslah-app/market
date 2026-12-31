@@ -79,6 +79,25 @@ def walk(o):
     elif isinstance(o, list):
         for v in o: walk(v)
 walk(d)
+import re as _re
+_CRON_RANGES = ((0, 59), (0, 23), (1, 31), (1, 12), (0, 7))
+def cron_ok(expr):
+    f = expr.split()
+    if len(f) != 5:
+        return False
+    for field, (lo, hi) in zip(f, _CRON_RANGES):
+        for item in field.split(","):
+            m = _re.fullmatch(r"(\*|(\d+)(?:-(\d+))?)(?:/(\d+))?", item)
+            if not m:
+                return False
+            a, b, step = m.group(2), m.group(3), m.group(4)
+            if step is not None and int(step) < 1:
+                return False
+            if a is not None:
+                a = int(a); b = int(b) if b is not None else a
+                if not (lo <= a <= hi and lo <= b <= hi and a <= b):
+                    return False
+    return True
 jobs = {j.get("service"): j for j in d.get("jobs", []) if isinstance(j, dict)}
 for svc in expected:
     j = jobs.get(svc)
@@ -86,8 +105,12 @@ for svc in expected:
         print(f"no job for {svc}"); continue
     if j.get("base_url_env") != f"WASLA_TICK_BASE_URL_{svc.upper()}":
         print(f"{svc}: base_url_env is not WASLA_TICK_BASE_URL_{svc.upper()}")
-    if not str(j.get("schedule", "")).strip():
+    sch = str(j.get("schedule", "")).strip()
+    if not sch:
         print(f"{svc}: no schedule")
+    elif not cron_ok(sch):
+        # R12-175-03: five numeric fields within range (minute hour day-of-month month day-of-week).
+        print(f"{svc}: schedule is not a valid 5-field cron expression")
     # R12-175: the per-job filter is part of the spec — without it runTicks hits all five routes.
     if (j.get("env") or {}).get("WASLA_TICK_SERVICES") != svc:
         print(f"{svc}: env.WASLA_TICK_SERVICES is not {svc}")
@@ -123,6 +146,10 @@ mutate "متغيّرُ عنوانٍ خاطئ" 'd["jobs"][1]["base_url_env"]="WAS
 mutate "حذفُ مفتاحِ الهويّة" 'd["env_from_secrets"]=["WASLA_SERVICE_AUTH_KEYS"]'
 mutate "مدخلٌ آخر" 'd["image_entry"]["WASLA_SERVICE"]="@wasla/other"'
 mutate "جدولٌ فارغ" 'd["jobs"][2]["schedule"]=""'
+mutate "جدولٌ بأربعةِ حقول" 'd["jobs"][0]["schedule"]="*/5 * * *"'
+mutate "دقيقةٌ خارجَ النطاق" 'd["jobs"][1]["schedule"]="61 * * * *"'
+mutate "خطوةٌ صفريّة" 'd["jobs"][2]["schedule"]="*/0 * * * *"'
+mutate "حقلٌ غيرُ رقميّ" 'd["jobs"][3]["schedule"]="every 5 min * * *"'
 mutate "وظيفةٌ بلا مرشِّحِ WASLA_TICK_SERVICES" 'd["jobs"][3].pop("env")'
 mutate "مرشِّحٌ يسمّي كلَّ الخدمات" 'd["jobs"][0]["env"]["WASLA_TICK_SERVICES"]="dispatch,negotiations,reputation,subscriptions,drivers"'
 [ "$caught" = "$total" ]

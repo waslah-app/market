@@ -80,3 +80,8 @@ F1–F5 في [ADR-083](../15-decisions/ADR-083-portable-deployment.md). وF5، �
 - **`k8s-config.sh --external-secrets`:** يُنشئُ المساحةَ والـConfigMap وحدَها، ولا يكتبُ Secret أبدًا، ويفحصُ وجودَ الأسرارِ بالاسمِ فقط، ويرفضُ اجتماعَه مع `WASLA_K8S_SECRETS_DIR`. 7/7 محليًّا بـkubectl مُزيَّف: وضعان ناجحان بلا كتابةِ Secret، وسرٌّ غائبٌ ⇒ 1، والتناقضُ ⇒ 2، ووسيطٌ مجهولٌ ⇒ 2، والوضعُ المحلّيُّ القديمُ يكتبُ سرَّين كما كان.
 - **file_sd:** الادّعاءُ «بلا إعادةِ تشغيل» كان أوسعَ من الواقع. المصدرُ مخبوزٌ في الصورةِ ويُولَّدُ منه الـJSON مرّةً عندَ الإقلاع، فتغييرُه يحتاجُ إعادةَ نشر. صُحِّحَ النصُّ في `prometheus.yml` وADR-083 ولم يُضَف مراقبُ ملفّات.
 
+## R12-176-03 (مراجعةٌ على 7122114b)
+- **قبل:** مرشّحُ `pull_request` في `.github/workflows/deploy-smoke.yml` لم يكن يغطّي إلّا `services/*/src/db/**` وملفّاتِ البيان، فلم تكنْ وظيفتا البرهانِ تعملان عندَ تغييرِ `services/search/src/http/server.ts`، مع أنّه يغيّرُ معالجَ SIGTERM.
+- **بعد:** يشملُ المرشّحُ `services/*/src/**` و`packages/*/src/**` و`bots/*/src/**` و`*/package.json` و`pnpm-lock.yaml`. وأُضيفت المساراتُ نفسُها إلى مرشّحِ `push` على main.
+- **التحقّق:** محاكاةُ مطابقةِ أنماطِ GitHub على المسارات: `services/search/src/http/server.ts` و`services/delivery/src/http/server.ts` و`packages/resilience/src/x.ts` تُطابق، و`docs/x.md` لا تُطابق.
+
