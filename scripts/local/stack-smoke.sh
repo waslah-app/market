@@ -127,7 +127,17 @@ else bad "الرحلةُ الذهبيّة"
   # تشخيصٌ عندَ الإخفاقِ فقط: أعلامٌ وأسماءٌ، لا بيانات.
   "${PSQL[@]}" -c "select to_regclass('wasla_service_token_replay') is not null, has_table_privilege('wasla_runtime','wasla_service_token_replay','INSERT,UPDATE,DELETE,SELECT')" || true
   "${COMPOSE[@]}" logs --no-color migrate | grep -E 'migrate:|provision-replay' | cut -c1-300 || true
-  "${COMPOSE[@]}" exec -T marketplace sh -c 'cd /app/services/marketplace && node --conditions=wasla-runtime --input-type=module -e "import pg from \"pg\"; const p=new pg.Pool({connectionString:process.env.DATABASE_URL,max:1}); try{await p.query(\"insert into wasla_service_token_replay values (\x27diag\x27,\x27diag\x27,now())\"); console.log(\"diag insert ok\")}catch(e){console.log(\"diag insert\",e.code,e.message.slice(0,120))} await p.end()"' || true
+  "${COMPOSE[@]}" exec -T marketplace sh -c 'cd /app/services/marketplace && node --conditions=wasla-runtime --input-type=module -' <<'JS' || true
+// تشخيصٌ: يفتحُ مخزنَ الآثارِ كما تفتحُه الخدمة، ويطبعُ سلسلةَ الخطأِ (اسمٌ ورمزٌ ورسالةٌ مقصوصة)، وإدراجٌ يُتراجَعُ عنه.
+import pg from "pg";
+const chain = (e) => { const out = []; for (let d = 0; e && d < 6; d++, e = e.cause) out.push(`${e.name ?? "?"}/${e.code ?? "-"}: ${String(e.message ?? "").slice(0, 160)}`); return out.join(" <- "); };
+const p = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
+const c = await p.connect();
+try { await c.query("begin"); await c.query("insert into wasla_service_token_replay values ('diag','diag',now())"); console.log("diag insert ok (rolled back)"); }
+catch (e) { console.log("diag insert", chain(e)); } finally { await c.query("rollback").catch(() => {}); c.release(); await p.end(); }
+try { const m = await import("@wasla/service-auth/replay-store"); const s = await m.createServiceTokenReplayStore(process.env); console.log("diag store open:", s.mode); await s.close(); }
+catch (e) { console.log("diag store", chain(e)); }
+JS
   "${COMPOSE[@]}" logs --no-color --tail 40 marketplace | cut -c1-400 || true
 fi
 "${COMPOSE[@]}" --profile backup run --rm backup
