@@ -1,3 +1,17 @@
+# 2026-12-31 — CLM-0905 — js-yaml ^4.3.3 يغلقُ GHSA-2xrw-5p2q-h55j ويعيدُ main إلى الأخضر
+- **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** r11/deps-js-yaml-4.3.3
+- **النطاق:** package.json · pnpm-lock.yaml · docs/00-rules/SECURITY_RULES.md · docs/07-security/SUPPLY_CHAIN_HARDENING.md · docs/12-testing/BASELINE.json · docs/12-testing/BASELINE.txt · docs/16-progress/ · ROADMAP.md.
+- **الأساسُ الآليّ:** بصمةُ القفلِ (4554 سطراً · `1bd64672…`) والبصمةُ الكلّيّةُ (`23fba385…`) من `scripts/baseline.sh` على هذا الفرع؛ العدَّاداتُ الحركيّةُ وrun 51860024204 كما هي.
+- **السبب (FACT على `e55ec084`):** `WASLA CI` run 52853140201 فشلَ في `verify` ← البوّابةُ 9 (تدقيقُ الاعتماديات، M0-06): «ثغرةٌ (high) في js-yaml غيرُ مُعلَنةٍ: GHSA-2xrw-5p2q-h55j (المُصلَح >=4.3.3)». الاستشارةُ نُشرت 2026-12-30T21:02:36Z، والقفلُ يثبّتُ 4.3.2. شجرةُ الإنتاجِ نظيفة؛ الإصابةُ في شجرةِ التطوير (json-schema-to-typescript وopenapi-typescript). لا تغييرَ في الشيفرةِ سبّبَ الفشل.
+- **التغيير:** override `js-yaml@4` من ^4.3.2 إلى ^4.3.3، وإعادةُ توليدِ القفلِ بـ`pnpm install --lockfile-only` (pnpm 9.15.9). لا استثناءَ ولا تخفيفَ للبوّابة.
+- **Evidence:** `validate-dependency-audit.sh` محليًّا على `e55ec084`: فشلٌ بالرسالةِ نفسِها؛ بعدَ التغيير: «الشجرةُ كاملةً بلا ثغرةٍ معروفة».
+- **No-Test-Reason:** رفعُ نسخةِ اعتماديّةٍ غيرِ مباشرةٍ لأدواتِ التوليد، بلا تغييرٍ في أيِّ شيفرة؛ الاختبارُ هو بوّابةُ التدقيقِ نفسُها (فشلٌ قبلَ، نجاحٌ بعدَ) وحزمةُ `verify` كاملةً في CI.
+- **Risk(s):** none — رفعُ نسخةٍ ترقيعيّة (4.3.2 ⇒ 4.3.3) في اعتماديّةٍ غيرِ مباشرةٍ لأدواتِ التوليد.
+- **Deployment:** none.
+- **Next:** مراجعةُ Code Owner على الرأس، ثم main أخضرُ قبلَ أيِّ دمجٍ آخر.
 # 2026-12-30 — CLM-0900 — الحدُّ فوقَ جذرِ النطاقِ في بوتِ العميل
 - **Work Item(s):** M1-08 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
@@ -55,6 +69,35 @@
 - **Deployment:** none.
 - **Next:** مراجعةُ Code Owner على الرأس؛ يُعادُ استهدافُ الفرعِ إلى main بعدَ دمجِ CLM-0892.
 ---
+# 2026-12-30 — CLM-0896 · CLM-0897 — حدُّ partners: فاعلٌ موقَّع، إصدارٌ معطَّل، سلطةُ إشراف
+- **Work Item(s):** M5-14 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** sec/partners-boundary
+- **النطاق:** services/partners/ · packages/partners-e2e/ · packages/authz-policy/src/ · pnpm-lock.yaml (تبعيّةُ مساحةِ عملٍ داخليّةٌ لا خارجيّة) · docs/07-security/AUTHORIZATION_POLICY_MATRIX.md · ADR-055 · docs/12-testing/ · docs/16-progress/ · ROADMAP.md · docs/04-api/PARTNERS_HTTP.md · docs/07-security/SUPPLY_CHAIN_HARDENING.md.
+- **السبب (FACT بالقراءةِ والاختبار):** حدودُ الفاعلِ والمستأجرِ والسلطةِ في `partners` غيرُ مقيَّدةٍ بمصدرٍ موقَّع؛ التفصيلُ في الأدلّةِ الخاصّة.
+- **التغيير:** الفاعلُ من `ownerPublicIdOf(serviceCaller)` بـ`beneficiary: "required"`؛ إصدارُ المفاتيحِ 403 حتى يوجدَ مسارُ مصادقةٍ بالمفتاح؛ السردُ بعضويّةٍ؛ الإبطالُ `tenant_store_id = $3`؛ التعليقُ وإعادةُ التفعيلِ تتطلّبانِ `marketplace:store:review:decide` وتُرفَضانِ بلا منفذِ سلطة؛ هويّةٌ ناقصةٌ تُرمى صراحةً؛ 5 صفوفٍ صارتْ token-bound (49⇒54).
+- **Evidence:** `boundary.unit.test.ts` 13 حالةً — على الكودِ السابقِ 11 تفشلُ و2 ضابطانِ موجبانِ ينجحان؛ بعدَهُ 13/13؛ الحزمةُ 82/82؛ authz-policy 52/52؛ اختبارُ إقلاعٍ بلا مفاتيحَ يرفضُ قبلَ إنشاءِ التطبيق.
+- **Risk(s):** none جديد. تعليقُ المتاجرِ عبرَ `partners` مرفوضٌ في الإنتاجِ حتى يُمرَّرَ منفذُ سلطةٍ (BLOCKED_BY_DEPENDENCY)؛ `checkUsage` و`deliverWebhook` بلا مُنادٍ إنتاجيٍّ فلا يُدَّعى إنفاذُهما.
+- **حدودٌ مُعلَنة:** اختباراتُ PostgreSQL وe2e تعملُ في CI وحدَهُ (NOT TESTED محليًّا)؛ الخدمةُ بلا مدخلٍ تشغيليٍّ (Caddy 503).
+- **وثائقُ العقدِ والتوريد:** `doc-gate` على GitHub رفضَ الرأسَ `cfdbf62` لأنّ ملفّاتِ `services/partners/src/http/*` تلزمُ `contract-api` بوثيقةٍ في `docs/04-api/`، والقفلَ يلزمُ `dependencies` بسجلِّ سلسلةِ التوريد. أُضيفتْ `docs/04-api/PARTNERS_HTTP.md` وقسمٌ في `SUPPLY_CHAIN_HARDENING.md`.
+- **Deployment:** none.
+- **CLM-0897:** توسيعُ النطاقِ إلى `docs/12-testing/APP_PORT_WIRING.md` و`BASELINE.json`/`BASELINE.txt`/`baseline-sources/` (WORK_CLAIM_RULE §6).
+# 2026-12-30 — CLM-0898 · CLM-0899 — حذفُ الشرطاتِ الأخيرةِ خطّيّ
+- **Work Item(s):** M1-03 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** sec/service-auth-trailing-slash
+- **النطاق:** packages/service-auth/src/token.ts · packages/service-auth/src/__tests__/token.test.ts · docs/12-testing/ · docs/16-progress/ · ROADMAP.md.
+- **السبب (FACT، مقيس):** `rawPath.replace(/\/+$/, "")` تربيعيٌّ على شرطاتٍ يتبعُها حرف — 10k=80 · 20k=360 · 40k=1301 · 80k=5169 مث.
+- **التغيير:** `stripTrailingSlashes` بحلقةٍ من النهاية؛ الدلالةُ نفسُها.
+- **Evidence:** اختبارُ 80k يفشلُ قبلَ الإصلاح (5241 مث > 100) وينجحُ بعده؛ الحزمة 222/222.
+- **Risk(s):** none — الدالّةُ بعدَ فحصِ التوقيعِ فلا يبلغُها إلّا حاملُ مفتاح (LOW)، والتصنيفُ ليسَ إغلاقًا فأُغلِق.
+- **حدودٌ مُعلَنة:** النمطُ نفسُهُ في 10 مواضعَ أخرى على `baseUrl` من الإعدادِ لا من الطلب — لا مدخلَ لمهاجم؛ لم تُغيَّر.
+- **Deployment:** none.
+- **CLM-0899:** توسيعُ النطاقِ إلى `docs/07-security/SERVICE_AUTH_ENFORCEMENT.md` §9، وثيقةِ الأمانِ التي تشترطُها بوابةُ التوثيقِ لتغييرِ `packages/service-auth/**`.
+- **Next:** مراجعةُ Code Owner.
+
 # 2026-12-30 — CLM-0892 — حدُّ معدلٍ قبلَ التحققِ على مساراتِ جلسةِ الحدّ
 - **Work Item(s):** M1-08 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.

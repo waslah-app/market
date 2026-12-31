@@ -111,8 +111,12 @@ describe.skipIf(SKIP)("PgCredentialStore", () => {
       state: "active",
     });
 
+    // CLM-0896: الإبطالُ بمتجرٍ آخرَ لا يمسُّ المفتاحَ (قاعدةٌ حقيقيّة، لا مخزنٌ وهميّ).
+    const crossTenant = await store.revoke(credentialId, newUuid(), nowIso());
+    expect(crossTenant).toBeNull();
+
     const revokedAt = nowIso();
-    const result = await store.revoke(credentialId, revokedAt);
+    const result = await store.revoke(credentialId, tenantStoreId, revokedAt);
 
     expect(result).not.toBeNull();
     expect(result!.state).toBe("revoked");
@@ -120,7 +124,7 @@ describe.skipIf(SKIP)("PgCredentialStore", () => {
   });
 
   it("returns null when revoking a non-existent credential", async () => {
-    const result = await store.revoke(newUuid(), nowIso());
+    const result = await store.revoke(newUuid(), newUuid(), nowIso());
     expect(result).toBeNull();
   });
 
@@ -145,9 +149,10 @@ describe.skipIf(SKIP)("PgCredentialStore", () => {
   it("does not find a revoked credential by hash", async () => {
     const keyHash = "sha256:" + "x".repeat(64);
     const credentialId = newUuid();
+    const tenantStoreId = newUuid();
     await store.create({
       credentialId,
-      tenantStoreId: newUuid(),
+      tenantStoreId,
       issuedByPublicId: "WS-1000000001",
       keyPrefix: "wsk_rev2",
       keyHash,
@@ -155,7 +160,7 @@ describe.skipIf(SKIP)("PgCredentialStore", () => {
       state: "active",
     });
 
-    await store.revoke(credentialId, nowIso());
+    await store.revoke(credentialId, tenantStoreId, nowIso());
 
     const found = await store.findByHash(keyHash);
     expect(found).toBeNull();

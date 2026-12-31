@@ -1,26 +1,26 @@
 أساسُ البيئةِ والاختبارات — WASLA
 الصيغةُ: wasla.baseline/v1
-التاريخ (UTC): 2026-12-30T06:53:06Z
-الالتزام: ec1d4742627ed71a3bb1574b180e220bc7383f47  الفرع: fix/customer-bot-edge-keeps-domain-root  شجرةٌ نظيفةٌ
+التاريخ (UTC): 2026-12-31T01:44:32Z
+الالتزام: 8f5c8c439ce3d1c9a16996251ad40addbdc3c455  الفرع: sec/partners-boundary  شجرةٌ نظيفةٌ
 البيئة: node v26.15.0 · pnpm 9.15.9 · Linux/x86_64 · python 3.12.3
-القفل: pnpm-lock.yaml · 4553 سطراً · sha256 ca526cce37dde88f…
+القفل: pnpm-lock.yaml · 4557 سطراً · sha256 3ced5d20c9c54a90…
 
 العدَّاداتُ الساكنةُ (مُبصَّمةٌ):
   packages                   76
   packages_with_typecheck    72
   packages_with_test         76
-  test_files_tracked         615
+  test_files_tracked         617
   ci_jobs                    14
   ci_allow_failure           0
   governance_checks          30
   risks_not_closed           27
 
-العدَّاداتُ الحركيّةُ (مقيسةٌ من docs/12-testing/baseline-sources/2026-12-30-baseline-measure-run-52696215626-main-ec1d4742.txt):
-  tests_passed               6524
-  test_files_executed        458
-  governance_suite_cases     917
-  governance_suite_failed    1
-  verify_overall             failed
+العدَّاداتُ الحركيّةُ (مقيسةٌ من docs/12-testing/baseline-sources/2026-12-31-baseline-measure-run-52879061237-main-8f5c8c43.txt):
+  tests_passed               6534
+  test_files_executed        459
+  governance_suite_cases     899
+  governance_suite_failed    0
+  verify_overall             passed
 
-البصمة: sha256:52d854b64226541d605d9dbb0bb7e239bee3ff55822f093e9abe3801c78a3b61
+البصمة: sha256:f6ff2d9bba1e15fbaebf2a348d29d908bb76f195ee56bf75cf8d03821e1774cd
 المرجع: docs/12-testing/BASELINE_FORMAT.md
