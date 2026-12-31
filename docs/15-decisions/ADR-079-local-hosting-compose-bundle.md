@@ -2,7 +2,7 @@
 
 **Status:** Accepted (engineering). Deployment is **not** authorised by this ADR.
 **Date:** 2026-12-17
-**Decider:** مالكُ البرنامج — «WASLA MASTER ENGINEERING TAKEOVER DIRECTIVE» (2026-12-16) §11 وقرارُه في 2026-12-17: الاستضافةُ على خادمٍ محلّيٍّ مملوك، وRender خارجَ الخطّة.
+**Decider:** مالكُ البرنامج — «WASLA MASTER ENGINEERING TAKEOVER DIRECTIVE» (2026-12-16) §11 وقرارُه في 2026-12-17: الاستضافةُ على خادمٍ محلّيٍّ مملوك، وLegacy خارجَ الخطّة.
 **Related:** ADR-073 (سجلٌّ محذوف، D-OWN-DEPLOY) · [ADR-076](./ADR-076-integration-through-wasla-core-ownership-freeze.md) · [ADR-077](./ADR-077-store-order-fulfillment-through-wasla-core.md) · [ADR-040](./ADR-040-backup-restore-policy.md) · [`LOCAL_HOSTING.md`](../08-infrastructure/LOCAL_HOSTING.md) · CLM-0791 · M6-18B
 
 ## Context

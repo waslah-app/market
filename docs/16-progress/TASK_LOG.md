@@ -1242,7 +1242,7 @@
 - **Work Item(s):** M6-18B — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
 - **تقييمُ D-06 (2026-12-19 · CLM-0817):** `docs/12-testing/2026-12-19-d06-local-stack-evaluation.md`؛ الشروطُ 2 و4 محقّقة، و1 و3 و5 جزئيّة. كما أنّ مُرشِّحَ `paths:` وغيابَ `merge_group` يمنعانِ جعلَه مطلوبًا. **يبقى غيرَ حاجب**، ولا تغييرَ في `MERGE_BLOCKING` ولا في الـruleset.
-- **السبب:** قرارُ المالك (2026-12-17): الاستضافةُ على خادمٍ محلّيٍّ مملوك وRender خارجَ الخطّة؛ ولم يكنْ في المستودعِ أيُّ ملفِّ Compose أو حافّةٍ أو نسخٍ لخادمٍ مملوك.
+- **السبب:** قرارُ المالك (2026-12-17): الاستضافةُ على خادمٍ محلّيٍّ مملوك وLegacy خارجَ الخطّة؛ ولم يكنْ في المستودعِ أيُّ ملفِّ Compose أو حافّةٍ أو نسخٍ لخادمٍ مملوك.
 - **التغيير:** `infra/local/` (compose · Caddyfile · دورُ `wasla_app` · backup.sh · restore-drill.sh · fingerprint.sql · seed-synthetic.sql · market.env.example · README) · `scripts/local/stack-smoke.sh` · `scripts/checks/validate-local-stack.{sh,py}` (9 طفرات) · `.github/workflows/local-stack.yml` (contents: read، بلا سرّ) ومدخلُه في جردِ سلسلةِ التوريد · `docs/08-infrastructure/LOCAL_HOSTING.md`.
 - **المقيسُ محلّياً:** `stack-smoke.sh` 26/26 وخروجٌ 0 (بعد حجبِ مساراتِ الصحّةِ/الجاهزيّةِ/المقاييسِ عن الحافّة) · `validate-local-stack.sh` 9/9 ثمَّ «سليم» · `validate-workflow-supply-chain.sh` 22 سيرَ عمل — التفصيلُ في `docs/12-testing/2026-12-17-clm-0791-local-stack.md`.
 - **غيرُ المقيس:** CI على هذا الرأس؛ والتشغيلُ المحلّيُّ استعملَ تجاوزَ شبكةٍ خارجَ المستودع (لا iptables في بيئةِ القياس).
@@ -1518,11 +1518,11 @@
 - **السبب:** قرارُ المالك (2026-12-17): «أزل أي اعتماد تشغيلي على LegacyHost من Market … احتفظ بالأدلة التاريخية».
 - **النطاق:** حذفُ سيرِ العمل legacy-deploy وdr-legacy-cutover وrisk-0056-cutover وrisk-0060-legacy-tls، وأدواتِها legacy-sync وlegacy_plan وruntime_reads وruntime-reads.json وlegacy-dr-cutover وlegacy-cutover وlegacy-tls-activate، والحارسَين validate-legacy-host-deploy-target وvalidate-legacy-host-deploy-plan، وخطوتَيهما من `scripts/verify.sh` وسطرَيهما من `docs/00-rules/VERIFY_COMMAND.md` · scripts/checks/validate-legacy-host-host-sources.sh · `scripts/checks/validate-workflow-supply-chain.sh` · infra/legacy-host/host-sources.json وinfra/legacy-host/deploy-target.json (تعليقٌ فقط) · `infra/tls/supabase-root-2021-ca.pem.sha256` (البصمةُ نفسُها) · `packages/resilience` (اختبار pool-tls-coverage يقرأ البصمة من الملفّ الجديد).
 - **Evidence:** `<سجلٌّ محذوف>/README.md` — `validate-legacy-host-host-sources.sh` ✓ (7/7) · `validate-workflow-supply-chain.sh` ✓ (17) · `validate-observability-targets.sh` ✓ · `validate-legacy-host-config.sh` ✓ · بصمةُ CA محسوبةٌ مطابِقة.
-- **Deployment:** none — لا اتصالَ بـRender ولا تشغيلَ لأيِّ workflow؛ سيرُ العمل المحذوفةُ كلُّها كانت `workflow_dispatch` فقط.
+- **Deployment:** none — لا اتصالَ بـLegacy ولا تشغيلَ لأيِّ workflow؛ سيرُ العمل المحذوفةُ كلُّها كانت `workflow_dispatch` فقط.
 - **غيرُ المقيس:** vitest لـpackages/resilience محلّيًّا، وCI على هذا الرأس.
 - **CLM-0790 (M6-18B):** إعادةُ حجزٍ بنطاقٍ أوسع (WORK_CLAIM_RULE §6) لملاحظةِ الاختبار `docs/12-testing/2026-12-17-clm-0787-ca-pin-sidecar.md`.
 - **CLM-0789 (M0-06):** حجزٌ ثانٍ لـ`docs/00-rules/VERIFY_COMMAND.md` (WORK_CLAIM_RULE §6)، لأنّ الملفَّ خارجَ نطاقِ CLM-0787.
-- **Next:** مراجعةُ @xuuux-voox؛ بعدها تُستبدَل أهدافُ المراقبة وrender.yaml بإعداداتِ الخادمِ المحلّيِّ عند إعداده.
+- **Next:** مراجعةُ @xuuux-voox؛ بعدها تُستبدَل أهدافُ المراقبة وlegacy-blueprint.yaml بإعداداتِ الخادمِ المحلّيِّ عند إعداده.
 
 ---
 
@@ -1546,10 +1546,10 @@
 
 - **Work Item(s):** M6-18B (الشريحة الأولى لإخراجِ LegacyHost من التشغيل) — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
-- **السبب:** قرارُ المالك (2026-12-17): الاستضافةُ على خادمٍ محلّيٍّ، وRender خارجَ الخطّة. عُطِّلَ `service-health.yml` أوّلًا (`disabled_manually`، 2026-12-16T21:19:17Z)، وهذا الطلبُ يحذفُه.
+- **السبب:** قرارُ المالك (2026-12-17): الاستضافةُ على خادمٍ محلّيٍّ، وLegacy خارجَ الخطّة. عُطِّلَ `service-health.yml` أوّلًا (`disabled_manually`، 2026-12-16T21:19:17Z)، وهذا الطلبُ يحذفُه.
 - **النطاق:** حذفُ سيرِ العملِ service-health.yml من .github/workflows · `scripts/checks/validate-observability-targets.sh` (القاعدة 7 لـ`check-health.py` وحدَه، وحُذفت طفرةُ الملفِّ المحذوف) · `scripts/checks/validate-workflow-supply-chain.sh` (سطرُ الجرد) · `<سجلٌّ محذوف>` · ADR-073 (D8).
 - **Evidence:** `docs/12-testing/ci-evidence/2026-12-17T000000Z-clm-0786-retire-service-health/README.md` — `validate-observability-targets.sh` ✓ (9/9 طفرات) · `validate-workflow-supply-chain.sh` ✓ (20 سيرَ عمل). الملفُّ محفوظٌ في التاريخ: blob `72734a28` على `4f283dfa`.
-- **Deployment:** none — لا اتصالَ بـRender ولا تشغيلَ لأيِّ workflow ولا تغييرَ في خدمةٍ حيّة؛ الأثرُ الوحيدُ توقُّفُ فحصٍ مجدولٍ كان معطَّلًا أصلًا.
+- **Deployment:** none — لا اتصالَ بـLegacy ولا تشغيلَ لأيِّ workflow ولا تغييرَ في خدمةٍ حيّة؛ الأثرُ الوحيدُ توقُّفُ فحصٍ مجدولٍ كان معطَّلًا أصلًا.
 - **غيرُ المقيس:** CI على هذا الرأس.
 - **Next:** مراجعةُ @xuuux-voox، ثمّ الشريحةُ الثانية (`legacy-deploy` و`dr-legacy-cutover` و`risk-0056-cutover` و`risk-0060-legacy-tls` وسكربتاتُها وحرّاسُها).
 
@@ -1621,7 +1621,7 @@
 - **Risk(s):** RISK-0047 → closed · RISK-0050 → closed (بالإضافةِ؛ يُعادُ فتحُهما إن احمرَّ `image-supply-chain` على رأسِ الطلبِ).
 - **Tests:** `pnpm -r run typecheck` → خروج 0؛ `python3 scripts/checks/lib/container_image_gates.py` أخضرُ بعدَ التغييرِ وأحمرُ بثلاثةِ إخفاقاتٍ تحتَ الطفرةِ؛ `bash scripts/checks/validate-risk-register.sh` أخضرُ (73 خطراً)؛ محاكاةُ طبقةِ البناءِ والإقلاعِ الموصوفةُ أعلاهُ.
 - **Evidence:** محلّيٌّ فقط حتّى الآن (السجلّاتُ خارجَ المستودعِ)؛ دليلُ الصورةِ هوَ شوطُ `image-supply-chain` على رأسِ هذا الطلبِ وأرتفاكتُ `image-supply-chain-evidence` (SBOM ×2 · تقريرُ trivy الكاملُ).
-- **Deployment:** none — لا نشرَ ولا سجلَّ صورٍ في هذا المستودعِ اليومَ، وRender Market مُجمَّدٌ بقرارِ المالكِ؛ الأثرُ على الصورةِ المبنيّةِ في CI وحدَها.
+- **Deployment:** none — لا نشرَ ولا سجلَّ صورٍ في هذا المستودعِ اليومَ، وLegacy Market مُجمَّدٌ بقرارِ المالكِ؛ الأثرُ على الصورةِ المبنيّةِ في CI وحدَها.
 - **Next:** حكمُ CI على رأسِ الطلبِ؛ ثمَّ قرارُ المالكِ في PR #70 (يصيرُ غيرَ لازمٍ).
 - **ملاحظةٌ:** `pnpm install --prod` فوقَ تثبيتٍ كاملٍ يُبقي esbuild/tsx في `.pnpm` — قِيسَ، ولذلكَ إعادةُ التثبيتِ.
 - **علاقةٌ بطلبٍ مفتوحٍ:** PR #70 (`CLM-0773`) يطلبُ قبولَ مخاطرِ تمديدِ استثناءاتِ esbuild (DEC-02). بدمجِ هذا الطلبِ يزولُ سببُ الاستثناءِ فلا حاجةَ إلى تمديدِهِ؛ القرارُ في #70 للمالكِ.
@@ -4267,7 +4267,7 @@
 - **Risk(s):** RISK-0042 → open (لا تغيير)
 - **What / Why:** ملاحظة المراجع: كان الحارس يقبل عناصر E-18/E-19/E-20 متفرّقة في ملف الاختبار، والعنوان بمطابقة نصية، فيمرّ دليل شكلي أو غير مرتبط بالمسار. صار كل ادعاء يُقرأ من جسم الحالة المسمّاة نفسها بشجرة TypeScript.
 - **Changed (units):** `scripts/checks/lib/ts_evidence.cjs` (جديد، CLM-0523)، `scripts/checks/lib/edge_allowlist_guard.py` (مثبتات E-18/E-19/E-20 على حقائق الحالة؛ حذف المطابقة النصية؛ فشل مغلق)، `scripts/checks/lib/gov-cases-edge-allowlist.sh` (65 حالة)، `.github/workflows/ci.yml` و`.gitlab-ci.yml` (تثبيت الاعتماديات في وظيفة الحوكمة، CLM-0523)، `docs/12-testing/EDGE_ALLOWLIST.md`، دليل CLM-0521 §3.8.
-- **Not changed:** قاعدة E-18/E-19، والمداخل الـ29 (كلها مغلقة)، وChannel Edge، والتطبيقات، والإنتاج، وRender، والأسرار، و`BASELINE.json` (لا عدّاد ساكن تغيّر).
+- **Not changed:** قاعدة E-18/E-19، والمداخل الـ29 (كلها مغلقة)، وChannel Edge، والتطبيقات، والإنتاج، وLegacy، والأسرار، و`BASELINE.json` (لا عدّاد ساكن تغيّر).
 - **Tests:** الحالات الـ65 محليًا 65/0، والإثبات العكسي في §3.8. الحزمة الكاملة وحكم CI في §4.
 - **Evidence:** `docs/12-testing/ci-evidence/2026-10-10T000000Z-clm-0521-edge-allowlist-guard/README.md` §3.8 · §4
 
@@ -4319,7 +4319,7 @@
 - **Author/Owner:** @skyosv10-art (agent:perplexity-computer)
 - **Status:** Completed
 - **Risk(s):** RISK-0042 → open (لا تغيير)
-- **What / Why:** توثيق أحكام CI الفعلية بعد دمج CLM-0519: WASLA CI على main نجح (37963835520، 7m54s) وRoadmap freshness نجح (37963835584) وRender deploy نجح (37963835582، دليلُ النشرِ legacy-sync-1db258a4.zip). LegacyHost deploy أُطلق آليًّا لا يدويًّا: سيرُ العملِ مُثبَّتٌ على كلِّ دفعٍ إلى main وpaths-ignore لا يستثني هذه الدفعةَ لأنها كودٌ لا وثائقٌ فقط — لا إعدادُ ولا سرٌّ ولا ترحيلٌ غُيّرَ بيدِ المطالبةِ. البرهانُ الحيُّ على المسارِ (تطبيقٌ حقيقيٌّ يُبدِّلُ جلسةً إلى `wua1`) يبقى مطلوباً قبلَ إعلانِ P-03 COMPLETE — لم يُدَّعَ.
+- **What / Why:** توثيق أحكام CI الفعلية بعد دمج CLM-0519: WASLA CI على main نجح (37963835520، 7m54s) وRoadmap freshness نجح (37963835584) وLegacy deploy نجح (37963835582، دليلُ النشرِ legacy-sync-1db258a4.zip). LegacyHost deploy أُطلق آليًّا لا يدويًّا: سيرُ العملِ مُثبَّتٌ على كلِّ دفعٍ إلى main وpaths-ignore لا يستثني هذه الدفعةَ لأنها كودٌ لا وثائقٌ فقط — لا إعدادُ ولا سرٌّ ولا ترحيلٌ غُيّرَ بيدِ المطالبةِ. البرهانُ الحيُّ على المسارِ (تطبيقٌ حقيقيٌّ يُبدِّلُ جلسةً إلى `wua1`) يبقى مطلوباً قبلَ إعلانِ P-03 COMPLETE — لم يُدَّعَ.
 - **Changed (units):** `docs/12-testing/ci-evidence/2026-10-09T171500Z-clm-0519-post-merge-verdicts/README.md`, `docs/16-progress/` ledgers, `ROADMAP.md`.
 - **Tests:** No-Test-Reason: سجل توثيقي — لا كود ولا سطح اختبار؛ التحقق هو قراءة الأحكام من الـ API الحي وحوكمة السجل.
 - **Security / Data / Deployment:** لا تغيير (docs-only).

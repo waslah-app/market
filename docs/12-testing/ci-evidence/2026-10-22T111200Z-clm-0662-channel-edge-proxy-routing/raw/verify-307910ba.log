@@ -70,7 +70,7 @@
     ✓ S11 a signing key present (T1 material): refused — identity.env: WASLA_USER_ASSERTION_SIGNING_KEY must be empty for T2 (T1 is deferred)
     ✓ S12 register while T2 is not approved: refused, 0 network calls
     ✓ S13 register to http://trycloudflare…: refused, 0 network calls
-    ✓ S14 register to https://onrender…: refused, 0 network calls
+    ✓ S14 register to https://legacy-host…: refused, 0 network calls
     ✓ S15 approved but preflight failing (no token in bot.env): refused, 0 network calls
     ✓ S16 generated files are mode 600: 0o600
     ✓ T2 self-test: 16/16
