@@ -1,3 +1,18 @@
+# 2026-12-31 — CLM-0905 — js-yaml ^4.3.3 يغلقُ GHSA-2xrw-5p2q-h55j ويعيدُ main إلى الأخضر
+- **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** r11/deps-js-yaml-4.3.3
+- **النطاق:** package.json · pnpm-lock.yaml · docs/00-rules/SECURITY_RULES.md · docs/07-security/SUPPLY_CHAIN_HARDENING.md · docs/12-testing/BASELINE.json · docs/12-testing/BASELINE.txt · docs/16-progress/ · ROADMAP.md.
+- **الأساسُ الآليّ:** بصمةُ القفلِ (4554 سطراً · `1bd64672…`) والبصمةُ الكلّيّةُ (`23fba385…`) من `scripts/baseline.sh` على هذا الفرع؛ العدَّاداتُ الحركيّةُ وrun 51860024204 كما هي.
+- **السبب (FACT على `e55ec084`):** `WASLA CI` run 52853140201 فشلَ في `verify` ← البوّابةُ 9 (تدقيقُ الاعتماديات، M0-06): «ثغرةٌ (high) في js-yaml غيرُ مُعلَنةٍ: GHSA-2xrw-5p2q-h55j (المُصلَح >=4.3.3)». الاستشارةُ نُشرت 2026-12-30T21:02:36Z، والقفلُ يثبّتُ 4.3.2. شجرةُ الإنتاجِ نظيفة؛ الإصابةُ في شجرةِ التطوير (json-schema-to-typescript وopenapi-typescript). لا تغييرَ في الشيفرةِ سبّبَ الفشل.
+- **التغيير:** override `js-yaml@4` من ^4.3.2 إلى ^4.3.3، وإعادةُ توليدِ القفلِ بـ`pnpm install --lockfile-only` (pnpm 9.15.9). لا استثناءَ ولا تخفيفَ للبوّابة.
+- **Evidence:** `validate-dependency-audit.sh` محليًّا على `e55ec084`: فشلٌ بالرسالةِ نفسِها؛ بعدَ التغيير: «الشجرةُ كاملةً بلا ثغرةٍ معروفة».
+- **No-Test-Reason:** رفعُ نسخةِ اعتماديّةٍ غيرِ مباشرةٍ لأدواتِ التوليد، بلا تغييرٍ في أيِّ شيفرة؛ الاختبارُ هو بوّابةُ التدقيقِ نفسُها (فشلٌ قبلَ، نجاحٌ بعدَ) وحزمةُ `verify` كاملةً في CI.
+- **Risk(s):** none — رفعُ نسخةٍ ترقيعيّة (4.3.2 ⇒ 4.3.3) في اعتماديّةٍ غيرِ مباشرةٍ لأدواتِ التوليد.
+- **Deployment:** none.
+- **Next:** مراجعةُ Code Owner على الرأس، ثم main أخضرُ قبلَ أيِّ دمجٍ آخر.
+---
 # 2026-12-30 — CLM-0898 · CLM-0899 — حذفُ الشرطاتِ الأخيرةِ خطّيّ
 - **Work Item(s):** M1-03 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
