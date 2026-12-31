@@ -41,6 +41,7 @@
 - **Deployment:** none — لا نشرَ حيّ، ولا إنفاق، ولا DNS، وليس إعلانَ READY FOR LOCAL DEPLOYMENT.
 - **BLOCKED (المالك):** جعلُ deploy-compose-smoke وdeploy-k8s-smoke فحصَين مطلوبَين بعدَ ثلاثِ مرّاتٍ خضراءَ متتالية (ruleset).
 - **R12-176-01/02 (مراجعةٌ على 7fe62eb9):** `infra/kubernetes/overlays/cloud/app/kustomization.yaml` و`infra/kubernetes/overlays/cloud/migrate/kustomization.yaml` تحملانِ العنصرَ النائبَ WASLA_DB_CIDR بدلَ 0.0.0.0/0. `scripts/deploy/k8s-render.sh` يرفضُ غيابَه و0.0.0.0/0 وكلَّ بادئةٍ أقصرَ من /8، و`scripts/checks/validate-kubernetes-manifests.sh` و`scripts/checks/lib/kubernetes_manifests_guard.py` يضيفان K10 (21/21 طفرةً) وR1–R4 (10.0.0.0/24 وحدَها في المُخرَج). أمّا `docs/14-runbooks/DEPLOY_HOME_SERVER.md` فأمرُ الصحّةِ فيه يجري داخلَ الحاويات من `infra/compose/health-targets.txt`، و`scripts/local/stack-smoke.sh` يشغّلُه حرفيًّا بعدَ `up`. وأُضيفَ المتغيّرُ إلى `docs/14-runbooks/DEPLOY_KUBERNETES.md`.
+- **R12-176-03 (مراجعةٌ على 7122114b):** صار مرشّحُ المسارات في `.github/workflows/deploy-smoke.yml` يشملُ `services/*/src/**` و`packages/*/src/**` و`bots/*/src/**` وملفّاتِ `package.json` و`pnpm-lock.yaml`. فطلبٌ يغيّرُ `services/search/src/http/server.ts` يشغّلُ الوظيفتين، وهذا ما تحقّقتُ منه بمطابقةِ المرشّحِ على المسار.
 - **Next:** F1–F4 في ADR-083 (Ingress وإنفاذُ NetworkPolicy و/ready والتجربةُ السحابيّة).
 ---
 # 2026-12-31 — CLM-0910 · CLM-0916 — R12-175: إغلاقُ ملاحظاتِ المراجعةِ العشر على P1-DEPLOY-B
