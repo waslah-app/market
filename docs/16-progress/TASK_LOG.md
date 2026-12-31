@@ -62,6 +62,7 @@
 - **Risk(s):** RISK-0077 → open (المالك) · لا خطرَ جديد.
 - **Deployment:** none.
 - **R12-175-01 (مراجعةٌ على fe8e587b):** `check_public_url` في `scripts/test-env/t2_local.py` لا يقبلُ إلّا نطاقَ نفقٍ معتمَدًا (`*.trycloudflare.com`، والمنفذ 443)، ويرفضُ صراحةً نطاقَ الاستضافةِ المُتقاعِدة. الفحصُ الذاتيُّ 19/19، والطفرتانِ مكتشَفتان (17/19 و18/19). الوثيقة: `docs/12-testing/T2_LOCAL_WEBHOOK_PROCEDURE.md`.
+- **R12-175-02 و03 (مراجعةٌ على c7b816fd):** `docs/07-security/RISK-0042_OBSERVE_ACTIVATION.md` موسومٌ Superseded، وصفُّ RISK-0042 في `docs/07-security/RISK_REGISTER.md` يؤجّلُ القياسَ إلى الهدفِ المحمول، فلا تعليماتِ تشغيلٍ لأداةٍ محذوفةٍ في خطرٍ مفتوح. و`scripts/checks/validate-tick-scheduler.sh` يتحقّقُ من صيغةِ cron (5 حقولٍ بنطاقاتها)، والطفراتُ 12/12 منها 4 جديدةٌ لا تُلتقطُ إلا بهذا الفحص.
 - **Next:** إعادةُ المراجعةِ من Code Owner، ثمّ دمجُ #175 في #176.
 ---
 # 2026-12-31 — CLM-0910 — P1-DEPLOY-B: إزالةُ منصّةِ الاستضافةِ القديمةِ نهائيًّا (D-OWN-DEPLOY)
@@ -95,6 +96,27 @@
 - **Deployment:** none.
 - **R12-174-01 (مراجعةٌ على e3e3630d):** صفُّ RISK-0067 في `docs/07-security/RISK_REGISTER.md` يؤجّلُ معايرةَ L2 إلى مرحلةِ الإنتاجِ وفقَ D-OWN-BKP-SCOPE (المراجعة 2027-03-31، والحالةُ `mitigating`)، و`docs/12-testing/M6-18B_RISK-0067_LOAD_MEASUREMENT_PLAN.md` موسومٌ تاريخيًّا.
 - **Next:** مراجعةُ Code Owner بعدَ دمجِ #173 والمحو.
+
+# 2026-12-31 — CLM-0907 — D-OWN-DB-DEL: سيرُ عملٍ مؤقّتٌ لجردِ قاعدةِ الإنتاجِ ومحوِها
+- **Work Item(s):** M6-18B — والحالةُ لا تتغيّرُ في هذا الطلب.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** ops/clm-0907-d-own-db-del
+- **النطاق:** .github/workflows/d-own-db-del.yml · scripts/checks/validate-workflow-supply-chain.sh · docs/12-testing/2026-12-31-clm-0907-d-own-db-del.md · docs/16-progress/ · ROADMAP.md.
+- **السبب:** قرارُ المالكِ D-OWN-DB-DEL (2026-12-31 08:10 +03) بمحوِ القاعدةِ التي يشيرُ إليها `SUPABASE_DB_URL`، ثم حذفِ المشروعِ إن أمكن، ثم حذفِ الأسرار. قيمةُ السرِّ لا تُقرأُ إلا داخلَ سيرِ عمل، وmarket عامّ.
+- **التغيير:** `d-own-db-del.yml` (dispatch، main، `confirm=D-OWN-DB-DEL`، `permissions: {}`، بلا أثر). `inventory` يطبعُ أعدادًا وأسماءً فقط. `wipe` يرفضُ ما لم يكن المرجعُ `ppixaauyqoykrogwdxtv` وما لم تطابقْ المخطّطاتُ المقيسةُ `expected_schemas`. وإعلانُهُ في جردِ `validate-workflow-supply-chain.sh`.
+- **Evidence:** `docs/12-testing/2026-12-31-clm-0907-d-own-db-del.md`: تشغيلُ نصِّ الخطوةِ على PostgreSQL 18 مؤقّت، وضابطانِ سالبانِ (مخطّطاتٌ غيرُ مطابقة، ومرجعٌ آخر) يرفضانِ قبلَ أيِّ حذف، ومحوٌ موجبٌ يتركُ `tables_total: 0`. ومحليًّا: `validate-workflow-supply-chain.sh` و`validate-install-steps-no-secrets.py` و`download-hash-check.py` و`scan-secrets.sh` PASS.
+- **Risk(s):** المحوُ نهائيٌّ بعدَ حذفِ النسخ (D-OWN-F001)، وهو قرارُ المالك. المخاطرُ المتعلّقةُ تُحدَّثُ في طلبِ إزالةِ آليّةِ النسخ (D-OWN-BKP-SCOPE).
+- **Deployment:** none — لا يجري إلا بتشغيلٍ يدويٍّ بعدَ الدمج.
+- **مراجعة R12-173 (إصلاحٌ في commit منفصل):** 01 الحذفُ بـ`format('%I')` في كتلةِ `DO`، و02 `WIPE_VERDICT` مع exit 1 عندَ أيِّ رفضٍ أو بقيّة، و03 لا حذفَ لـ`storage` بـSQL. اختباراتٌ محليّة: T1 الاسمُ الخبيثُ لا يمسُّ `auth`، وT2 الصلاحيّةُ الناقصةُ تنتهي بـexit 1، وT3 الموجبُ PASS.
+- **R12-173-15..18 (مراجعةٌ على ad99638f):** `.github/workflows/d-own-db-del.yml` يعدُّ في الجردِ اثني عشرَ جدولَ منصّة (cron وvault وnet وrealtime وsupabase_migrations وجداولَ auth)، ويطبعُ `unknown` لجدولٍ لم يُحلَّل. وفي المحو يوقفُ مهامَّ cron بعدَ بوابتَي التوقّف، ثم يفرّغُ الباقيَ بخطواتٍ معزولة، وأيُّ بقيّةٍ أو جدولٍ غيرِ مقروءٍ يجعلُ الحكمَ FAIL. وسطرُ الحكمِ لقطةٌ لحظيّةٌ بوقتِها. على PG18 مع TLS: T15 (A–E) وT16، وأُعيدَ T1–T14، والنسخةُ السابقةُ تُصدرُ PASS كاذبًا على القاعدةِ نفسِها. الوثيقة: `docs/12-testing/2026-12-31-clm-0907-d-own-db-del.md`.
+- **Next:** مراجعةُ Code Owner على الرأس، ثم `inventory`، ثم `wipe`، ثم طلبٌ يحذفُ السيرَ والأسرار.
+- **R12-173-14 (مراجعةٌ آليّةٌ على eb1d21d7):** في `.github/workflows/d-own-db-del.yml`: امتيازاتُ `public` الافتراضيّةُ تُلتقَطُ قبلَ الحذفِ وتُعادُ بعدَه وتُقارَن، والاختلافُ FAIL (PostgreSQL 18: 28 مستعادةٌ وطفرةٌ مُلتقَطة). وفي `docs/12-testing/2026-12-31-clm-0907-d-own-db-del.md`: شرطُ `auth.users` صفرٌ مقروءٌ لا «غيرُ مقروء»، كما في السير.
+- **R12-173-12 و13 (مراجعةٌ آليّةٌ على e152bdb9):** في `.github/workflows/d-own-db-del.yml`: بوابةُ المرجعِ ترفضُ `sslmode` أضعفَ من `require` (8/8)، و`auth.audit_log_entries` تُفرَّغُ وتُعَدُّ قبلَ `WIPE_VERDICT=PASS` (4/4 على PG18). الدليل: `docs/12-testing/2026-12-31-clm-0907-d-own-db-del.md` (T12 وT13).
+- **R12-173-10 و11 (مراجعةٌ آليّةٌ على 0accebc3):** بوابةُ المرجعِ ترفضُ معاملاتِ libpq في سلسلةِ الاستعلامِ ما عدا `sslmode` و`connect_timeout` و`application_name`، و`@` ثانيةً وقائمةَ مضيفين. و`WIPE_VERDICT` يشترطُ وجودَ `public` بعدَ المحو. القياس: T10 (8/8) وT11 (3/3) في `docs/12-testing/2026-12-31-clm-0907-d-own-db-del.md`، والوحدةُ `.github/workflows/d-own-db-del.yml`.
+- **R12-173-04:** المخطّطاتُ المؤقّتةُ تُستثنى بتعبيرٍ مُرسًّى بدلَ LIKE. الإيجابُ الكاذبُ مُثبَتٌ قبلَ الإصلاح، ويُلتقطُ بعدَه (T4 في دليلِ الاختبار).
+- **R12-173-05:** الحذفُ يقتصرُ على المجموعةِ المؤكَّدة؛ إعادةُ قياسٍ داخلَ المعاملةِ تُجهضُ قبلَ أيِّ حذفٍ عندَ الاختلاف، والتسلسلُ بـ`quote_ident` (T5: قائمةٌ ملتبسةٌ وسباقٌ يُرفَضان، والموجبُ PASS).
+- **R12-173-06..09:** التشغيلُ للمالكِ وحدَه (actor وtriggering_actor)، والمرجعُ مربوطٌ بمضيفٍ معروفٍ لا باسمِ المستخدم، و`lo_unlink` للكائناتِ الكبيرةِ مع فحصِ بقاياها، وفشلٌ مغلقٌ عندَ رفضِ `truncate` أو حالةٍ لا تُقاس. وصُحِّحَ وصفُ السيرِ في `scripts/checks/validate-workflow-supply-chain.sh` (T6–T9).
 
 # 2026-12-31 — CLM-0906 — تصحيحٌ وثائقيّ: CORE عامّ (M8-02)
 - **Work Item(s):** M8-02 — والحالةُ لا تتغيّر.
