@@ -94,6 +94,17 @@ Recovery Point Objective (RPO) = how much data loss is acceptable.
 
 ---
 
+## 3a. Owner decision 2026-12-31 — backup/DR moves to the production phase (CLM-0908)
+
+> **D-OWN-BKP-SCOPE** («ليس هذا وقته ولماذا هناك نسخ احتياطي في ماركت فقط دون باقي الخدمات لابد ان يكون هذا الامر خاص بالانتاج»), with **D-OWN-F001** and **D-OWN-DB-DEL**.
+
+- The Market-only backup/restore mechanism is **removed**: `db-backup.yml`, `db-backup-proof.yml`, `dr-restore-drill.yml`, `dr-replacement-restore.yml`, `dr-isolated-restore-proof.yml`, `risk-0067-dr-calibration.yml`, `risk-0056-apply.yml`, `risk-0056-apply-proof.yml`, `risk-0060-plaintext-probe.yml`, and the scripts only they used (`scripts/ops/{db-backup,dr-drill,risk-0056,risk-0067-dr-calibration}`, part of `scripts/ops/m6-18b-dr`).
+- The 43 stored backups were deleted (D-OWN-F001), and the database behind `SUPABASE_DB_URL` is ordered wiped (D-OWN-DB-DEL).
+- **There is no backup and no restore point today.** That is accepted temporarily as RISK-0076, because no production data exists.
+- **In the production phase**, backup/DR is designed once for the whole system (Market, Core, Move Pro, Trust, Tools), each product with its own database, and a provider-independent destination (D-OWN-DEPLOY).
+- The sections below (§4 to §6) describe the **retired** mechanism and are kept as history only. They are not the plan of record.
+- The self-hosted stack in `infra/local/` keeps its own local backup profile; it is not affected by this decision.
+
 ## 4. Backup Strategy
 
 ### Database Backups (Supabase)

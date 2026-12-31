@@ -1,3 +1,17 @@
+# 2026-12-31 — CLM-0908 — D-OWN-BKP-SCOPE: إزالةُ آليّةِ النسخِ والاستعادةِ من market
+- **Work Item(s):** M6-18B — يبقى Blocked (مؤجَّلٌ إلى مرحلةِ الإنتاج).
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** ops/clm-0908-bkp-scope
+- **النطاق:** .github/workflows/ · scripts/ops/ · scripts/checks/ · docs/07-security/RISK_REGISTER.md · docs/08-infrastructure/HA_CAPACITY_DR.md · docs/12-testing/ · docs/16-progress/ · ROADMAP.md.
+- **السبب:** قرارُ المالكِ D-OWN-BKP-SCOPE (2026-12-31): النسخُ والاستعادةُ للمنظومةِ كلِّها في مرحلةِ الإنتاج، لا آليّةٌ لـmarket وحده.
+- **التغيير:** حذفُ 9 سيرِ عملٍ وسكربتاتِها الخاصّة، وحارسَي `validate-db-backup-schedule.py` و`test-backup-secret-shape.sh` (الفحص 30)، وخطوتَي `verify` الخاصّتين، وأسطرِ الجرد. RISK-0072 ⇒ closed، وRISK-0076 جديدٌ accepted، وHA_CAPACITY_DR §3a، وBASELINE الساكن.
+- **Evidence:** `docs/12-testing/2026-12-31-clm-0908-bkp-scope.md`، والحرّاسُ العامّةُ PASS محليًّا.
+- **No-Test-Reason:** حذفٌ لا سلوكَ جديدًا فيه. الاختبارُ هو الحرّاسُ العامّةُ الباقيةُ وحزمةُ `verify` في CI.
+- **Risk(s):** RISK-0072 مغلق، وRISK-0076 مفتوحٌ بحالة accepted.
+- **Deployment:** none.
+- **Next:** مراجعةُ Code Owner بعدَ دمجِ #173 والمحو.
+---
 # 2026-12-31 — CLM-0905 — js-yaml ^4.3.3 يغلقُ GHSA-2xrw-5p2q-h55j ويعيدُ main إلى الأخضر
 - **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
