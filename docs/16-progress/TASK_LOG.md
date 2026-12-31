@@ -65,6 +65,21 @@
 - **Risk(s):** none — رفعُ نسخةٍ ترقيعيّة (4.3.2 ⇒ 4.3.3) في اعتماديّةٍ غيرِ مباشرةٍ لأدواتِ التوليد.
 - **Deployment:** none.
 - **Next:** مراجعةُ Code Owner على الرأس، ثم main أخضرُ قبلَ أيِّ دمجٍ آخر.
+# 2026-12-30 — CLM-0900 — الحدُّ فوقَ جذرِ النطاقِ في بوتِ العميل
+- **Work Item(s):** M1-08 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** fix/customer-bot-edge-keeps-domain-root
+- **النطاق:** bots/customer-bot/src/edge.ts · bots/customer-bot/src/__tests__/edge-keeps-domain-root.test.ts · bots/customer-bot/src/__tests__/edge-composition.test.ts · docs/02-architecture/ENTRY_POINT_PROTECTION_POLICY.md · docs/12-testing/ · docs/16-progress/ · ROADMAP.md.
+- **السبب (FACT، بالقراءةِ والاختبار):** `buildAppWithEdge` بنى بـ`buildBotApp(BOT)` المجرّد، فالمدخلُ الحيُّ لا يستدعي `buildCustomerFlows`.
+- **التغيير:** البناءُ بـ`buildApp(overrides)` من `server.ts`.
+- **Evidence:** اختبارٌ جديدٌ: حالتانِ تفشلانِ قبلَ الإصلاح (`[]`) وتنجحانِ بعده؛ الحزمة 66/66.
+- **دليلُ 429 أدقّ:** رمزُ الروبوتِ في اختبارِ التركيبِ كانَ أقصرَ من 20 حرفًا، فطلباتُ ما قبلَ الحدِّ 503 (خطأُ تهيئة) لا 401؛ الرمزُ الآنَ بطولٍ مقبول، وكلُّ طلبٍ قبلَ الحدِّ 401 والطلبُ N+1 هو 429 `EDGE_RATE_LIMITED`.
+- **Risk(s):** none — يعيدُ سلوكَ جذرِ النطاقِ المقصود؛ الحدُّ معطَّلٌ افتراضيًّا كما كان.
+- **حدودٌ مُعلَنة:** الأثرُ على بيئةٍ منشورةٍ NOT TESTED.
+- **Deployment:** none.
+- **Next:** مراجعةُ Code Owner.
+---
 # 2026-12-30 — CLM-0895 — الإعفاءُ والاستثناءُ من سجلٍّ مغلقٍ في الحارس
 - **Work Item(s):** M1-08 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
