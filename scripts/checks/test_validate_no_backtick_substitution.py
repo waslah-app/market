@@ -94,7 +94,10 @@ class Allows(unittest.TestCase):
 class LiveTree(unittest.TestCase):
     def test_repository_is_clean(self):
         items, probs = nb.units(ROOT)
-        self.assertGreater(len(items), 250)
+        # أرضيّةٌ تكشفُ ماسحًا لا يجدُ شيئًا، لا عددًا مستهدَفًا. كانت 250 على 343 وحدة؛ وحذفُ سيرِ النسخِ
+        # والاستضافةِ القديمةِ بقرارَي المالك D-OWN-BKP-SCOPE وD-OWN-DEPLOY (CLM-0908 · CLM-0910) أنزلَ
+        # العددَ إلى 245 ثمّ 244، فصارت 200: ما زالت تُسقِطُ ماسحًا معطوبًا يعودُ بصفرٍ أو بقليل.
+        self.assertGreater(len(items), 200)
         self.assertEqual(probs + nb.scan(SHFMT, items), [])
 
 
