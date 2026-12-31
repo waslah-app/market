@@ -115,7 +115,10 @@ jobs:
 
           # Supabase / PostgreSQL platform schemas — never dropped, never counted as "ours".
           SYS="'pg_catalog','information_schema','pg_toast','auth','storage','extensions','graphql','graphql_public','realtime','_realtime','supabase_functions','supabase_migrations','vault','pgsodium','pgsodium_masks','net','cron','pgbouncer','_analytics','pgtle','topology','tiger','tiger_data'"
-          NONSYS="nspname NOT IN (${SYS}) AND nspname NOT LIKE 'pg_temp_%' AND nspname NOT LIKE 'pg_toast_temp_%'"
+          # R12-173-04: temporary schemas are matched by an anchored regex, not LIKE — in LIKE `_` is a
+          # wildcard, so `pg_temp_%` also matched a real schema such as `pgXtemp_foo` and hid it from the
+          # inventory, the drop loop and the leftover check (false WIPE_VERDICT=PASS).
+          NONSYS="nspname NOT IN (${SYS}) AND nspname !~ '^pg_(toast_)?temp_[0-9]+\$'"
 
           inventory() {
             echo "== inventory ($1) =="
