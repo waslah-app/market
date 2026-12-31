@@ -140,25 +140,54 @@ jobs:
           [ "$MEASURED" = "$EXPECTED_SCHEMAS" ] || { echo "::error::measured schemas differ from expected_schemas — refusing (stop gate)"; exit 1; }
 
           echo "== wipe =="
-          IFS=',' read -r -a SCHEMAS <<< "$MEASURED"
-          for s in "${SCHEMAS[@]}"; do
-            if psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 -c "drop schema \"${s}\" cascade" >/dev/null 2>"$RUNNER_TEMP/err"; then
-              echo "drop schema ${s}: ok"
-            else
-              echo "drop schema ${s}: refused ($(grep -Eo 'permission denied|must be owner|does not exist|cannot drop' "$RUNNER_TEMP/err" | head -1 || echo error))"
-            fi
-          done
-          # Recreate an empty public schema (Supabase expects it to exist) with the platform's default grants.
+          # R12-173-01: names are quoted by the server (format %I) inside one DO block — never
+          # interpolated by the shell, so a crafted schema name cannot inject a second statement.
+          # Each drop is isolated: a refusal is counted, not hidden (R12-173-02).
+          psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 >/dev/null 2>"$RUNNER_TEMP/wipe" <<SQL || true
+          do \$\$
+          declare r record; n_ok int := 0; n_bad int := 0;
+          begin
+            for r in select nspname from pg_namespace where ${NONSYS} order by nspname loop
+              begin
+                execute format('drop schema %I cascade', r.nspname);
+                n_ok := n_ok + 1;
+                raise notice 'WIPE drop schema %: ok', quote_ident(r.nspname);
+              exception when others then
+                n_bad := n_bad + 1;
+                raise notice 'WIPE drop schema %: refused (SQLSTATE %)', quote_ident(r.nspname), sqlstate;
+              end;
+            end loop;
+            raise notice 'WIPE drops ok=% refused=%', n_ok, n_bad;
+          end
+          \$\$;
+          SQL
+          # Only our own NOTICE lines (names + SQLSTATE) reach the public log — never raw psql errors.
+          grep -Eo 'WIPE .*' "$RUNNER_TEMP/wipe" || echo "WIPE drop block did not run"
+          DROPS_REFUSED="$(grep -Eo 'WIPE drops ok=[0-9]+ refused=[0-9]+' "$RUNNER_TEMP/wipe" | sed -E 's/.*refused=//' || true)"
+          rm -f "$RUNNER_TEMP/wipe"
+          # Recreate an empty public schema (Supabase expects it) with the platform's default grants.
           if q "select 1 from pg_namespace where nspname='public'" | grep -q 1; then echo "public: still present"; else
             psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 -c "create schema public; grant usage on schema public to postgres, anon, authenticated, service_role; grant all on schema public to postgres, service_role;" >/dev/null 2>&1 \
               && echo "public: recreated empty" || echo "public: recreate refused"
           fi
-          for stmt in "truncate auth.users cascade" "delete from storage.objects" "delete from storage.buckets"; do
-            if psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 -c "$stmt" >/dev/null 2>"$RUNNER_TEMP/err"; then
-              echo "${stmt}: ok"
-            else
-              echo "${stmt}: refused ($(grep -Eo 'permission denied|must be owner|does not exist' "$RUNNER_TEMP/err" | head -1 || echo error))"
-            fi
-          done
+          if psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 -c "truncate auth.users cascade" >/dev/null 2>"$RUNNER_TEMP/err"; then
+            echo "truncate auth.users cascade: ok"
+          else
+            echo "truncate auth.users cascade: refused ($(grep -Eo 'permission denied|must be owner|does not exist' "$RUNNER_TEMP/err" | head -1 || echo error))"
+          fi
           rm -f "$RUNNER_TEMP/err"
+          # R12-173-03: storage is NOT deleted with SQL (that orphans the files in the object store).
+          # Counts are printed by the inventory; files go with the project deletion (owner action).
           inventory after
+
+          # R12-173-02: the run fails unless the post-state is measured empty.
+          LEFT_TABLES="$(q "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind in ('r','p') and n.${NONSYS}")"
+          LEFT_SCHEMAS="$(q "select coalesce(string_agg(nspname, ',' order by nspname), '') from pg_namespace where ${NONSYS}")"
+          LEFT_USERS="$(q 'select count(*) from auth.users' 2>/dev/null || echo unreadable)"
+          VERDICT=PASS; WHY=""
+          [ "${DROPS_REFUSED:-x}" = "0" ] || { VERDICT=FAIL; WHY="${WHY} drops_refused=${DROPS_REFUSED:-unknown}"; }
+          [ "$LEFT_TABLES" = "0" ] || { VERDICT=FAIL; WHY="${WHY} tables_left=${LEFT_TABLES}"; }
+          case "$LEFT_SCHEMAS" in ""|public) ;; *) VERDICT=FAIL; WHY="${WHY} schemas_left=${LEFT_SCHEMAS}";; esac
+          case "$LEFT_USERS" in 0|unreadable) ;; *) VERDICT=FAIL; WHY="${WHY} auth_users_left=${LEFT_USERS}";; esac
+          echo "WIPE_VERDICT=${VERDICT}${WHY:+ (${WHY# })} · auth.users=${LEFT_USERS} · storage: counts only (files removed by project deletion)"
+          [ "$VERDICT" = "PASS" ] || { echo "::error::WIPE_VERDICT=FAIL — data remains"; exit 1; }
