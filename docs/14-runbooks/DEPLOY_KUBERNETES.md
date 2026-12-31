@@ -24,6 +24,7 @@ WASLA_K8S_SECRETS_DIR=<المجلّد> bash scripts/deploy/k8s-config.sh --with-
 
 - **مع أداةِ أسرار:** إن أدارت الأسرارَ أداةٌ في العنقود (قرارُ المالك)، فتُنشئُ الكائناتِ `wasla-market-runtime` و`wasla-market-migrate` و`wasla-postgres` بالأسماءِ نفسِها، ويُتخطّى الجزءُ الخاصُّ بالأسرارِ من السكربت.
 - **في السحابيّ:** تُنشأُ الأدوارُ على القاعدةِ المُدارةِ مرّةً بـ`infra/db/roles/least-privilege.sql`.
+- **شبكةُ القاعدةِ في السحابيّ (إلزاميّة):** طبقتا `overlays/cloud` تحملانِ العنصرَ النائبَ `WASLA_DB_CIDR` في خروجِ 5432، ولا تحملانِ `0.0.0.0/0`. اضبطْ `WASLA_DB_CIDR` على الشبكةِ الخاصّةِ للقاعدةِ المُدارة، مثلًا `WASLA_DB_CIDR=10.0.0.0/24`، قبلَ `scripts/deploy/k8s-render.sh`. الأداةُ ترفضُ الإخراجَ إن غابَ، أو لم يكن شبكةً صالحة، أو كانت بادئتُه أقصرَ من /8، ويفرضُ ذلك `scripts/checks/validate-kubernetes-manifests.sh` (K10 وR1–R4، R12-176-01).
 
 ## 2. النشر
 

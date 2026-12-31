@@ -11,10 +11,14 @@
   K7 كلُّ Service من نوعِ ClusterIP، والـIngress لا يصلُ إلّا الحافّة (edge).
   K8 المساحةُ wasla-market بسياسةِ restricted.
   K9 طبقاتُ migrate فيها Job migrate، وطبقاتُ app بلا Job.
+  K10 لا ipBlock أوسعُ من /8 (ولا 0.0.0.0/0)؛ وخروجُ 5432 في طبقاتِ cloud على العنصرِ النائبِ WASLA_DB_CIDR
+      الذي يملؤه k8s-render.sh من شبكةِ المشغِّل (R12-176-01).
 """
 from __future__ import annotations
 
 import copy
+import ipaddress
+import json
 import re
 import sys
 from pathlib import Path
@@ -22,6 +26,7 @@ from pathlib import Path
 import yaml
 
 PLACEHOLDER = "WASLA_MARKET_IMAGE"
+DB_CIDR_PLACEHOLDER = "WASLA_DB_CIDR"
 DIGEST = re.compile(r"@sha256:[0-9a-f]{64}$")
 SECRET_NAME = re.compile(r"(PASSWORD|TOKEN|SECRET|_KEY|KEYS$|DATABASE_URL)")
 SPECIAL_SECRETLESS = {"WASLA_SERVICE_AUTH_ACTIVE_KID", "POSTGRES_PASSWORD_FILE", "WASLA_MIGRATOR_PASSWORD_FILE",
@@ -116,6 +121,29 @@ def check(layers: dict[str, list[dict]], pins: set[str]) -> list[str]:
                 errs.append(f"K9 {layer}: Job في طبقةِ app")
             if "Namespace" not in kinds:
                 errs.append(f"K8 {layer}: بلا Namespace")
+        # K10 (R12-176-01): لا خروجَ إلى أيِّ عنوان. ipBlock إمّا العنصرُ النائبُ WASLA_DB_CIDR (يملؤه k8s-render.sh)
+        # أو شبكةٌ صالحةٌ ببادئةٍ ≥ /8؛ وفي طبقاتِ cloud يجبُ أن يبقى خروجُ 5432 على العنصرِ النائب.
+        for d in docs:
+            if d.get("kind") != "NetworkPolicy":
+                continue
+            for rule in d.get("spec", {}).get("egress", []) or []:
+                for peer in rule.get("to", []) or []:
+                    cidr = str((peer.get("ipBlock") or {}).get("cidr", ""))
+                    if not cidr:
+                        continue
+                    if cidr != DB_CIDR_PLACEHOLDER:
+                        try:
+                            net = ipaddress.ip_network(cidr, strict=True)
+                            bad = net.prefixlen < 8
+                        except ValueError:
+                            bad = True
+                        if bad:
+                            errs.append(f"K10 {name(d)}: خروجٌ إلى {cidr} (أوسعُ من /8 أو غيرُ صالح)")
+                    ports = {p.get("port") for p in rule.get("ports", []) or []}
+                    if "cloud/" in layer and 5432 in ports and cidr != DB_CIDR_PLACEHOLDER:
+                        errs.append(f"K10 {name(d)}: خروجُ 5432 في cloud ليس العنصرَ النائبَ {DB_CIDR_PLACEHOLDER}")
+        if "cloud/" in layer and not any(d.get("kind") == "NetworkPolicy" and DB_CIDR_PLACEHOLDER in json.dumps(d) for d in docs):
+            errs.append(f"K10 {layer}: بلا خروجٍ إلى القاعدةِ عبرَ {DB_CIDR_PLACEHOLDER}")
         if layer.endswith("/migrate") and not any(d.get("kind") == "Job" and d["metadata"]["name"] == "migrate" for d in docs):
             errs.append(f"K9 {layer}: بلا Job migrate")
     return errs
@@ -138,6 +166,10 @@ MUTATIONS = [
     ("K7 NodePort", lambda L: _obj(L, "home/app", "Service", "edge")["spec"].__setitem__("type", "NodePort")),
     ("K7 Ingress إلى خدمة", lambda L: _obj(L, "cloud/app", "Ingress", "wasla-market")["spec"]["rules"][0]["http"]["paths"][0]["backend"]["service"].__setitem__("name", "marketplace")),
     ("K8 بلا restricted", lambda L: _obj(L, "home/app", "Namespace", "wasla-market")["metadata"]["labels"].pop("pod-security.kubernetes.io/enforce")),
+    ("K10 خروجٌ إلى 0.0.0.0/0 في cloud/app", lambda L: _db_peer(L, "cloud/app", "app-egress").__setitem__("cidr", "0.0.0.0/0")),
+    ("K10 خروجٌ إلى 0.0.0.0/0 في cloud/migrate", lambda L: _db_peer(L, "cloud/migrate", "migrate").__setitem__("cidr", "0.0.0.0/0")),
+    ("K10 شبكةٌ حرفيّةٌ تتجاوزُ العنصرَ النائب", lambda L: _db_peer(L, "cloud/app", "app-egress").__setitem__("cidr", "10.0.0.0/24")),
+    ("K10 خروجٌ واسعٌ في home", lambda L: _obj(L, "home/app", "NetworkPolicy", "app-egress")["spec"]["egress"].append({"to": [{"ipBlock": {"cidr": "0.0.0.0/0"}}]})),
     ("K9 Job في app", lambda L: L["home/app"].append(copy.deepcopy(_obj(L, "home/migrate", "Job", "migrate")))),
 ]
 
@@ -145,6 +177,11 @@ MUTATIONS = [
 def _obj(L, layer, kind, nm):
     key = next(k for k in L if k.endswith(layer))
     return next(d for d in L[key] if d.get("kind") == kind and d["metadata"]["name"] == nm)
+
+
+def _db_peer(L, layer, nm):
+    np = _obj(L, layer, "NetworkPolicy", nm)
+    return next(p["ipBlock"] for r in np["spec"]["egress"] for p in r.get("to", []) if (p.get("ipBlock") or {}).get("cidr") == DB_CIDR_PLACEHOLDER)
 
 
 def _pod(L, layer, kind, nm):
@@ -176,7 +213,7 @@ def main(argv: list[str]) -> int:
             print(f"  ✗ طفرةٌ لم تُلتقط: {label}")
     n = sum(len(v) for v in layers.values())
     if not errs:
-        print(f"  ✓ kubernetes: {len(layers)} طبقات · {n} كائنًا · K1–K9 سليمة")
+        print(f"  ✓ kubernetes: {len(layers)} طبقات · {n} كائنًا · K1–K10 سليمة")
     print(f"  {'✓' if caught == len(MUTATIONS) else '✗'} self-test: {caught}/{len(MUTATIONS)} طفراتٍ مُلتقَطة")
     return 0 if not errs and caught == len(MUTATIONS) else 1
 
