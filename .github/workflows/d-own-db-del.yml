@@ -105,6 +105,14 @@ jobs:
           # Pooler: aws-<n>-<region>.pooler.supabase.com (shared host; ref from user postgres.<ref>).
           # Any other host is refused, whatever the username says.
           ref = None
+          # R12-173-10: libpq honours connection parameters in the query string (host, hostaddr,
+          # port, service, dbname, user, options…), so a trusted authority could still be sent to
+          # another database. Only these harmless keys are accepted; anything else is refused, as is
+          # a second '@' (libpq and urllib split the authority differently) or a host list.
+          q = urllib.parse.parse_qs(p.query, keep_blank_values=True)
+          bad = set(q) - {"sslmode", "connect_timeout", "application_name"}
+          if bad or p.netloc.count("@") != 1 or "," in p.netloc or p.fragment:
+              host = ""
           d = re.fullmatch(r"db\.([a-z0-9]{20})\.supabase\.co", host)
           if d and (user == "postgres" or user == f"postgres.{d.group(1)}"):
               ref = d.group(1)
@@ -245,7 +253,8 @@ jobs:
           VERDICT=PASS; WHY=""
           [ "${DROPS_REFUSED:-x}" = "0" ] || { VERDICT=FAIL; WHY="${WHY} drops_refused=${DROPS_REFUSED:-unknown}"; }
           [ "$LEFT_TABLES" = "0" ] || { VERDICT=FAIL; WHY="${WHY} tables_left=${LEFT_TABLES}"; }
-          case "$LEFT_SCHEMAS" in ""|public) ;; *) VERDICT=FAIL; WHY="${WHY} schemas_left=${LEFT_SCHEMAS}";; esac
+          # R12-173-11: the empty public schema must exist again — its recreation being refused is a FAIL.
+          case "$LEFT_SCHEMAS" in public) ;; "") VERDICT=FAIL; WHY="${WHY} public_missing";; *) VERDICT=FAIL; WHY="${WHY} schemas_left=${LEFT_SCHEMAS}";; esac
           # R12-173-09: fail closed — a refused truncate or an unverifiable post-state is not a PASS.
           [ "$TRUNC" = "ok" ] || { VERDICT=FAIL; WHY="${WHY} auth_truncate=refused"; }
           [ "$LEFT_USERS" = "0" ] || { VERDICT=FAIL; WHY="${WHY} auth_users_left=${LEFT_USERS}"; }
