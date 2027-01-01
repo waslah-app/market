@@ -1,3 +1,20 @@
+# 2027-01-01 — CLM-0922 — حذفُ الشرطاتِ الأخيرةِ خطّيٌّ في كلِّ عميلِ HTTP (CodeQL js/polynomial-redos)
+- **Work Item(s):** M1-03 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** sec/codeql-redos-trailing-slash
+- **النطاق:** bots/ · packages/ · services/ (29 موضعًا في 28 ملفًّا) · packages/service-auth/src/trailing-slash.ts · scripts/checks/validate-no-quadratic-trailing-slash.sh · scripts/verify.sh · docs/12-testing/ · docs/16-progress/ · ROADMAP.md.
+- **السبب (FACT):** المرحلةُ C من توجيهِ الجولة 13 (R13-CQ-01): 22 إنذارَ `js/polynomial-redos` HIGH، كلُّها `baseUrl.replace(/\/+$/, "")`. تربيعيٌّ مقيس: 10k=72.8 · 80k=5070 مث. والمدخلُ إعدادٌ لا طلب، فالإصلاحُ تحصين.
+- **التغيير:**
+  - `stripTrailingSlashes` نُقلت إلى `trailing-slash.ts` وصُدِّرت؛ و`token.ts` يستوردُها.
+  - 23 ملفًّا يستوردُها، و5 حزمٍ بلا اعتمادٍ على `service-auth` فيها نسخةٌ محلّيّة.
+  - حارسٌ في `scripts/verify.sh` بـ5 طفراتٍ و5 ضوابط.
+- **Evidence:** `docs/12-testing/2027-01-01-clm-0922-trailing-slash-linear-everywhere.md`. الحارسُ على main: 29 مخالفة (رمز 1)، وعلى الفرع: 0.
+- **Tests:** `tsc` نظيفٌ في 18 حزمةً من 20 (الاثنتان الباقيتان تفشلانِ على main نفسِه في ملفّاتِ اختبار). اختباراتُ الحزمِ العشرين ناجحة.
+- **Risk(s):** none — الدلالةُ مطابقةٌ للتعبيرِ القديم، مُثبَتةٌ باختبار.
+- **Deployment:** none.
+- **Next:** مراجعةُ Code Owner، ثمّ قراءةُ حالةِ الإنذاراتِ الـ22 بعدَ تحليلِ main.
+---
 # 2026-12-31 — CLM-0917 — حذفُ السجلّاتِ التاريخيّةِ لمنصّةِ الاستضافةِ القديمة (D-OWN-DEPLOY)
 - **Work Item(s):** M6-20 — Cancelled (لا تتغيّر).
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.

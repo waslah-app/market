@@ -7,6 +7,7 @@ import type {
   ResolveAssignmentInput,
   TransitionOrderInput,
 } from "../ports.js";
+import { stripTrailingSlashes } from "@wasla/service-auth";
 
 export const ORDER_ASSIGNMENTS_PATH = (orderId: string): string => `/orders/${orderId}/assignments`;
 export const ORDER_ASSIGNMENT_PATH = (orderId: string, assignmentId: string): string =>
@@ -40,7 +41,7 @@ export class HttpOrderEnginePort implements OrderEnginePort {
   private readonly signRequest: ServiceRequestSigner;
 
   constructor(options: HttpOrderEngineOptions) {
-    this.baseUrl = options.baseUrl.replace(/\/+$/, "");
+    this.baseUrl = stripTrailingSlashes(options.baseUrl);
     this.timeoutMs = options.timeoutMs ?? 2000;
     this.signRequest = options.signRequest;
   }

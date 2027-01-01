@@ -51,7 +51,7 @@ export function serviceUrl(service: string, path: string = "/health"): string {
   const t = process.env.WASLA_SERVICE_URL_TEMPLATE;
   const problem = serviceUrlTemplateProblem(t);
   if (problem || !t) throw new Error(problem ?? "WASLA_SERVICE_URL_TEMPLATE is not set");
-  return `${t.replaceAll("{service}", service).replace(/\/+$/, "")}${path}`;
+  return `${stripTrailingSlashes(t.replaceAll("{service}", service))}${path}`;
 }
 
 export function observatoryUrl(path: string = "/healthz"): string {
@@ -160,3 +160,14 @@ export const SERVICE_PREFIXES: Record<string, string> = {
   "/stores": "marketplace",
   "/subscriptions": "subscriptions",
 };
+
+/**
+ * CLM-0922: حذفُ الشرطاتِ الأخيرةِ خطّيٌّ بلا تراجع (نسخةُ `@wasla/service-auth`
+ * `stripTrailingSlashes`؛ هذه الحزمةُ لا تعتمدُ عليها). كان `replace` بتعبيرِ
+ * «شرطاتٍ في النهاية» تربيعيًّا على شرطاتٍ يتبعُها حرف (CodeQL `js/polynomial-redos`).
+ */
+function stripTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 0x2f) end--;
+  return value.slice(0, end);
+}
