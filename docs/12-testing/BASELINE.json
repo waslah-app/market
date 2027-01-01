@@ -1,14 +1,14 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2027-01-01T10:57:52Z",
+  "generated_at": "2027-01-01T11:56:51Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "07167b3c685540380b803be2f20e6fe4853dbefe",
-    "branch": "sec/codeql-triage-register-20270101",
+    "commit": "a71c57bf6feea62312b8360e80964d18129129f8",
+    "branch": "ops/r13-gov-07-deploy-smoke-always-reports",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",
-    "tracked_files": 3992
+    "tracked_files": 3994
   },
   "env": {
     "node": "v20.20.2",
