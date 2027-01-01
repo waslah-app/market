@@ -13,7 +13,7 @@ Controlled pilot execution and feedback triage framework for the WASLA platform 
 
 - **Duration:** 14 days (staging environment)
 - **Location:** Jeddah, Saudi Arabia
-- **Environment:** Render staging (14 services + observability)
+- **Environment:** LegacyHost staging (14 services + observability)
 - **Participants:** 40 total (25 customers, 10 drivers, 5 partners)
 
 ## Success Metrics

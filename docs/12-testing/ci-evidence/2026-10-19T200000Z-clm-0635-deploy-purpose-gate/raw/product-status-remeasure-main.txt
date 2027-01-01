@@ -30,12 +30,12 @@ bots/customer-bot/src/main.ts:17:void runBotApp(BOT, () => buildApp());
 (no match)
 ## D-06 escalated_community publisher in bots
 (no match)
-## render-deploy triggers
+## legacy-deploy triggers
 ['workflow_dispatch']
 ## deploy target
 frozen None test
 ## risks
 [(('accepted', 'high'), 1), (('accepted', 'low'), 2), (('accepted', 'medium'), 1), (('closed', 'critical'), 3), (('closed', 'high'), 17), (('closed', 'low'), 4), (('closed', 'medium'), 20), (('mitigating', 'high'), 6), (('mitigating', 'medium'), 4), (('open', 'high'), 4), (('open', 'low'), 3), (('open', 'medium'), 4)]
-## Render env (read by key, value not read): wasla-customers
+## LegacyHost env (read by key, value not read): wasla-customers
 DISPATCH_SERVICE_URL: HTTP 404 (absent)
 ORDER_SERVICE_URL: HTTP 200 (present)

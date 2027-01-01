@@ -73,7 +73,7 @@ Remove the partition. Services recover automatically (breaker resets).
 
 ### Current state (measured)
 - TLS code support exists (CLM-0453): `WASLA_PG_SSL_MODE` in `pg-guard.ts`.
-- Production Render services: `WASLA_PG_SSL_MODE=verify-full` on 17/17 services (CLM-0457). Connections use TLS.
+- Production LegacyHost services: `WASLA_PG_SSL_MODE=verify-full` on 17/17 services (CLM-0457). Connections use TLS.
 - Backup workflow: `WASLA_PG_SSL_MODE=require` (CLM-0482). Fixed.
 - Supabase "Enforce SSL" on production `ppixaauyqoykrogwdxtv`: NOT ENABLED.
 - Plaintext-refused proof: NOT measured.
@@ -104,7 +104,7 @@ Disable Enforce SSL from dashboard. No data loss.
 ## Decision 4: Cross-Region Latency — RISK-0061
 
 ### Current state (measured)
-- 21 Render services in `oregon`, production DB pooler in `aws-0-ap-south-1` (Mumbai).
+- 21 LegacyHost services in `oregon`, production DB pooler in `aws-0-ap-south-1` (Mumbai).
 - Every cold connect crosses the Pacific (TCP + verify-full TLS + startup/auth).
 - Measured: 1/98 false `probe_timeout` 503 at 2.5s probe (orders 2.80s end-to-end max).
 - Probe cannot grow further without breaking ADR-059 E3 (< 3s under partition).
@@ -116,10 +116,10 @@ Disable Enforce SSL from dashboard. No data loss.
 - **Closure path:** Document acceptance in ADR → update RISK_REGISTER → close RISK-0061.
 - **Rollback:** Reopen if false 503 rate increases.
 
-### Option B: Move Render services to Mumbai
-- **What:** Change Render service regions from `oregon` to `aws-ap-south-1` (Mumbai).
+### Option B: Move LegacyHost services to Mumbai
+- **What:** Change LegacyHost service regions from `oregon` to `aws-ap-south-1` (Mumbai).
 - **Effect:** Eliminates cross-Pacific latency. Cold connects become local. False 503 rate drops to 0.
-- **Cost/risk:** Render region change requires redeploying all 22 services. Brief downtime during region migration. Render pricing may differ by region. DR implications (Mumbai is a single region — no multi-region HA).
+- **Cost/risk:** LegacyHost region change requires redeploying all 22 services. Brief downtime during region migration. LegacyHost pricing may differ by region. DR implications (Mumbai is a single region — no multi-region HA).
 - **Closure path:** Plan region migration → execute → re-measure → link evidence → close RISK-0061.
 - **Rollback:** Move back to Oregon. Significant operational cost.
 
@@ -131,7 +131,7 @@ Disable Enforce SSL from dashboard. No data loss.
 - **Rollback:** Point services back to old DB. Data divergence risk.
 
 ### Decision required
-**A (accept), B (move Render to Mumbai), or C (move Supabase to Oregon)?** Or defer with a documented reason.
+**A (accept), B (move LegacyHost to Mumbai), or C (move Supabase to Oregon)?** Or defer with a documented reason.
 
 ---
 
@@ -142,6 +142,6 @@ Disable Enforce SSL from dashboard. No data loss.
 | 1 | RISK-0055 | Cost / RPO target | A: PITR/Pro · B: amend ADR-052 | Choose A or B; provide budget or approve ADR |
 | 2 | RISK-0058 | Production test approval | Approve / defer | Approve DB-partition drill or defer |
 | 3 | RISK-0060 | Supabase admin action | A: dashboard · B: API token | Toggle Enforce SSL or provide token |
-| 4 | RISK-0061 | Infrastructure decision | A: accept · B: move Render · C: move DB | Choose option or defer with reason |
+| 4 | RISK-0061 | Infrastructure decision | A: accept · B: move LegacyHost · C: move DB | Choose option or defer with reason |
 
 **No implementation will begin before explicit owner decisions.**

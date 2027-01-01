@@ -15,7 +15,7 @@
 | marketplace | `/health` → `{"status":"degraded","mode":"postgres"}` | **Yes** — health reads `store_categories` |
 | matching | `/health` → `degraded`, `active_ruleset_version: null` | **Yes** — health reads the active ruleset |
 | audit, customers, dispatch, drivers, geography, identity, negotiations, orders, reputation, search, subscriptions | `/health` → `ok` (`persistence: postgres`) | **No** — health does not touch a table, so `ok` hides the missing schema |
-| billing, partners, support | 404 — not deployed on Render | n/a (out of scope for the live DB) |
+| billing, partners, support | 404 — not deployed on LegacyHost | n/a (out of scope for the live DB) |
 
 Only `delivery` reports the literal `schema_missing`. The other 13 deployed services are equally
 affected: `public` on production holds 5 tables and none of theirs
@@ -97,7 +97,7 @@ Write smoke method ([`schema-rw-smoke.mjs`](../../../scripts/ops/risk-0056/schem
 by primary key inside the same transaction, then `ROLLBACK`, then a check that the key no longer
 exists. Nothing persisted; no production data is involved.
 
-Services were booted inside the Actions runner (`pnpm --filter … start`, never on Render) with
+Services were booted inside the Actions runner (`pnpm --filter … start`, never on LegacyHost) with
 `DATABASE_URL` = the test DB and an ephemeral per-run service-auth key
 ([`boot-health.sh`](../../../scripts/ops/risk-0056/boot-health.sh)).
 

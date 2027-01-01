@@ -11,7 +11,7 @@
 
 | Half | Evidence | Measured |
 |---|---|---|
-| TLS-verified | CLM-0495: `WASLA_PG_SSL_MODE=verify-full` + pinned Supabase CA (1366 bytes) on the DB-backed Render services, read back via the Render API; host `aws-0-ap-south-1.pooler.supabase.com`; project `ppixaauyqoykrogwdxtv` | 2026-10-08 |
+| TLS-verified | CLM-0495: `WASLA_PG_SSL_MODE=verify-full` + pinned Supabase CA (1366 bytes) on the DB-backed LegacyHost services, read back via the LegacyHost API; host `aws-0-ap-south-1.pooler.supabase.com`; project `ppixaauyqoykrogwdxtv` | 2026-10-08 |
 | Plaintext refused | **This claim**: the deliberate probe (CLM-0497 §7 prepared, CLM-0512 workflow, CLM-0513 step-boundary fix) | 2026-10-09 |
 
 ## 2. The measured verdict

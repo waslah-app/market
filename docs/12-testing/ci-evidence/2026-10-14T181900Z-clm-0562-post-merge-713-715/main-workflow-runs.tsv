@@ -1,5 +1,5 @@
 38607220552	Roadmap freshness	3c9edc71	success
 38610875252	Roadmap freshness	6280760a	success
 38612883770	Roadmap freshness	09b88a85	success
-38607220440	Render deploy (main → Render, commit-pinned)	3c9edc71	success
-38610875264	Render deploy (main → Render, commit-pinned)	6280760a	failure
+38607220440	LegacyHost deploy (main → LegacyHost, commit-pinned)	3c9edc71	success
+38610875264	LegacyHost deploy (main → LegacyHost, commit-pinned)	6280760a	failure

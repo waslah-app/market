@@ -15,7 +15,7 @@
       "WASLA_SERVICE_AUTH_KEYS"
     ],
     "env_count": 11,
-    "IDENTITY_SERVICE_URL": "https://wasla-identity.onrender.com",
+    "IDENTITY_SERVICE_URL": "https://legacy-host.invalid",
     "latest_deploy": {
       "id": "dep-davn3pe7bikc73en8c4g",
       "status": "live",
@@ -41,7 +41,7 @@
       "WASLA_SERVICE_AUTH_KEYS"
     ],
     "env_count": 10,
-    "IDENTITY_SERVICE_URL": "https://wasla-identity.onrender.com",
+    "IDENTITY_SERVICE_URL": "https://legacy-host.invalid",
     "latest_deploy": {
       "id": "dep-davn3pm7bikc73en8cqg",
       "status": "live",
@@ -67,7 +67,7 @@
       "WASLA_SERVICE_AUTH_KEYS"
     ],
     "env_count": 10,
-    "IDENTITY_SERVICE_URL": "https://wasla-identity.onrender.com",
+    "IDENTITY_SERVICE_URL": "https://legacy-host.invalid",
     "latest_deploy": {
       "id": "dep-davn3prncjis73f16ce0",
       "status": "live",

@@ -8,7 +8,7 @@
 - مدخلُ `customer-mini-app`: `GET /geo/zones/search` · geography · **P** · `geography:zone:read` · `accepts_body=false` · **`production_open=false`** · `blocked_until` مكتوبٌ · دليلٌ: `zone-search.test.ts` «returns only active zones …».
 - اللقطةُ `route-enforcement.json`: صفٌّ بـ`added_by: CLM-0647 · ADR-075` وسجلٌّ في `additions` — 68 → 69 مسارًا؛ القياسُ الأصليُّ (67) وإضافةُ ADR-074 محفوظانِ.
 - الصنفُ P: لا هويّةَ ولا مالكَ؛ والجوابُ مقصورٌ على النشطِ **في الخدمةِ** فلا معاملَ يوسّعُه (طفرةُ نزعِ شرطِ النشاطِ مكشوفةٌ في دليلِ CLM-0645).
-- التوجيهُ: `/geo` ← geography قائمٌ في `infra/render/app-rewrites.json` (لا تغييرَ).
+- التوجيهُ: `/geo` ← geography قائمٌ في `infra/legacy-host/app-rewrites.json` (لا تغييرَ).
 
 ## 2) التطبيق
 
@@ -30,7 +30,7 @@
 
 ## 4) ما لا يتغيّرُ
 
-لا فتحَ إنتاجيٌّ (ADR-069 §6 · G-ENF) · Render مجمَّدٌ (ADR-073) · الحكمُ NO-GO · G-S9.2 كما هو (لا هندسةَ مناطقَ ولا مصدرَ بياناتٍ جديدٌ) · G-S9 الأمُّ مفتوحةٌ · M0-53 قيدَ التنفيذِ.
+لا فتحَ إنتاجيٌّ (ADR-069 §6 · G-ENF) · LegacyHost مجمَّدٌ (ADR-073) · الحكمُ NO-GO · G-S9.2 كما هو (لا هندسةَ مناطقَ ولا مصدرَ بياناتٍ جديدٌ) · G-S9 الأمُّ مفتوحةٌ · M0-53 قيدَ التنفيذِ.
 
 ## 5) حكمُ CI
 

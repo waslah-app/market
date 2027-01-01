@@ -9,7 +9,7 @@
 | CMS §8 L184 (قبلَ) | `GET /marketplace/stores` · `GET /marketplace/stores/{slug}/products` |
 | العقدُ `docs/04-api/MARKETPLACE_HTTP.md` #4 · #12 | `GET /stores` · `GET /stores/{storeSlug}/products` |
 | الخدمةُ `services/marketplace/src/http/app.ts` L413 · L425… | `app.get("/stores", …)` · `/stores/:storeSlug/...` |
-| التوجيهُ `infra/render/app-rewrites.json` L29 | `"/stores": "marketplace"` |
+| التوجيهُ `infra/legacy-host/app-rewrites.json` L29 | `"/stores": "marketplace"` |
 | التطبيقُ `apps/customer-mini-app/src/screens/Marketplace.tsx` L39 · L53 | `apiClient.get("/stores")` · `` `/stores/${slug}/products` `` |
 | الحدُّ `packages/channel-edge/allowlist/customer-mini-app.json` | `/stores` W `production_open=false` حتى G-ENF(marketplace) · `/stores/:storeSlug/products` P `production_open=false` حتى E-20 |
 

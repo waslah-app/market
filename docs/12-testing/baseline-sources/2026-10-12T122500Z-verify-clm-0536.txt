@@ -21,26 +21,26 @@
 [2m  التطبيقُ الحيُّ محجوبٌ حتى توافرِ بياناتِ اعتمادِ مزوّدِ السحابةِ (ADR-038).[0m
 
 
-[1m── إعدادُ Render (M2-02D · ADR-039)[0m
-[1m[Render Config Guard · ADR-039][0m
-  [32m✓[0m No Render API key values in tracked files
-  [32m✓[0m No Render owner ID values in tracked files
-  [32m✓[0m Render provider is pinned with a version
+[1m── إعدادُ LegacyHost (M2-02D · ADR-039)[0m
+[1m[LegacyHost Config Guard · ADR-039][0m
+  [32m✓[0m No LegacyHost API key values in tracked files
+  [32m✓[0m No LegacyHost owner ID values in tracked files
+  [32m✓[0m LegacyHost provider is pinned with a version
   [32m✓[0m All services and bots with start scripts have Terraform resources
-  [32m✓[0m No Render Postgres resources (Supabase remains the DB)
+  [32m✓[0m No LegacyHost Postgres resources (Supabase remains the DB)
 
-[32m✓ Render config guard passed.[0m
+[32m✓ LegacyHost config guard passed.[0m
 
 [1m── أهدافُ المراقبةِ لكلِّ بيئة (CLM-0499 · ADR-068)[0m
   ✓ targets per environment: template and collector host-free; every environment renders through the real entrypoint; no shared host; ≤1 paging owner; fail closed without environment
   ✓ self-test: 10/10 mutations caught
 
-[1m── هدفُ نشرِ Render مُعلَنٌ (CLM-0501 · INC-0005)[0m
-  ✓ Render deploy target declared (deploy); render-sync.py has no built-in workspace; frozen mode deploys nothing without network
+[1m── هدفُ نشرِ LegacyHost مُعلَنٌ (CLM-0501 · INC-0005)[0m
+  ✓ LegacyHost deploy target declared (deploy); legacy-sync.py has no built-in workspace; frozen mode deploys nothing without network
   ✓ self-test: 6/6 mutations caught
 
-[1m── مصادرُ مضيفاتِ Render وأدواتُ القديم (CLM-0502 · P5-9)[0m
-  ✓ Render host sources classified (26 files); no default workspace; 6 legacy write tools refuse while frozen; 2 read tools need RENDER_OWNER_ID; legacy files marked
+[1m── مصادرُ مضيفاتِ LegacyHost وأدواتُ القديم (CLM-0502 · P5-9)[0m
+  ✓ LegacyHost host sources classified (26 files); no default workspace; 6 legacy write tools refuse while frozen; 2 read tools need LEGACY_HOST_OWNER_ID; legacy files marked
   ✓ self-test: 7/7 mutations caught
 
 [1m── مُجدوِلُ النبضاتِ (G8 · CLM-0328)[0m
@@ -72,7 +72,7 @@
   [32m✓[0m No actual secret values in inventory
   [32m✓[0m All secret vars in env-registry.json are in inventory
   [32m✓[0m All required_secrets in environment manifests are in inventory
-  [32m✓[0m M2-03 blocked secrets exist in inventory (RENDER_API_KEY RENDER_OWNER_ID KMS_KEY_ID KMS_KEY_ARN TLS_CERTIFICATE_ARN TLS_PRIVATE_KEY_ARN DNS_API_TOKEN)
+  [32m✓[0m M2-03 blocked secrets exist in inventory (LEGACY_HOST_API_KEY LEGACY_HOST_OWNER_ID KMS_KEY_ID KMS_KEY_ARN TLS_CERTIFICATE_ARN TLS_PRIVATE_KEY_ARN DNS_API_TOKEN)
   [32m✓[0m Each secret has required fields (name, type, consumers, environments, storage, rotation_policy, status)
 
 [32m[1m✓ Secret inventory guard passed.[0m (6 checks)
@@ -2779,10 +2779,10 @@ stdout | src/__tests__/phase06-exit-gate.e2e.test.ts
   [32m✓ نجح[0m   بنيةُ المستودعِ والوثائقُ الحاكمة
   [32m✓ نجح[0m   هيكلُ Terraform البنيويُّ (M2-02B)
   [32m✓ نجح[0m   كتالوجُ البيئاتِ (M2-02C)
-  [32m✓ نجح[0m   إعدادُ Render (M2-02D · ADR-039)
+  [32m✓ نجح[0m   إعدادُ LegacyHost (M2-02D · ADR-039)
   [32m✓ نجح[0m   أهدافُ المراقبةِ لكلِّ بيئة (CLM-0499 · ADR-068)
-  [32m✓ نجح[0m   هدفُ نشرِ Render مُعلَنٌ (CLM-0501 · INC-0005)
-  [32m✓ نجح[0m   مصادرُ مضيفاتِ Render وأدواتُ القديم (CLM-0502 · P5-9)
+  [32m✓ نجح[0m   هدفُ نشرِ LegacyHost مُعلَنٌ (CLM-0501 · INC-0005)
+  [32m✓ نجح[0m   مصادرُ مضيفاتِ LegacyHost وأدواتُ القديم (CLM-0502 · P5-9)
   [32m✓ نجح[0m   مُجدوِلُ النبضاتِ (G8 · CLM-0328)
   [32m✓ نجح[0m   جردُ الأسرار (M2-03A)
   [32m✓ نجح[0m   تدويرُ الأسرار (M6-19B)

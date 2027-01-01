@@ -2,8 +2,8 @@
 
 **TEST_STATUS = BLOCKED_PRECHECK.** The functional test (`/start`, Mini App, test order) was **not run**.
 
-**Scope:** read-only. Render API (`GET` only), each bot's `GET /health`, and Telegram `getWebhookInfo` (a read-only call). The token was used in memory only and never printed or stored. Values of settings are not recorded; **names only**.
-**Not done:** no deploy, no restart, no Render change, no secret/token change, no restore, no `setWebhook`, no message sent.
+**Scope:** read-only. LegacyHost API (`GET` only), each bot's `GET /health`, and Telegram `getWebhookInfo` (a read-only call). The token was used in memory only and never printed or stored. Values of settings are not recorded; **names only**.
+**Not done:** no deploy, no restart, no LegacyHost change, no secret/token change, no restore, no `setWebhook`, no message sent.
 **Deployment under test:** `93a4e33` (live on all three bots since 2026-10-06T01:58Z).
 
 ## Results
@@ -12,7 +12,7 @@
 |---|---|---|---|
 | `GET /health` | 200 `{"status":"ok","channel":"telegram"}` (64.7 s, cold start) | 200 (34.2 s, cold start) | 200 (33.3 s, cold start) |
 | Registry `required: always` (`packages/config/env-registry.json`) | `CUSTOMER_BOT_MINI_APP_URL` `CUSTOMER_BOT_TOKEN` `CUSTOMER_BOT_WEBHOOK_SECRET` | `DRIVER_BOT_*` (same 3) | `PARTNER_BOT_*` (same 3) |
-| Setting names on the Render service now | `CUSTOMER_BOT_TOKEN` only | `DRIVER_BOT_TOKEN` only | `PARTNER_BOT_TOKEN` only |
+| Setting names on the LegacyHost service now | `CUSTOMER_BOT_TOKEN` only | `DRIVER_BOT_TOKEN` only | `PARTNER_BOT_TOKEN` only |
 | **Missing required** | **`CUSTOMER_BOT_MINI_APP_URL`, `CUSTOMER_BOT_WEBHOOK_SECRET`** | **`DRIVER_BOT_MINI_APP_URL`, `DRIVER_BOT_WEBHOOK_SECRET`** | **`PARTNER_BOT_MINI_APP_URL`, `PARTNER_BOT_WEBHOOK_SECRET`** |
 | Missing vs CLM-0431 baseline (`2026-10-02T090000Z-clm-0431-…/after.json`) | 10 of 11 | 9 of 10 | 9 of 10 |
 | Telegram `getWebhookInfo` | **`url` empty**, pending 0, no last error | **`url` empty**, pending 0 | **`url` empty**, pending 0 |

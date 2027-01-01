@@ -21,7 +21,7 @@ Under a partition, a probe that waits for the pool's connect bound reports "down
 
 ## Why the 2 s bound is still safe under TLS (measured, CLM-0456 attempt 1)
 
-- Attempt 1 ran the **2 s guard** with verify-full on Render. Idle-spaced `/health` (which runs the guard probe on every call) was 9/9 200 on orders, identity and marketplace, 15 s apart.
+- Attempt 1 ran the **2 s guard** with verify-full on LegacyHost. Idle-spaced `/health` (which runs the guard probe on every call) was 9/9 200 on orders, identity and marketplace, 15 s apart.
 - What failed in attempt 1 was **delivery's own** readiness race (1.5 s, `readiness-probe.ts`). That fix (connect bound + 1.5 s, delivery only) is kept: no scenario 2 criterion covers `/delivery/ready`, and E4 passed with it.
 
 ## Correction (CLM-0458)

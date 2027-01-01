@@ -14,13 +14,13 @@
 
 ## 2. أحكامُ CI على main (مقروءةٌ من GitHub Actions)
 
-| الالتزام | WASLA CI | Roadmap freshness | Render deploy |
+| الالتزام | WASLA CI | Roadmap freshness | LegacyHost deploy |
 |---|---|---|---|
 | `70a1d975` | success (run 38527663123) | — | — |
 | `6ad1a384` | **success** (run 38579322582) | success (38579322102) | **success** (38579322375) |
 | `2b00cbe1` | **success** (run 38583046833) | success (38583046768) | لا كودَ زمنِ تشغيل (توثيقٌ فقط) |
 
-## 3. النشرُ على Render (Render API · بعدَ 2026-10-14T14:22Z)
+## 3. النشرُ على LegacyHost (LegacyHost API · بعدَ 2026-10-14T14:22Z)
 
 آخرُ نشرٍ لكلِّ خدمةِ ويب: **21/21 `live` على `6ad1a384`** ⇒ الشرطُ 7 في §9.5 من الخطة (CLM-0555 مدموجٌ ومنشورٌ ومتحقَّقٌ من التزامِه) **مستوفى**.
 

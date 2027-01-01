@@ -22,7 +22,7 @@ evidence collection schedule required for launch readiness and ongoing complianc
 | Secret management | Rotation, inventory, storage | M2-03A |
 | Audit log integrity | Append-only verification | M3-04 |
 | Database access | Connection string rotation | @uxxxu |
-| Infrastructure access | Render, Supabase admin | @uxxxu |
+| Infrastructure access | LegacyHost, Supabase admin | @uxxxu |
 
 ---
 
@@ -127,7 +127,7 @@ For each secret type:
 
 #### Database URLs (postgres_url)
 1. Generate new password in Supabase dashboard
-2. Update environment variables on Render
+2. Update environment variables on LegacyHost
 3. Verify service starts with new connection string
 4. Revoke old password after 24h grace period
 5. Update `last_rotated` date in inventory
@@ -135,7 +135,7 @@ For each secret type:
 #### Telegram Bot Tokens
 1. Revoke token via @BotFather
 2. Generate new token
-3. Update environment variables on Render
+3. Update environment variables on LegacyHost
 4. Verify webhook registration with new token
 5. Update `last_rotated` date in inventory
 

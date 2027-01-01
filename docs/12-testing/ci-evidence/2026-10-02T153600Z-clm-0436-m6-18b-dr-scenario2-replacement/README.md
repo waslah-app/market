@@ -14,7 +14,7 @@ The same scenario 2 harness was first run locally on a throwaway PostgreSQL 18 c
 
 **What was not touched:**
 - production `ppixaauyqoykrogwdxtv`;
-- Render;
+- LegacyHost;
 - migrations and RISK-0056;
 - ADR-052.
 
@@ -48,7 +48,7 @@ On production, the only access was one **read-only** count query (§2.3). RISK-0
 
 **Verdict for scenario 2: executed, FAIL against its expected results.**
 - The circuit breaker test fails: no breaker is wired.
-- A DB connection drop crashes the process. On Render this becomes a restart; the restart path was measured as a 37.6 s outage in the 2026-09-29 drill. It is not graceful degradation.
+- A DB connection drop crashes the process. On LegacyHost this becomes a restart; the restart path was measured as a 37.6 s outage in the 2026-09-29 drill. It is not graceful degradation.
 - A partition blocks callers with no bound.
 
 Recorded as **RISK-0058**. Remediation is not done here.
@@ -100,7 +100,7 @@ The runner (US) is far from ap-south-1. Compare opens one connection per table, 
 - It was listening after 795 ms.
 - Its **first DB-backed answer** (`404 BILLING_INVOICE_NOT_FOUND`, which only a working query produces) came after **2 618 ms**.
 - Data RTO plus this check comes to about 474 s.
-- **Not measured:** repointing the 17 Render services to a replacement. Render was not touched, so a full production failover RTO is still unmeasured.
+- **Not measured:** repointing the 17 LegacyHost services to a replacement. LegacyHost was not touched, so a full production failover RTO is still unmeasured.
 
 ### 2.3 auth / storage / vault: what is restored and what needs separate setup
 
@@ -137,7 +137,7 @@ So **the platform-schema data restore was not exercised**: there was nothing to 
 - DR scenario 2: **executed** and **failed** against expectations (no breaker, crash on drop, unbounded wait). Now RISK-0058.
 - Full replacement-project restore: **executed and PASS** for `public`. Data RTO is 471.1 s. auth/storage/vault are inventoried, with no data at the source.
 - RPO 5 min: **not met**. ADR-058 is a temporary exception (review 2026-10-13, expiry 2026-11-02); RISK-0055 stays `mitigating`.
-- Full production failover RTO (Render repoint): **not measured**.
+- Full production failover RTO (LegacyHost repoint): **not measured**.
 
 **Status: stays `Blocked`.** Under STATUS_MODEL, `Ready for Gate` means verified locally with only external evidence missing. Here, scenario 2 found a defect that is inside the executor's control (RISK-0058), and that has to be fixed and re-measured first. The RPO target is also unmet and only excepted.
 

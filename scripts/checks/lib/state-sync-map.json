@@ -91,9 +91,9 @@
       "description": "Infrastructure, container, deploy and operational workflows.",
       "paths": [
         "^infra/",
-        "^(Dockerfile|\\.dockerignore|render\\.yaml)$",
-        "^scripts/(container|deploy|dr|ops|render)[^/]*/",
-        "^\\.github/workflows/(render-deploy|db-backup|dr-|risk-00|service-health)[^/]*\\.yml$"
+        "^(Dockerfile|\\.dockerignore)$",
+        "^scripts/(container|deploy|dr|ops)[^/]*/",
+        "^\\.github/workflows/(legacy-deploy|db-backup|dr-|risk-00|service-health)[^/]*\\.yml$"
       ],
       "exclude": [],
       "requires": [

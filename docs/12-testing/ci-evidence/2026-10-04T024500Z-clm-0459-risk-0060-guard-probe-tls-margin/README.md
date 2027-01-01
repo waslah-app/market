@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Code measured** | `main` `e75c08f` (CLM-0458, PR [#607](https://github.com/skyosv10-art/wasla/pull/607)): guard probe 2 s, delivery readiness = connect + 1.5 s. Main CI run 37171267625 and Render deploy run 37171267553 green. TLS variables unchanged since run 37167859053 (17/17 verify-full + pinned CA, hashes re-checked) |
+| **Code measured** | `main` `e75c08f` (CLM-0458, PR [#607](https://github.com/skyosv10-art/wasla/pull/607)): guard probe 2 s, delivery readiness = connect + 1.5 s. Main CI run 37171267625 and LegacyHost deploy run 37171267553 green. TLS variables unchanged since run 37167859053 (17/17 verify-full + pinned CA, hashes re-checked) |
 | **Scenario 2 on CLM-0458 (PR run)** | [37169219108](https://github.com/skyosv10-art/wasla/actions/runs/37169219108): **PASS 19/19**. E3 health 503 in **2 004 ms**; calls 5 013/5 005/5 008/5 008, then 2/1/1 ms |
 
 ## Live acceptance on `e75c08f` (operator sandbox, idle-spaced, 20 s between rounds)
