@@ -17,6 +17,19 @@
 - **Risk(s):** جعلُ الفحصِ مطلوبًا قرارُ المالكِ في ruleset (BLOCKED على المالك)، ولا يُقترحُ قبلَ تشغيلِه على طلبٍ خارجَ المسارات.
 - **Deployment:** none.
 - **Next:** قياسُ الوظيفةِ على هذا الطلب (run=true لأنّه يمسُّ سيرَ العمل) وعلى طلبِ وثائقَ تالٍ (run=false).
+# 2027-01-01 — CLM-0925 — محرّكُ doc-gate 1.1.0: اعتمادُ البصماتِ سلفاً (الخطوة 1 من 2)
+- **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ci/doc-gate-engine-1.1.0-step1
+- **النطاق:** tools/doc-gate/WORKFLOW_PINS.json · tools/doc-gate/README.md · docs/16-progress/ · ROADMAP.md
+- **السبب (FACT):** CodeQL #49 (`js/regex-injection`، `tools/doc-gate/doc-gate.mjs:234`) صحيحٌ في سجلِّ الفرز، وإصلاحُه في محرّكِ 1.1.0 (core#216). البصماتُ تُقرأُ من الأساس، فالترقيةُ خطوتان.
+- **التغيير:** يُضافُ إلى `verifier` بصمةُ `doc-gate.mjs` 1.1.0 (`bf4aa77b…`، sha256 الملفِّ على core main) وبصمةُ `policy.json` بـ`engineVersion: 1.1.0` وحدَه (`8038c29f…`)، بجانبِ القديمتين. لا ملفَّ بوّابةٍ يتغيّر.
+- **Evidence:** البصمتانِ مقيستانِ محلّيًّا؛ فرقُ `policy.json` سطرٌ واحد.
+- **Tests:** `node --test tools/doc-gate/` (76/76).
+- **Risk(s):** لا شيء؛ البصمتانِ القديمتانِ باقيتان.
+- **Deployment:** none.
+- **Next:** الخطوة 2 تنسخُ `doc-gate.mjs` و`ENGINE.sha256` وتغيّرُ `engineVersion`، ثم يُزالُ القديمُ في طلبٍ لاحق.
 ---
 # 2027-01-01 — CLM-0923 — سجلُّ فرزِ CodeQL وإصلاحُ #80 (check-roadmap بلا صدفة)
 - **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.

@@ -1,14 +1,14 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2027-01-01T12:54:17Z",
+  "generated_at": "2027-01-01T12:50:39Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "bbbaae120e907ff796bde5a50d20482949bd8d32",
-    "branch": "ops/r13-gov-07-deploy-smoke-always-reports",
+    "commit": "0785d0ea13becc19923fc97d0a37fbeec85ca986",
+    "branch": "ci/doc-gate-engine-1.1.0-step1",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",
-    "tracked_files": 3994
+    "tracked_files": 3992
   },
   "env": {
     "node": "v20.20.2",
