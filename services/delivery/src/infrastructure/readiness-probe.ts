@@ -66,7 +66,7 @@ export class PostgresReadinessProbe implements ReadinessProbePort {
       // RISK-0060 (CLM-0456): the client-side race also covers obtaining a connection.
       // On an idle pool the probe opens one first, and with TLS that costs one SSLRequest
       // and one handshake more; a 1.5 s race shorter than the pool's own connect bound
-      // reported a reachable database as unavailable (12/12 idle-spaced calls on Render).
+      // reported a reachable database as unavailable (12/12 idle-spaced calls on the former hosting platform).
       // `statement_timeout` above still bounds the query itself on the server.
       const boundMs = connectBoundMs(this.pool) + this.timeoutMs;
       const timeout = new Promise<never>((_resolve, reject) => {

@@ -32,7 +32,7 @@ export interface EnvVarSpec {
   readonly ownerItem: string;
 }
 
-/** كلُّ متغيّرٍ مقروءٍ في الشجرةِ: 132 متغيّراً. */
+/** كلُّ متغيّرٍ مقروءٍ في الشجرةِ: 133 متغيّراً. */
 export const ENV_REGISTRY: readonly EnvVarSpec[] = [
   {
     name: "BILLING_DATABASE_URL",
@@ -1245,6 +1245,16 @@ export const ENV_REGISTRY: readonly EnvVarSpec[] = [
     ownerItem: "M1-03",
   },
   {
+    name: "WASLA_SERVICE_URL_TEMPLATE",
+    type: "string",
+    required: "optional",
+    secret: false,
+    default: null,
+    scopes: ["test"],
+    readerCount: 3,
+    ownerItem: "M4-02",
+  },
+  {
     name: "WASLA_TICK_BASE_URL_DISPATCH",
     type: "http_url",
     required: "conditional",
@@ -1479,6 +1489,7 @@ export const ENV_VAR_NAMES = [
   "WASLA_SERVICE_AUTH_KEYS",
   "WASLA_SERVICE_TOKEN_REPLAY_MODE",
   "WASLA_SERVICE_TOKEN_REPLAY_URL",
+  "WASLA_SERVICE_URL_TEMPLATE",
   "WASLA_TICK_BASE_URL_DISPATCH",
   "WASLA_TICK_BASE_URL_DRIVERS",
   "WASLA_TICK_BASE_URL_NEGOTIATIONS",

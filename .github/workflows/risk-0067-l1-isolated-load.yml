@@ -15,7 +15,7 @@ name: RISK-0067 L1 — isolated load measurement (M6-18B)
 #   Supavisor's own behaviour (`EMAXCONNSESSION`). That is the L2 layer / a live
 #   measurement, gated on an owner-approved isolated project.
 #
-# Scope guard: no secret, no production/DR/Render/Supavisor connection — this job runs
+# Scope guard: no secret, no production/DR/hosting-platform/Supavisor connection — this job runs
 # on the runner against a throwaway container only. Fails closed.
 # Triggers: manual dispatch, plus PR pushes to the claim branch (proof before merge,
 # the same pattern as dr-replacement-restore.yml).

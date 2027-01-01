@@ -56,7 +56,7 @@
 | `GET /negotiations/{threadId}/agreement` | `negotiations:agreement:read` |
 | `POST /negotiations/tick` | `negotiations:tick:run` |
 
-العقدُ المنشورُ: [`contracts/api.openapi.yml`](contracts/api.openapi.yml). الحافّةُ تُعيدُ كتابةَ `/negotiations` إلى الخدمةِ ([`infra/render/app-rewrites.json`](../../infra/render/app-rewrites.json)).
+العقدُ المنشورُ: [`contracts/api.openapi.yml`](contracts/api.openapi.yml). الحافّةُ تُعيدُ كتابةَ `/negotiations` إلى الخدمةِ ([`infra/edge/app-rewrites.json`](../../infra/edge/app-rewrites.json)).
 
 ## التشغيل
 

@@ -218,8 +218,8 @@ export const COMPLIANCE_REQUIREMENTS: readonly ComplianceRequirement[] = [
     article: "Art. 33",
     requirement: "Cross-border data transfer safeguards",
     status: "partial",
-    evidence: "Data hosted on Supabase (regional) and Render (US); no DPA with processors",
-    remediation: "Sign Data Processing Agreements with Supabase and Render; verify data residency",
+    evidence: "Data hosted on Supabase (regional) and the hosting provider; no DPA with processors",
+    remediation: "Sign Data Processing Agreements with Supabase and the hosting provider; verify data residency",
   },
   {
     id: "PDPL-012",

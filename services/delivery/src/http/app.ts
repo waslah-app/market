@@ -977,7 +977,7 @@ export function buildDeliveryHttpApp(deps: DeliveryHttpDeps): DeliveryHttpApp {
   // Platform liveness alias (CLM-0401 · M6-18B): every other deployed unit
   // answers the orchestrator's probe on bare `/health`; delivery alone did
   // not, so the unmatched path fell into the identity hook and answered 401
-  // on Render. Same dependency-free body as `/delivery/health` — no data,
+  // on the former hosting platform. Same dependency-free body as `/delivery/health` — no data,
   // no store, no order — so opening it widens nothing that was closed.
   app.get("/health", { config: OPEN }, async () => {
     return { status: "ok" as const };

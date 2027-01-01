@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""#108 — read-only health probe for a locally hosted WASLA Market server (no Render).
+"""#108 — read-only health probe for a locally hosted WASLA Market server (no hosting provider).
 
 Targets are passed explicitly, never inferred from a convention:
 

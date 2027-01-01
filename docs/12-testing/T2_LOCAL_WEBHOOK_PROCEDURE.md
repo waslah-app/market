@@ -1,7 +1,7 @@
-# T2 — Webhook Telegram إلى بوتِ العميلِ محلّيًّا، بلا Render (CLM-0635)
+# T2 — Webhook Telegram إلى بوتِ العميلِ محلّيًّا، بلا منصّةِ استضافة (CLM-0635 · CLM-0910)
 
-> **الحالة:** إجراءٌ جاهزٌ وفحوصُه آليّةٌ — **لا يُنفَّذُ الشقُّ الذي يلمسُ Telegram** (`register` · `info`) قبلَ أن يعتمدَ المالكُ البندَ T2 صراحةً (`test_plan_items.T2.approved=true` + `approval` في `infra/render/deploy-target.json` بـPR مُراجَعٍ). الأداةُ ترفضُ قبلَ ذلك ولا ترسلُ شيئًا.
-> **الأداة:** [`scripts/test-env/t2_local.py`](../../scripts/test-env/t2_local.py) · فحصُها الذاتيُّ (16 حالةً، بلا شبكة) جزءٌ من `validate-render-deploy-target.sh` المُلزِم.
+> **الحالة:** إجراءٌ جاهزٌ وفحوصُه آليّةٌ — **لا يُنفَّذُ الشقُّ الذي يلمسُ Telegram** (`register` · `info`) قبلَ أن يعتمدَ المالكُ البندَ T2 صراحةً (`test_plan_items.T2.approved=true` + `approval` في `infra/test-env/t2-approval.json` بـPR مُراجَعٍ). الأداةُ ترفضُ قبلَ ذلك ولا ترسلُ شيئًا.
+> **الأداة:** [`scripts/test-env/t2_local.py`](../../scripts/test-env/t2_local.py) · فحصُها الذاتيُّ (19 حالةً، بلا شبكة) خطوةٌ في وظيفةِ `repo-structure` المُلزِمة في `.github/workflows/ci.yml` (CLM-0910).
 > **T1 مؤجَّلٌ** حتى يُوصَلَ `buildAppWithEdge` في `bots/customer-bot/src/main.ts` ويُصحَّحَ `allowlistUrl` وتنجحَ اختباراتُهما.
 > **تحديثٌ مؤرَّخٌ (CLM-0691 · 2026-10-25):** وصَلَ الترطيبُ (وحدةُ D6) وقُيِسَ بالحارسِ 29 (`validate-edge-wiring.sh` وطفراتُه M1–M4)، و`allowlistUrl` كانَ قد أُصلِحَ في CLM-0662 (#809). المتبقي لاعتمادِ T1 قرارُ المالكِ (`approved=false` + `approval=null`) وقياسٌ من البيئةِ الحيّةِ — لا اختبارٌ محلّيٌّ بديلٌ عنها.
 
@@ -9,7 +9,7 @@
 
 | يُثبتُ | لا يُثبتُ |
 |---|---|
-| أنّ Telegram الحقيقيَّ يسلّمُ تحديثًا إلى عنوانِ HTTPS عامٍّ (نفقٌ) فيصلُ إلى بوتٍ يعملُ على هذا الجهاز | أيَّ شيءٍ عن Render أو قاعدةِ الإنتاج |
+| أنّ Telegram الحقيقيَّ يسلّمُ تحديثًا إلى عنوانِ HTTPS عامٍّ (نفقٌ) فيصلُ إلى بوتٍ يعملُ على هذا الجهاز | أيَّ شيءٍ عن منصّةِ استضافةٍ أو قاعدةِ الإنتاج |
 | أنّ البوتَ يرفضُ بـ`401 CHANNEL_UNAUTHORIZED_WEBHOOK` طلبًا بلا `X-Telegram-Bot-Api-Secret-Token` أو بقيمةٍ خاطئة، ويقبلُ طلبَ Telegram الذي يحملُ القيمةَ المسجَّلة | الـMini App أو حدَّ القناة (T1) |
 | أنّ البوتَ يصلُ إلى خدمةِ الهويّةِ المحلّيّةِ بمفتاحِ خدمةٍ مولَّدٍ للاختبار | أنّ رمزَ البوتِ رمزُ اختبارٍ — هذا تصريحُ المالكِ |
 
@@ -17,7 +17,7 @@
 
 Node 20 + pnpm 9 (`pnpm install`) · Docker أو PostgreSQL 17 محلّيّ · أداةُ نفقِ HTTPS مجّانيّةٌ تعملُ بلا حساب (مثلًا `cloudflared tunnel --url http://127.0.0.1:18083`) · رمزُ **بوتِ اختبارٍ** من المالك.
 
-**تنبيهٌ عن الرمز:** تسجيلُ Webhook لرمزٍ يستبدلُ أيَّ Webhook سابقٍ له. إن كان الرمزُ نفسُه مستعمَلًا في خدمةِ Render `wasla-customer-bot`، فسيتوقّفُ تسليمُ Telegram إليها، واستعادتُها تحتاجُ سرَّ Render (لا يقرؤه هذا الإجراء). **المفضَّلُ:** بوتُ اختبارٍ مخصَّصٌ لـT2 — وهذا قرارُ المالك.
+**تنبيهٌ عن الرمز:** تسجيلُ Webhook لرمزٍ يستبدلُ أيَّ Webhook سابقٍ له. إن كان الرمزُ نفسُه مستعمَلًا في نشرٍ آخرَ لـ`wasla-customer-bot`، فسيتوقّفُ تسليمُ Telegram إليه، واستعادتُه تحتاجُ سرَّ ذلك النشر (لا يقرؤه هذا الإجراء). **المفضَّلُ:** بوتُ اختبارٍ مخصَّصٌ لـT2 — وهذا قرارُ المالك.
 
 ## الخطوات
 
@@ -30,7 +30,7 @@ python3 scripts/test-env/t2_local.py init ~/.wasla-t2
 docker run -d --name wasla-t2-pg --env-file ~/.wasla-t2/pg.env -p 127.0.0.1:55432:5432 postgres:17
 
 # 3) فحصُ ما قبلَ التشغيل — يرفضُ أيَّ قاعدةٍ غيرِ محلّيّةٍ أو مشروعِ Supabase، ومفاتيحَ غيرِ t2test-*، و NODE_ENV=production،
-#    وعنوانَ Render، ومفتاحَ توقيعِ T1. لا يطبعُ أيَّ قيمة.
+#    وأيَّ عنوانِ خدمةٍ غيرِ محلّيّ، ومفتاحَ توقيعِ T1. لا يطبعُ أيَّ قيمة.
 python3 scripts/test-env/t2_local.py preflight ~/.wasla-t2
 
 # 4) ترحيلُ الهويّةِ ثمّ تشغيلُها (نافذةٌ أولى)
@@ -46,7 +46,7 @@ cloudflared tunnel --url http://127.0.0.1:18083
 python3 scripts/test-env/t2_local.py probe https://<random>.trycloudflare.com ~/.wasla-t2
 
 # ── يتوقّفُ هنا حتى اعتمادِ T2 ──
-# 8) تسجيلُ Webhook (يرفضُ ما لم يُعتمَدْ T2 ويَنجحِ الفحصُ ويكنِ العنوانُ https غيرَ Render)
+# 8) تسجيلُ Webhook (يرفضُ ما لم يُعتمَدْ T2 ويَنجحِ الفحصُ ويكنِ العنوانُ https على نطاقِ نفقٍ معتمَد *.trycloudflare.com؛ ويُرفَضُ صراحةً نطاقُ الاستضافةِ المُتقاعِدة، وlocalhost، وأيُّ نطاقٍ آخر — R12-175-01)
 python3 scripts/test-env/t2_local.py register https://<random>.trycloudflare.com ~/.wasla-t2
 # 9) أرسلْ /start إلى بوتِ الاختبارِ من حسابِ Telegram، ثمّ:
 python3 scripts/test-env/t2_local.py info ~/.wasla-t2      # pending_update_count=0 · last_error_message=null

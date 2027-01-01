@@ -30,7 +30,7 @@ import { createSubscriptionApp, type SubscriptionAppServices } from "./app.js";
 import { registerMetrics, instrumentApp, addMetricsEndpoint, startTracing } from "@wasla/observability";
 import { attachDatabaseHealth } from "@wasla/resilience";
 
-/** المنفذُ من `PORT` أوّلاً (Render) ثمَّ `SUBSCRIPTION_SERVICE_PORT` (= 8093). */
+/** المنفذُ من `PORT` أوّلاً (هدفُ النشر) ثمَّ `SUBSCRIPTION_SERVICE_PORT` (= 8093). */
 function readPort(): number {
   const raw = process.env.PORT ?? process.env.SUBSCRIPTION_SERVICE_PORT;
   if (raw === undefined || raw.trim() === "") return SUBSCRIPTION_SERVICE_PORT;

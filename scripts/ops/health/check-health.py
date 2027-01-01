@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""§24-G · CLM-0415 — read-only /health probe of the 14 DB-backed Render services.
+"""§24-G · CLM-0415 — read-only /health probe of the 14 DB-backed services.
 
 Hosts: infra/observability/targets/<WASLA_OBS_ENVIRONMENT>.targets (CLM-0499).
-GET only, no credentials, no Render API, no configuration change. Each service is
+GET only, no credentials, no provider API, no configuration change. Each service is
 tried up to 3 times with a 90 s timeout (free-tier cold start). A service is
 healthy iff it answers HTTP 200 on /health. Exit 1 if any service is not.
 

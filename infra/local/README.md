@@ -6,7 +6,7 @@
 | الملفّ | الدور |
 |---|---|
 | `compose.yaml` | postgres (ببصمةٍ) · migrate (مرّةً) · marketplace · search · delivery · customers (ملفُّ `core-identity`) · edge (Caddy ببصمةٍ) · backup (ملفُّ `backup`) |
-| `Caddyfile` | بادئاتُ `infra/render/app-rewrites.json` للخدماتِ النشطةِ وحدَها |
+| `Caddyfile` | بادئاتُ `infra/edge/app-rewrites.json` للخدماتِ النشطةِ وحدَها |
 | `postgres/10-roles.sh` | `wasla_migrator` (مالك) · `wasla_runtime` (DML فقط) · `wasla_backup` (قراءةٌ فقط)، ثمَّ `infra/db/roles/least-privilege.sql` |
 | `postgres/backup.sh` | `pg_dump -Fc` بدورِ `wasla_backup` → `gpg --encrypt` بالمفتاحِ العامّ + sha256 + `pg_restore --list` على التدفّق |
 | `restore-drill.sh` | فكٌّ بالمفتاحِ الخاصِّ (خارجَ المضيف) واستعادةٌ في حاويةٍ `--network none` ومقارنةُ بصمةِ المحتوى |

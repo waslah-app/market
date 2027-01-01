@@ -172,7 +172,7 @@ export type UserAssertionMode = "off" | "observe" | "enforce";
 
 /**
  * وضعُ المُستقبِلِ. **الافتراضيُّ `off`**: في المرحلةِ P1 لا يُرفَضُ طلبٌ ولا يتغيّرُ سلوكٌ.
- * `observe` و`enforce` لا يُضبطانِ على Render إلّا بقرارِ مالكٍ مكتوبٍ (P3، ADR-060 §2.7).
+ * `observe` و`enforce` لا يُضبطانِ على أيِّ هدفِ نشرٍ إلّا بقرارِ مالكٍ مكتوبٍ (P3، ADR-060 §2.7).
  */
 export function userAssertionModeFromEnv(env: Readonly<Record<string, string | undefined>>): UserAssertionMode {
   const raw = env[USER_ASSERTION_MODE_ENV];

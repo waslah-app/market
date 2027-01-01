@@ -23,7 +23,7 @@
      production_open بلا حدٍّ لكلِّ مسارٍ مرفوض. الحدودُ: عدُّ أقواسٍ لا محلِّلُ TypeScript،
      واكتشافٌ نصّيٌّ على أنماطٍ مسمّاة — فالبرهانُ السلوكيُّ هو الاختبارُ المربوط.
 
-المرجع: RENDER_TEST_ENVIRONMENT_PLAN (T1) · EDGE_ALLOWLIST.md · ADR-069 · CLM-0691 · CLM-0893.
+المرجع: EDGE_ALLOWLIST.md · ADR-069 · CLM-0691 · CLM-0893.
 """
 
 from __future__ import annotations

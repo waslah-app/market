@@ -18,7 +18,7 @@ Three cases, each with its measured exit code:
 Requires MARKET_HEALTH_REAL_DATABASE_URL (a superuser URL on a disposable server; the
 test creates and drops its own databases). Without it the test is skipped, unless
 MARKET_HEALTH_REAL_REQUIRE=1 (CI) — then a missing database is a failure, not a skip.
-Synthetic only: no production URL, no Render, no Supabase, no secrets (a random key
+Synthetic only: no production URL, no hosting provider, no Supabase, no secrets (a random key
 per run for WASLA_SERVICE_AUTH_KEYS).
 """
 import importlib.util
