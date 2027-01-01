@@ -34,7 +34,7 @@ const LIST_CREDENTIALS = `
 const REVOKE_CREDENTIAL = `
   UPDATE partner_api_credentials
   SET state = 'revoked', revoked_at = $2
-  WHERE credential_id = $1 AND state = 'active'
+  WHERE credential_id = $1 AND tenant_store_id = $3 AND state = 'active'
   RETURNING credential_id::text, tenant_store_id::text, issued_by_public_id, key_prefix,
     scopes, state, created_at::timestamptz::text, revoked_at::timestamptz::text
 `;
@@ -91,8 +91,8 @@ export class PgCredentialStore implements CredentialStore {
     return result.rows.map(rowToCredential);
   }
 
-  async revoke(credentialId: string, revokedAt: string): Promise<ApiCredential | null> {
-    const result = await this.pool.query(REVOKE_CREDENTIAL, [credentialId, revokedAt]);
+  async revoke(credentialId: string, tenantStoreId: string, revokedAt: string): Promise<ApiCredential | null> {
+    const result = await this.pool.query(REVOKE_CREDENTIAL, [credentialId, revokedAt, tenantStoreId]);
     if (result.rows.length === 0) return null;
     return rowToCredential(result.rows[0]);
   }

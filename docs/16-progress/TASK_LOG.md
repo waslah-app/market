@@ -1,3 +1,87 @@
+# 2026-12-31 — CLM-0909 — D-OWN-DB-DEL: المحوُ تمّ، والسرّانِ حُذفا، وسيرُ العملِ المؤقّتُ يُحذف
+- **Work Item(s):** M6-18B — والحالةُ لا تتغيّرُ في هذا الطلب.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** ops/clm-0909-remove-db-del
+- **النطاق:** .github/workflows/d-own-db-del.yml (محذوف) · `scripts/checks/validate-workflow-supply-chain.sh` · `docs/12-testing/2026-12-31-clm-0907-d-own-db-del.md` · docs/16-progress/ · ROADMAP.md.
+- **السبب:** قرارُ المالكِ D-OWN-DB-DEL وتوجيهُ الجولة 12 (2) البند 2.6: يُحذفُ السيرُ المؤقّتُ بعدَ المحوِ وحذفِ الأسرار.
+- **التغيير:** حُذفَ d-own-db-del.yml، وحُذفَ مُدخلُه من جردِ `scripts/checks/validate-workflow-supply-chain.sh`. وأُضيفَ قسمُ النتيجةِ إلى `docs/12-testing/2026-12-31-clm-0907-d-own-db-del.md`.
+- **Evidence:**
+  - inventory run 53040957308: `public` وحدَه، و120 جدولًا، وجداولُ المنصّةِ 0 أو absent.
+  - wipe run 53041120436: `WIPE_VERDICT=PASS`، و0 جدولٍ بعدَ المحو، والقياسُ عند 2026-12-31T21:31:02Z.
+  - حذفُ السرَّين: total_count=0.
+  - جردُ سلسلةِ التوريد: 23 سيرًا.
+- **Risk(s):** الحكمُ لقطةٌ لحظيّة؛ Auth يبقى حيًّا حتى يحذفَ المالكُ مشروعَ Supabase، وهو الإغلاقُ النهائيّ. وما بقيَ من سيرِ النسخِ على main يفشلُ مغلقًا بلا سرّ، ويُزالُ في CLM-0908.
+- **Deployment:** none.
+- **Next:** يحذفُ المالكُ مشروعَ Supabase، ثمّ يفصلُ حسابَ uxxxug.
+
+# 2026-12-31 — CLM-0908 — D-OWN-BKP-SCOPE: إزالةُ آليّةِ النسخِ والاستعادةِ من market
+- **Work Item(s):** M6-18B — يبقى Blocked (مؤجَّلٌ إلى مرحلةِ الإنتاج).
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** ops/clm-0908-bkp-scope
+- **النطاق:** .github/workflows/ · scripts/ops/ · scripts/checks/ · docs/07-security/RISK_REGISTER.md · docs/08-infrastructure/HA_CAPACITY_DR.md · docs/12-testing/ · docs/16-progress/ · ROADMAP.md.
+- **السبب:** قرارُ المالكِ D-OWN-BKP-SCOPE (2026-12-31): النسخُ والاستعادةُ للمنظومةِ كلِّها في مرحلةِ الإنتاج، لا آليّةٌ لـmarket وحده.
+- **التغيير:** حذفُ 9 سيرِ عملٍ وسكربتاتِها الخاصّة، وحارسَي `validate-db-backup-schedule.py` و`test-backup-secret-shape.sh` (الفحص 30)، وخطوتَي `verify` الخاصّتين، وأسطرِ الجرد. RISK-0072 ⇒ closed، وRISK-0076 جديدٌ accepted، وHA_CAPACITY_DR §3a، وBASELINE الساكن.
+- **Evidence:** `docs/12-testing/2026-12-31-clm-0908-bkp-scope.md`، والحرّاسُ العامّةُ PASS محليًّا.
+- **No-Test-Reason:** حذفٌ لا سلوكَ جديدًا فيه. الاختبارُ هو الحرّاسُ العامّةُ الباقيةُ وحزمةُ `verify` في CI.
+- **الوحداتُ المتغيّرة:** `.github/workflows/ci.yml`، .github/workflows/db-backup-proof.yml، .github/workflows/dr-isolated-restore-proof.yml، .github/workflows/dr-replacement-restore.yml، .github/workflows/dr-restore-drill.yml، .github/workflows/risk-0056-apply-proof.yml، .github/workflows/risk-0056-apply.yml، .github/workflows/risk-0060-plaintext-probe.yml، .github/workflows/risk-0067-dr-calibration.yml، `scripts/checks/validate-workflow-supply-chain.sh`، `scripts/checks/verify-governance.sh`، scripts/ops/db-backup/check-secret-shape.py، scripts/ops/db-backup/fixtures/pgdg-ACCC4CF8.asc، scripts/ops/db-backup/pgdg-apt-selftest.sh، scripts/ops/db-backup/pgdg-apt.sh، scripts/ops/dr-drill/checksum-settings.txt، scripts/ops/dr-drill/local-restore-test.sh، scripts/ops/dr-drill/pick-backup-run.sh، scripts/ops/dr-drill/pick-run-selftest.sh، scripts/ops/dr-drill/restore-drill.sh، scripts/ops/dr-drill/rpo-from-history.py، scripts/ops/dr-drill/seed-synthetic.mjs، scripts/ops/dr-drill/table-checksums.sh، scripts/ops/m6-18b-dr/guard-replacement.py، scripts/ops/m6-18b-dr/replacement-restore.sh، scripts/ops/m6-18b-dr/service-on-replacement.mts، scripts/ops/risk-0056/apply.sh، scripts/ops/risk-0056/boot-health.sh، scripts/ops/risk-0056/check-apply-workflow.py، scripts/ops/risk-0056/guard-target.py، scripts/ops/risk-0056/guard-test-db.py، scripts/ops/risk-0056/inventory.mjs، scripts/ops/risk-0056/lock-timeout-preload.mjs، scripts/ops/risk-0056/lock-timeout-proof.mjs، scripts/ops/risk-0056/prove-lock-stop.sh، scripts/ops/risk-0056/schema-rw-smoke.mjs، scripts/ops/risk-0056/schema-sha256.txt، scripts/ops/risk-0056/snapshot-dump.mjs، scripts/ops/risk-0056/verify-backup.sh، scripts/ops/risk-0067-dr-calibration/calibrate.mjs، scripts/ops/risk-0067-dr-calibration/calibrate.test.mjs، `docs/00-rules/SECURITY_RULES.md`، `scripts/checks/test_validate_no_backtick_substitution.py`، و`docs/16-progress/WORK_CLAIMS.md` (CLM-0913).
+- **مراجعةٌ آليّةٌ على #174 (CLM-0908 وCLM-0915):** السيناريو 2 (قاعدةٌ غيرُ متاحةٍ، حقنُ أعطالٍ بلا سرٍّ ولا استعادة) ليس آليّةَ نسخ، فأُبقيَ وحدَه في `.github/workflows/dr-scenario2-fault-injection.yml` مع إعلانِه في `scripts/checks/validate-workflow-supply-chain.sh` (15 سيرًا، مطابِق)، فيبقى كلُّ تغييرٍ في `packages/resilience/**` يُشغِّلُه. و`docs/14-runbooks/DB_BACKUP_SECRETS.md` صار تاريخيًّا لا يُتَّبَع (Superseded)، ورابطُه في `docs/08-infrastructure/HA_CAPACITY_DR.md` موسومٌ كذلك. الحجز: `docs/16-progress/WORK_CLAIMS.md`.
+- **Risk(s):** RISK-0072 → closed · RISK-0076 → accepted
+- **Deployment:** none.
+- **R12-174-01 (مراجعةٌ على e3e3630d):** صفُّ RISK-0067 في `docs/07-security/RISK_REGISTER.md` يؤجّلُ معايرةَ L2 إلى مرحلةِ الإنتاجِ وفقَ D-OWN-BKP-SCOPE (المراجعة 2027-03-31، والحالةُ `mitigating`)، و`docs/12-testing/M6-18B_RISK-0067_LOAD_MEASUREMENT_PLAN.md` موسومٌ تاريخيًّا.
+- **Next:** مراجعةُ Code Owner بعدَ دمجِ #173 والمحو.
+
+# 2026-12-31 — CLM-0907 — D-OWN-DB-DEL: سيرُ عملٍ مؤقّتٌ لجردِ قاعدةِ الإنتاجِ ومحوِها
+- **Work Item(s):** M6-18B — والحالةُ لا تتغيّرُ في هذا الطلب.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** ops/clm-0907-d-own-db-del
+- **النطاق:** .github/workflows/d-own-db-del.yml · scripts/checks/validate-workflow-supply-chain.sh · docs/12-testing/2026-12-31-clm-0907-d-own-db-del.md · docs/16-progress/ · ROADMAP.md.
+- **السبب:** قرارُ المالكِ D-OWN-DB-DEL (2026-12-31 08:10 +03) بمحوِ القاعدةِ التي يشيرُ إليها `SUPABASE_DB_URL`، ثم حذفِ المشروعِ إن أمكن، ثم حذفِ الأسرار. قيمةُ السرِّ لا تُقرأُ إلا داخلَ سيرِ عمل، وmarket عامّ.
+- **التغيير:** `d-own-db-del.yml` (dispatch، main، `confirm=D-OWN-DB-DEL`، `permissions: {}`، بلا أثر). `inventory` يطبعُ أعدادًا وأسماءً فقط. `wipe` يرفضُ ما لم يكن المرجعُ `ppixaauyqoykrogwdxtv` وما لم تطابقْ المخطّطاتُ المقيسةُ `expected_schemas`. وإعلانُهُ في جردِ `validate-workflow-supply-chain.sh`.
+- **Evidence:** `docs/12-testing/2026-12-31-clm-0907-d-own-db-del.md`: تشغيلُ نصِّ الخطوةِ على PostgreSQL 18 مؤقّت، وضابطانِ سالبانِ (مخطّطاتٌ غيرُ مطابقة، ومرجعٌ آخر) يرفضانِ قبلَ أيِّ حذف، ومحوٌ موجبٌ يتركُ `tables_total: 0`. ومحليًّا: `validate-workflow-supply-chain.sh` و`validate-install-steps-no-secrets.py` و`download-hash-check.py` و`scan-secrets.sh` PASS.
+- **Risk(s):** المحوُ نهائيٌّ بعدَ حذفِ النسخ (D-OWN-F001)، وهو قرارُ المالك. المخاطرُ المتعلّقةُ تُحدَّثُ في طلبِ إزالةِ آليّةِ النسخ (D-OWN-BKP-SCOPE).
+- **Deployment:** none — لا يجري إلا بتشغيلٍ يدويٍّ بعدَ الدمج.
+- **مراجعة R12-173 (إصلاحٌ في commit منفصل):** 01 الحذفُ بـ`format('%I')` في كتلةِ `DO`، و02 `WIPE_VERDICT` مع exit 1 عندَ أيِّ رفضٍ أو بقيّة، و03 لا حذفَ لـ`storage` بـSQL. اختباراتٌ محليّة: T1 الاسمُ الخبيثُ لا يمسُّ `auth`، وT2 الصلاحيّةُ الناقصةُ تنتهي بـexit 1، وT3 الموجبُ PASS.
+- **R12-173-15..18 (مراجعةٌ على ad99638f):** `.github/workflows/d-own-db-del.yml` يعدُّ في الجردِ اثني عشرَ جدولَ منصّة (cron وvault وnet وrealtime وsupabase_migrations وجداولَ auth)، ويطبعُ `unknown` لجدولٍ لم يُحلَّل. وفي المحو يوقفُ مهامَّ cron بعدَ بوابتَي التوقّف، ثم يفرّغُ الباقيَ بخطواتٍ معزولة، وأيُّ بقيّةٍ أو جدولٍ غيرِ مقروءٍ يجعلُ الحكمَ FAIL. وسطرُ الحكمِ لقطةٌ لحظيّةٌ بوقتِها. على PG18 مع TLS: T15 (A–E) وT16، وأُعيدَ T1–T14، والنسخةُ السابقةُ تُصدرُ PASS كاذبًا على القاعدةِ نفسِها. الوثيقة: `docs/12-testing/2026-12-31-clm-0907-d-own-db-del.md`.
+- **Next:** مراجعةُ Code Owner على الرأس، ثم `inventory`، ثم `wipe`، ثم طلبٌ يحذفُ السيرَ والأسرار.
+- **R12-173-14 (مراجعةٌ آليّةٌ على eb1d21d7):** في `.github/workflows/d-own-db-del.yml`: امتيازاتُ `public` الافتراضيّةُ تُلتقَطُ قبلَ الحذفِ وتُعادُ بعدَه وتُقارَن، والاختلافُ FAIL (PostgreSQL 18: 28 مستعادةٌ وطفرةٌ مُلتقَطة). وفي `docs/12-testing/2026-12-31-clm-0907-d-own-db-del.md`: شرطُ `auth.users` صفرٌ مقروءٌ لا «غيرُ مقروء»، كما في السير.
+- **R12-173-12 و13 (مراجعةٌ آليّةٌ على e152bdb9):** في `.github/workflows/d-own-db-del.yml`: بوابةُ المرجعِ ترفضُ `sslmode` أضعفَ من `require` (8/8)، و`auth.audit_log_entries` تُفرَّغُ وتُعَدُّ قبلَ `WIPE_VERDICT=PASS` (4/4 على PG18). الدليل: `docs/12-testing/2026-12-31-clm-0907-d-own-db-del.md` (T12 وT13).
+- **R12-173-10 و11 (مراجعةٌ آليّةٌ على 0accebc3):** بوابةُ المرجعِ ترفضُ معاملاتِ libpq في سلسلةِ الاستعلامِ ما عدا `sslmode` و`connect_timeout` و`application_name`، و`@` ثانيةً وقائمةَ مضيفين. و`WIPE_VERDICT` يشترطُ وجودَ `public` بعدَ المحو. القياس: T10 (8/8) وT11 (3/3) في `docs/12-testing/2026-12-31-clm-0907-d-own-db-del.md`، والوحدةُ `.github/workflows/d-own-db-del.yml`.
+- **R12-173-04:** المخطّطاتُ المؤقّتةُ تُستثنى بتعبيرٍ مُرسًّى بدلَ LIKE. الإيجابُ الكاذبُ مُثبَتٌ قبلَ الإصلاح، ويُلتقطُ بعدَه (T4 في دليلِ الاختبار).
+- **R12-173-05:** الحذفُ يقتصرُ على المجموعةِ المؤكَّدة؛ إعادةُ قياسٍ داخلَ المعاملةِ تُجهضُ قبلَ أيِّ حذفٍ عندَ الاختلاف، والتسلسلُ بـ`quote_ident` (T5: قائمةٌ ملتبسةٌ وسباقٌ يُرفَضان، والموجبُ PASS).
+- **R12-173-06..09:** التشغيلُ للمالكِ وحدَه (actor وtriggering_actor)، والمرجعُ مربوطٌ بمضيفٍ معروفٍ لا باسمِ المستخدم، و`lo_unlink` للكائناتِ الكبيرةِ مع فحصِ بقاياها، وفشلٌ مغلقٌ عندَ رفضِ `truncate` أو حالةٍ لا تُقاس. وصُحِّحَ وصفُ السيرِ في `scripts/checks/validate-workflow-supply-chain.sh` (T6–T9).
+
+# 2026-12-31 — CLM-0906 — تصحيحٌ وثائقيّ: CORE عامّ (M8-02)
+- **Work Item(s):** M8-02 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** docs/m8-02-core-public
+- **Kind:** state-correction — LAUNCH_EXECUTION_BOARD M8-02 كان يصف CORE بأنه خاص، والمقيس (gh repo view waslah-app/core) أنه عام؛ يصحح سجل M8-02.
+- **النطاق:** docs/16-progress/LAUNCH_EXECUTION_BOARD.md · docs/16-progress/WORK_CLAIMS.md · docs/16-progress/TASK_LOG.md · ROADMAP.md.
+- **السبب (FACT):** `gh api repos/waslah-app/core --jq .visibility` = `public`، وصفُّ M8-02 يقولُ «CORE خاصٌّ بلا سرِّ سحب» (من CLM-0703، 2026-12-04). ملاحظةُ المراجعِ في تقرير المالك 11-5.
+- **الأثرُ على CI (FACT من `ci.yml`):** وظيفةُ `core-e2e` تسحبُ `waslah-app/core` عندَ `WASLA_CORE_SHA` بلا رمزٍ ولا سرّ، وتشغّلُ `core-client ⇄ real CORE (WASLA_CORE_IT_REQUIRED=1)`؛ و`core-e2e` فحصٌ إلزاميٌّ في قواعدِ main. فاختبارُ `core-client` أمامَ CORE حقيقيٍّ **يجري في CI**، والحدُّ المذكورُ قديم.
+- **التغيير:** إضافةُ جملةِ تصحيحٍ بعدَ النصِّ الأصليّ، بلا حذف.
+- **No-Test-Reason:** تصحيحٌ وثائقيٌّ بلا شيفرة.
+- **Risk(s):** none.
+- **Deployment:** none.
+- **Next:** مراجعةُ Code Owner.
+---
+# 2026-12-31 — CLM-0905 — js-yaml ^4.3.3 يغلقُ GHSA-2xrw-5p2q-h55j ويعيدُ main إلى الأخضر
+- **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** r11/deps-js-yaml-4.3.3
+- **النطاق:** package.json · pnpm-lock.yaml · docs/00-rules/SECURITY_RULES.md · docs/07-security/SUPPLY_CHAIN_HARDENING.md · docs/12-testing/BASELINE.json · docs/12-testing/BASELINE.txt · docs/16-progress/ · ROADMAP.md.
+- **الأساسُ الآليّ:** بصمةُ القفلِ (4554 سطراً · `1bd64672…`) والبصمةُ الكلّيّةُ (`23fba385…`) من `scripts/baseline.sh` على هذا الفرع؛ العدَّاداتُ الحركيّةُ وrun 51860024204 كما هي.
+- **السبب (FACT على `e55ec084`):** `WASLA CI` run 52853140201 فشلَ في `verify` ← البوّابةُ 9 (تدقيقُ الاعتماديات، M0-06): «ثغرةٌ (high) في js-yaml غيرُ مُعلَنةٍ: GHSA-2xrw-5p2q-h55j (المُصلَح >=4.3.3)». الاستشارةُ نُشرت 2026-12-30T21:02:36Z، والقفلُ يثبّتُ 4.3.2. شجرةُ الإنتاجِ نظيفة؛ الإصابةُ في شجرةِ التطوير (json-schema-to-typescript وopenapi-typescript). لا تغييرَ في الشيفرةِ سبّبَ الفشل.
+- **التغيير:** override `js-yaml@4` من ^4.3.2 إلى ^4.3.3، وإعادةُ توليدِ القفلِ بـ`pnpm install --lockfile-only` (pnpm 9.15.9). لا استثناءَ ولا تخفيفَ للبوّابة.
+- **Evidence:** `validate-dependency-audit.sh` محليًّا على `e55ec084`: فشلٌ بالرسالةِ نفسِها؛ بعدَ التغيير: «الشجرةُ كاملةً بلا ثغرةٍ معروفة».
+- **No-Test-Reason:** رفعُ نسخةِ اعتماديّةٍ غيرِ مباشرةٍ لأدواتِ التوليد، بلا تغييرٍ في أيِّ شيفرة؛ الاختبارُ هو بوّابةُ التدقيقِ نفسُها (فشلٌ قبلَ، نجاحٌ بعدَ) وحزمةُ `verify` كاملةً في CI.
+- **Risk(s):** none — رفعُ نسخةٍ ترقيعيّة (4.3.2 ⇒ 4.3.3) في اعتماديّةٍ غيرِ مباشرةٍ لأدواتِ التوليد.
+- **Deployment:** none.
+- **Next:** مراجعةُ Code Owner على الرأس، ثم main أخضرُ قبلَ أيِّ دمجٍ آخر.
 # 2026-12-30 — CLM-0901 — مدخلُ بوتِ السائقِ يُطلقُ تركيبَ الحدّ
 - **Work Item(s):** M1-08 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
@@ -70,6 +154,35 @@
 - **Deployment:** none.
 - **Next:** مراجعةُ Code Owner على الرأس؛ يُعادُ استهدافُ الفرعِ إلى main بعدَ دمجِ CLM-0892.
 ---
+# 2026-12-30 — CLM-0896 · CLM-0897 — حدُّ partners: فاعلٌ موقَّع، إصدارٌ معطَّل، سلطةُ إشراف
+- **Work Item(s):** M5-14 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** sec/partners-boundary
+- **النطاق:** services/partners/ · packages/partners-e2e/ · packages/authz-policy/src/ · pnpm-lock.yaml (تبعيّةُ مساحةِ عملٍ داخليّةٌ لا خارجيّة) · docs/07-security/AUTHORIZATION_POLICY_MATRIX.md · ADR-055 · docs/12-testing/ · docs/16-progress/ · ROADMAP.md · docs/04-api/PARTNERS_HTTP.md · docs/07-security/SUPPLY_CHAIN_HARDENING.md.
+- **السبب (FACT بالقراءةِ والاختبار):** حدودُ الفاعلِ والمستأجرِ والسلطةِ في `partners` غيرُ مقيَّدةٍ بمصدرٍ موقَّع؛ التفصيلُ في الأدلّةِ الخاصّة.
+- **التغيير:** الفاعلُ من `ownerPublicIdOf(serviceCaller)` بـ`beneficiary: "required"`؛ إصدارُ المفاتيحِ 403 حتى يوجدَ مسارُ مصادقةٍ بالمفتاح؛ السردُ بعضويّةٍ؛ الإبطالُ `tenant_store_id = $3`؛ التعليقُ وإعادةُ التفعيلِ تتطلّبانِ `marketplace:store:review:decide` وتُرفَضانِ بلا منفذِ سلطة؛ هويّةٌ ناقصةٌ تُرمى صراحةً؛ 5 صفوفٍ صارتْ token-bound (49⇒54).
+- **Evidence:** `boundary.unit.test.ts` 13 حالةً — على الكودِ السابقِ 11 تفشلُ و2 ضابطانِ موجبانِ ينجحان؛ بعدَهُ 13/13؛ الحزمةُ 82/82؛ authz-policy 52/52؛ اختبارُ إقلاعٍ بلا مفاتيحَ يرفضُ قبلَ إنشاءِ التطبيق.
+- **Risk(s):** none جديد. تعليقُ المتاجرِ عبرَ `partners` مرفوضٌ في الإنتاجِ حتى يُمرَّرَ منفذُ سلطةٍ (BLOCKED_BY_DEPENDENCY)؛ `checkUsage` و`deliverWebhook` بلا مُنادٍ إنتاجيٍّ فلا يُدَّعى إنفاذُهما.
+- **حدودٌ مُعلَنة:** اختباراتُ PostgreSQL وe2e تعملُ في CI وحدَهُ (NOT TESTED محليًّا)؛ الخدمةُ بلا مدخلٍ تشغيليٍّ (Caddy 503).
+- **وثائقُ العقدِ والتوريد:** `doc-gate` على GitHub رفضَ الرأسَ `cfdbf62` لأنّ ملفّاتِ `services/partners/src/http/*` تلزمُ `contract-api` بوثيقةٍ في `docs/04-api/`، والقفلَ يلزمُ `dependencies` بسجلِّ سلسلةِ التوريد. أُضيفتْ `docs/04-api/PARTNERS_HTTP.md` وقسمٌ في `SUPPLY_CHAIN_HARDENING.md`.
+- **Deployment:** none.
+- **CLM-0897:** توسيعُ النطاقِ إلى `docs/12-testing/APP_PORT_WIRING.md` و`BASELINE.json`/`BASELINE.txt`/`baseline-sources/` (WORK_CLAIM_RULE §6).
+# 2026-12-30 — CLM-0898 · CLM-0899 — حذفُ الشرطاتِ الأخيرةِ خطّيّ
+- **Work Item(s):** M1-03 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** sec/service-auth-trailing-slash
+- **النطاق:** packages/service-auth/src/token.ts · packages/service-auth/src/__tests__/token.test.ts · docs/12-testing/ · docs/16-progress/ · ROADMAP.md.
+- **السبب (FACT، مقيس):** `rawPath.replace(/\/+$/, "")` تربيعيٌّ على شرطاتٍ يتبعُها حرف — 10k=80 · 20k=360 · 40k=1301 · 80k=5169 مث.
+- **التغيير:** `stripTrailingSlashes` بحلقةٍ من النهاية؛ الدلالةُ نفسُها.
+- **Evidence:** اختبارُ 80k يفشلُ قبلَ الإصلاح (5241 مث > 100) وينجحُ بعده؛ الحزمة 222/222.
+- **Risk(s):** none — الدالّةُ بعدَ فحصِ التوقيعِ فلا يبلغُها إلّا حاملُ مفتاح (LOW)، والتصنيفُ ليسَ إغلاقًا فأُغلِق.
+- **حدودٌ مُعلَنة:** النمطُ نفسُهُ في 10 مواضعَ أخرى على `baseUrl` من الإعدادِ لا من الطلب — لا مدخلَ لمهاجم؛ لم تُغيَّر.
+- **Deployment:** none.
+- **CLM-0899:** توسيعُ النطاقِ إلى `docs/07-security/SERVICE_AUTH_ENFORCEMENT.md` §9، وثيقةِ الأمانِ التي تشترطُها بوابةُ التوثيقِ لتغييرِ `packages/service-auth/**`.
+- **Next:** مراجعةُ Code Owner.
+
 # 2026-12-30 — CLM-0892 — حدُّ معدلٍ قبلَ التحققِ على مساراتِ جلسةِ الحدّ
 - **Work Item(s):** M1-08 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.

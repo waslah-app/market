@@ -244,3 +244,13 @@ GET    /partners/ready                — readiness
   marketplace-to-partners boundary is HTTP-only (no shared DB).
 - **Neutral:** The Partner Mini App remains deferred (ADR-046). Partners interact
   via bot + this API + admin console.
+
+## Amendment — CLM-0896 (2026-12-30): implementation status, not a new decision
+
+Decisions 4–6 describe the intended model. What the code does today (FACT by reading and tests):
+
+- **Decision 4:** no production route authenticates a partner API key (`findByHash` has no non-test caller). Issuance (`POST /partners/credentials`) therefore answers `403 AUTHZ_FORBIDDEN` and returns no key until such a path exists. Listing requires store membership; revocation is bound to the tenant in SQL.
+- **Decision 5:** `deliverWebhook` (HMAC-SHA256) exists as a tested domain function with no production caller; webhook routes are deferred. Signed delivery is **not claimed**.
+- **Decision 6:** `checkUsage` exists as a tested domain function with no production caller. Per-tenant limits are **not claimed** as enforced.
+- **Actor:** every human-owned route takes the actor from the signed service token's `obo` (`beneficiary: "required"`); no request header names the actor.
+- **Suspension (owner decision (a)):** suspend/reinstate require `marketplace:store:review:decide`; without an authority port the route denies (fail-closed). Wiring a production authority port is BLOCKED_BY_DEPENDENCY.

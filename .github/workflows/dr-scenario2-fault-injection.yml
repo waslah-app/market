@@ -1,0 +1,90 @@
+name: DR scenario 2 — DB unavailable (fault injection, M6-18B)
+# M6-18B · CLM-0436 / CLM-0438 / CLM-0458, kept alone by CLM-0908 (D-OWN-BKP-SCOPE).
+#
+# DR scenario 2 ("database unavailable", docs/12-testing/M6-18B_DRILL.md §3) on a throwaway
+# postgres:17 in the runner. The billing service (and every service with a pool) runs behind a
+# TCP fault proxy that injects "refused" and "partition" failures, and the job fails closed on
+# the ADR-059 criteria. It restores no backup and uses no secret; nothing outside the runner is
+# touched. The restore machinery it used to share a file with was removed by D-OWN-BKP-SCOPE;
+# this failure-containment check is not backup machinery, so it stays (R12-174 review).
+#
+# Triggers: every PR that touches the guard (packages/resilience), the harness or this file,
+# plus manual dispatch. CLM-0458: a guard change once merged without scenario 2 running.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/dr-scenario2-fault-injection.yml'
+      - 'scripts/ops/m6-18b-dr/**'
+      - 'packages/resilience/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dr-scenario2-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: "26.15.0"
+  PNPM_VERSION: "9.15.9"
+  PG_VERSION: '17'
+
+jobs:
+  scenario2:
+    name: Scenario 2 — DB unavailable (local postgres + fault proxy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Activate pinned pnpm and install
+        run: |
+          # Node >=25 no longer bundles corepack: install the pinned release first (CLM-0754).
+          npm install -g corepack@0.37.0
+          corepack enable
+          corepack prepare "pnpm@${PNPM_VERSION}" --activate
+          pnpm install --frozen-lockfile
+      - name: Throwaway postgres:17 + billing and identity schemas
+        run: |
+          docker run -d --name s2-pg -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=billing -p 127.0.0.1:55432:5432 postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9 >/dev/null
+          for _ in $(seq 1 60); do docker exec s2-pg pg_isready -U postgres -d billing >/dev/null 2>&1 && break; sleep 1; done
+          sleep 2
+          BILLING_DATABASE_URL=postgres://postgres@127.0.0.1:55432/billing ./services/audit/node_modules/.bin/tsx services/billing/src/db/migrate-cli.ts
+          # identity refuses to boot without the migration-owned wasla_public_id_seq (CLM-0812).
+          # E4 starts identity from its server.ts, so the throwaway DB must have its schema too.
+          DATABASE_URL=postgres://postgres@127.0.0.1:55432/billing ./services/audit/node_modules/.bin/tsx services/identity/src/db/migrate-cli.ts
+      - name: Run scenario 2 (measure, then judge — fails closed since CLM-0438)
+        run: |
+          mkdir -p out
+          set +e
+          DR_UPSTREAM_PORT=55432 ./services/audit/node_modules/.bin/tsx scripts/ops/m6-18b-dr/scenario2-db-unavailable.mts > out/scenario2.json
+          verdict=$?
+          set -e
+          python3 - out/scenario2.json <<'PY'
+          import json, sys
+          r = json.load(open(sys.argv[1]))
+          d = r["experiments"]
+          e1, e2, e3, e4 = d["E1_warm_drop"], d["E2_cold_refuse"], d["E3_cold_blackhole"], d["E4_fleet"]
+          print(f"E1 warm drop   · exited: {e1['process_exited']} · during {e1['during_statuses']} (max {e1['during_max_ms']} ms) · health {e1['health_during_outage']['status']} · recovery {e1['recovery_after_db_restored']}")
+          print(f"E2 cold refuse · {e2['statuses']} · first five {e2['first_five_ms']} ms · after five {e2['after_five_ms']} ms · health {e2['health_during_outage']['status']} · cooldown-only recovery {e2['recovery_ms_after_db_restored_cooldown_only']} ms")
+          print(f"E3 partition   · {e3['statuses']} · {e3['ms']} ms · health {e3['health_during_partition']['status']} in {e3['health_during_partition']['ms']} ms · recovery {e3['recovery_after_db_restored']}")
+          print(f"E4 fleet       · started {len(e4['started'])} · excluded {[x['service'] for x in e4['excluded']]} · not started {e4['not_started']} · recovery ms {e4['health_recovery_ms_after_db_restored']}")
+          for c in r["verdict"]["checks"]:
+              print(("PASS " if c["pass"] else "FAIL ") + c["id"] + " — " + c["detail"])
+          print("VERDICT:", "PASS" if r["verdict"]["pass"] else "FAIL")
+          PY
+          exit $verdict
+      - name: Upload scenario 2 record (timings and statuses only)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dr-scenario2-${{ github.run_id }}
+          path: out/*.json
+          if-no-files-found: warn
+          retention-days: 90

@@ -105,6 +105,23 @@ describe("canonicalRequestBinding", () => {
     expect(canonicalRequestBinding("GET", "?q=1")).toBe("GET /?q=1");
   });
 
+  it("CLM-0898: حذفُ الشرطاتِ الأخيرةِ خطّيٌّ — 80 ألفَ شرطةٍ بلا خاتمةٍ في زمنٍ شبهِ ثابت", () => {
+    // كان `replace(/\/+$/, "")` تربيعيًّا على شرطاتٍ يتبعُها حرف: 80k ≈ 4.7–5.2 ث.
+    const hostile = "/" + "/".repeat(80_000) + "x";
+    const started = performance.now();
+    const out = canonicalRequestBinding("GET", hostile);
+    const elapsed = performance.now() - started;
+    expect(out).toBe(`GET ${hostile}`);
+    expect(elapsed).toBeLessThan(100);
+  });
+
+  it("CLM-0898: الدلالةُ لم تتغيّر — شرطاتٌ أخيرةٌ كثيرةٌ تُحذَفُ والجذرُ يبقى", () => {
+    expect(canonicalRequestBinding("GET", "/a/b///")).toBe("GET /a/b");
+    expect(canonicalRequestBinding("GET", "////")).toBe("GET /");
+    expect(canonicalRequestBinding("GET", "/a//b/")).toBe("GET /a//b");
+    expect(canonicalRequestBinding("GET", "/a/" + "/".repeat(80_000))).toBe("GET /a");
+  });
+
   it("لا يُطبِّع حالةَ أحرفِ المسار — المساراتُ حسّاسةٌ للحالةِ في HTTP", () => {
     expect(canonicalRequestBinding("GET", "/Users")).not.toBe("GET /users");
   });

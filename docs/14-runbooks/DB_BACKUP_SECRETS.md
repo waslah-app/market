@@ -1,5 +1,9 @@
 # Runbook — Database backup secrets (owner procedure)
 
+> **تاريخيّ — لا يُتَّبَع (CLM-0915، 2026-12-31):** قرارُ المالك D-OWN-BKP-SCOPE أزالَ آليّةَ النسخِ والاستعادةِ الخاصّةَ بـMarket
+> وسيرَ عملِها كلَّه، وقرارُ D-OWN-DB-DEL يحذفُ السرَّين. الخطواتُ أدناه (ومنها §4) تُشيرُ إلى سيرِ عملٍ لم يَعُد موجودًا، فلا تُنفَّذ.
+> الحالةُ النافذةُ في `docs/08-infrastructure/HA_CAPACITY_DR.md` §3a، والنسخُ بندُ إنتاجٍ للمنظومةِ كلِّها. يُحفَظُ الملفُّ سجلًّا مؤرَّخًا فقط.
+
 > **الخلاصة بالعربية (الحالةُ النافذة، 2026-12-14):** السرّانِ `SUPABASE_DB_URL` و`BACKUP_PASSPHRASE` موجودانِ في
 > `waslah-app/market` (بالاسمِ والتاريخِ فقط، بلا قراءةِ القيمة)، وأوّلُ نسخةٍ إنتاجيّةٍ مشفّرةٍ من `ppixaauyqoykrogwdxtv`
 > نجحت في التشغيل [49263770115](https://github.com/waslah-app/market/actions/runs/49263770115) مع استعادةِ مخطّطِ `public`
@@ -10,7 +14,7 @@
 > لا يقرأُ أيُّ وكيلٍ هذه القيمَ ولا يضعُها؛ المالكُ وحدَه يضعُها من طرفيّةٍ محلّيّةٍ أو من واجهةِ GitHub.
 
 - **Scope:** every GitHub Actions secret the backup / restore / DR workflows of this repository read, its exact format, the least privilege it needs, how the owner adds and rotates it, and how to verify the result without ever displaying a value.
-- **Work item:** M6-18B · `CLM-0720` · RISK-0055 (no proven automatic backup) · **Last Updated:** 2026-12-14 · **Status:** Active · **Owner:** @uxxxug
+- **Work item:** M6-18B · `CLM-0720` · RISK-0055 (no proven automatic backup) · **Last Updated:** 2026-12-14 · **Status:** Superseded (historical, CLM-0915 — D-OWN-BKP-SCOPE) · **Owner:** @uxxxug
 - **Agents never read, set, create or print these values.** The procedure below is for the owner only.
 
 ---
