@@ -1,14 +1,14 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2027-01-01T13:29:43Z",
+  "generated_at": "2027-01-01T14:02:50Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "07dec0c494948c3c7efb26f3036f0aeeb92cbfdd",
-    "branch": "sec/codeql-47-48-shared-rate-limiter",
+    "commit": "661dca0b4b7fceffb04607da1af9764e0165a28e",
+    "branch": "ops/r13-gov-07-deploy-smoke-always-reports",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",
-    "tracked_files": 3999
+    "tracked_files": 3994
   },
   "env": {
     "node": "v20.20.2",
@@ -26,7 +26,7 @@
     "packages": 76,
     "packages_with_typecheck": 72,
     "packages_with_test": 76,
-    "test_files_tracked": 626,
+    "test_files_tracked": 623,
     "ci_jobs": 14,
     "ci_allow_failure": 0,
     "governance_checks": 29,
@@ -41,6 +41,6 @@
     "governance_suite_failed": 0,
     "verify_overall": "passed"
   },
-  "fingerprint": "sha256:13fee284c890eb37d7ac3fde55c9403b38ce01e284e05604653d89af60533231",
+  "fingerprint": "sha256:b64ced0d43eb892aa69d6fac0027386c07097b18f31514572fe22e4444f3eecd",
   "reference": "docs/12-testing/BASELINE_FORMAT.md"
 }
