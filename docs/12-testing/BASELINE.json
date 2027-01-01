@@ -1,10 +1,10 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2027-01-01T10:57:52Z",
+  "generated_at": "2027-01-01T12:50:39Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "07167b3c685540380b803be2f20e6fe4853dbefe",
-    "branch": "sec/codeql-triage-register-20270101",
+    "commit": "0785d0ea13becc19923fc97d0a37fbeec85ca986",
+    "branch": "ci/doc-gate-engine-1.1.0-step1",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",
