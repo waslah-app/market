@@ -1,3 +1,18 @@
+# 2027-01-01 — CLM-0928 — نتيجةُ CodeQL #47/#48 بعدَ دمجِ #184
+- **Work Item(s):** M1-03 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** docs/clm-0926-codeql-outcome
+- **النطاق:** docs/12-testing/2027-01-01-clm-0926-codeql-47-48-shared-rate-limiter.md · docs/16-progress/ · ROADMAP.md
+- **السبب (FACT):** بعدَ دمجِ #184 (`a4516c6f`) صارَ #48 `fixed` بحكمِ CodeQL، وبقيَ #47 `open` لأنَّ `MissingRateLimiting.qll` لا يعرفُ محدِّدًا على `addHook` إلّا `@fastify/rate-limit`.
+- **التغيير:** وثائقُ فقط. أُضيفَ قسمُ «النتيجةُ بعدَ الدمج» إلى دليلِ CLM-0926.
+- **Evidence:** `docs/12-testing/2027-01-01-clm-0926-codeql-47-48-shared-rate-limiter.md`.
+- **Tests:** none — وثائقُ فقط.
+- **Risk(s):** none — #47 يبقى مفتوحًا بلا Dismiss، والقرارُ للمالك (D-R13-02).
+- **Deployment:** none.
+- **Next:** قرارُ المالكِ في #47 (أ/ب/ج).
+
+---
 # 2027-01-01 — CLM-0926 — CodeQL #47/#48: محدِّدُ معدّلٍ مشتركٌ في service-auth
 - **Work Item(s):** M1-03 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.

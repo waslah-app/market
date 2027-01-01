@@ -1,10 +1,10 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2027-01-01T15:02:38Z",
+  "generated_at": "2027-01-01T15:52:06Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "7a53f238fda7eb7e2099a16331d3c5c6178a6f28",
-    "branch": "m184",
+    "commit": "1d7b4318be25b377d6bc4aafc3979095311bea2e",
+    "branch": "docs/clm-0926-codeql-outcome",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",
