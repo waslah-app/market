@@ -10,7 +10,7 @@
  * لا يُسجِّلُ مسارًا حيًّا (fail-closed · ADR-069 §2.6-9).
  */
 
-import { buildBotApp, type BotApp, type BotRuntimeOverrides } from "@wasla/bot-runtime";
+import { type BotApp } from "@wasla/bot-runtime";
 import {
   createChannelEdge,
   createEdgeSessionRateLimiters,
@@ -25,11 +25,15 @@ import {
 
 import { fileURLToPath } from "node:url";
 
-import { BOT } from "./server.js";
+import { buildApp, type CustomerBotOverrides } from "./server.js";
 import { CUSTOMERS_GEOGRAPHY_SCOPES } from "@wasla/customers-service";
 
-/** إضافاتُ التركيبِ لحزمةِ الحدِّ — تُمرَّرُ إلى `buildBotApp` لا إلى الشفرةِ. */
-export interface CustomerBotEdgeOverrides extends BotRuntimeOverrides {
+/**
+ * إضافاتُ التركيبِ لحزمةِ الحدِّ — تُمرَّرُ إلى جذرِ التركيبِ `buildApp` لا إلى الشفرةِ.
+ * (CLM-0900) الحدُّ يُركَّبُ **فوقَ** جذرِ النطاقِ في `server.ts`، لا فوقَ `buildBotApp`
+ * المجرّد: البناءُ عبرَ `buildBotApp` كانَ يُسقطُ تدفّقاتِ النطاقِ من العمليةِ الحيّة.
+ */
+export interface CustomerBotEdgeOverrides extends CustomerBotOverrides {
   /** عنوانُ استماعِ identity — لا يُقرأُ من جسمِ الطلبِ. */
   readonly identityServiceUrl?: string;
   /** مفتاحُ التفعيلِ — لا يُقرأُ من جسمِ الطلبِ ولا الترويساتِ. */
@@ -94,7 +98,7 @@ function customerRequestSignerFor(
 }
 
 export function buildAppWithEdge(overrides?: CustomerBotEdgeOverrides): BotApp {
-  const app = buildBotApp(BOT, overrides);
+  const app = buildApp(overrides);
   const env = (overrides?.env ?? process.env) as Record<string, string | undefined>;
   const identityUrl = overrides?.identityServiceUrl ?? env.IDENTITY_SERVICE_URL;
   const edgeEnabled =

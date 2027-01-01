@@ -1,25 +1,25 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2026-12-31T01:44:32Z",
+  "generated_at": "2027-01-01T02:03:28Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "8f5c8c439ce3d1c9a16996251ad40addbdc3c455",
-    "branch": "sec/partners-boundary",
+    "commit": "bddc36951c422e71191d319418e0f4055ea480e3",
+    "branch": "ops/clm-0910-legacy-host-removal",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",
-    "tracked_files": 4072
+    "tracked_files": 4033
   },
   "env": {
-    "node": "v26.15.0",
+    "node": "v20.20.2",
     "pnpm": "9.15.9",
     "os": "Linux",
     "arch": "x86_64",
-    "python": "3.12.3"
+    "python": "3.14.8"
   },
   "lock": {
     "path": "pnpm-lock.yaml",
-    "sha256": "95d031fd239b5be1ef9ca1225d9e173bbeb833dd18768d1e12b66a0d5de22697",
+    "sha256": "3ced5d20c9c54a90868522d3690dd4cd2c069da43b2bdcf239dee78e05b116ff",
     "lines": 4557
   },
   "static": {
@@ -41,6 +41,6 @@
     "governance_suite_failed": 0,
     "verify_overall": "passed"
   },
-  "fingerprint": "sha256:c5d9a071b038943924b19f3a7b0336ea18617dec26ddb6b84fad47286bd93342",
+  "fingerprint": "sha256:0e7bc43643c8e4e9064cffa5468cdf9531a32a45582c35ef7d029eb114009ccd",
   "reference": "docs/12-testing/BASELINE_FORMAT.md"
 }
