@@ -1,14 +1,14 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2027-01-01T10:57:52Z",
+  "generated_at": "2027-01-01T12:52:05Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "07167b3c685540380b803be2f20e6fe4853dbefe",
-    "branch": "sec/codeql-triage-register-20270101",
+    "commit": "855526d5aa01220d1c0e77e817cbb8e2ff7e6f97",
+    "branch": "sec/clm-0876-partners-timing-safe",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",
-    "tracked_files": 3992
+    "tracked_files": 3993
   },
   "env": {
     "node": "v20.20.2",
