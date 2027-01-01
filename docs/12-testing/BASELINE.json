@@ -1,14 +1,14 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2027-01-01T07:47:03Z",
+  "generated_at": "2027-01-01T10:04:26Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "f7a5fa34cb0a492b3666467470621b68e97722d0",
-    "branch": "sec/codeql-redos-trailing-slash",
+    "commit": "648c049d58ea0163e44fde1538016533f33192e1",
+    "branch": "sec/codeql-triage-register-20270101",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",
-    "tracked_files": 3982
+    "tracked_files": 3984
   },
   "env": {
     "node": "v20.20.2",
