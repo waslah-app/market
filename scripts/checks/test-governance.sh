@@ -3624,11 +3624,18 @@ _roadmap_probe() { # _roadmap_probe <inject|code-only|code+roadmap>
         BASE_SHA='HEAD~1;touch PWNED_CLM0923' HEAD_SHA=HEAD node "$REPO_ROOT/scripts/check-roadmap.mjs" >/dev/null 2>&1
         node "$REPO_ROOT/scripts/check-roadmap.mjs" 'HEAD~1;touch PWNED_CLM0923_ARGV' HEAD >/dev/null 2>&1
         [[ ! -e PWNED_CLM0923 && ! -e PWNED_CLM0923_ARGV ]] ;;
+      option)
+        # مرجعٌ يبدأ بـ- يُرفَضُ برمز 1 ولا يصلُ إلى git خيارًا (لا ملفَّ يُكتب).
+        local rc1 rc2
+        node "$REPO_ROOT/scripts/check-roadmap.mjs" '--output=PWNED_OPT_ARGV' HEAD >/dev/null 2>&1; rc1=$?
+        BASE_SHA='--output=PWNED_OPT_ENV' HEAD_SHA=HEAD node "$REPO_ROOT/scripts/check-roadmap.mjs" >/dev/null 2>&1; rc2=$?
+        [[ $rc1 -eq 1 && $rc2 -eq 1 && ! -e PWNED_OPT_ARGV && ! -e PWNED_OPT_ENV ]] ;;
       *) node "$REPO_ROOT/scripts/check-roadmap.mjs" HEAD~1 HEAD ;;
     esac
   ); local rc=$?; rm -rf "$d"; return "$rc"
 }
 t "مرجعٌ فيه ;touch لا يُنفَّذُ (argv وBASE_SHA)" pass _roadmap_probe inject
+t "مرجعٌ يبدأ بـ- (--output=) يُرفَضُ ولا يكتبُ ملفًّا (argv وBASE_SHA)" pass _roadmap_probe option
 t "شيفرةٌ بلا ROADMAP.md تُرفَض" fail _roadmap_probe code-only
 t "شيفرةٌ معَ ROADMAP.md تمرّ" pass _roadmap_probe code+roadmap
 

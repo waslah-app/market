@@ -1,12 +1,12 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2027-01-01T10:56:01Z",
+  "generated_at": "2027-01-01T10:57:41Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "7bdd2f27610721d83a3440a1e1892828c1979264",
+    "commit": "46babd6d7b6092152d3da5b2f363becaa23c5f7b",
     "branch": "sec/codeql-triage-register-20270101",
-    "dirty": false,
-    "dirty_files": 0,
+    "dirty": true,
+    "dirty_files": 5,
     "dirty_reason": "",
     "tracked_files": 3992
   },

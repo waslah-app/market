@@ -1,7 +1,7 @@
 أساسُ البيئةِ والاختبارات — WASLA
 الصيغةُ: wasla.baseline/v1
-التاريخ (UTC): 2027-01-01T10:56:01Z
-الالتزام: 7bdd2f27610721d83a3440a1e1892828c1979264  الفرع: sec/codeql-triage-register-20270101  شجرةٌ نظيفةٌ
+التاريخ (UTC): 2027-01-01T10:57:41Z
+الالتزام: 46babd6d7b6092152d3da5b2f363becaa23c5f7b  الفرع: sec/codeql-triage-register-20270101  شجرةٌ مُعدَّلةٌ (5 ملفّاً)
 البيئة: node v20.20.2 · pnpm 9.15.9 · Linux/x86_64 · python 3.14.8
 القفل: pnpm-lock.yaml · 4560 سطراً · sha256 eae9f0059c41e6e8…
 
