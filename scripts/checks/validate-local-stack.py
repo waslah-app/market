@@ -122,7 +122,7 @@ def problems(cfg, caddy, rewrites, ownership, gitignore):
 
 def load_real(cfg_path):
     return (json.loads(Path(cfg_path).read_text()), (L / "Caddyfile").read_text(),
-            json.loads((ROOT / "infra/render/app-rewrites.json").read_text()),
+            json.loads((ROOT / "infra/edge/app-rewrites.json").read_text()),
             json.loads((ROOT / "packages/ownership/component-ownership.json").read_text()),
             (L / ".gitignore").read_text())
 

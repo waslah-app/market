@@ -204,7 +204,7 @@ describe("createServiceTokenReplayGuardFromEnv", () => {
 
 /*
  * RISK-0067 · ADR-070 (CLM-0555): the production executor borrows the host's guarded pool.
- * Measured before (CLM-0554): a dedicated `max: 4` pool here in each of 17 Render processes
+ * Measured before (CLM-0554): a dedicated `max: 4` pool here in each of 17 hosted processes
  * raised the fleet ceiling from 36 to 104 against a 40-slot Supavisor session pool.
  */
 describe("المُنفِّذُ الإنتاجيُّ يستعيرُ مجمعَ المضيفِ (RISK-0067 · ADR-070)", () => {

@@ -91,6 +91,10 @@ jobs:
         run: node scripts/ci/assert-pnpm-filter.mjs --self-test
       - name: Every literal pnpm filter names a workspace package
         run: node scripts/ci/assert-pnpm-filter.mjs --static
+      # CLM-0910: the local T2 webhook harness (no hosting platform, no network) keeps its
+      # offline self-test after the retired platform's guard that used to run it was removed.
+      - name: Self-test the local T2 webhook harness (offline, 16 cases)
+        run: python3 scripts/test-env/t2_local.py self-test
       - name: validate-launch-board
         run: bash scripts/checks/validate-launch-board.sh
       - name: validate-work-claims

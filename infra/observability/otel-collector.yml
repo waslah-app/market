@@ -1,7 +1,7 @@
 # WASLA OTLP Collector config (M2-08 Stage B)
 # ADR-041: Receives OpenTelemetry traces from WASLA services.
 #
-# The collector runs as a standalone Render web service.
+# The collector runs as a standalone web service on any deployment target.
 # Services set OTEL_EXPORTER_OTLP_ENDPOINT to the collector's URL.
 # Traces are logged to stdout for staging verification.
 # Production should export to Jaeger/Tempo (deferred).
@@ -12,7 +12,7 @@ receivers:
       http:
         # The collector has no ${env:VAR:-default} syntax: "PORT:-4318" was parsed
         # as a variable name and the config was rejected (update_failed 2026-09-24).
-        # Render always sets PORT. For local runs, export PORT=4318.
+        # The deployment target sets PORT. For local runs, export PORT=4318.
         endpoint: "0.0.0.0:${env:PORT}"
 
 processors:

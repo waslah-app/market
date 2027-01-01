@@ -14,10 +14,10 @@ This document maps the five golden journeys defined in [`BETA_CHARTER.md`](../16
 
 ## 2. Staging Environment
 
-- **Services:** 14 HTTP services + 3 Telegram bots on Render Free tier
-- **Database:** Supabase PostgreSQL (shared staging)
-- **Observability:** Node.js collector at `https://wasla-observability.onrender.com`
-- **Service URL convention:** `https://wasla-<service>.onrender.com`
+- **Services:** 14 HTTP services + 3 Telegram bots on whichever deployment target is in use (Compose or Kubernetes, ADR-083). No host is baked in (D-OWN-DEPLOY · CLM-0910).
+- **Database:** the target's PostgreSQL (shared staging)
+- **Observability:** the `observability` service, reached through the same template
+- **Service URL convention:** `WASLA_SERVICE_URL_TEMPLATE`, which must contain `{service}` (e.g. `https://{service}.your-domain` or `http://{service}:8080`)
 
 ## 3. Golden Journey Mapping
 
@@ -94,6 +94,7 @@ This document maps the five golden journeys defined in [`BETA_CHARTER.md`](../16
 ```bash
 # Set staging env vars
 export GOLDEN_STAGING_BASE=1
+export WASLA_SERVICE_URL_TEMPLATE='https://{service}.your-domain'   # required: must contain {service}
 export GOLDEN_SERVICE_AUTH_KEY=<service auth key>
 export GOLDEN_SERVICE_AUTH_KID=<key id>
 
@@ -101,7 +102,7 @@ export GOLDEN_SERVICE_AUTH_KID=<key id>
 pnpm --filter @wasla/golden-e2e test
 ```
 
-Without `GOLDEN_STAGING_BASE`, all tests skip with a documented reason.
+Without `GOLDEN_STAGING_BASE`, all tests skip with a documented reason. With it but without a usable `WASLA_SERVICE_URL_TEMPLATE`, the suite refuses to start with one clear error (no request is sent).
 
 ## 6. Current Status
 
@@ -122,7 +123,7 @@ M4-02 is **Ready for Gate** when:
 
 - [x] Golden journey test package exists (`packages/golden-e2e/`)
 - [x] Five golden journeys enumerated with service mappings
-- [x] Staging health check tests runnable against deployed Render services
+- [x] Staging health check tests runnable against deployed services (via `WASLA_SERVICE_URL_TEMPLATE`)
 - [x] Observability coverage verified (metrics, targets, alerts, OTLP)
 - [x] Documentation artifact exists (`docs/12-testing/M4-02_GOLDEN_JOURNEYS.md`)
 - [ ] Full authenticated journeys (blocked on service auth key for automated tests)

@@ -1,4 +1,3 @@
-// LEGACY-ONLY (CLM-0502): default base URLs follow the legacy host convention; set the env overrides for any other stack
 /**
  * M4-03 Load/Capacity/Chaos testing harness.
  *
@@ -31,12 +30,21 @@ export function stagingConfig(): StagingConfig {
   };
 }
 
+/**
+ * Base URL of one deployed service, from the provider-neutral template
+ * WASLA_SERVICE_URL_TEMPLATE (e.g. "https://{service}.your-domain" or
+ * "http://{service}:8080"). No host is baked in (D-OWN-DEPLOY · CLM-0910).
+ */
 export function serviceUrl(service: string, path: string = "/health"): string {
-  return `https://wasla-${service}.onrender.com${path}`;
+  const t = process.env.WASLA_SERVICE_URL_TEMPLATE;
+  if (!t || !t.includes("{service}")) {
+    throw new Error("WASLA_SERVICE_URL_TEMPLATE is not set (it must contain {service}) — no default host");
+  }
+  return `${t.replaceAll("{service}", service).replace(/\/+$/, "")}${path}`;
 }
 
 export function observatoryUrl(path: string = "/healthz"): string {
-  return `https://wasla-observability.onrender.com${path}`;
+  return serviceUrl("observability", path);
 }
 
 // ── SLO Definitions ──────────────────────────────────────────────────

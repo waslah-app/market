@@ -1,0 +1,39 @@
+# legacy-hosting-allowlist.txt — CLM-0910 · D-OWN-DEPLOY · ADR-082
+# HISTORICAL paths only: records whose text is evidence and must not be edited
+# (P1-DEPLOY-B step 5). One glob per line (fnmatch, matched against the repo path).
+# Adding a NON-historical path here is a review finding, not a fix.
+# docs/12-testing: evidence directories and dated records only (R12-175 review). Undated files
+# there are scanned unless listed one by one below as a closed historical record; active
+# procedures (T2_LOCAL_WEBHOOK_PROCEDURE.md, M4-02_GOLDEN_JOURNEYS.md) are never listed.
+docs/12-testing/ci-evidence/*
+docs/12-testing/baseline-sources/*
+docs/12-testing/observability-evidence/*
+docs/12-testing/20[0-9][0-9]-*
+docs/12-testing/M[0-9]-[0-9][0-9]_GATE.md
+docs/12-testing/M[0-9]-[0-9][0-9][A-Z]_GATE.md
+docs/12-testing/ENGINEERING_COMPLETION_MATRIX.md
+docs/12-testing/M4-03_LOAD_CAPACITY_CHAOS.md
+docs/12-testing/M4-04_INCIDENT_ONCALL_ROLLBACK.md
+docs/12-testing/M4-05_PRIVACY_COMPLIANCE_REVIEW.md
+docs/12-testing/M4-06_CONTROLLED_PILOT_FEEDBACK.md
+docs/12-testing/M6-18B_DRILL.md
+docs/12-testing/M6-18B_RENDER_DR_CUTOVER_PLAN.md
+docs/12-testing/M6-18B_RISK-0067_LOAD_MEASUREMENT_PLAN.md
+docs/12-testing/M6_DEPENDENCY_MATRIX.md
+docs/12-testing/OWNER_DECISION_M2_COMPLETED.md
+docs/16-progress/*
+docs/15-decisions/ADR-0[0-7][0-9]-*.md
+ROADMAP.md
+docs/07-security/RISK_REGISTER.md
+docs/07-security/INCIDENTS.md
+docs/07-security/ACCESS_SECRET_AUDIT_REVIEW.md
+docs/07-security/RISK-0042_OBSERVE_ACTIVATION.md
+docs/08-infrastructure/RENDER_*.md
+docs/08-infrastructure/OWNED_HOST_MIGRATION_REVIEW.md
+docs/08-infrastructure/M2-07_OUTBOX_TICK_DLQ_INVENTORY.md
+docs/08-infrastructure/HA_CAPACITY_DR.md
+docs/14-runbooks/DB_BACKUP_SECRETS.md
+# The guard and its decision name the indicators by necessity:
+scripts/checks/validate-no-legacy-hosting.sh
+scripts/checks/lib/legacy-hosting-allowlist.txt
+docs/15-decisions/ADR-082-portable-deployment-legacy-host-removal.md

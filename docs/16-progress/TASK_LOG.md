@@ -1,3 +1,40 @@
+# 2026-12-31 — CLM-0910 · CLM-0916 — R12-175: إغلاقُ ملاحظاتِ المراجعةِ العشر على P1-DEPLOY-B
+- **Work Item(s):** M6-20 — Cancelled (لا تتغيّر).
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** ops/clm-0910-legacy-host-removal
+- **الوحداتُ المعدَّلةُ والمضافة:** `.github/workflows/ci.yml` · `docs/12-testing/M4-02_GOLDEN_JOURNEYS.md` · `docs/12-testing/T2_LOCAL_WEBHOOK_PROCEDURE.md` · `docs/12-testing/2026-12-31-clm-0910-legacy-host-removal.md` · `docs/16-progress/WORK_CLAIMS.md` · `docs/16-progress/TASK_LOG.md` · `ROADMAP.md` · `infra/observability/prometheus.yml` · `infra/schedule/tick-jobs.json` · `infra/test-env/t2-approval.json` · `packages/golden-e2e/src/harness.ts` · `packages/incident-ops/src/harness.ts` · `packages/incident-ops/src/__tests__/incident-ops.test.ts` · `scripts/checks/lib/legacy-hosting-allowlist.txt` · `scripts/checks/validate-no-legacy-hosting.sh` · `scripts/checks/validate-observability-targets.sh` · `scripts/checks/validate-tick-scheduler.sh` · `scripts/test-env/t2_local.py` · `services/observability/src/index.ts`.
+- **التغيير:**
+  - أداةُ T2 أُعيدت محايدةً: الموافقةُ في `infra/test-env/t2-approval.json` (approved=false)، وأيُّ `*_URL` غيرِ محلّيٍّ مرفوض، وفحصُها الذاتيُّ (16) خطوةٌ في CI.
+  - قائمةُ السماحِ تسمّي الملفّاتِ التاريخيّةَ بأعيانِها بدلَ `docs/12-testing/*`، والحارسُ يلتقطُ معرّفاتِ الخدماتِ ومساراتِ الأصولِ القديمة.
+  - لا وسمَ `platform` في أهدافِ المراقبة، وحارسُها يمشي YAML بنيويًّا.
+  - كلُّ وظيفةِ نبضةٍ تحملُ `WASLA_TICK_SERVICES=<service>`، وإلّا أصابت المساراتِ الخمسة.
+  - خطواتُ التراجعِ في incident-ops تنفيذيّةٌ لكلِّ هدف (Compose بإعادةِ تثبيتِ البصمة، وKubernetes بـ`rollout undo`).
+  - golden staging يرفضُ قاعدةً بلا `WASLA_SERVICE_URL_TEMPLATE` صالح.
+- **Evidence:** `docs/12-testing/2026-12-31-clm-0910-legacy-host-removal.md` (قسم R12-175).
+- **No-Test-Reason:** —
+- **Tests:** t2_local self-test 16/16، وطفراتُ حارسِ الاستضافةِ 15/15 وضوابطُه 4، وطفراتُ أهدافِ المراقبةِ 15/15، وطفراتُ النبضةِ 8/8، وincident-ops vitest 10 (+2 skipped).
+- **Risk(s):** RISK-0077 → open (المالك) · لا خطرَ جديد.
+- **Deployment:** none.
+- **R12-175-01 (مراجعةٌ على fe8e587b):** `check_public_url` في `scripts/test-env/t2_local.py` لا يقبلُ إلّا نطاقَ نفقٍ معتمَدًا (`*.trycloudflare.com`، والمنفذ 443)، ويرفضُ صراحةً نطاقَ الاستضافةِ المُتقاعِدة. الفحصُ الذاتيُّ 19/19، والطفرتانِ مكتشَفتان (17/19 و18/19). الوثيقة: `docs/12-testing/T2_LOCAL_WEBHOOK_PROCEDURE.md`.
+- **R12-175-02 و03 (مراجعةٌ على c7b816fd):** `docs/07-security/RISK-0042_OBSERVE_ACTIVATION.md` موسومٌ Superseded، وصفُّ RISK-0042 في `docs/07-security/RISK_REGISTER.md` يؤجّلُ القياسَ إلى الهدفِ المحمول، فلا تعليماتِ تشغيلٍ لأداةٍ محذوفةٍ في خطرٍ مفتوح. و`scripts/checks/validate-tick-scheduler.sh` يتحقّقُ من صيغةِ cron (5 حقولٍ بنطاقاتها)، والطفراتُ 12/12 منها 4 جديدةٌ لا تُلتقطُ إلا بهذا الفحص.
+- **Next:** إعادةُ المراجعةِ من Code Owner، ثمّ دمجُ #175 في #176.
+---
+# 2026-12-31 — CLM-0910 — P1-DEPLOY-B: إزالةُ منصّةِ الاستضافةِ القديمةِ نهائيًّا (D-OWN-DEPLOY)
+- **Work Item(s):** M6-20 ⇒ Cancelled.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** ops/clm-0910-legacy-host-removal (مكدَّسٌ فوقَ ops/clm-0908-bkp-scope)
+- **النطاق:** infra/ · scripts/ · packages/golden-e2e · packages/incident-ops · packages/load-testing · packages/config · packages/authz-policy · packages/resilience · packages/service-auth · packages/tick-scheduler · packages/compliance-review · packages/channel-e2e · services/observability · services/delivery · services/marketplace · services/search · services/subscriptions · services/negotiations · .env.example · README.md · docs/.
+- **الوحداتُ المحذوفةُ والمعدَّلة:** `.github/workflows/risk-0067-l1-isolated-load.yml` · infra/render · `infra/secrets` · `infra/terraform` · `scripts/checks/lib/edge_wiring_guard.py` · `scripts/checks/lib/gov-cases-app-api-routes.sh` · `scripts/checks/lib/gov-cases-edge-wiring.sh` · `scripts/checks/lib/legacy-hosting-allowlist.txt` · `scripts/checks/validate-edge-wiring.sh` · `scripts/checks/validate-local-stack.py` · `scripts/checks/validate-observability-targets.sh` · scripts/checks/validate-render-config.sh · scripts/checks/validate-render-host-sources.sh · `scripts/checks/validate-workflow-supply-chain.sh` · scripts/deploy/dr-drill.py · scripts/m3-07-audit-drill.py · scripts/m3-07-health-scan.py · scripts/m3-07-key-rotation-drill.py · `scripts/ops/health/check-health.py` · `scripts/ops/health/check-local-health.py` · `scripts/ops/health/test_check_local_health_real.py` · `scripts/ops/m6-18b-dr/l1-isolated-load.mts` · `scripts/ops/m6-18b-dr/scenario2-db-unavailable.mts` · scripts/ops/render-env-fingerprint.py · scripts/ops/render_target.py · scripts/ops/risk-0042/observe-report.py · scripts/test-env/t2_local.py · `scripts/verify.sh` · `infra/schedule/tick-jobs.json` · `scripts/checks/validate-tick-scheduler.sh`. · `packages/config/env-registry.json` · `packages/config/src/registry.generated.ts` · `.env.example` · `docs/16-progress/WORK_CLAIMS.md` (CLM-0912 لسيرِ RISK-0067 L1)
+- **التغيير:** حذفُ أصولِ المنصّةِ وأدواتِها وحارسَيها. نقلُ جدولِ البادئاتِ إلى infra/edge، ومضيفاتٌ من WASLA_SERVICE_URL_TEMPLATE، وأهدافُ مراقبةٍ محايدة. حارسُ validate-no-legacy-hosting.sh بقائمةِ سماحٍ تاريخيّة. خاصّيّةُ مُجدوِلِ النبضاتِ نُقلت من جذرِ Terraform المحذوفِ إلى `infra/schedule/tick-jobs.json` المحايد، ومعها اختبارٌ سلبيٌّ 6/6. ADR-082، وRISK-0066/0068/0069 مغلقة، وRISK-0077 جديد.
+- **Evidence:** `docs/12-testing/2026-12-31-clm-0910-legacy-host-removal.md`.
+- **No-Test-Reason:** —
+- **Tests:** طفراتُ الحارسِ الجديد 10/10 وضوابطُه 3، وطفراتُ أهدافِ المراقبة 12/12، وtest_health_targets 17. أمّا config.test.ts فيُشغَّل في CI.
+- **Risk(s):** RISK-0066 → closed · RISK-0068 → closed · RISK-0069 → closed · RISK-0077 → open (المالك).
+- **Deployment:** none.
+- **Next:** P1-DEPLOY-A (Compose مرجعيّ + Kubernetes + وظيفتا smoke) في طلبٍ مستقلّ.
+---
 # 2026-12-31 — CLM-0909 — D-OWN-DB-DEL: المحوُ تمّ، والسرّانِ حُذفا، وسيرُ العملِ المؤقّتُ يُحذف
 - **Work Item(s):** M6-18B — والحالةُ لا تتغيّرُ في هذا الطلب.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.

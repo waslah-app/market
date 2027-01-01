@@ -1,0 +1,25 @@
+# Observability targets — production
+# The ONLY source of scrape/alert targets for this environment (CLM-0499 · ADR-068).
+# Read by infra/observability/prometheus-entrypoint.sh and services/observability/src/config.ts,
+# selected by WASLA_OBS_ENVIRONMENT (no default: a missing or unknown value fails closed).
+# Provider-neutral (D-OWN-DEPLOY · CLM-0910 · ADR-082): no server is chosen yet, so every host below is under
+# the reserved `.invalid` TLD (RFC 2606) — it never resolves, so nothing is scraped by accident. The reviewed PR
+# that names the real server replaces these hosts and, with an owner decision, the alertmanager line.
+# Line grammar: `environment <name>` · `status <active|retired>` (optional, default active) · `alertmanager <host|none>` · `service <name> <https base url>`.
+# Guard: scripts/checks/validate-observability-targets.sh (at most ONE environment may own paging).
+environment production
+alertmanager none
+service wasla-customers https://customers.wasla.invalid
+service wasla-delivery https://delivery.wasla.invalid
+service wasla-dispatch https://dispatch.wasla.invalid
+service wasla-drivers https://drivers.wasla.invalid
+service wasla-geography https://geography.wasla.invalid
+service wasla-identity https://identity.wasla.invalid
+service wasla-matching https://matching.wasla.invalid
+service wasla-negotiations https://negotiations.wasla.invalid
+service wasla-orders https://orders.wasla.invalid
+service wasla-reputation https://reputation.wasla.invalid
+service wasla-search https://search.wasla.invalid
+service wasla-marketplace https://marketplace.wasla.invalid
+service wasla-subscriptions https://subscriptions.wasla.invalid
+service wasla-audit https://audit.wasla.invalid

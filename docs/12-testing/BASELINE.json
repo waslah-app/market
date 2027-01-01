@@ -1,14 +1,14 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2027-01-01T02:05:25Z",
+  "generated_at": "2027-01-01T02:03:28Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "9bbe6e259c067cce612b50bc0af82fab54c59776",
-    "branch": "gates/driver-bot-edge-wiring",
+    "commit": "bddc36951c422e71191d319418e0f4055ea480e3",
+    "branch": "ops/clm-0910-legacy-host-removal",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",
-    "tracked_files": 4046
+    "tracked_files": 4033
   },
   "env": {
     "node": "v20.20.2",
@@ -26,11 +26,11 @@
     "packages": 76,
     "packages_with_typecheck": 72,
     "packages_with_test": 76,
-    "test_files_tracked": 617,
+    "test_files_tracked": 616,
     "ci_jobs": 14,
     "ci_allow_failure": 0,
     "governance_checks": 29,
-    "risks_not_closed": 27
+    "risks_not_closed": 25
   },
   "dynamic": {
     "measured": true,
@@ -41,6 +41,6 @@
     "governance_suite_failed": 0,
     "verify_overall": "passed"
   },
-  "fingerprint": "sha256:87ea74b897ced72e5cb5b436d38f88dda3a27e260ac0f3ba2978b157e849d0c1",
+  "fingerprint": "sha256:0e7bc43643c8e4e9064cffa5468cdf9531a32a45582c35ef7d029eb114009ccd",
   "reference": "docs/12-testing/BASELINE_FORMAT.md"
 }

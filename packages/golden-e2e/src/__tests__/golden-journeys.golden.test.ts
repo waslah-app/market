@@ -1,7 +1,7 @@
 /**
  * M4-02 Golden Cross-Service E2E Journeys
  *
- * These tests drive deployed Render staging URLs over HTTP. They are the
+ * These tests drive a deployed staging stack over HTTP. They are the
  * staging artifacts required by M4-02's acceptance criterion.
  *
  * Five golden journeys (from BETA_CHARTER.md):
@@ -28,7 +28,7 @@
  *
  * Prerequisites:
  *   - GOLDEN_STAGING_BASE env var must be set (any truthy value)
- *   - Services must be live on Render staging
+ *   - Services must be live on the staging stack (WASLA_SERVICE_URL_TEMPLATE)
  *   - GOLDEN_SERVICE_AUTH_KEY for authenticated endpoints
  *
  * Without GOLDEN_STAGING_BASE, all tests skip with a documented reason.
