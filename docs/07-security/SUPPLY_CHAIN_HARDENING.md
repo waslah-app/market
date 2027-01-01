@@ -329,3 +329,7 @@ CLM-0703 وتُستخدمُ اليومَ في `services/customers` و`services/d
 - **السبب:** اختبارُ بوّابة الطور 14 (`phase14-exit-gate.e2e.test.ts`) يوقّع رموزَ خدمةٍ حقيقيّةً تحمل `obo`، بدل ترويسة `x-wasla-principal` التي لم تعد تُقرأ.
 - **الأثرُ على سلسلة التوريد:** لا حزمةَ خارجيّةً جديدة، ولا إصدارَ تغيّر، ولا `postinstall` جديد. الرابطُ يشير إلى حزمةٍ داخل المستودع. و`partners-e2e` حزمةُ اختبارٍ لا تدخل صورةَ الإنتاج.
 - **الدليل:** `pnpm install --frozen-lockfile` في CI يرفض أيَّ انحرافٍ بين البيان والقفل.
+
+## إضافةُ اعتمادٍ داخليٍّ: `@wasla/channel-edge` في bot-runtime (CLM-0903)
+
+صارَ `packages/bot-runtime/package.json` يعتمدُ على الحزمةِ الداخليّة `@wasla/channel-edge` (`workspace:*`)، ليعيدَ استعمالَ `createInMemoryKeyedRateLimiter` و`resolveClientAddress` بدلَ نسخةٍ ثانية. الحزمةُ ليست خارجيّةً ولا تجلبُ من السجلِّ العامِّ شيئًا لم يكن في `pnpm-lock.yaml`، وفرقُ القفلِ ثلاثةُ أسطر (`link:` واحد). ولا `postinstall` ولا اتصالَ شبكيًّا في زمنِ البناء.

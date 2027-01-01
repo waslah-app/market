@@ -1,7 +1,7 @@
 # ENTRY_POINT_PROTECTION_POLICY — سياسةُ حمايةِ نقاطِ الدخول
 
 > **Status:** Proposed. يصبح ملزمًا بعد مراجعة Code Owner، ولا يُعدّ معتمدًا قبل ذلك.
-> **Last Updated:** 2026-12-30 · **CLM:** CLM-0893 · CLM-0894 · **Work Item:** M1-08
+> **Last Updated:** 2026-12-30 · **CLM:** CLM-0893 · CLM-0894 · CLM-0903 · **Work Item:** M1-08
 > **السجلّ المقيس:** [`docs/07-security/EDGE_PROTECTION_LEDGER.json`](../07-security/EDGE_PROTECTION_LEDGER.json) · **الحارس:** `scripts/checks/lib/edge_wiring_guard.py` (الحارس 29، رموز `EW-PROT-*`)
 > **المراجع:** [ADR-081](../15-decisions/ADR-081-unlisted-exposed-entry-is-unlimited.md) (Proposed) · THREAT_MODEL §4.1 · CLM-0892 · ADR-035 (مخزن إعادة تشغيل في PostgreSQL، وهو سابقة العدّ المشترك) · RISK_REGISTER §7.1
 
@@ -103,7 +103,7 @@
 | `EW-PROT-ROOT-STATUS` | جذر `protected` وفيه سطح غير محمي، أو بلا أسطح مثبتة. |
 | `EW-PROT-ENTRY` | سطح `protected` لا يُطلق مدخلُ العملية دالةَ تركيبه: استيرادها من وحدتها وتمريرها إلى `runBotApp`. |
 | `EW-PROT-WIRING` | المحدِّد غير موجود **داخل وسائط** نداء `createChannelEdge` نفسه. |
-| `EW-PROT-OPTOUT` | تعطيل صريح مثل `rateLimiter: undefined`. |
+| `EW-PROT-OPTOUT` | تعطيل صريح مثل `rateLimiter: undefined`، ومنذ CLM-0903 `ingressRateLimiters: undefined` وأيّ حدٍّ من حدوده الأربعة. |
 | `EW-PROT-UNKEYED` | دلو عام غير مفتّح بمفتاح في تركيب محمي. |
 | `EW-PROT-EVIDENCE` | ملف الدليل غير موجود، أو لا يشترط `toBe(429)`. |
 | `EW-PROT-EVIDENCE-LINK` | الدليل لا يستورد دالة التركيب نفسها من وحدتها، فلا يكون 429 مربوطًا بهذا التركيب. |
@@ -112,7 +112,7 @@
 | `EW-PROT-EXEMPT-UNREGISTERED` | (CLM-0895) جذر `exempt` ليس في `EXEMPT_REGISTRY` المغلق داخل الحارس. السجلّ فارغ عمدًا: الإعفاء ممنوع افتراضيًا. |
 | `EW-PROT-EXEMPT-DECISION` | (CLM-0895) إعفاء مسجّل لا يشير إلى ملف ADR موجود في `docs/15-decisions` حالته `Accepted`. |
 | `EW-PROT-GAP-GROWTH` | عدد الجذور `gap` تجاوز السقف الثابت في الحارس. السقف يُخفَّض فقط. |
-| `EW-PROT-OPTIONAL` | عاد `createChannelEdge` يقبل محدِّدًا اختياريًا، أو فقد الرفض عند التركيب. |
+| `EW-PROT-OPTIONAL` | عاد `createChannelEdge` يقبل محدِّدًا اختياريًا، أو فقد الرفض عند التركيب. ومنذ CLM-0903: عاد `createBotApp` يقبل `ingressRateLimiters` اختياريًا، أو لم يعد يسجّل خطّافَي المدخل، أو فقد `CHANNEL_INGRESS_RATE_LIMITER_REQUIRED`. |
 
 **حدود الحارس المعلنة:**
 
@@ -127,12 +127,34 @@
 
 ### 6.2 بوتُ السائق وبوتُ الشريك (CLM-0901)
 
-- **driver-bot:** المدخلُ يُطلقُ `buildAppWithEdge`، وسطحُ `edge-session` محميٌّ بدليلِ 429 مربوط. الجذرُ يبقى `gap` لأنّ `channel-webhook` بلا حدّ.
-- **partner-bot:** لا سطحَ جلسة؛ نوعُ فاعلٍ للشريكِ في الحدِّ قرارُ مالكٍ (BLOCKED_BY_OWNER).
+- **driver-bot:** المدخلُ يُطلقُ `buildAppWithEdge`، وسطحُ `edge-session` محميٌّ بدليلِ 429 مربوط. كان الجذرُ `gap` لأنّ `channel-webhook` بلا حدّ، وصارَ `protected` في CLM-0903 (§6.4).
+- **partner-bot:** لا سطحَ جلسة؛ نوعُ فاعلٍ للشريكِ في الحدِّ قرارُ مالكٍ (BLOCKED_BY_OWNER). أسطحُهُ القائمةُ (الويب هوك والداخليّة والصحّة) محميّةٌ منذ CLM-0903، ولم يُخترع دور.
 
 ### 6.3 قيمُ معاملاتِ المسار (CLM-0902)
 
 قيمةُ معاملِ مسارٍ تساوي `.` أو `..` تُرفَضُ بـ400 `EDGE_INVALID_QUERY` قبلَ بناءِ الهدف: الحدُّ لا يبني إلا المسارَ المدرجَ في القائمةِ بقيمٍ عاديّة.
+
+### 6.4 حدودُ مدخلِ البوت: الويب هوك والمساراتُ الداخليّةُ والصحّة (CLM-0903)
+
+كلُّ مسارٍ في `createBotApp` يمرُّ بخطّافِ `onRequest` يُسجَّلُ **قبلَ** حاجزِ هويّةِ الخدمة، ثم بخطّافٍ ثانٍ بعدَه.
+
+| الفئة | المسار | المفتاح | الترتيب | القيمةُ المقترحة (قرارُ مالك) |
+|---|---|---|---|---|
+| `signed-webhook` (§3.2) | `/channel/:bot/webhook` | نظيرُ المقبس، لا XFF | 413 من `Content-Length` ← 429 ← 401 (السرُّ في `onRequest` قبلَ التحليل) ← 400 | 300 دفعةً ثم 50/ث |
+| `service-to-service` (§3.3) قبلَ wsvc2 | كلُّ مسارٍ آخر، ومنها المسارُ غيرُ المسجَّل | نظيرُ المقبس | 429 ← 401 | 300 دفعةً ثم 50/ث |
+| `service-to-service` (§3.3) بعدَ wsvc2 | كلُّ مسارٍ يحملُ رمزًا متحقَّقًا منه | `serviceName` من الرمزِ الموقَّع | 401 ← 429 | 600 دفعةً ثم 100/ث |
+| `health` (§3.5) | `/health` | نظيرُ المقبس | 429 | 120 دفعةً ثم 20/ث |
+
+- **الإخفاقُ المغلق:** `ingressRateLimiters` إلزاميٌّ في `createBotApp`، وغيابُ أيٍّ من الحدودِ الأربعةِ يُرفضُ عندَ التركيب برسالة `CHANNEL_INGRESS_RATE_LIMITER_REQUIRED`. أمّا `buildBotApp` فيضعُ `createBotIngressRateLimiters()` عندَ غيابِها، فلا يوجد مسارُ بناءٍ يُنتجُ بوتًا بلا حدّ. والجذورُ الثلاثةُ تمرّرُها صراحةً كي يراها الحارسُ 29.
+- **الحجم:** الجسمُ فوقَ `bodyLimit` (1 MiB) يُرفضُ بـ413 `CHANNEL_PAYLOAD_TOO_LARGE`، وهو رمزٌ جديدٌ في العقد. قبلَ هذا التغييرِ كان يُردُّ 503 `CHANNEL_INTERNAL_ERROR`، فتعيدُ القناةُ المحاولة.
+- **ما يُسجَّل:** الرمزُ والمرحلةُ وفئةُ المدخل، دونَ العنوانِ والجسمِ والسرّ.
+- **الدليل:** `bots/{customer,driver,partner}-bot/src/__tests__/ingress-composition.test.ts` يستوردُ دالّةَ الإطلاقِ من التركيبِ ولا يمرّرُ حدودًا، فيقيسُ ما يضعُهُ التركيبُ نفسُه بسعاتِ `BOT_INGRESS_RATE_LIMIT_POLICY`.
+
+**حدودٌ معلنة:**
+
+- العدُّ لكلِّ نسخة (§4).
+- خلفَ موزّعٍ لا يُصرَّحُ بهِ وكيلًا يصيرُ النظيرُ عنوانَ الموزّع، فيشتركُ كلُّ المرسلين في دلوٍ واحد. ولا قائمةَ وكلاءَ موثوقين على حدِّ البوت في هذا التغيير.
+- قيمةُ الويب هوك تحت حِملِ Telegram المشروع **NOT TESTED**. والقيمُ كلُّها قرارُ مالك (BLOCKED_BY_OWNER).
 
 ## 7. خارج النطاق
 

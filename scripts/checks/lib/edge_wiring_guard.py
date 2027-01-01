@@ -43,11 +43,12 @@ EDGE = {
 
 LEDGER = ROOT / "docs" / "07-security" / "EDGE_PROTECTION_LEDGER.json"
 CHANNEL_EDGE = ROOT / "packages" / "channel-edge" / "src" / "create-channel-edge.ts"
+BOT_RUNTIME_HTTP = ROOT / "packages" / "bot-runtime" / "src" / "http"
 # السقفُ يُخفَّضُ فقط: كلُّ جذرٍ يُحمى يُنزِلُهُ في الدفعةِ نفسِها. رفعُهُ تغييرُ حارسٍ
 # يمرُّ بمراجعةِ مالكِ الشيفرة، لا تعديلُ سجلٍّ. (CLM-0894: 20→23 ليس نموًّا بل تصحيحٌ —
 # الاكتشافُ العامُّ وجدَ مداخلَ البوتاتِ الثلاثةِ كجذورٍ، والجذرُ صارَ protected فقط إن
 # كانت كلُّ أسطحِهِ protected؛ لم يُضَف سطحٌ مكشوفٌ جديد.)
-GAP_CEILING = 23
+GAP_CEILING = 20
 # (CLM-0895) سجلّانِ مغلقانِ على نمطِ Move Pro: الاستثناءُ يُعرَّفُ هنا في الحارسِ لا في
 # السجلِّ، فلا يكفي نصٌّ حرٌّ في JSON لإخفاءِ جذرٍ أو إعفائِه. توسيعُ أيٍّ منهما تغييرُ
 # حارسٍ يمرُّ بمراجعةِ مالكِ الشيفرة. والقيمةُ مرجعٌ يتحقّقُ الحارسُ من وجودِهِ.
@@ -71,7 +72,8 @@ ALLOWLIST_GLOB = "packages/channel-edge/allowlist/*.json"
 STATUSES = {"protected", "exempt", "gap"}
 # تعطيلٌ صريحٌ داخلَ جذرٍ محميٍّ — يُرفضُ ولو بقيَ الاسمُ حاضرًا.
 OPT_OUT = re.compile(
-    r"\b(rateLimiter|preVerifyRateLimiter)\s*:\s*(undefined|null|false)\b|\brateLimit\s*:\s*false\b"
+    r"\b(rateLimiter|preVerifyRateLimiter|ingressRateLimiters|webhookPerPeer|internalPerPeer|servicePerCaller|healthPerPeer)"
+    r"\s*:\s*(undefined|null|false)\b|\brateLimit\s*:\s*false\b"
 )
 # دلوٌ عامٌّ بلا مفتاحٍ لا يحقّقُ السياسة (حدٌّ لكلِّ مفتاح).
 GLOBAL_BUCKET = re.compile(r"\bnew\s+EdgeRateLimiter\s*\(")
@@ -454,6 +456,18 @@ def check_protection_ledger() -> None:
         fail("EW-PROT-OPTIONAL", "createChannelEdge عادَ يقبلُ غيابَ المحدِّد (حقلٌ اختياريٌّ أو بلا رفضٍ عند التركيب)")
     else:
         ok("createChannelEdge يفرضُ المحدِّدَين عند التركيب")
+    # CLM-0903: حدودُ مدخلِ البوتِ إلزاميّةٌ في createBotApp، ومرفوضٌ غيابُ أيٍّ منها.
+    app_src = strip_comments(must_read(BOT_RUNTIME_HTTP / "app.ts", "app.ts"))
+    irl_src = strip_comments(must_read(BOT_RUNTIME_HTTP / "ingress-rate-limit.ts", "ingress-rate-limit.ts"))
+    if (
+        not re.search(r"readonly\s+ingressRateLimiters\s*:", app_src)
+        or "registerIngressPreVerifyLimit(" not in app_src
+        or "registerIngressPostVerifyLimit(" not in app_src
+        or "CHANNEL_INGRESS_RATE_LIMITER_REQUIRED" not in irl_src
+    ):
+        fail("EW-PROT-OPTIONAL", "createBotApp عادَ يقبلُ غيابَ حدودِ المدخل أو لا يُسجِّلُ خطّافَيها (CLM-0903)")
+    else:
+        ok("createBotApp يفرضُ حدودَ المدخلِ ويُسجِّلُ خطّافَيها")
 
 
 def main() -> int:

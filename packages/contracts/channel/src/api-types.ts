@@ -284,7 +284,16 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description تجاوز حدود القناة — يُعاد المحاولة لاحقاً */
+        /** @description جسم الطلب يتجاوز الحدّ الأقصى — يُرفض قبل التحليل (CLM-0903) */
+        PayloadTooLarge: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description تجاوز حدود القناة أو حدّ معدل المدخل المحلي — يُعاد المحاولة بعد Retry-After */
         RateLimited: {
             headers: {
                 [name: string]: unknown;
@@ -354,7 +363,9 @@ export interface operations {
             400: components["responses"]["ValidationError"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+            413: components["responses"]["PayloadTooLarge"];
             422: components["responses"]["Unprocessable"];
+            429: components["responses"]["RateLimited"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };
@@ -412,6 +423,7 @@ export interface operations {
             401: components["responses"]["ServiceUnauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };
@@ -445,6 +457,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["Unprocessable"];
+            429: components["responses"]["RateLimited"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };
@@ -470,6 +483,7 @@ export interface operations {
                     };
                 };
             };
+            429: components["responses"]["RateLimited"];
         };
     };
 }
