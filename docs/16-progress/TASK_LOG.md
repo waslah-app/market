@@ -1,3 +1,21 @@
+# 2027-01-01 — CLM-0921 — R13-176-F1: انتظارُ جاهزيّةِ تمرينِ الاستعادةِ عبرَ TCP
+- **Work Item(s):** M6-18B — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ops/r13-176-f1-restore-ready
+- **النطاق:** infra/compose/restore-drill.sh · scripts/local/stack-smoke.sh · docs/12-testing/2027-01-01-clm-0921-restore-drill-tcp-ready.md · docs/16-progress/ · ROADMAP.md · docs/12-testing/BASELINE.*
+- **السبب:** ملاحظةُ المراجعةِ R13-176-F1 (MEDIUM): `deploy-compose-smoke` متقطّع. فشلَ psql بـ`server closed the connection unexpectedly` بعدَ نجاحِ `pg_isready` على المقبس، أثناءَ إعادةِ تشغيلِ خادمِ التهيئةِ المؤقّت. وإن انقضت المحاولاتُ الستّون مضى السكربتُ بصمت.
+- **التغيير:**
+  - `pg_isready -h 127.0.0.1 -p 5432`: خادمُ التهيئةِ المؤقّتُ لا يستمعُ على TCP، فالنجاحُ يعني الخادمَ النهائيّ.
+  - انقضاءُ المهلةِ خروجٌ بـ1 ورسالةٍ صريحة. والمهلةُ `RESTORE_DRILL_READY_TRIES` (الافتراضيُّ 60) عددٌ صحيحٌ موجبٌ وإلّا رُفض.
+  - لا إعادةَ تشغيلٍ للوظيفةِ ولا `continue-on-error`.
+  - حالةٌ (11) في `stack-smoke.sh`: غلافُ docker يُفشِلُ `pg_isready` وحدَه، فيفشلُ التمرينُ برسالةِ المهلةِ ولا يبلغُ البصمة.
+- **Evidence:** `docs/12-testing/2027-01-01-clm-0921-restore-drill-tcp-ready.md`.
+- **Tests:** محاكاةُ docker محلّيًّا، 3 أوضاع × نسختان. وتشغيلُ الحزمةِ الحقيقيُّ في `deploy-compose-smoke` على CI.
+- **Risk(s):** none.
+- **Deployment:** none.
+- **Next:** خمسُ تشغيلاتٍ خضراءُ متتاليةٌ لـ`deploy-compose-smoke` على الرأس، ثمّ مراجعةُ Code Owner.
+---
 # 2026-12-31 — CLM-0917 — حذفُ السجلّاتِ التاريخيّةِ لمنصّةِ الاستضافةِ القديمة (D-OWN-DEPLOY)
 - **Work Item(s):** M6-20 — Cancelled (لا تتغيّر).
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
