@@ -325,3 +325,7 @@ CLM-0703 وتُستخدمُ اليومَ في `services/customers` و`services/d
 ## إضافةُ اعتمادٍ داخليٍّ: `@wasla/channel-edge` في bot-runtime (CLM-0903)
 
 صارَ `packages/bot-runtime/package.json` يعتمدُ على الحزمةِ الداخليّة `@wasla/channel-edge` (`workspace:*`)، ليعيدَ استعمالَ `createInMemoryKeyedRateLimiter` و`resolveClientAddress` بدلَ نسخةٍ ثانية. الحزمةُ ليست خارجيّةً ولا تجلبُ من السجلِّ العامِّ شيئًا لم يكن في `pnpm-lock.yaml`، وفرقُ القفلِ ثلاثةُ أسطر (`link:` واحد). ولا `postinstall` ولا اتصالَ شبكيًّا في زمنِ البناء.
+
+## تصديرانِ فرعيّانِ في `@wasla/service-auth` (CLM-0904 · CLM-0920)
+
+أضافَ `packages/service-auth/package.json` تصديرَينِ فرعيَّين: `./keyed-rate-limit` و`./ingress-rate-limit`. الملفّانِ داخلَ الحزمةِ نفسِها، فلا اعتمادَ جديدًا، خارجيًّا أو داخليًّا، ولا تغييرَ في `pnpm-lock.yaml`. و`packages/channel-edge/src/rate-limit.ts` يعيدُ تصديرَ الدلوِ من الموضعِ الجديد. الأثرُ على سلسلةِ التوريدِ صفر. سُجِّلَ هنا لأنّ `doc-gate` يصنّفُ كلَّ `package.json` «تغييرَ اعتماديات» (R10-169-01).

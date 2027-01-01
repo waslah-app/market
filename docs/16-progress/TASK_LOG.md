@@ -1,3 +1,16 @@
+# 2027-01-01 — CLM-0920 — R10-169-01: إعلانُ 429 `RATE_LIMITED` في عقودِ audit وidentity وbilling وsupport
+- **Work Item(s):** M1-08، والحالةُ لا تتغيّر.
+- **Status:** Released، ويُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** sec/service-ingress-rate-limit-batch1
+- **النطاق:** `services/{audit,identity,billing,support}/contracts/` · `packages/contracts/{identity,billing,support}/src/api-types.ts` · `services/{audit,identity,billing,support}/src/__tests__/ingress-composition.test.ts` · `docs/04-api/SERVICE_INGRESS_RATE_LIMIT.md` · `docs/07-security/SUPPLY_CHAIN_HARDENING.md` · `docs/governance/OWNER_DECISION_R13-01_SERVICE_RATE_LIMITED.md` · `docs/12-testing/2026-12-30-clm-0904-service-ingress-rate-limit-batch1.md` · docs/16-progress/ · ROADMAP.md · BASELINE.
+- **التغيير:** `RateLimited` مع `Retry-After` في العقودِ الأربع، وتُحيلُ إليها كلُّ عمليّة (34 عمليّة). وأُضيفَ الرمزُ إلى `errors.md` في identity وsupport، وأُعيدَ توليدُ الأنواع.
+- **Evidence:** `docs/12-testing/2026-12-30-clm-0904-service-ingress-rate-limit-batch1.md`، قسمُ CLM-0920.
+- **Tests:** ingress-composition 5/5 لكلِّ خدمة، منها حالتانِ جديدتانِ تفشلانِ قبلَ الإصلاح.
+- **Risk(s):** none. الرمزُ والقيمُ قرارُ مالك (D-R13-01).
+- **Deployment:** none.
+- **Next:** قرارُ المالكِ D-R13-01، ثمّ مراجعةُ Code Owner بعدَ دمجِ #166 إلى #168.
+---
 # 2026-12-30 — CLM-0904 — حدودُ مدخلِ الخدمات: الدفعةُ الأولى (audit · billing · identity · support)
 - **Work Item(s):** M1-08 — والحالةُ لا تتغيّر. صارت جذورُ الخدماتِ الأربعِ `protected` في السجلّ، والفجواتُ 20⇒16.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.

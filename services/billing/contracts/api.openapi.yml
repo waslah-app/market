@@ -12,6 +12,29 @@ security:
   - ServiceAuth: []
 components:
   responses:
+    RateLimited:
+      description: تجاوز حدّ معدل المدخل (لكلِّ نظيرٍ قبلَ التحقّق، ولكلِّ serviceName بعدَه، وللصحّة دلوٌ منفصل) — أعد المحاولة بعد Retry-After (CLM-0904)
+      headers:
+        Retry-After:
+          description: ثوانٍ صحيحةٌ موجبة قبل إعادة المحاولة
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error:
+                type: object
+                required: [code, message]
+                properties:
+                  code:
+                    type: string
+                    enum: [RATE_LIMITED]
+                  message:
+                    type: string
     AuthUnauthorized:
       description: ترويسة هويّة الخدمة غائبة أو غير صالحة (401)
       content:
@@ -120,6 +143,8 @@ paths:
       responses:
         "200":
           description: Service healthy
+        "429":
+          $ref: '#/components/responses/RateLimited'
   /billing/invoices:
     post:
       tags: [billing]
@@ -141,6 +166,8 @@ paths:
           description: Invoice created
         "422":
           description: Validation failed
+        "429":
+          $ref: '#/components/responses/RateLimited'
     get:
       tags: [billing]
       summary: List invoices by store
@@ -169,6 +196,8 @@ paths:
           description: Invoice list
         "422":
           description: Validation failed
+        "429":
+          $ref: '#/components/responses/RateLimited'
   /billing/invoices/{id}:
     get:
       tags: [billing]
@@ -190,6 +219,8 @@ paths:
           description: Invoice found
         "404":
           description: Invoice not found
+        "429":
+          $ref: '#/components/responses/RateLimited'
   /billing/invoices/{id}/issue:
     post:
       tags: [billing]
@@ -213,6 +244,8 @@ paths:
           description: Invoice not found
         "409":
           description: Invalid state transition
+        "429":
+          $ref: '#/components/responses/RateLimited'
   /billing/invoices/{id}/payment:
     post:
       tags: [billing]
@@ -242,6 +275,8 @@ paths:
           description: Invoice not found
         "409":
           description: Payment not allowed
+        "429":
+          $ref: '#/components/responses/RateLimited'
   /billing/invoices/{id}/void:
     post:
       tags: [billing]
@@ -265,3 +300,5 @@ paths:
           description: Invoice not found
         "409":
           description: Void not allowed
+        "429":
+          $ref: '#/components/responses/RateLimited'

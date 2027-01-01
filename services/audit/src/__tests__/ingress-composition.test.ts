@@ -8,6 +8,10 @@
  * العدُّ لكلِّ نسخةٍ (ذاكرةُ العملية) — لا يُثبتُ هذا الاختبارُ حدًّا مشتركًا بين نسخ.
  */
 
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import {
   InMemoryServiceTokenReplayGuard,
   ServiceAuthKeyRegistry,
@@ -132,5 +136,96 @@ describe("حدُّ الصحّةِ لكلِّ نظير", () => {
     expect(over.statusCode).toBe(429);
     const other = await app.inject({ method: "GET", url: HEALTH, remoteAddress: "203.0.113.31" });
     expect(other.statusCode).toBe(200);
+  });
+});
+
+// ── R10-169-01 (CLM-0920): 429 معلنٌ في العقد، وجسمُه الحيُّ يطابقُ تعريفَه ─────────────────────
+const CONTRACT = readFileSync(
+  join(dirname(fileURLToPath(import.meta.url)), "..", "..", "contracts", "api.openapi.yml"),
+  "utf8",
+);
+
+/** كتلُ العمليّات تحتَ `paths:` (مسافتان للمسار، أربعٌ للفعل) — قراءةٌ نصّيّةٌ بلا محلّلِ YAML. */
+function operationBlocks(text: string): Array<{ op: string; body: string }> {
+  const paths = text.slice(text.indexOf("\npaths:\n"), text.indexOf("\ncomponents:\n") > text.indexOf("\npaths:\n") ? text.indexOf("\ncomponents:\n") : undefined);
+  const out: Array<{ op: string; body: string }> = [];
+  let path = "";
+  let current: { op: string; lines: string[] } | null = null;
+  for (const line of paths.split("\n")) {
+    const p = /^ {2}(\/\S*):\s*$/.exec(line);
+    const m = /^ {4}(get|post|put|patch|delete):\s*$/.exec(line);
+    if (p || m || /^\S/.test(line)) {
+      if (current) out.push({ op: current.op, body: current.lines.join("\n") });
+      current = null;
+    }
+    if (p) path = p[1]!;
+    if (m) current = { op: `${m[1]!.toUpperCase()} ${path}`, lines: [] };
+    else if (current) current.lines.push(line);
+  }
+  if (current) out.push({ op: current.op, body: current.lines.join("\n") });
+  return out;
+}
+
+/** كتلةُ `components.responses.RateLimited` نصًّا. */
+function rateLimitedComponent(text: string): string {
+  const start = text.indexOf("\n    RateLimited:\n");
+  expect(start, "components.responses.RateLimited مفقود").toBeGreaterThan(-1);
+  const rest = text.slice(start + 1).split("\n");
+  const lines = [rest[0]!];
+  for (const line of rest.slice(1)) {
+    if (/^ {0,4}\S/.test(line)) break;
+    lines.push(line);
+  }
+  return lines.join("\n");
+}
+
+describe("عقدُ 429 (R10-169-01)", () => {
+  it("كلُّ عمليّةٍ في العقدِ تُعلنُ 429 ← RateLimited", () => {
+    const ops = operationBlocks(CONTRACT);
+    expect(ops.length).toBeGreaterThan(0);
+    const missing = ops
+      .filter((o) => !/['"]429['"]:\s*\n\s+\$ref: '#\/components\/responses\/RateLimited'/.test(o.body))
+      .map((o) => o.op);
+    expect(missing).toEqual([]);
+  });
+
+  it("جسمُ 429 الحيُّ وترويسةُ Retry-After يطابقانِ RateLimited في العقد", async () => {
+    const component = rateLimitedComponent(CONTRACT);
+    expect(component).toMatch(/Retry-After:\s*\n(?:.*\n)*?\s+type: integer\s*\n\s+minimum: 1/);
+    if (/\$ref: '#\/components\/schemas\//.test(component)) {
+      // المخطّطُ مشتركٌ (رمزٌ نصّيٌّ عامّ)، فالرمزُ يُعلنُ في فهرسِ الأخطاء.
+      const errors = readFileSync(
+        join(dirname(fileURLToPath(import.meta.url)), "..", "..", "contracts", "errors.md"),
+        "utf8",
+      );
+      expect(errors).toMatch(/\| `RATE_LIMITED` \|/);
+    } else {
+      expect(component).toMatch(/enum: \[RATE_LIMITED\]/);
+    }
+
+    const app = build();
+    const CAPACITY = SERVICE_INGRESS_RATE_LIMIT_POLICY.callerPerPeer.capacity;
+    let over: Awaited<ReturnType<typeof app.inject>> | undefined;
+    for (let i = 0; i <= CAPACITY; i++) {
+      over = await app.inject({ method: "POST", url: PROTECTED, payload: {}, remoteAddress: "203.0.113.70" });
+    }
+    expect(over!.statusCode).toBe(429);
+    const retryAfter = over!.headers["retry-after"];
+    expect(String(retryAfter)).toMatch(/^[1-9][0-9]*$/);
+
+    const body = over!.json() as Record<string, unknown>;
+    const envelope = /required: \[error\]/.test(component)
+      ? (body.error as Record<string, unknown>)
+      : body;
+    expect(RATE_LIMITED(body)).toBe("RATE_LIMITED");
+    // المفاتيحُ المطلوبةُ في العقدِ موجودةٌ ونصّيّة، ولا مفتاحَ خارجَها.
+    const requiredMatch = /\$ref: '#\/components\/schemas\/(\w+)'/.exec(component);
+    const requiredLine = requiredMatch
+      ? new RegExp(`\\n    ${requiredMatch[1]}:\\n(?:.*\\n)*?\\s+required:\\s*(\\[[^\\]]*\\]|\\n(?:\\s+- \\w+\\n)+)`).exec(CONTRACT)![1]!
+      : [...component.matchAll(/required: (\[[^\]]*\])/g)].at(-1)![1]!;
+    const required = requiredLine.replace(/[\[\]-]/g, " ").split(/[\s,]+/).filter(Boolean);
+    expect(required.length).toBeGreaterThan(0);
+    for (const key of required) expect(typeof envelope[key], key).toBe("string");
+    expect(Object.keys(envelope).sort()).toEqual([...required].sort());
   });
 });

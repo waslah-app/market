@@ -35,3 +35,15 @@
 - **`/metrics`:** في دلوِ المساراتِ الداخليّةِ لكلِّ نظير، لا في دلوِ الصحّة.
 - **سببُ اختيارِ الدفعة:** تشابهُ البنية، إذ تتبعُ الخدماتُ الأربعُ نمطَ `denialBody` نفسَه، فهي الأسهل. وليس الاختيارُ مبنيًّا على مبرّرٍ أمنيّ: لا تمرُّ أيٌّ منها عبرَ وكيلِ الحدِّ في قوائمِ `packages/channel-edge/allowlist/*.json`.
 - **الدفعةُ التالية:** `customers` و`drivers`، ولكلٍّ منهما 9 مساراتٍ في قوائمِ الوكيل، وهي الأكثر. ثم dispatch (5).
+
+## CLM-0920 — إصلاحُ R10-169-01 (2027-01-01)
+
+- **FACT قبلَ الإصلاح:** `grep -rlE '429|RATE_LIMITED' services/{audit,identity,billing,support}/contracts` يُرجعُ 0 ملفّات.
+- **التغيير:** تُعلنُ العقودُ الأربعةُ `components.responses.RateLimited` مع `Retry-After`، ويُحيلُ إليها كلُّ مسار: 10 في audit، و9 في identity، و7 في billing، و8 في support. وأُضيفَ `RATE_LIMITED` إلى `errors.md` في identity وsupport، وأُعيدَ توليدُ `api-types.ts` لثلاثِ حزمِ عقود. الوثيقة: `docs/04-api/SERVICE_INGRESS_RATE_LIMIT.md`.
+- **اختبارُ العقد (لكلِّ خدمة):** قسمُ «عقدُ 429 (R10-169-01)» في `ingress-composition.test.ts`:
+  - كلُّ عمليّةٍ تُعلنُ 429.
+  - جسمُ 429 الحيُّ يطابقُ المفاتيحَ المطلوبةَ في العقد، و`Retry-After` عددٌ صحيحٌ موجب.
+- **PASSED:** 5/5 في audit وidentity وbilling وsupport.
+- **الطفرة:** بإعادةِ `contracts/` إلى حالِها قبلَ الإصلاح، تصيرُ النتيجةُ 3/5 في كلِّ خدمة، ويفشلُ الاختباران الجديدان.
+- **R10-169-02 (INFO):** لم يُعدَّلْ ملفُّ `baseline-sources/…-0f6c4872.txt`، لأنّه دليلٌ ملتزَمٌ كما هو (as-is)، وتعديلُه يكسرُ نسبتَه إلى التشغيل 52728912765. وأيُّ مصدرٍ جديدٍ يُلتزَمُ بعدَ نزعِ رموزِ ANSI.
+- **BLOCKED_BY_OWNER:** الرمزُ والقيم، وملفُّ القرار: `docs/governance/OWNER_DECISION_R13-01_SERVICE_RATE_LIMITED.md`.
