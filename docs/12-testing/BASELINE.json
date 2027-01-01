@@ -1,21 +1,21 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2026-12-31T01:44:32Z",
+  "generated_at": "2027-01-01T02:05:25Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "8f5c8c439ce3d1c9a16996251ad40addbdc3c455",
-    "branch": "sec/partners-boundary",
+    "commit": "9bbe6e259c067cce612b50bc0af82fab54c59776",
+    "branch": "gates/driver-bot-edge-wiring",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",
-    "tracked_files": 4072
+    "tracked_files": 4046
   },
   "env": {
-    "node": "v26.15.0",
+    "node": "v20.20.2",
     "pnpm": "9.15.9",
     "os": "Linux",
     "arch": "x86_64",
-    "python": "3.12.3"
+    "python": "3.14.8"
   },
   "lock": {
     "path": "pnpm-lock.yaml",
@@ -26,7 +26,7 @@
     "packages": 76,
     "packages_with_typecheck": 72,
     "packages_with_test": 76,
-    "test_files_tracked": 616,
+    "test_files_tracked": 617,
     "ci_jobs": 14,
     "ci_allow_failure": 0,
     "governance_checks": 29,
@@ -41,6 +41,6 @@
     "governance_suite_failed": 0,
     "verify_overall": "passed"
   },
-  "fingerprint": "sha256:285c92f099d1b1c0ef84d84e6a0be3ec8286cea4269321d6e196b4c5a9628549",
+  "fingerprint": "sha256:87ea74b897ced72e5cb5b436d38f88dda3a27e260ac0f3ba2978b157e849d0c1",
   "reference": "docs/12-testing/BASELINE_FORMAT.md"
 }
