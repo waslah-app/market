@@ -1,20 +1,33 @@
 # 2027-01-01 — CLM-0922 — حذفُ الشرطاتِ الأخيرةِ خطّيٌّ في كلِّ عميلِ HTTP (CodeQL js/polynomial-redos)
 - **Work Item(s):** M1-03 — والحالةُ لا تتغيّر.
-- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
-- **Owner:** @vvxuu (agent:perplexity)
 - **Branch:** sec/codeql-redos-trailing-slash
 - **النطاق (29 موضعًا في 28 ملفًّا):** bots/customer-bot · bots/driver-bot · packages/bot-runtime · packages/core-client · packages/customer-e2e · packages/golden-e2e · packages/incident-ops · packages/load-testing · packages/service-auth · packages/telegram-adapter · packages/tick-scheduler · services/customers · services/delivery · services/dispatch · services/drivers · services/geography · services/marketplace · services/matching · services/negotiations · services/search · packages/service-auth/src/trailing-slash.ts · scripts/checks/validate-no-quadratic-trailing-slash.sh · scripts/verify.sh · docs/00-rules/VERIFY_COMMAND.md · docs/12-testing/ · docs/16-progress/ · ROADMAP.md.
 - **السبب (FACT):** المرحلةُ C من توجيهِ الجولة 13 (R13-CQ-01): 22 إنذارَ `js/polynomial-redos` HIGH، كلُّها `baseUrl.replace(/\/+$/, "")`. تربيعيٌّ مقيس: 10k=72.8 · 80k=5070 مث. والمدخلُ إعدادٌ لا طلب، فالإصلاحُ تحصين.
-- **التغيير:**
   - `stripTrailingSlashes` نُقلت إلى `trailing-slash.ts` وصُدِّرت؛ و`token.ts` يستوردُها.
   - 23 ملفًّا يستوردُها، و5 حزمٍ بلا اعتمادٍ على `service-auth` فيها نسخةٌ محلّيّة.
   - حارسٌ في `scripts/verify.sh` بـ5 طفراتٍ و5 ضوابط.
 - **Evidence:** `docs/12-testing/2027-01-01-clm-0922-trailing-slash-linear-everywhere.md`. الحارسُ على main: 29 مخالفة (رمز 1)، وعلى الفرع: 0.
 - **Tests:** `tsc` نظيفٌ في 18 حزمةً من 20 (الاثنتان الباقيتان تفشلانِ على main نفسِه في ملفّاتِ اختبار). اختباراتُ الحزمِ العشرين ناجحة.
 - **Risk(s):** none — الدلالةُ مطابقةٌ للتعبيرِ القديم، مُثبَتةٌ باختبار.
-- **Deployment:** none.
 - **Next:** مراجعةُ Code Owner، ثمّ قراءةُ حالةِ الإنذاراتِ الـ22 بعدَ تحليلِ main.
 ---
+# 2027-01-01 — CLM-0921 — R13-176-F1: انتظارُ جاهزيّةِ تمرينِ الاستعادةِ عبرَ TCP
+- **Work Item(s):** M6-18B — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ops/r13-176-f1-restore-ready
+- **النطاق:** infra/compose/restore-drill.sh · scripts/local/stack-smoke.sh · docs/12-testing/2027-01-01-clm-0921-restore-drill-tcp-ready.md · docs/16-progress/ · ROADMAP.md · docs/12-testing/BASELINE.*
+- **السبب:** ملاحظةُ المراجعةِ R13-176-F1 (MEDIUM): `deploy-compose-smoke` متقطّع. فشلَ psql بـ`server closed the connection unexpectedly` بعدَ نجاحِ `pg_isready` على المقبس، أثناءَ إعادةِ تشغيلِ خادمِ التهيئةِ المؤقّت. وإن انقضت المحاولاتُ الستّون مضى السكربتُ بصمت.
+- **التغيير:**
+  - `pg_isready -h 127.0.0.1 -p 5432`: خادمُ التهيئةِ المؤقّتُ لا يستمعُ على TCP، فالنجاحُ يعني الخادمَ النهائيّ.
+  - انقضاءُ المهلةِ خروجٌ بـ1 ورسالةٍ صريحة. والمهلةُ `RESTORE_DRILL_READY_TRIES` (الافتراضيُّ 60) عددٌ صحيحٌ موجبٌ وإلّا رُفض.
+  - لا إعادةَ تشغيلٍ للوظيفةِ ولا `continue-on-error`.
+  - حالةٌ (11) في `stack-smoke.sh`: غلافُ docker يُفشِلُ `pg_isready` وحدَه، فيفشلُ التمرينُ برسالةِ المهلةِ ولا يبلغُ البصمة.
+- **Evidence:** `docs/12-testing/2027-01-01-clm-0921-restore-drill-tcp-ready.md`.
+- **Tests:** محاكاةُ docker محلّيًّا، 3 أوضاع × نسختان. وتشغيلُ الحزمةِ الحقيقيُّ في `deploy-compose-smoke` على CI.
+- **Risk(s):** none.
+- **Deployment:** none.
+- **Next:** خمسُ تشغيلاتٍ خضراءُ متتاليةٌ لـ`deploy-compose-smoke` على الرأس، ثمّ مراجعةُ Code Owner.
 # 2026-12-31 — CLM-0917 — حذفُ السجلّاتِ التاريخيّةِ لمنصّةِ الاستضافةِ القديمة (D-OWN-DEPLOY)
 - **Work Item(s):** M6-20 — Cancelled (لا تتغيّر).
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
