@@ -1,3 +1,20 @@
+# 2027-01-01 — CLM-0923 — سجلُّ فرزِ CodeQL وإصلاحُ #80 (check-roadmap بلا صدفة)
+- **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** sec/codeql-triage-register-20270101
+- **النطاق:** scripts/check-roadmap.mjs · scripts/checks/test-governance.sh · docs/governance/CODEQL_TRIAGE_2027-01-01.md · docs/governance/CODE_SCANNING.md · docs/16-progress/ · ROADMAP.md
+- **السبب (FACT):** المرحلةُ C من توجيهِ الجولة 13: حكمٌ موثَّقٌ لكلِّ إنذارٍ مفتوح، ويحلُّ السجلُّ محلَّ #131. `check-roadmap.mjs` يمرّرُ `BASE_SHA`/argv إلى `execSync` بسلسلة (CodeQL #80).
+- **التغيير:**
+  - `execFileSync("git", ["diff", "--name-only", from, to])` بدلَ الصدفة.
+  - ثلاثُ حالاتٍ في القسم [و0] من `test-governance.sh`: الحقنُ لا يُنفَّذ، وشيفرةٌ بلا ROADMAP تُرفَض، وشيفرةٌ معَه تمرّ.
+  - سجلُّ الفرز: 40 مفتوحًا — صحيح 26 (22 redos في #180، و#80 هنا، و#49 بنسخِ المحرّك، و#47 و#48 مفتوحان)، وإيجابيّ كاذب 13، واختبار 1.
+- **Evidence:** حالةُ الحقنِ على سكربتِ main: رمز 1 (العلامةُ أُنشئت). على الفرع: 0. الحالتانِ الأُخريان متطابقتانِ قبلَ وبعد.
+- **Tests:** `bash scripts/checks/verify-governance.sh` و`bash scripts/checks/test-governance.sh`.
+- **Risk(s):** #47 و#48 (HIGH) يبقيانِ مفتوحَين؛ الحسمُ للمالك (ربطُ المحدِّدِ أو قبولُ خطر).
+- **Deployment:** none.
+- **Next:** رفضُ الـ13 الكاذبةِ والاختباريّةِ الواحدةِ بتعليقٍ يحيلُ إلى السجلّ، وإغلاقُ #131 بالإحالة.
+---
 # 2026-12-31 — CLM-0917 — حذفُ السجلّاتِ التاريخيّةِ لمنصّةِ الاستضافةِ القديمة (D-OWN-DEPLOY)
 - **Work Item(s):** M6-20 — Cancelled (لا تتغيّر).
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.

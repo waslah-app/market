@@ -9,14 +9,19 @@
  * Usage: node scripts/check-roadmap.mjs [baseRef] [headRef]
  * In CI the refs come from the push event; locally it defaults to HEAD~1..HEAD.
  */
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 
 const base = process.argv[2] || process.env.BASE_SHA || "HEAD~1";
 const head = process.argv[3] || process.env.HEAD_SHA || "HEAD";
 
 function changedFiles(from, to) {
   try {
-    return execSync(`git diff --name-only ${from} ${to}`, { encoding: "utf8" })
+    // CodeQL js/indirect-command-line-injection (#80): the refs come from argv or
+    // the environment, so git gets them as arguments, never through a shell.
+    return execFileSync("git", ["diff", "--name-only", from, to], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    })
       .split("\n")
       .map((l) => l.trim())
       .filter(Boolean);

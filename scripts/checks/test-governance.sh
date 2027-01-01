@@ -3608,6 +3608,30 @@ printf '{ not json' > "$INV_T"
 t "تدويرُ الأسرارِ يرفضُ سجلّاً غيرَ JSON" fail bash scripts/checks/validate-secret-rotation.sh
 _inv_restore
 
+printf '\n\033[1m[و0] حارسُ الخارطةِ لا يمرّرُ مراجعَه إلى صدفة (CodeQL #80 · CLM-0923)\033[0m\n'
+# المرجعان يأتيان من argv أو من BASE_SHA/HEAD_SHA، فلو مرّا بصدفةٍ لنُفِّذَ ما بعدَ `;`.
+# على main (execSync بسلسلةٍ) تُنشأ العلامةُ فتفشلُ الحالةُ الأولى؛ وبعدَ الإصلاحِ لا تُنشأ.
+_roadmap_probe() { # _roadmap_probe <inject|code-only|code+roadmap>
+  local d; d="$(mktemp -d)"
+  (
+    cd "$d" || exit 90
+    git init -q -b main . && git -c user.email=t@t -c user.name=t commit -q --allow-empty -m base
+    mkdir -p services/x && echo 1 > services/x/a.ts
+    [[ "$1" == "code+roadmap" ]] && echo r > ROADMAP.md
+    git add -A && git -c user.email=t@t -c user.name=t commit -q -m change
+    case "$1" in
+      inject)
+        BASE_SHA='HEAD~1;touch PWNED_CLM0923' HEAD_SHA=HEAD node "$REPO_ROOT/scripts/check-roadmap.mjs" >/dev/null 2>&1
+        node "$REPO_ROOT/scripts/check-roadmap.mjs" 'HEAD~1;touch PWNED_CLM0923_ARGV' HEAD >/dev/null 2>&1
+        [[ ! -e PWNED_CLM0923 && ! -e PWNED_CLM0923_ARGV ]] ;;
+      *) node "$REPO_ROOT/scripts/check-roadmap.mjs" HEAD~1 HEAD ;;
+    esac
+  ); local rc=$?; rm -rf "$d"; return "$rc"
+}
+t "مرجعٌ فيه ;touch لا يُنفَّذُ (argv وBASE_SHA)" pass _roadmap_probe inject
+t "شيفرةٌ بلا ROADMAP.md تُرفَض" fail _roadmap_probe code-only
+t "شيفرةٌ معَ ROADMAP.md تمرّ" pass _roadmap_probe code+roadmap
+
 printf '\n\033[1m[و] المدخل الموحّد\033[0m\n'
 # حالةٌ موجبةٌ كاملة: فرعٌ محجوز، وتغييرٌ داخل النطاق، وإدخالٌ في السجلِّ
 # يحمل Work Item(s)، ولمسةٌ في اللوحة — يجب أن تمرَّ البوّابةُ كلُّها خضراء.
