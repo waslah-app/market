@@ -31,7 +31,18 @@ fi
 T0=$(date +%s.%N)
 "${DOCKER[@]}" run -d --name "$NAME" --network none -e POSTGRES_HOST_AUTH_METHOD=trust \
   -e POSTGRES_USER=wasla_admin -e POSTGRES_DB=wasla_market "${MOUNTS[@]}" "$PG_IMAGE" >/dev/null
-for _ in $(seq 1 60); do "${DOCKER[@]}" exec "$NAME" pg_isready -U wasla_admin -d wasla_market >/dev/null 2>&1 && break; sleep 1; done
+# الجاهزيّةُ عبرَ TCP لا المقبس (R13-176-F1 · CLM-0921): خادمُ التهيئةِ المؤقّتُ في صورةِ postgres يستمعُ
+# على المقبسِ وحدَه ثمّ يُوقَفُ ويُعادُ تشغيلُه، فنجاحُ pg_isready على المقبسِ قد يسبقُ نافذةَ إعادةِ التشغيل.
+# والخادمُ النهائيُّ وحدَه يستمعُ على 127.0.0.1 (الحلقةُ المحلّيّةُ قائمةٌ مع --network none).
+# وانقضاءُ المهلةِ فشلٌ صريح، لا استمرارٌ صامت.
+TRIES="${RESTORE_DRILL_READY_TRIES:-60}"
+[[ "$TRIES" =~ ^[1-9][0-9]*$ ]] || { echo "restore-drill: RESTORE_DRILL_READY_TRIES عددٌ صحيحٌ موجب" >&2; exit 1; }
+ready=0
+for _ in $(seq 1 "$TRIES"); do
+  if "${DOCKER[@]}" exec "$NAME" pg_isready -h 127.0.0.1 -p 5432 -U wasla_admin -d wasla_market >/dev/null 2>&1; then ready=1; break; fi
+  sleep 1
+done
+((ready == 1)) || { echo "restore-drill: ✗ PostgreSQL لم يصبح جاهزاً عبر TCP خلال ${TRIES} محاولة" >&2; exit 1; }
 # الأدوارُ عامّةٌ على العنقودِ فلا يحملُها pg_dump: تُنشَأُ بلا دخولٍ كي تنطبقَ GRANT كما في المصدر.
 "${DOCKER[@]}" exec -i "$NAME" psql -v ON_ERROR_STOP=1 -U wasla_admin -d wasla_market -q \
   -c "CREATE ROLE wasla_migrator NOLOGIN; CREATE ROLE wasla_runtime NOLOGIN;"
