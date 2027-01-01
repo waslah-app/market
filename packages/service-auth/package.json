@@ -20,6 +20,21 @@
       "wasla-runtime": "./dist/replay-store.js",
       "import": "./src/replay-store.ts"
     },
+    "./keyed-rate-limit": {
+      "types": "./src/keyed-rate-limit.ts",
+      "wasla-runtime": "./dist/keyed-rate-limit.js",
+      "import": "./src/keyed-rate-limit.ts"
+    },
+    "./ingress-rate-limit": {
+      "types": "./src/ingress-rate-limit.ts",
+      "wasla-runtime": "./dist/ingress-rate-limit.js",
+      "import": "./src/ingress-rate-limit.ts"
+    },
+    "./route-rate-limit": {
+      "types": "./src/route-rate-limit.ts",
+      "wasla-runtime": "./dist/route-rate-limit.js",
+      "import": "./src/route-rate-limit.ts"
+    },
     "./user-assertion": {
       "types": "./src/user-assertion.ts",
       "wasla-runtime": "./dist/user-assertion.js",

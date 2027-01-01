@@ -1,3 +1,21 @@
+# 2027-01-01 — CLM-0926 — CodeQL #47/#48: محدِّدُ معدّلٍ مشتركٌ في service-auth
+- **Work Item(s):** M1-03 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** sec/codeql-47-48-shared-rate-limiter (مستقلٌّ عن market#169، وهو محجوزٌ ولم يُمَسّ)
+- **النطاق:** packages/service-auth (`keyed-rate-limit` · `ingress-rate-limit` · `route-rate-limit` · `fastify.ts`) · packages/channel-edge/src/rate-limit.ts · packages/contracts/negotiation · services/negotiations/src/http · services/negotiations/contracts · docs/16-progress/ · ROADMAP.md
+- **السبب (FACT):** إنذارا `js/missing-rate-limiting` (HIGH): #47 خطّافُ الهويّةِ في `packages/service-auth/src/fastify.ts` يُجري تحقُّقَ HMAC بلا حدّ، و#48 مسارُ `POST /negotiations/:threadId/messages` يكتبُ بلا حدّ. الجذرُ المشترك: لا محدِّدَ في `@wasla/service-auth`، والمحدِّدُ الوحيدُ كانَ في `channel-edge` لحدِّ القناةِ فقط.
+- **التغيير:**
+  - `KeyedRateLimiter` انتقلَ إلى `@wasla/service-auth/keyed-rate-limit` (مطابقٌ لنسخةِ #169)، و`channel-edge` يعيدُ تصديرَه.
+  - `ingressRateLimit` اختياريٌّ في `registerServiceIdentityOnFastify`: دلوُ النظيرِ قبلَ التحقّق ودلوُ `serviceName` بعدَه. المفتاحُ موجودٌ بلا قيمة ⇒ الإقلاعُ يسقط. غيابُه لا يغيّرُ شيئًا.
+  - `registerServiceRouteRateLimit`: حدٌّ لكلِّ مسارٍ يعلنُ `config.rateLimit`، بعدَ الهويّةِ وقبلَ المعالج. فئةٌ بلا دلو ⇒ الإقلاعُ يسقط.
+  - negotiations تركّبُ الاثنين؛ والعقدُ يعلنُ `429` و`NEGOTIATION_RATE_LIMITED` و`Retry-After`.
+- **Evidence:** `docs/12-testing/2027-01-01-clm-0926-codeql-47-48-shared-rate-limiter.md`.
+- **Tests:** service-auth 241/241 · negotiations 277/277 · contracts/negotiation 71/71 · channel-edge 42/42 · `tsc --noEmit` نظيفٌ في الأربع.
+- **Risk(s):** نموذجُ CodeQL لا يعرفُ إلا مكتباتٍ بعينِها و`config.rateLimit` على مسارات Fastify؛ فقد يبقى #47 مفتوحًا بعدَ الدمج (INFERENCE). لا Dismiss؛ يُرفعُ للمالك بدليلِ الربط (D-R13-02).
+- **Deployment:** none.
+- **Next:** مراجعةُ Code Owner، ثمّ قراءةُ حالةِ #47/#48 بعدَ تحليلِ main.
+---
 # 2027-01-01 — CLM-0923 — سجلُّ فرزِ CodeQL وإصلاحُ #80 (check-roadmap بلا صدفة)
 - **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
