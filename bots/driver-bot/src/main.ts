@@ -12,6 +12,10 @@
 
 import { runBotApp } from "@wasla/bot-runtime";
 
-import { BOT, buildApp } from "./server.js";
+import { BOT } from "./server.js";
+import { buildAppWithEdge } from "./edge.js";
 
-void runBotApp(BOT, () => buildApp());
+// CLM-0901 (D6 كبوتِ العميل): المدخلُ يبني عبرَ `buildAppWithEdge`، وهي تبني فوقَ `buildApp`
+// (جذرُ النطاق). بلا WASLA_EDGE_ENABLED تُعيدُ جذرَ النطاقِ نفسَهُ بلا مساراتِ حدّ؛ ومُمكَّنةً
+// تُسجِّلُ مساراتِ الجلسةِ خلفَ المحدِّدَينِ الإلزاميَّين. الدليلُ edge-composition.test.ts.
+void runBotApp(BOT, buildAppWithEdge);
