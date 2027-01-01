@@ -7,7 +7,7 @@
   "services": [
     {
       "service": "wasla-admin-app",
-      "id": "srv-db3mvrm0tbcc7386gog0",
+      "id": "srv-redacted",
       "live_before": "811341deb66ed36f7d9da79d36da4173e2fbd989",
       "inputs_from": "static_site --filter @wasla/admin-portal",
       "inputs": [
@@ -96,7 +96,7 @@
     },
     {
       "service": "wasla-alertmanager",
-      "id": "srv-db3s2nui0phs73bc45cg",
+      "id": "srv-redacted",
       "live_before": "811341deb66ed36f7d9da79d36da4173e2fbd989",
       "inputs_from": "image context infra/observability",
       "inputs": [
@@ -108,7 +108,7 @@
     },
     {
       "service": "wasla-audit",
-      "id": "srv-db3mvbnavr4c73aevsug",
+      "id": "srv-redacted",
       "live_before": "811341deb66ed36f7d9da79d36da4173e2fbd989",
       "inputs_from": "image WASLA_SERVICE=@wasla/audit-service",
       "inputs": [
@@ -207,7 +207,7 @@
     },
     {
       "service": "wasla-customer-app",
-      "id": "srv-db3mvn7lk1mc73c6jmv0",
+      "id": "srv-redacted",
       "live_before": "811341deb66ed36f7d9da79d36da4173e2fbd989",
       "inputs_from": "static_site --filter @wasla/customer-mini-app",
       "inputs": [
@@ -304,7 +304,7 @@
     },
     {
       "service": "wasla-customer-bot",
-      "id": "srv-db3n08gm7kps73fb8950",
+      "id": "srv-redacted",
       "live_before": "811341deb66ed36f7d9da79d36da4173e2fbd989",
       "inputs_from": "image WASLA_SERVICE=@wasla/customer-bot",
       "inputs": [
@@ -413,7 +413,7 @@
     },
     {
       "service": "wasla-customers",
-      "id": "srv-db3mvgmi0phs73ar0ed0",
+      "id": "srv-redacted",
       "live_before": "811341deb66ed36f7d9da79d36da4173e2fbd989",
       "inputs_from": "image WASLA_SERVICE=@wasla/customers-service",
       "inputs": [
@@ -514,7 +514,7 @@
     },
     {
       "service": "wasla-delivery",
-      "id": "srv-db3mvfjtqb8s73eld440",
+      "id": "srv-redacted",
       "live_before": "811341deb66ed36f7d9da79d36da4173e2fbd989",
       "inputs_from": "image WASLA_SERVICE=@wasla/delivery-service",
       "inputs": [
@@ -616,7 +616,7 @@
     },
     {
       "service": "wasla-dispatch",
-      "id": "srv-db3mvhugekts73fegn1g",
+      "id": "srv-redacted",
       "live_before": "811341deb66ed36f7d9da79d36da4173e2fbd989",
       "inputs_from": "image WASLA_SERVICE=@wasla/dispatch-service",
       "inputs": [
@@ -720,7 +720,7 @@
     },
     {
       "service": "wasla-driver-app",
-      "id": "srv-db3mvpegekts73fehb80",
+      "id": "srv-redacted",
       "live_before": "811341deb66ed36f7d9da79d36da4173e2fbd989",
       "inputs_from": "static_site --filter @wasla/driver-mini-app",
       "inputs": [
@@ -809,7 +809,7 @@
     },
     {
       "service": "wasla-driver-bot",
-      "id": "srv-db3nfr7avr4c73agq9s0",
+      "id": "srv-redacted",
       "live_before": "811341deb66ed36f7d9da79d36da4173e2fbd989",
       "inputs_from": "image WASLA_SERVICE=@wasla/driver-bot",
       "inputs": [
@@ -918,7 +918,7 @@
     },
     {
       "service": "wasla-drivers",
-      "id": "srv-db3mv8e0tbcc7386ejrg",
+      "id": "srv-redacted",
       "live_before": "811341deb66ed36f7d9da79d36da4173e2fbd989",
       "inputs_from": "image WASLA_SERVICE=@wasla/drivers-service",
       "inputs": [
@@ -1019,7 +1019,7 @@
     },
     {
       "service": "wasla-geography",
-      "id": "srv-db3mvdjncjis73b2er2g",
+      "id": "srv-redacted",
       "live_before": "811341deb66ed36f7d9da79d36da4173e2fbd989",
       "inputs_from": "image WASLA_SERVICE=@wasla/geography-service",
       "inputs": [
@@ -1122,7 +1122,7 @@
     },
     {
       "service": "wasla-identity",
-      "id": "srv-db3mv6aj9qps738aege0",
+      "id": "srv-redacted",
       "live_before": "811341deb66ed36f7d9da79d36da4173e2fbd989",
       "inputs_from": "image WASLA_SERVICE=@wasla/identity-service",
       "inputs": [
@@ -1223,7 +1223,7 @@
     },
     {
       "service": "wasla-marketplace",
-      "id": "srv-db3mvcnlk1mc73c6if70",
+      "id": "srv-redacted",
       "live_before": "811341deb66ed36f7d9da79d36da4173e2fbd989",
       "inputs_from": "image WASLA_SERVICE=@wasla/marketplace-service",
       "inputs": [
@@ -1323,7 +1323,7 @@
     },
     {
       "service": "wasla-matching",
-      "id": "srv-db3mvenavr4c73af07o0",
+      "id": "srv-redacted",
       "live_before": "811341deb66ed36f7d9da79d36da4173e2fbd989",
       "inputs_from": "image WASLA_SERVICE=@wasla/matching-service",
       "inputs": [
@@ -1424,7 +1424,7 @@
     },
     {
       "service": "wasla-negotiations",
-      "id": "srv-db3mv9mi0phs73aqvfo0",
+      "id": "srv-redacted",
       "live_before": "811341deb66ed36f7d9da79d36da4173e2fbd989",
       "inputs_from": "image WASLA_SERVICE=@wasla/negotiations-service",
       "inputs": [
@@ -1525,7 +1525,7 @@
     },
     {
       "service": "wasla-observability",
-      "id": "srv-db3mucij9qps738abipg",
+      "id": "srv-redacted",
       "live_before": "811341deb66ed36f7d9da79d36da4173e2fbd989",
       "inputs_from": "image WASLA_SERVICE=@wasla/observability-collector",
       "inputs": [
@@ -1620,7 +1620,7 @@
     },
     {
       "service": "wasla-orders",
-      "id": "srv-db3mv749v7es73dn9gn0",
+      "id": "srv-redacted",
       "live_before": "811341deb66ed36f7d9da79d36da4173e2fbd989",
       "inputs_from": "image WASLA_SERVICE=@wasla/orders-service",
       "inputs": [
@@ -1721,7 +1721,7 @@
     },
     {
       "service": "wasla-otel-collector",
-      "id": "srv-db3mv5om7kps73fb4390",
+      "id": "srv-redacted",
       "live_before": "811341deb66ed36f7d9da79d36da4173e2fbd989",
       "inputs_from": "image context infra/observability",
       "inputs": [
@@ -1733,7 +1733,7 @@
     },
     {
       "service": "wasla-partner-bot",
-      "id": "srv-db3nftbtqb8s73en7o20",
+      "id": "srv-redacted",
       "live_before": "811341deb66ed36f7d9da79d36da4173e2fbd989",
       "inputs_from": "image WASLA_SERVICE=@wasla/partner-bot",
       "inputs": [
@@ -1837,7 +1837,7 @@
     },
     {
       "service": "wasla-prometheus",
-      "id": "srv-db3s2mui0phs73bc42sg",
+      "id": "srv-redacted",
       "live_before": "811341deb66ed36f7d9da79d36da4173e2fbd989",
       "inputs_from": "image context infra/observability",
       "inputs": [
@@ -1849,7 +1849,7 @@
     },
     {
       "service": "wasla-reputation",
-      "id": "srv-db3mv8u0tbcc7386emug",
+      "id": "srv-redacted",
       "live_before": "811341deb66ed36f7d9da79d36da4173e2fbd989",
       "inputs_from": "image WASLA_SERVICE=@wasla/reputation-service",
       "inputs": [
@@ -1949,7 +1949,7 @@
     },
     {
       "service": "wasla-search",
-      "id": "srv-db3mv7jncjis73b2e0ng",
+      "id": "srv-redacted",
       "live_before": "811341deb66ed36f7d9da79d36da4173e2fbd989",
       "inputs_from": "image WASLA_SERVICE=@wasla/search-service",
       "inputs": [
@@ -2051,7 +2051,7 @@
     },
     {
       "service": "wasla-subscriptions",
-      "id": "srv-db3mvagm7kps73fb4ivg",
+      "id": "srv-redacted",
       "live_before": "811341deb66ed36f7d9da79d36da4173e2fbd989",
       "inputs_from": "image WASLA_SERVICE=@wasla/subscriptions-service",
       "inputs": [

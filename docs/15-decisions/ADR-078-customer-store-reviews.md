@@ -54,7 +54,7 @@ Added after the fact; the text above is unchanged as the record of what was deci
 ### A1 — Open decision 1 is resolved: 72 h
 
 - The value is **72**. *Superseded in part by Amendment CLM-0765 (PR #60), once merged; until #60 merges, the code default on `main` stays `null`:* the first draft of this amendment kept the code default `null` and carried `72` only as the `.env.example` value; CLM-0765 instead makes `72` the code default (`CUSTOMER_REVIEW_REVISION_WINDOW_HOURS_DEFAULT`), keeps it centrally configurable, and fails closed on a malformed value. That draft's `env-registry.json` / `.env.example` / `registry.test.ts` changes were withdrawn from this PR so the two do not contradict each other; CLM-0765 is authoritative on the default.
-- **Not done here, on purpose:** no production or Render value is set. Market's Render workspace is frozen (directive §4.6; `infra/render/deploy-target.json` `mode: frozen`); setting it there is an owner step. `infra/environments/*/environment.json` hold environment facts, not runtime variables, so there is no non-production manifest in this repository that carries runtime values.
+- **Not done here, on purpose:** no production or LegacyHost value is set. Market's LegacyHost workspace is frozen (directive §4.6; `infra/legacy-host/deploy-target.json` `mode: frozen`); setting it there is an owner step. `infra/environments/*/environment.json` hold environment facts, not runtime variables, so there is no non-production manifest in this repository that carries runtime values.
 
 ### A2 — Gap against §4.2: no verified-transaction requirement (was open decision 3)
 

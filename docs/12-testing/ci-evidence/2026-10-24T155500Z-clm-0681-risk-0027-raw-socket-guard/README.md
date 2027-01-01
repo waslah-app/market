@@ -47,4 +47,4 @@ grep -rlE "from ['\"](node:)?(net|tls|dgram)['\"]|require\(['\"](node:)?(net|tls
 
 ## 5. الحكمُ
 
-RISK-0027 يبقى `open` — الإغلاقُ قرارُ المالكِ. الحواجزُ كما هي: **NO-GO** · Render مُجمَّدٌ · `production_open=false`.
+RISK-0027 يبقى `open` — الإغلاقُ قرارُ المالكِ. الحواجزُ كما هي: **NO-GO** · LegacyHost مُجمَّدٌ · `production_open=false`.

@@ -18,7 +18,7 @@
 |---|---|---|
 | `db-backup.yml`، آخرُ 30 تشغيلًا مجدولًا | كلُّها success، واستعادةٌ ومقارنةٌ داخلَ كلِّ تشغيلٍ (مثالُ [40084364629](https://github.com/skyosv10-art/wasla/actions/runs/40084364629): 120/120) | على مُشغِّلٍ محلّيٍّ. RPO 14 يومًا: وسيطٌ 5.72 س، وأسوأُ 12.47 س |
 | CLM-0436 · [37028089688](https://github.com/skyosv10-art/wasla/actions/runs/37028089688) (2026-10-02) | استعادةُ نسخةِ الإنتاجِ إلى `pvyuhjadrygqqdoczmnd`: 120/120، و38/38 صفّاً، وRTO بياناتٍ 471.1 ث | `public` وحدَه. auth/storage/vault لم تُمارَس (0 بياناتٍ في المصدر) |
-| CLM-0450 · [37122144763](https://github.com/skyosv10-art/wasla/actions/runs/37122144763) (2026-10-03) | RTO كاملٌ 541.7 ث | «ليسَ RTO الإنتاجِ المعتمَدَ». لم يُعَد منذئذٍ، وRender مجمَّدٌ |
+| CLM-0450 · [37122144763](https://github.com/skyosv10-art/wasla/actions/runs/37122144763) (2026-10-03) | RTO كاملٌ 541.7 ث | «ليسَ RTO الإنتاجِ المعتمَدَ». لم يُعَد منذئذٍ، وLegacy مجمَّدٌ |
 
 ## تصحيحٌ مُعلَنٌ
 
@@ -38,4 +38,4 @@
 
 ## ما لم يتغيّر
 
-ADR-066 · حالةُ RISK-0055 · لا DR حيٌّ · لا إنفاقَ · لا نشرَ · Render مجمَّدٌ · `production_open=false` · M6-18B Blocked · NO-GO.
+ADR-066 · حالةُ RISK-0055 · لا DR حيٌّ · لا إنفاقَ · لا نشرَ · LegacyHost مجمَّدٌ · `production_open=false` · M6-18B Blocked · NO-GO.

@@ -2,17 +2,17 @@
 
 ## Scope
 
-Staged deploy/rollback drill on Render staging for all 16 WASLA services.
+Staged deploy/rollback drill on LegacyHost staging for all 16 WASLA services.
 
 ## Root Cause Analysis
 
-All 16 Render services had `update_failed` status. Investigation revealed the Docker
+All 16 LegacyHost services had `update_failed` status. Investigation revealed the Docker
 **build** succeeds (~15s), but the **runtime startup** fails (~20s) for two reasons:
 
 ### 1. DATABASE_URL — DNS Resolution Failure
 
 The Supabase **direct URL** (`db.snlpxywskyqrjattbpgn.supabase.co`) does not resolve
-DNS from Render's network. The **pooler URL** (`aws-0-ap-northeast-2.pooler.supabase.com`)
+DNS from LegacyHost's network. The **pooler URL** (`aws-0-ap-northeast-2.pooler.supabase.com`)
 resolves correctly and connects (PostgreSQL 17.6 verified).
 
 ### 2. WASLA_SERVICE_AUTH_KEYS — Missing Environment Variable
@@ -20,7 +20,7 @@ resolves correctly and connects (PostgreSQL 17.6 verified).
 Every service (except the 3 bots) calls `keyRegistryFromEnv(process.env)` at startup.
 This function throws `ServiceAuthKeyError` if `WASLA_SERVICE_AUTH_KEYS` is missing or
 empty — by design (fail-fast on missing auth keys, per ADR-022). The variable was
-completely absent from all 16 Render services.
+completely absent from all 16 LegacyHost services.
 
 ## Fix Applied
 
@@ -33,11 +33,11 @@ completely absent from all 16 Render services.
 3. **Added Terraform variables** `wasla_service_auth_keys` and
    `wasla_service_auth_active_kid` (sensitive, passed via `TF_VAR_*`).
 
-### Render API Direct Update
+### LegacyHost API Direct Update
 
-Terraform apply failed for 5 services due to a Render provider bug
+Terraform apply failed for 5 services due to a LegacyHost provider bug
 (`maintenance_mode can only be configured for non-free tier services`). The env vars
-were updated directly via Render REST API instead (GET → modify → PUT full set).
+were updated directly via LegacyHost REST API instead (GET → modify → PUT full set).
 
 - DATABASE_URL → Supabase pooler URL
 - NODE_ENV → `staging`
@@ -69,7 +69,7 @@ were updated directly via Render REST API instead (GET → modify → PUT full s
 Telegram bot tokens. The bots also required `DATABASE_URL` (pooler) for the
 service-auth token replay store, which was added to all 3 bot services.
 
-Bot env vars set via Render API:
+Bot env vars set via LegacyHost API:
 - `CUSTOMER_BOT_TOKEN` / `DRIVER_BOT_TOKEN` / `PARTNER_BOT_TOKEN` (owner-provided)
 - `CUSTOMER_BOT_WEBHOOK_SECRET` / `DRIVER_BOT_WEBHOOK_SECRET` / `PARTNER_BOT_WEBHOOK_SECRET`
   (48-char hex secrets generated via `openssl rand -hex 24`)

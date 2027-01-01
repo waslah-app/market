@@ -91,7 +91,7 @@ Source: `packages/authz-policy/src/bindings.ts` and `packages/authz-policy/src/_
 
 ## 4. Audit Log Integrity
 
-The `wasla-audit` service is deployed on Render staging. The audit events table (`audit_events`) is accessible via `POST/GET /audit/events` with service identity enforcement. The service identity baseline (TOKEN_BOUND=44, TENANT_BOUND=8) confirms that service-to-service calls are signed and scoped.
+The `wasla-audit` service is deployed on LegacyHost staging. The audit events table (`audit_events`) is accessible via `POST/GET /audit/events` with service identity enforcement. The service identity baseline (TOKEN_BOUND=44, TENANT_BOUND=8) confirms that service-to-service calls are signed and scoped.
 
 ## 5. What is NOT claimed
 

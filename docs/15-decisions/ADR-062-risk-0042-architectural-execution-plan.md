@@ -7,7 +7,7 @@
 | **عنصر العمل** | `M0-49` (RISK-0042) |
 | **القرار يُلزِم** | لا أحد بعد — هذه خريطة لا implementation. أي تنفيذ يحتاج claim مستقل وقرار Program Owner |
 | **يبني على** | [ADR-060](ADR-060-end-user-assertion-propagation.md) (تأكيد المستخدم) · [ADR-028](ADR-028-token-bound-owner-binding.md) · [ADR-029](ADR-029-tenant-membership-binding.md) · [ADR-031](ADR-031-product-lifecycle-actor-binding.md) |
-| **لا يغيّر** | Production · Render · migrations · cutover · أي وضع enforce/observe جديد. RISK-0042 يبقى `open` |
+| **لا يغيّر** | Production · LegacyHost · migrations · cutover · أي وضع enforce/observe جديد. RISK-0042 يبقى `open` |
 
 ---
 
@@ -120,7 +120,7 @@
 |---|---|---|
 | ADR-060 P1 (identity يُصدِر `wua1`) | **Accepted** (CLM-0440) | لا شيء — الأساس جاهز |
 | ADR-060 P2 (تأكيد على المسارات) | **مُنفَّذ** على negotiations, matching, marketplace, dispatch, identity, orders | تطبيق النمط نفسه على الفجوات الـ19 |
-| تفعيل `WASLA_USER_ASSERTION_MODE` على Render | **`off`** في الإنتاج | قرار Program Owner منفصل (P3) — خارج نطاق هذه الخريطة |
+| تفعيل `WASLA_USER_ASSERTION_MODE` على LegacyHost | **`off`** في الإنتاج | قرار Program Owner منفصل (P3) — خارج نطاق هذه الخريطة |
 | تدفّق customer-bot → delivery/geography/support/subscriptions | **غير موجود** | بناء مسار البوت إلى هذه الخدمات (A/B/C/D) |
 | تدفّق partner-bot → delivery/billing | **غير موجود** | بناء مسار partner-bot إلى هذه الخدمات (B) |
 | تدفّق driver-bot → geography | **غير موجود** | بناء مسار driver-bot إلى geography |
@@ -166,7 +166,7 @@
    - **accepted**: قُبلت كقرار تصميم (مسار نظامي بلا مُنتَفِع) مع سبب مكتوب
    - **deferred**: أُجِّلت بقرار Program Owner مع مهلة مراجعة في RISK_REGISTER.md
    - **not applicable**: لا تنطبق (مثل billing الكامنة إن لم يُعرَض للمتجر)
-2. `WASLA_USER_ASSERTION_MODE` = `enforce` على Render لكل خدمة فيها مسار `asserted` (P3)
+2. `WASLA_USER_ASSERTION_MODE` = `enforce` على LegacyHost لكل خدمة فيها مسار `asserted` (P3)
 3. اختبار هجوم حي: بوت مخترق لا يستطيع الوصول إلى موارد مستخدم آخر
 4. مراجعة Security Owner وتأكيد عدم وجود مسار هجوم جديد
 5. تحديث `RISK_REGISTER.md`: RISK-0042 → `closed` أو `accepted` بقرار مالك

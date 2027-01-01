@@ -7,7 +7,7 @@
 | **عنصر العمل** | `M0-49` (RISK-0042) · **الحجز:** `CLM-0439` |
 | **القرار يُلزِم** | `services/identity` (المُصدِر الوحيد) · `packages/service-auth` (التحقق) · `bots/customer-bot` · `bots/driver-bot` · `services/drivers` (المُمرِّرون) · `services/negotiations` · `services/matching` · `services/marketplace` (المُستقبِلون) |
 | **يبني على** | [ADR-001](ADR-001-identity-decoupled-from-telegram.md) · [ADR-019](ADR-019-human-session-lifecycle-and-init-data-verification.md) · [ADR-020](ADR-020-service-to-service-identity.md) · [ADR-022](ADR-022-service-auth-key-rotation.md) · [ADR-028](ADR-028-token-bound-owner-binding.md) · [ADR-029](ADR-029-tenant-membership-binding.md) · [ADR-036](ADR-036-request-binding-includes-query.md) |
-| **لا يغيّر** | ADR-052 · ADR-058 · ADR-059 · Production · Render · migrations · cutover |
+| **لا يغيّر** | ADR-052 · ADR-058 · ADR-059 · Production · LegacyHost · migrations · cutover |
 
 تم اتخاذ القرار بموجب التفويض الكتابي بتاريخ 2026-09-30 — "MASTER REPAIR & MERGE"
 
@@ -133,8 +133,8 @@ dispatch / delivery / tick-scheduler ──(wsvc3 بلا obo، صلاحية نظ
    - الاختبارات (§3) تعمل في الوضعين `observe` و`enforce` داخل CI وحزم e2e.
    - **الافتراضي يبقى `off` في الإنتاج.**
 3. **P3 · التفعيل في الإنتاج:**
-   - ضبط `WASLA_USER_ASSERTION_MODE` على Render، `observe` ثم `enforce`، خدمة بعد خدمة.
-   - هذا تغيير على Production/Render، **خارج هذه المرحلة**، ويحتاج قرارًا مكتوبًا من المالك بعد اكتمال P1 وP2 للخدمة المعنية.
+   - ضبط `WASLA_USER_ASSERTION_MODE` على LegacyHost، `observe` ثم `enforce`، خدمة بعد خدمة.
+   - هذا تغيير على Production/LegacyHost، **خارج هذه المرحلة**، ويحتاج قرارًا مكتوبًا من المالك بعد اكتمال P1 وP2 للخدمة المعنية.
 
 الانتقال لا يمسّ قاعدة البيانات، فلا migrations ولا cutover.
 
@@ -206,7 +206,7 @@ dispatch / delivery / tick-scheduler ──(wsvc3 بلا obo، صلاحية نظ
 
 **ما لم يُنفَّذ ويبقى مكتوبًا:**
 - حد المعدّل لكل بوت (§2.5) لم يُنفَّذ، وهو دين مقروء.
-- لا مفتاح مضبوط على Render، ولا `observe` ولا `enforce`. هذا P3، ويحتاج قرارًا مكتوبًا من المالك.
+- لا مفتاح مضبوط على LegacyHost، ولا `observe` ولا `enforce`. هذا P3، ويحتاج قرارًا مكتوبًا من المالك.
 - العملية الجديدة `POST /identity/assertions` صُنّفت في مصفوفة الربط `none` عند ولادتها، فبقي غير المصنَّف 47. وجرد العمليات المفروضة صار 158 والصلاحيات 125.
 
 **الحالات بلا تغيير:** RISK-0042 `open` · RISK-0059 `open` · RISK-0058 `mitigating` · RISK-0055 `mitigating` · M6-18B `Blocked`.

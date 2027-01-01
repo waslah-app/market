@@ -10,7 +10,7 @@ $ curl -X POST … -H "X-Telegram-Bot-Api-Secret-Token: <wrong 32-char value>"
 $ curl http://127.0.0.1:18083/health
 {"status":"ok","channel":"telegram"}  → HTTP 200
 $ python3 scripts/test-env/t2_local.py register https://example.trycloudflare.com /tmp/t2dry
-register: REFUSED — T2 is not approved: infra/render/deploy-target.json test_plan_items.T2.approved/approval (owner decision) — nothing sent to Telegram
+register: REFUSED — T2 is not approved: infra/legacy-host/deploy-target.json test_plan_items.T2.approved/approval (owner decision) — nothing sent to Telegram
   → rc=1
 # bot log (first lines; no secrets are logged by the bot):
 {"level":30,"time":1792403299247,"pid":26712,"hostname":"space-sandbox","event":"user_assertion_config","audience":"channel","mode":"off","kids":[],"msg":"user assertion receiver config"}

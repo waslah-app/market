@@ -6,7 +6,7 @@
 - **Branch:** `ops/risk-0056-readiness-report` · **Date:** 2026-09-30
 - **Production project ref:** `snlpxywskyqrjattbpgn` (only identifier; no URL, user, or password printed)
 - **Commit measured:** `bc5de79` (tip of `main` at the time of this report)
-- **Nothing was applied to production.** No migration, no DDL, no DML, no extension, no Render change, no secret, no `schema.sql` change. PR #549 not merged. governance-guard not bypassed.
+- **Nothing was applied to production.** No migration, no DDL, no DML, no extension, no LegacyHost change, no secret, no `schema.sql` change. PR #549 not merged. governance-guard not bypassed.
 
 ---
 
@@ -158,7 +158,7 @@ If the preflight shows unexpected changes (e.g. new tables, altered columns, new
 
 ### 3.1 HTTP smoke tests
 
-After the migration is applied, the following HTTP smoke tests are executed against the **production** Render services:
+After the migration is applied, the following HTTP smoke tests are executed against the **production** LegacyHost services:
 
 | Test | Endpoint | Method | PASS | STOP |
 |---|---|---|---|---|
@@ -176,11 +176,11 @@ After the migration is applied, the following HTTP smoke tests are executed agai
 3. `SELECT 'abc' % 'abd';` — must return `true` (proves the `%` operator resolves via `search_path`).
 4. Search service `/health` — must return `status: "ok"`.
 
-### 3.3 14 services without assuming Render deployment
+### 3.3 14 services without assuming LegacyHost deployment
 
 The 14 migrated services are: audit, customers, delivery, dispatch, drivers, geography, identity, marketplace, matching, negotiations, orders, reputation, search, subscriptions.
 
-Render deploys 16 application services + 3 bots + 1 observability = 20 total. The 14 migrated services are all deployed. `billing`, `partners`, and `support` are **not deployed** on Render and are excluded from the smoke tests.
+LegacyHost deploys 16 application services + 3 bots + 1 observability = 20 total. The 14 migrated services are all deployed. `billing`, `partners`, and `support` are **not deployed** on LegacyHost and are excluded from the smoke tests.
 
 **PASS criteria:** All 14 deployed services return `/health` = `ok` (not `degraded`, not `schema_missing`); `delivery/ready` = 200 with `database: ok`; the tagged write/read-back/cleanup succeeds for at least one service per service category (orders, marketplace, search); `pg_trgm` is installed and the `%` operator works.
 
@@ -246,8 +246,8 @@ These are atomic with the schema. If the schema commits, the seeds are committed
 
 - The schema is applied (tables, indexes, functions, triggers exist), but one or more services' `/health` or domain routes do not respond correctly.
 - **Do not drop tables.** Investigate the root cause:
-  - Is the service running the latest commit? (check `render-sync.py` output)
-  - Is `DATABASE_URL` correct on Render?
+  - Is the service running the latest commit? (check `legacy-sync.py` output)
+  - Is `DATABASE_URL` correct on LegacyHost?
   - Are the service's runtime queries compatible with the applied schema?
 - If the issue is a code defect, fix the code, deploy, and re-run smoke tests.
 - If the issue is a schema mismatch (e.g. a column was renamed), fix the `schema.sql` and re-apply.
@@ -344,7 +344,7 @@ The following are **explicitly out of scope** for this readiness report and for 
 
 - **No change to `schema.sql`** — the `pg_trgm` statement stays as `CREATE EXTENSION IF NOT EXISTS pg_trgm` (no `SCHEMA` clause). CLM-0412 proved this works on production.
 - **No manual DDL or `CREATE EXTENSION`** — the migration is applied solely via `pnpm --filter @wasla/<svc>-service db:migrate`.
-- **No Render changes** — no service redeploys, no environment variable changes, no Terraform changes.
+- **No LegacyHost changes** — no service redeploys, no environment variable changes, no Terraform changes.
 - **No production settings changes** — no Supabase dashboard changes, no role changes, no RLS policy changes.
 - **No migration execution** — this report is preparation only.
 - **No smoke tests on production** — smoke tests are defined but not executed.
@@ -416,10 +416,10 @@ Based on the TEST DB proof (CLM-0410, run [36652155317](https://github.com/skyos
 | Workflow exit code | GitHub Actions run | Non-zero exit |
 | `lock_timeout` | Migration log | Any `lock_timeout` error (SQLSTATE 55P03) |
 | `audit_events` writes | Supabase dashboard / logs | Writes blocked for > 2s |
-| Service `/health` | Render dashboard | Any service goes from `ok` to `degraded` or `error` |
+| Service `/health` | LegacyHost dashboard | Any service goes from `ok` to `degraded` or `error` |
 | Telegram alerts | M6-18C `WASLAServiceDown` | Any `firing` alert during migration |
 | Connection count | Supabase dashboard | Unexpected spike (> 10 active connections) |
-| Error rate | Render logs | Any 500 errors from migrated services |
+| Error rate | LegacyHost logs | Any 500 errors from migrated services |
 
 ### 9.4 What to monitor after application
 

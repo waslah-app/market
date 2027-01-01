@@ -73,9 +73,9 @@ This section adds to the sections above and replaces nothing in them.
 - **RISK-0056 link:**
   - `db-backup.yml` can be called with `workflow_call`, so the production apply workflow puts this same fail-closed backup in `needs`.
   - `expect_project_ref` refuses a backup whose source project ref differs from the one expected.
-- **§24-G, service health (free, no Render change):**
+- **§24-G, service health (free, no LegacyHost change):**
   - `service-health.yml` runs every 6 h, plus manual dispatch.
-  - It sends `GET /health` to the 14 DB-backed services with `scripts/ops/health/check-health.py`: 3 attempts of 90 s each (free-tier cold start), no credentials, no Render API.
+  - It sends `GET /health` to the 14 DB-backed services with `scripts/ops/health/check-health.py`: 3 attempts of 90 s each (free-tier cold start), no credentials, no LegacyHost API.
   - On failure it opens or comments on the issue «service-health: /health failed».
   - A local probe on 2026-09-30 gave **14/14 HTTP 200** (`service-health-local-probe.json`). The bodies are recorded, not interpreted: a `200` that reports `schema_missing` is RISK-0056, not a health failure.
 - **Supply-chain inventory:**

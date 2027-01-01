@@ -49,4 +49,4 @@
 
 ## الحوكمةُ (على الأساسِ)
 
-الفحوصُ الأربعةُ (`validate-state-sync.sh` · `validate-work-claims.sh` · `require-doc-update.sh` · `verify-governance.sh`) على main أعلاه: exit 0، والتخطّي المعلَنُ الوحيدُ هو الفحصُ 8 (لقطةٌ مؤرَّخةٌ 2026-09-28T06:48:00Z لا سؤالٌ حيٌّ). لا ملفَّ اختبارٍ جديدٌ ← لا إعادةَ توليدٍ للأساسِ. وثائقُ فقط ← `paths-ignore` في render-deploy ← لا نشرَ.
+الفحوصُ الأربعةُ (`validate-state-sync.sh` · `validate-work-claims.sh` · `require-doc-update.sh` · `verify-governance.sh`) على main أعلاه: exit 0، والتخطّي المعلَنُ الوحيدُ هو الفحصُ 8 (لقطةٌ مؤرَّخةٌ 2026-09-28T06:48:00Z لا سؤالٌ حيٌّ). لا ملفَّ اختبارٍ جديدٌ ← لا إعادةَ توليدٍ للأساسِ. وثائقُ فقط ← `paths-ignore` في legacy-deploy ← لا نشرَ.

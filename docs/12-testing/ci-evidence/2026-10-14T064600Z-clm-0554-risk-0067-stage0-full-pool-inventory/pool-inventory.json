@@ -1,6 +1,6 @@
 {
   "measured_at": "2026-10-14T06:51:19Z",
-  "source": "Render API GET /v1/services, /v1/services/{id}/env-vars (key names only), /v1/env-groups/evg-db40ojmb7d7c739u51jg (key names, linked services); pool sites from code at main 79729e07",
+  "source": "LegacyHost API GET /v1/services, /v1/services/{id}/env-vars (key names only), /v1/env-groups/evg-db40ojmb7d7c739u51jg (key names, linked services); pool sites from code at main 79729e07",
   "env_group": {
     "id": "evg-db40ojmb7d7c739u51jg",
     "name": "wasla-prod-db",
@@ -14,14 +14,14 @@
   "connection_target": "both DATABASE_URL and CUSTOMER_DATABASE_URL: Supavisor pooler aws-0-ap-south-1, port 5432 (session mode), same tenant user and database (compared without printing values)",
   "services": [
     {
-      "render_name": "wasla-admin-app",
+      "legacy_name": "wasla-admin-app",
       "type": "static_site",
       "pools": [],
       "ceiling": 0
     },
     {
-      "render_name": "wasla-alertmanager",
-      "service_id": "srv-db3s2nui0phs73bc45cg",
+      "legacy_name": "wasla-alertmanager",
+      "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
       "region": "oregon",
@@ -34,8 +34,8 @@
       "ceiling": 0
     },
     {
-      "render_name": "wasla-audit",
-      "service_id": "srv-db3mvbnavr4c73aevsug",
+      "legacy_name": "wasla-audit",
+      "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
       "region": "singapore",
@@ -61,14 +61,14 @@
       "ceiling": 6
     },
     {
-      "render_name": "wasla-customer-app",
+      "legacy_name": "wasla-customer-app",
       "type": "static_site",
       "pools": [],
       "ceiling": 0
     },
     {
-      "render_name": "wasla-customer-bot",
-      "service_id": "srv-db3n08gm7kps73fb8950",
+      "legacy_name": "wasla-customer-bot",
+      "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
       "region": "singapore",
@@ -100,8 +100,8 @@
       "ceiling": 8
     },
     {
-      "render_name": "wasla-customers",
-      "service_id": "srv-db3mvgmi0phs73ar0ed0",
+      "legacy_name": "wasla-customers",
+      "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
       "region": "singapore",
@@ -127,8 +127,8 @@
       "ceiling": 6
     },
     {
-      "render_name": "wasla-delivery",
-      "service_id": "srv-db3mvfjtqb8s73eld440",
+      "legacy_name": "wasla-delivery",
+      "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
       "region": "singapore",
@@ -154,8 +154,8 @@
       "ceiling": 6
     },
     {
-      "render_name": "wasla-dispatch",
-      "service_id": "srv-db3mvhugekts73fegn1g",
+      "legacy_name": "wasla-dispatch",
+      "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
       "region": "singapore",
@@ -181,14 +181,14 @@
       "ceiling": 6
     },
     {
-      "render_name": "wasla-driver-app",
+      "legacy_name": "wasla-driver-app",
       "type": "static_site",
       "pools": [],
       "ceiling": 0
     },
     {
-      "render_name": "wasla-driver-bot",
-      "service_id": "srv-db3nfr7avr4c73agq9s0",
+      "legacy_name": "wasla-driver-bot",
+      "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
       "region": "singapore",
@@ -220,8 +220,8 @@
       "ceiling": 6
     },
     {
-      "render_name": "wasla-drivers",
-      "service_id": "srv-db3mv8e0tbcc7386ejrg",
+      "legacy_name": "wasla-drivers",
+      "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
       "region": "singapore",
@@ -247,8 +247,8 @@
       "ceiling": 6
     },
     {
-      "render_name": "wasla-geography",
-      "service_id": "srv-db3mvdjncjis73b2er2g",
+      "legacy_name": "wasla-geography",
+      "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
       "region": "singapore",
@@ -274,8 +274,8 @@
       "ceiling": 6
     },
     {
-      "render_name": "wasla-identity",
-      "service_id": "srv-db3mv6aj9qps738aege0",
+      "legacy_name": "wasla-identity",
+      "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
       "region": "singapore",
@@ -301,8 +301,8 @@
       "ceiling": 6
     },
     {
-      "render_name": "wasla-marketplace",
-      "service_id": "srv-db3mvcnlk1mc73c6if70",
+      "legacy_name": "wasla-marketplace",
+      "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
       "region": "singapore",
@@ -328,8 +328,8 @@
       "ceiling": 6
     },
     {
-      "render_name": "wasla-matching",
-      "service_id": "srv-db3mvenavr4c73af07o0",
+      "legacy_name": "wasla-matching",
+      "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
       "region": "singapore",
@@ -355,8 +355,8 @@
       "ceiling": 6
     },
     {
-      "render_name": "wasla-negotiations",
-      "service_id": "srv-db3mv9mi0phs73aqvfo0",
+      "legacy_name": "wasla-negotiations",
+      "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
       "region": "singapore",
@@ -382,8 +382,8 @@
       "ceiling": 6
     },
     {
-      "render_name": "wasla-observability",
-      "service_id": "srv-db3mucij9qps738abipg",
+      "legacy_name": "wasla-observability",
+      "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
       "region": "singapore",
@@ -396,8 +396,8 @@
       "ceiling": 0
     },
     {
-      "render_name": "wasla-orders",
-      "service_id": "srv-db3mv749v7es73dn9gn0",
+      "legacy_name": "wasla-orders",
+      "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
       "region": "singapore",
@@ -423,8 +423,8 @@
       "ceiling": 6
     },
     {
-      "render_name": "wasla-otel-collector",
-      "service_id": "srv-db3mv5om7kps73fb4390",
+      "legacy_name": "wasla-otel-collector",
+      "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
       "region": "singapore",
@@ -437,8 +437,8 @@
       "ceiling": 0
     },
     {
-      "render_name": "wasla-partner-bot",
-      "service_id": "srv-db3nftbtqb8s73en7o20",
+      "legacy_name": "wasla-partner-bot",
+      "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
       "region": "singapore",
@@ -464,8 +464,8 @@
       "ceiling": 6
     },
     {
-      "render_name": "wasla-prometheus",
-      "service_id": "srv-db3s2mui0phs73bc42sg",
+      "legacy_name": "wasla-prometheus",
+      "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
       "region": "oregon",
@@ -478,8 +478,8 @@
       "ceiling": 0
     },
     {
-      "render_name": "wasla-reputation",
-      "service_id": "srv-db3mv8u0tbcc7386emug",
+      "legacy_name": "wasla-reputation",
+      "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
       "region": "singapore",
@@ -505,8 +505,8 @@
       "ceiling": 6
     },
     {
-      "render_name": "wasla-search",
-      "service_id": "srv-db3mv7jncjis73b2e0ng",
+      "legacy_name": "wasla-search",
+      "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
       "region": "singapore",
@@ -532,8 +532,8 @@
       "ceiling": 6
     },
     {
-      "render_name": "wasla-subscriptions",
-      "service_id": "srv-db3mvagm7kps73fb4ivg",
+      "legacy_name": "wasla-subscriptions",
+      "service_id": "srv-redacted",
       "type": "web_service",
       "plan": "free",
       "region": "singapore",
@@ -560,5 +560,5 @@
     }
   ],
   "theoretical_fleet_ceiling": 104,
-  "formula": "sum over Render web services of (sum of per-pool max) x numInstances"
+  "formula": "sum over LegacyHost web services of (sum of per-pool max) x numInstances"
 }

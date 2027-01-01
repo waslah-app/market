@@ -1,4 +1,4 @@
-# captured_at_utc: 2026-10-16T03:18:01Z · WASLA_OBS_ENVIRONMENT=render-singapore · scripts/ops/health/check-health.py (GET /health, no auth)
+# captured_at_utc: 2026-10-16T03:18:01Z · WASLA_OBS_ENVIRONMENT=legacy-singapore · scripts/ops/health/check-health.py (GET /health, no auth)
 OK  audit          200 0.4s
 OK  customers      200 1.3s
 OK  delivery       200 0.8s

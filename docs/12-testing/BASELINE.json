@@ -1,14 +1,14 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2027-01-01T04:24:03Z",
+  "generated_at": "2027-01-01T04:26:32Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "605686455ff4669b6fb8602ce658b36fd7a59561",
-    "branch": "fix/channel-edge-path-segment-values",
+    "commit": "8887c7fa27f88c512e756ee73144f76ad546257b",
+    "branch": "ops/clm-0917-legacy-records-removal",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",
-    "tracked_files": 4070
+    "tracked_files": 3975
   },
   "env": {
     "node": "v20.20.2",

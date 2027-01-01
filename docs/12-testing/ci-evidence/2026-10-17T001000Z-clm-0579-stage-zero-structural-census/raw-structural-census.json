@@ -1025,7 +1025,7 @@
         "total_files": 11
       },
       "render": {
-        "path": "infra/render",
+        "path": "infra/legacy-host",
         "src_ts_files": 0,
         "test_files": 0,
         "test_like": 0,

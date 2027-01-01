@@ -60,7 +60,7 @@
 
 | Runbook | Scenario | Key Steps |
 |---------|----------|-----------|
-| RB-01 | Service down | Check Render, auto-restart, logs, DB status |
+| RB-01 | Service down | Check LegacyHost, auto-restart, logs, DB status |
 | RB-02 | High error rate | Check /metrics, logs, circuit breaker, DB |
 | RB-03 | High latency | Check /metrics, timeout, DB, bulkhead, scaling |
 | RB-04 | Database issues | Check Supabase, connections, slow queries, DR |

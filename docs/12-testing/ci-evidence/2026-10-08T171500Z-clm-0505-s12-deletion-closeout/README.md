@@ -5,13 +5,13 @@
 
 ## 1. The CLM-0504 merge deploy (first attempt failed transiently)
 
-- Run [37812350800](https://github.com/skyosv10-art/wasla/actions/runs/37812350800) attempt 1: failed after 1m22s on a **transient Render API socket read timeout** (`TimeoutError: The read operation timed out`) mid-trigger; 7/24 services had already redeployed to `3d6478d4` (measured). No code defect; the fail-closed verdict worked.
+- Run [37812350800](https://github.com/skyosv10-art/wasla/actions/runs/37812350800) attempt 1: failed after 1m22s on a **transient LegacyHost API socket read timeout** (`TimeoutError: The read operation timed out`) mid-trigger; 7/24 services had already redeployed to `3d6478d4` (measured). No code defect; the fail-closed verdict worked.
 - Re-run of the same run: **verdict PASS — 24/24 services live=3d6478d4** (2m52s). main WASLA CI success (37812350799), Roadmap freshness success.
 
 ## 2. Paging path verified end-to-end (S6e)
 
-- New Prometheus runtime config (measured via `/api/v1/status/config`): `alertmanagers: [wasla-alertmanager-6hhq.onrender.com]`, basic auth wired.
-- `/api/v1/alertmanagers`: active = `https://wasla-alertmanager-6hhq.onrender.com/api/v2/alerts`.
+- New Prometheus runtime config (measured via `/api/v1/status/config`): `alertmanagers: [legacy-host.invalid]`, basic auth wired.
+- `/api/v1/alertmanagers`: active = `https://legacy-host.invalid/api/v2/alerts`.
 - **Test alert fired** through the new AM API (basic auth, 200; alert `CLM-0504-cutover-paging-test` active in AM state). Delivery proven by AM metrics: `alertmanager_notification_requests_total{integration="telegram"} = 1`, `notifications_failed_total{integration="telegram"} = 0`, latency 0.59 s — **the single page went through the new stack to the on-call chat.**
 
 ## 3. S10 validation (final, 17:10Z)
@@ -41,11 +41,11 @@ observability: wasla-observability, wasla-otel-collector
 paging:      wasla-prometheus, wasla-alertmanager (the legacy AM was already suspended at 16:22Z)
 ```
 
-**Final state (measured):** legacy owner `tea-damm8atbedkc73ca3ahg` → **0 services**; new owner `tea-db0vtkpsrm7s739dm5c0` → **24 services**. Data safety: production data lives on Supabase (`ppixaauyqoykrogwdxtv`), untouched by Render deletion; the 6-hourly encrypted `db-backup.yml` continues (RPO evidence per ADR-058/066).
+**Final state (measured):** legacy owner `tea-redacted` → **0 services**; new owner `tea-redacted` → **24 services**. Data safety: production data lives on Supabase (`ppixaauyqoykrogwdxtv`), untouched by LegacyHost deletion; the 6-hourly encrypted `db-backup.yml` continues (RPO evidence per ADR-058/066).
 
 ## 5. Rollback (post-deletion)
 
-S12 has no Render-side rollback (recorded in CLM-0502 §11.7). Recovery path if ever needed: redeploy from `main` via `render-sync.py` (the 22 service definitions are the repo + API), re-register webhooks with the bot tokens. The Telegram webhook secrets and bot tokens are held by the owner; no secret was printed or stored during this execution.
+S12 has no LegacyHost-side rollback (recorded in CLM-0502 §11.7). Recovery path if ever needed: redeploy from `main` via `legacy-sync.py` (the 22 service definitions are the repo + API), re-register webhooks with the bot tokens. The Telegram webhook secrets and bot tokens are held by the owner; no secret was printed or stored during this execution.
 
 ## 6. Migration completeness (the owner's D-7 precondition)
 
@@ -62,9 +62,9 @@ S12 has no Render-side rollback (recorded in CLM-0502 §11.7). Recovery path if 
 ## 7. Residual (recorded, not blockers)
 
 - P5-3 authenticated probes (D-3 DEFER) — post-cutover follow-up, owner decision.
-- New services on Render **free** plan (sleep after inactivity; bots could miss webhooks while asleep) — owner cost decision, recorded CLM-0503 §6. The owner's attention is drawn to it: upgrading the 3 bot services (at minimum) avoids missed Telegram updates.
+- New services on LegacyHost **free** plan (sleep after inactivity; bots could miss webhooks while asleep) — owner cost decision, recorded CLM-0503 §6. The owner's attention is drawn to it: upgrading the 3 bot services (at minimum) avoids missed Telegram updates.
 - M6-18B itself stays `Blocked` on the remaining DR items (RISK-0058 production partition drill; RISK-0060 Supabase enforce-SSL toggle) — the blue/green migration sub-work is complete, not the whole work item.
-- `render-oregon-legacy.targets` is now a historical record (its hosts are deleted); annotated as retired.
+- `legacy-oregon-legacy.targets` is now a historical record (its hosts are deleted); annotated as retired.
 
 ## Verdict
 

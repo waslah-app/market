@@ -51,7 +51,7 @@ Compute platform (where containers run) is **not decided in this ADR**. The SCAL
 A follow-up ADR will decide the compute platform (Kubernetes vs. container orchestration vs. PaaS) when M2-02 IaC scaffolding reaches the deployment stage. The decision will be informed by:
 - Whether the team has a cloud account (AWS/GCP/Azure)
 - Whether Kubernetes is justified per SCALING.md criteria
-- Whether a simpler PaaS (Fly.io, Railway, Render) suffices for Stage A
+- Whether a simpler PaaS (Fly.io, Railway, LegacyHost) suffices for Stage A
 
 ### 2.4 Environment Structure
 

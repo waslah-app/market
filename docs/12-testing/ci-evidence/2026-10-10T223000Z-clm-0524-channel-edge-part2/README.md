@@ -40,7 +40,7 @@
 ## ما **لم يُمسَّ**
 
 - قوائم السماح `packages/channel-edge/allowlist/*.json` — **بلا أي تغيير** (كلها `production_open=false` عمدًا · CLM-0521)
-- `WASLA_USER_ASSERTION_MODE` · Render · إعدادات سرّ · إعادات كتابة إنتاجية — كلها خارج هذه الدفعة
+- `WASLA_USER_ASSERTION_MODE` · LegacyHost · إعدادات سرّ · إعادات كتابة إنتاجية — كلها خارج هذه الدفعة
 - مسارات identity (CLM-0519 مدموجة سابقًا) — لا تغيير
 
 ## القياسات

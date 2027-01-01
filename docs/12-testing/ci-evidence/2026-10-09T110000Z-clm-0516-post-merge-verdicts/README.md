@@ -10,7 +10,7 @@
 - **الدمج:** 2026-10-09T09:48:09Z، squash `d8f3815e`.
 - **حكم CI على main:** WASLA CI [37913607058](https://github.com/skyosv10-art/wasla/actions/runs/37913607058) **فشل** في `image-supply-chain` (كل الوظائف الأخرى نجحت) — سبب جذري خارجي زمني: CVEs نُشرت 2026-10-08 (CVE-2026-78667/CVE-2026-97031) في ثنائي esbuild؛ PR كان أخضر وقت مراجعته لأن قاعدة trivy تُحدَّث وقت المسح. **عولج جذريًا في CLM-0515.**
 - **Roadmap freshness:** نجح [37913606968](https://github.com/skyosv10-art/wasla/actions/runs/37913606968).
-- **Render deploy:** لم يُطلق عمدًا (paths-ignore للتغييرات التوثيقية فقط) — الإنتاج بلا تغيير (لا كود).
+- **LegacyHost deploy:** لم يُطلق عمدًا (paths-ignore للتغييرات التوثيقية فقط) — الإنتاج بلا تغيير (لا كود).
 - **خلاصة RISK-0060:** حكم المسبار 37879172647 (PLAINTEXT_REFUSED_DELIBERATE) موثق في دليل CLM-0514 المدمج؛ الخطر مغلق وفق شرطه المكتوب.
 
 ## 2. CLM-0515 / PR #673 — استثناء محروس للـ CVEs الجديدة (34a71520)
@@ -21,7 +21,7 @@
 
 ## 3. حالة الإنتاج
 
-بلا تغيير إنتاجي في الحجزين (docs/governance فقط) — الإنتاج ما زال يعمل كود `59bea99b` (آخر نشر Render ناجح: [37869185543](https://github.com/skyosv10-art/wasla/actions/runs/37869185543)، PASS 24/24).
+بلا تغيير إنتاجي في الحجزين (docs/governance فقط) — الإنتاج ما زال يعمل كود `59bea99b` (آخر نشر LegacyHost ناجح: [37869185543](https://github.com/skyosv10-art/wasla/actions/runs/37869185543)، PASS 24/24).
 
 ## 4. ما لا يُدَّعى
 

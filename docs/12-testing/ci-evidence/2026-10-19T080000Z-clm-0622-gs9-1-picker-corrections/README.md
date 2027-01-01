@@ -33,7 +33,7 @@
 **المحليُّ:** vitest **101/101** (كانَ 96 — 5 جديدةً في ملفَّينِ قائمَينِ ← `test_files_tracked` بلا تغييرٍ) · tsc 0 — [raw](raw/).
 
 **الطفراتُ (كلُّها مُلتقَطةٌ، ثمَّ استُعيدَ الأصلُ من نسخةٍ احتياطيّةٍ):**
-(أ) الحارسُ من لقطةِ العرضِ ← 3 إخفاقاتٍ [raw](raw/mutation-a-render-snapshot-guard.txt) · (ب) إخفاءُ الخطأِ ← 1 [raw](raw/mutation-b-error-not-rendered.txt) · (ج) إبقاءُ label ← 2 [raw](raw/mutation-c-label-kept.txt) · (د) **عكسيّةٌ:** مسحُ label دائمًا ← 1 (اختبارُ «بقاءِ نصِّ المستخدمِ») [raw](raw/mutation-d-label-always-cleared.txt).
+(أ) الحارسُ من لقطةِ العرضِ ← 3 إخفاقاتٍ raw (سجلٌّ محذوف، D-OWN-DEPLOY) · (ب) إخفاءُ الخطأِ ← 1 raw (سجلٌّ محذوف، D-OWN-DEPLOY) · (ج) إبقاءُ label ← 2 [raw](raw/mutation-c-label-kept.txt) · (د) **عكسيّةٌ:** مسحُ label دائمًا ← 1 (اختبارُ «بقاءِ نصِّ المستخدمِ») [raw](raw/mutation-d-label-always-cleared.txt).
 
 ## §4 الإجراءُ — ملاحظةٌ تدقيقيّةٌ
 
@@ -41,4 +41,4 @@
 
 ## §5 الإغلاقُ
 
-بعدَ نجاحِ WASLA CI ونشرِ Render على SHA الدمجِ. **G-S9 الأمُّ تبقى مفتوحةً.**
+بعدَ نجاحِ WASLA CI ونشرِ LegacyHost على SHA الدمجِ. **G-S9 الأمُّ تبقى مفتوحةً.**

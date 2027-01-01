@@ -811,7 +811,7 @@
       "schema_sql": false,
       "events_json": false
     },
-    "infra/render": {
+    "infra/legacy-host": {
       "tracked_files": 3,
       "src_ts": 0,
       "test_ts": 0,

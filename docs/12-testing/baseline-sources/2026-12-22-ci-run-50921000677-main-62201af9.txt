@@ -261,22 +261,22 @@
 2026-12-21T23:07:56.3733700Z   التطبيقُ الحيُّ محجوبٌ حتى توافرِ بياناتِ اعتمادِ مزوّدِ السحابةِ (ADR-038).
 2026-12-21T23:07:56.3733928Z 
 2026-12-21T23:07:56.3735289Z 
-2026-12-21T23:07:56.3735593Z ── إعدادُ Render (M2-02D · ADR-039)
-2026-12-21T23:07:56.3762025Z [Render Config Guard · ADR-039]
-2026-12-21T23:07:56.3806235Z   ✓ No Render API key values in tracked files
-2026-12-21T23:07:56.3827005Z   ✓ No Render owner ID values in tracked files
-2026-12-21T23:07:56.3851096Z   ✓ Render provider is pinned with a version
+2026-12-21T23:07:56.3735593Z ── إعدادُ LegacyHost (M2-02D · ADR-039)
+2026-12-21T23:07:56.3762025Z [LegacyHost Config Guard · ADR-039]
+2026-12-21T23:07:56.3806235Z   ✓ No LegacyHost API key values in tracked files
+2026-12-21T23:07:56.3827005Z   ✓ No LegacyHost owner ID values in tracked files
+2026-12-21T23:07:56.3851096Z   ✓ LegacyHost provider is pinned with a version
 2026-12-21T23:07:56.8064036Z   ✓ All services and bots with start scripts have Terraform resources
-2026-12-21T23:07:56.8075043Z   ✓ No Render Postgres resources (Supabase remains the DB)
+2026-12-21T23:07:56.8075043Z   ✓ No LegacyHost Postgres resources (Supabase remains the DB)
 2026-12-21T23:07:56.8075323Z 
-2026-12-21T23:07:56.8075517Z ✓ Render config guard passed.
+2026-12-21T23:07:56.8075517Z ✓ LegacyHost config guard passed.
 2026-12-21T23:07:56.8077770Z 
 2026-12-21T23:07:56.8078207Z ── أهدافُ المراقبةِ لكلِّ بيئة (CLM-0499 · ADR-068)
 2026-12-21T23:07:57.1096510Z   ✓ targets per environment: template and collector host-free; every environment renders through the real entrypoint; no shared host; ≤1 paging owner; fail closed without environment
 2026-12-21T23:07:57.1097301Z   ✓ self-test: 9/9 mutations caught
 2026-12-21T23:07:57.1166416Z 
-2026-12-21T23:07:57.1167875Z ── مصادرُ مضيفاتِ Render وأدواتُ القديم (CLM-0502 · P5-9)
-2026-12-21T23:07:57.4851868Z   ✓ Render host sources classified (23 files); no default workspace; 3 legacy write tools refuse while frozen; 2 read tools need RENDER_OWNER_ID; legacy files marked
+2026-12-21T23:07:57.1167875Z ── مصادرُ مضيفاتِ LegacyHost وأدواتُ القديم (CLM-0502 · P5-9)
+2026-12-21T23:07:57.4851868Z   ✓ LegacyHost host sources classified (23 files); no default workspace; 3 legacy write tools refuse while frozen; 2 read tools need LEGACY_HOST_OWNER_ID; legacy files marked
 2026-12-21T23:08:19.3333253Z   ✓ self-test: 7/7 mutations caught
 2026-12-21T23:08:19.3829197Z 
 2026-12-21T23:08:19.3830603Z ── مُجدوِلُ النبضاتِ (G8 · CLM-0328)
@@ -308,7 +308,7 @@
 2026-12-21T23:08:19.4686122Z   ✓ No actual secret values in inventory
 2026-12-21T23:08:19.4877611Z   ✓ All secret vars in env-registry.json are in inventory
 2026-12-21T23:08:19.5078600Z   ✓ All required_secrets in environment manifests are in inventory
-2026-12-21T23:08:19.5267225Z   ✓ M2-03 blocked secrets exist in inventory (RENDER_API_KEY RENDER_OWNER_ID KMS_KEY_ID KMS_KEY_ARN TLS_CERTIFICATE_ARN TLS_PRIVATE_KEY_ARN DNS_API_TOKEN WASLA_CORE_SERVICE_TOKEN WASLA_CORE_WEBHOOK_SECRET WASLA_CORE_IT_MARKET_TOKEN WASLA_CORE_IT_OPERATOR_TOKEN WASLA_CORE_E2E_MARKET_TOKEN WASLA_CORE_E2E_MOVE_TOKEN WASLA_CORE_E2E_OPERATOR_TOKEN WASLA_CORE_E2E_MARKET_SECRET WASLA_CORE_E2E_MOVE_SECRET)
+2026-12-21T23:08:19.5267225Z   ✓ M2-03 blocked secrets exist in inventory (LEGACY_HOST_API_KEY LEGACY_HOST_OWNER_ID KMS_KEY_ID KMS_KEY_ARN TLS_CERTIFICATE_ARN TLS_PRIVATE_KEY_ARN DNS_API_TOKEN WASLA_CORE_SERVICE_TOKEN WASLA_CORE_WEBHOOK_SECRET WASLA_CORE_IT_MARKET_TOKEN WASLA_CORE_IT_OPERATOR_TOKEN WASLA_CORE_E2E_MARKET_TOKEN WASLA_CORE_E2E_MOVE_TOKEN WASLA_CORE_E2E_OPERATOR_TOKEN WASLA_CORE_E2E_MARKET_SECRET WASLA_CORE_E2E_MOVE_SECRET)
 2026-12-21T23:08:19.5450368Z   ✓ Each secret has required fields (name, type, consumers, environments, storage, rotation_policy, status)
 2026-12-21T23:08:19.5450655Z 
 2026-12-21T23:08:19.5450896Z ✓ Secret inventory guard passed. (6 checks)
@@ -1776,9 +1776,9 @@
 2026-12-21T23:16:22.0798446Z   ✓ نجح   بنيةُ المستودعِ والوثائقُ الحاكمة
 2026-12-21T23:16:22.0798869Z   ✓ نجح   هيكلُ Terraform البنيويُّ (M2-02B)
 2026-12-21T23:16:22.0799619Z   ✓ نجح   كتالوجُ البيئاتِ (M2-02C)
-2026-12-21T23:16:22.0799939Z   ✓ نجح   إعدادُ Render (M2-02D · ADR-039)
+2026-12-21T23:16:22.0799939Z   ✓ نجح   إعدادُ LegacyHost (M2-02D · ADR-039)
 2026-12-21T23:16:22.0800397Z   ✓ نجح   أهدافُ المراقبةِ لكلِّ بيئة (CLM-0499 · ADR-068)
-2026-12-21T23:16:22.0801706Z   ✓ نجح   مصادرُ مضيفاتِ Render وأدواتُ القديم (CLM-0502 · P5-9)
+2026-12-21T23:16:22.0801706Z   ✓ نجح   مصادرُ مضيفاتِ LegacyHost وأدواتُ القديم (CLM-0502 · P5-9)
 2026-12-21T23:16:22.0802099Z   ✓ نجح   مُجدوِلُ النبضاتِ (G8 · CLM-0328)
 2026-12-21T23:16:22.0802405Z   ✓ نجح   جردُ الأسرار (M2-03A)
 2026-12-21T23:16:22.0802606Z   ✓ نجح   تدويرُ الأسرار (M6-19B)
