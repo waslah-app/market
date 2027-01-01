@@ -1,7 +1,7 @@
 أساسُ البيئةِ والاختبارات — WASLA
 الصيغةُ: wasla.baseline/v1
-التاريخ (UTC): 2027-01-01T12:50:39Z
-الالتزام: 0785d0ea13becc19923fc97d0a37fbeec85ca986  الفرع: ci/doc-gate-engine-1.1.0-step1  شجرةٌ نظيفةٌ
+التاريخ (UTC): 2027-01-01T13:46:07Z
+الالتزام: 9f2e0fc028c9fcf61852fc8739c70a53118dc8fe  الفرع: ci/doc-gate-engine-1.1.0-step2  شجرةٌ نظيفةٌ
 البيئة: node v20.20.2 · pnpm 9.15.9 · Linux/x86_64 · python 3.14.8
 القفل: pnpm-lock.yaml · 4560 سطراً · sha256 eae9f0059c41e6e8…
 
