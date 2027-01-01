@@ -178,8 +178,24 @@
       "surfaces": [
         {
           "surface": "edge-session",
-          "status": "gap",
-          "composition": "bots/driver-bot/src/edge.ts"
+          "status": "protected",
+          "composition": "bots/driver-bot/src/edge.ts",
+          "launch": "buildAppWithEdge",
+          "wiring": {
+            "call": "createChannelEdge",
+            "keys": [
+              "createEdgeSessionRateLimiters",
+              "trustedProxies"
+            ]
+          },
+          "evidence": {
+            "file": "bots/driver-bot/src/__tests__/edge-composition.test.ts",
+            "must_contain": [
+              "toBe(429)",
+              "/edge/session",
+              "/edge/session/logout"
+            ]
+          }
         },
         {
           "surface": "channel-webhook",

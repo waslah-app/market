@@ -98,6 +98,23 @@
 - **Deployment:** none.
 - **Next:** P1-DEPLOY-A (Compose مرجعيّ + Kubernetes + وظيفتا smoke) في طلبٍ مستقلّ.
 ---
+# 2026-12-31 — CLM-0909 — D-OWN-DB-DEL: المحوُ تمّ، والسرّانِ حُذفا، وسيرُ العملِ المؤقّتُ يُحذف
+- **Work Item(s):** M6-18B — والحالةُ لا تتغيّرُ في هذا الطلب.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** ops/clm-0909-remove-db-del
+- **النطاق:** .github/workflows/d-own-db-del.yml (محذوف) · `scripts/checks/validate-workflow-supply-chain.sh` · `docs/12-testing/2026-12-31-clm-0907-d-own-db-del.md` · docs/16-progress/ · ROADMAP.md.
+- **السبب:** قرارُ المالكِ D-OWN-DB-DEL وتوجيهُ الجولة 12 (2) البند 2.6: يُحذفُ السيرُ المؤقّتُ بعدَ المحوِ وحذفِ الأسرار.
+- **التغيير:** حُذفَ d-own-db-del.yml، وحُذفَ مُدخلُه من جردِ `scripts/checks/validate-workflow-supply-chain.sh`. وأُضيفَ قسمُ النتيجةِ إلى `docs/12-testing/2026-12-31-clm-0907-d-own-db-del.md`.
+- **Evidence:**
+  - inventory run 53040957308: `public` وحدَه، و120 جدولًا، وجداولُ المنصّةِ 0 أو absent.
+  - wipe run 53041120436: `WIPE_VERDICT=PASS`، و0 جدولٍ بعدَ المحو، والقياسُ عند 2026-12-31T21:31:02Z.
+  - حذفُ السرَّين: total_count=0.
+  - جردُ سلسلةِ التوريد: 23 سيرًا.
+- **Risk(s):** الحكمُ لقطةٌ لحظيّة؛ Auth يبقى حيًّا حتى يحذفَ المالكُ مشروعَ Supabase، وهو الإغلاقُ النهائيّ. وما بقيَ من سيرِ النسخِ على main يفشلُ مغلقًا بلا سرّ، ويُزالُ في CLM-0908.
+- **Deployment:** none.
+- **Next:** يحذفُ المالكُ مشروعَ Supabase، ثمّ يفصلُ حسابَ uxxxug.
+
 # 2026-12-31 — CLM-0908 — D-OWN-BKP-SCOPE: إزالةُ آليّةِ النسخِ والاستعادةِ من market
 - **Work Item(s):** M6-18B — يبقى Blocked (مؤجَّلٌ إلى مرحلةِ الإنتاج).
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
@@ -166,6 +183,36 @@
 - **Risk(s):** none — رفعُ نسخةٍ ترقيعيّة (4.3.2 ⇒ 4.3.3) في اعتماديّةٍ غيرِ مباشرةٍ لأدواتِ التوليد.
 - **Deployment:** none.
 - **Next:** مراجعةُ Code Owner على الرأس، ثم main أخضرُ قبلَ أيِّ دمجٍ آخر.
+# 2026-12-30 — CLM-0901 — مدخلُ بوتِ السائقِ يُطلقُ تركيبَ الحدّ
+- **Work Item(s):** M1-08 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** gates/driver-bot-edge-wiring
+- **النطاق:** bots/driver-bot/src/edge.ts · bots/driver-bot/src/main.ts · bots/driver-bot/src/__tests__/edge-composition.test.ts · docs/07-security/EDGE_PROTECTION_LEDGER.json · docs/02-architecture/ENTRY_POINT_PROTECTION_POLICY.md · docs/12-testing/2026-12-30-clm-0901-driver-bot-edge-wiring.md · docs/16-progress/ · ROADMAP.md · packages/config/env-registry.json · packages/config/src/registry.generated.ts · .env.example · docs/12-testing/BASELINE.*.
+- **السبب (FACT):** `main.ts` أطلقَ `buildApp` فلم يبلغْ تركيبَ الحدّ، و`edge.ts` بنى فوقَ `buildBotApp` المجرّد.
+- **سجلُّ المتغيّرات:** اختبارُ التركيبِ يقرأُ `WASLA_EDGE_ENABLED`، فسُجِّلَ قارئًا في `env-registry.json` وأُعيدَ توليدُ الأرتفاكت `packages/config/src/registry.generated.ts` و`.env.example` (الفحص 18 كشفَه في قياسِ الأساس).
+- **التغيير:** `edge.ts` فوقَ `buildApp`؛ `main.ts` يُطلقُ `buildAppWithEdge`؛ سطحُ edge-session في السجلِّ protected.
+- **Evidence:** 4 حالات، اثنتانِ تفشلانِ قبلَ التغيير؛ 429 عبرَ التركيبِ كما يُطلقُهُ المدخل؛ الحزمة 69/69؛ الحارس 29 يمرّ؛ طفرةُ حذفِ المحدِّدِ تُكشَف.
+- **Risk(s):** none — الحدُّ معطَّلٌ افتراضيًّا (`WASLA_EDGE_ENABLED`).
+- **حدودٌ مُعلَنة:** الجذرُ gap (channel-webhook)، فالسقفُ 23 لا يُخفَّض؛ partner-bot BLOCKED_BY_OWNER.
+- **Deployment:** none.
+- **Next:** مراجعةُ Code Owner.
+---
+# 2026-12-30 — CLM-0900 — الحدُّ فوقَ جذرِ النطاقِ في بوتِ العميل
+- **Work Item(s):** M1-08 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** fix/customer-bot-edge-keeps-domain-root
+- **النطاق:** bots/customer-bot/src/edge.ts · bots/customer-bot/src/__tests__/edge-keeps-domain-root.test.ts · bots/customer-bot/src/__tests__/edge-composition.test.ts · docs/02-architecture/ENTRY_POINT_PROTECTION_POLICY.md · docs/12-testing/ · docs/16-progress/ · ROADMAP.md.
+- **السبب (FACT، بالقراءةِ والاختبار):** `buildAppWithEdge` بنى بـ`buildBotApp(BOT)` المجرّد، فالمدخلُ الحيُّ لا يستدعي `buildCustomerFlows`.
+- **التغيير:** البناءُ بـ`buildApp(overrides)` من `server.ts`.
+- **Evidence:** اختبارٌ جديدٌ: حالتانِ تفشلانِ قبلَ الإصلاح (`[]`) وتنجحانِ بعده؛ الحزمة 66/66.
+- **دليلُ 429 أدقّ:** رمزُ الروبوتِ في اختبارِ التركيبِ كانَ أقصرَ من 20 حرفًا، فطلباتُ ما قبلَ الحدِّ 503 (خطأُ تهيئة) لا 401؛ الرمزُ الآنَ بطولٍ مقبول، وكلُّ طلبٍ قبلَ الحدِّ 401 والطلبُ N+1 هو 429 `EDGE_RATE_LIMITED`.
+- **Risk(s):** none — يعيدُ سلوكَ جذرِ النطاقِ المقصود؛ الحدُّ معطَّلٌ افتراضيًّا كما كان.
+- **حدودٌ مُعلَنة:** الأثرُ على بيئةٍ منشورةٍ NOT TESTED.
+- **Deployment:** none.
+- **Next:** مراجعةُ Code Owner.
+---
 # 2026-12-30 — CLM-0895 — الإعفاءُ والاستثناءُ من سجلٍّ مغلقٍ في الحارس
 - **Work Item(s):** M1-08 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
