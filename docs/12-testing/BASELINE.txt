@@ -1,7 +1,7 @@
 أساسُ البيئةِ والاختبارات — WASLA
 الصيغةُ: wasla.baseline/v1
-التاريخ (UTC): 2027-01-01T13:17:26Z
-الالتزام: ada6f01c1267eb77921353725fc61cd14bb334c0  الفرع: sec/codeql-47-48-shared-rate-limiter  شجرةٌ نظيفةٌ
+التاريخ (UTC): 2027-01-01T13:29:43Z
+الالتزام: 07dec0c494948c3c7efb26f3036f0aeeb92cbfdd  الفرع: sec/codeql-47-48-shared-rate-limiter  شجرةٌ نظيفةٌ
 البيئة: node v20.20.2 · pnpm 9.15.9 · Linux/x86_64 · python 3.14.8
 القفل: pnpm-lock.yaml · 4560 سطراً · sha256 eae9f0059c41e6e8…
 
