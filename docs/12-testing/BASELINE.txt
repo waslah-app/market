@@ -1,7 +1,7 @@
 أساسُ البيئةِ والاختبارات — WASLA
 الصيغةُ: wasla.baseline/v1
-التاريخ (UTC): 2027-01-01T11:56:51Z
-الالتزام: a71c57bf6feea62312b8360e80964d18129129f8  الفرع: ops/r13-gov-07-deploy-smoke-always-reports  شجرةٌ نظيفةٌ
+التاريخ (UTC): 2027-01-01T12:07:19Z
+الالتزام: f849fe8ce5bd4a6263b75bb55e3feec6b167e9ec  الفرع: ops/r13-gov-07-deploy-smoke-always-reports  شجرةٌ نظيفةٌ
 البيئة: node v20.20.2 · pnpm 9.15.9 · Linux/x86_64 · python 3.14.8
 القفل: pnpm-lock.yaml · 4560 سطراً · sha256 eae9f0059c41e6e8…
 
