@@ -184,6 +184,20 @@
 - **Risk(s):** none — رفعُ نسخةٍ ترقيعيّة (4.3.2 ⇒ 4.3.3) في اعتماديّةٍ غيرِ مباشرةٍ لأدواتِ التوليد.
 - **Deployment:** none.
 - **Next:** مراجعةُ Code Owner على الرأس، ثم main أخضرُ قبلَ أيِّ دمجٍ آخر.
+# 2026-12-30 — CLM-0902 — قيمُ معاملاتِ المسارِ في الحدِّ لا تكونُ مقاطعَ نقطة
+- **Work Item(s):** M1-08 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** fix/channel-edge-path-segment-values
+- **النطاق:** packages/channel-edge/src/create-channel-edge.ts · packages/channel-edge/src/__tests__/proxy-routing.test.ts · docs/02-architecture/ENTRY_POINT_PROTECTION_POLICY.md · docs/12-testing/2026-12-30-clm-0902-edge-path-segment-values.md · docs/07-security/SERVICE_AUTH_ENFORCEMENT.md · docs/16-progress/ · ROADMAP.md · docs/12-testing/BASELINE.*.
+- **التغيير:** `actualPathOf` يرفضُ `.` و`..` بـ400 `EDGE_INVALID_QUERY`، والاستدعاءُ داخلَ معالجِ الخطأ.
+- **Evidence:** حالةٌ عبرَ مقبسٍ حقيقيٍّ تفشلُ قبلَ الإصلاح (`401 ≠ 400`) وتنجحُ بعده؛ الحزمة 41/41.
+- **متغيّراتُ الجولة 07:** حالةٌ ثانيةٌ عبرَ مقبسٍ حقيقيٍّ لـ`..%2F` و`%2e%2e%2f` و`%252e%252e%252f` و`....`. تنجحُ قبلَ الإصلاحِ وبعدَه لأنّ `encodeURIComponent` يرمّزُها أصلًا، وحذفُ الترميزِ يُفشلُها. وجردُ تحقّقِ الخدماتِ الثماني في `SERVICE_AUTH_ENFORCEMENT.md` §10. الحزمة 42/42.
+- **تحديثٌ على main `83f48f45` (2027-01-01):** بعدَ دمجِ #177 يُسقِطُ حارسُ الاستضافةِ القديمةِ ملفَّ المصدرِ `docs/12-testing/baseline-sources/2026-12-30-baseline-measure-run-52698679932-main-f426cf42.txt` (ضمنَ هذا الحجز). حُيِّدَ بتبديلِ CLM-0917 نفسِه (الاسمُ ⇒ LegacyHost، وبادئةُ المتغيّرِ ⇒ LEGACY_HOST_)، 12 سطرًا، بلا تعديلِ قائمةِ السماح. الحارس: 33/33 طفرةً.
+- **Risk(s):** none — رفضٌ إضافيٌّ لقيمٍ لا يقبلُها أيُّ مسارٍ مدرجٍ؛ لا يتغيّرُ سلوكُ أيِّ طلبٍ سليم.
+- **Deployment:** none.
+- **Next:** مراجعةُ Code Owner.
+---
 # 2026-12-30 — CLM-0901 — مدخلُ بوتِ السائقِ يُطلقُ تركيبَ الحدّ
 - **Work Item(s):** M1-08 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
