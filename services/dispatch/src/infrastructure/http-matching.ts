@@ -2,6 +2,7 @@ import type { ServiceRequestSigner } from "@wasla/service-auth";
 
 import { engineUnavailable, matchingResultInvalid } from "../domain/errors.js";
 import type { CandidateRequest, CandidateResult, MatchingPort } from "../ports.js";
+import { stripTrailingSlashes } from "@wasla/service-auth";
 
 export const MATCHING_CANDIDATES_PATH = "/matching/candidates";
 export const MATCHING_AVAILABILITY_PATH = (driverPublicId: string): string =>
@@ -38,7 +39,7 @@ export class HttpMatchingPort implements MatchingPort {
   private readonly signRequest: ServiceRequestSigner;
 
   constructor(options: HttpMatchingOptions) {
-    this.baseUrl = options.baseUrl.replace(/\/+$/, "");
+    this.baseUrl = stripTrailingSlashes(options.baseUrl);
     this.timeoutMs = options.timeoutMs ?? 2000;
     this.signRequest = options.signRequest;
   }

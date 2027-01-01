@@ -18,6 +18,7 @@ import type { ServiceRequestSigner } from "@wasla/service-auth";
 
 import { GeographyError } from "../domain/errors.js";
 import type { IdentityLookupPort } from "../ports.js";
+import { stripTrailingSlashes } from "@wasla/service-auth";
 
 /** المسار المنشور الذي ينادى هنا، بلا سلسلة استفسار — والمُعرّف جزء من المسار. */
 export const IDENTITY_USER_PATH_PREFIX = "/identity/users/";
@@ -52,7 +53,7 @@ export class HttpIdentityLookupPort implements IdentityLookupPort {
   private readonly signRequest: ServiceRequestSigner;
 
   constructor(options: HttpIdentityLookupOptions) {
-    this.baseUrl = options.baseUrl.replace(/\/+$/, "");
+    this.baseUrl = stripTrailingSlashes(options.baseUrl);
     this.timeoutMs = options.timeoutMs ?? 2000;
     this.signRequest = options.signRequest;
   }

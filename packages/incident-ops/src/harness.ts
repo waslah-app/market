@@ -298,7 +298,7 @@ export function serviceUrl(service: string, path: string = "/health"): string {
   if (!t || !t.includes("{service}")) {
     throw new Error("WASLA_SERVICE_URL_TEMPLATE is not set (it must contain {service}) — no default host");
   }
-  return `${t.replaceAll("{service}", service).replace(/\/+$/, "")}${path}`;
+  return `${stripTrailingSlashes(t.replaceAll("{service}", service))}${path}`;
 }
 
 export function observatoryUrl(path: string = "/healthz"): string {
@@ -338,4 +338,15 @@ export async function checkAllServicesHealth(): Promise<HealthCheckResult[]> {
 
 export function stagingConfig(): { enabled: boolean } {
   return { enabled: !!process.env.GOLDEN_STAGING_BASE };
+}
+
+/**
+ * CLM-0922: حذفُ الشرطاتِ الأخيرةِ خطّيٌّ بلا تراجع (نسخةُ `@wasla/service-auth`
+ * `stripTrailingSlashes`؛ هذه الحزمةُ لا تعتمدُ عليها). كان `replace` بتعبيرِ
+ * «شرطاتٍ في النهاية» تربيعيًّا على شرطاتٍ يتبعُها حرف (CodeQL `js/polynomial-redos`).
+ */
+function stripTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 0x2f) end--;
+  return value.slice(0, end);
 }

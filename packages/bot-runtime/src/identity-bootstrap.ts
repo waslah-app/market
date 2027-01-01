@@ -38,6 +38,7 @@ import {
 } from "@wasla/channel-core";
 import type { BotKind } from "@wasla/contracts-channel";
 import type { ServiceRequestSigner } from "@wasla/service-auth";
+import { stripTrailingSlashes } from "@wasla/service-auth";
 
 /** `fetch`, narrowed to what this adapter uses (injectable in tests). */
 export type FetchLike = (
@@ -111,7 +112,7 @@ export class HttpIdentityBootstrap implements IdentityBootstrapPort {
   private readonly signRequest: ServiceRequestSigner;
 
   constructor(options: HttpIdentityBootstrapOptions) {
-    this.baseUrl = options.baseUrl.replace(/\/+$/, "");
+    this.baseUrl = stripTrailingSlashes(options.baseUrl);
     this.timeoutMs = options.timeoutMs ?? 2000;
     this.fetchImpl = options.fetchImpl ?? (globalThis.fetch as unknown as FetchLike);
     this.signRequest = options.signRequest;

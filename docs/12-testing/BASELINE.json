@@ -1,14 +1,14 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2027-01-01T07:03:16Z",
+  "generated_at": "2027-01-01T07:47:03Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "352ff8894d93501b7b1d7928ed5398426ab3940f",
-    "branch": "sec/codeql-triage-register-20270101",
+    "commit": "f7a5fa34cb0a492b3666467470621b68e97722d0",
+    "branch": "sec/codeql-redos-trailing-slash",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",
-    "tracked_files": 3979
+    "tracked_files": 3982
   },
   "env": {
     "node": "v20.20.2",
@@ -26,7 +26,7 @@
     "packages": 76,
     "packages_with_typecheck": 72,
     "packages_with_test": 76,
-    "test_files_tracked": 618,
+    "test_files_tracked": 619,
     "ci_jobs": 14,
     "ci_allow_failure": 0,
     "governance_checks": 29,
@@ -41,6 +41,6 @@
     "governance_suite_failed": 0,
     "verify_overall": "passed"
   },
-  "fingerprint": "sha256:34d49d724f306d2d56bbe93c869f8c3fc8df76ca85b94da6e7a80afe24f0991c",
+  "fingerprint": "sha256:6b79f273143147dcc142c927797755664e9f8496b1d575541880d928bf948964",
   "reference": "docs/12-testing/BASELINE_FORMAT.md"
 }

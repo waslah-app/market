@@ -60,6 +60,7 @@ import type { ServicePrincipal } from "@wasla/auth-sdk";
 
 import { ServiceAuthError } from "./errors.js";
 import type { ServiceAuthKeyRegistry } from "./keys.js";
+import { stripTrailingSlashes } from "./trailing-slash.js";
 
 /** بادئةُ النسخةِ. تغييرُها تغييرُ صيغةٍ لا إعدادٍ. */
 export const SERVICE_TOKEN_SCHEME = "wsvc3";
@@ -195,17 +196,6 @@ function base64UrlEncode(input: Buffer): string {
  * لأنَّ ابتلاعَ التكرارِ يجعلُ ربطَينِ مختلفَينِ واحداً — وهو بابُ الالتفافِ نفسُه.
  * والقيمةُ الفارغةُ تبقى مُعلَنةً (`?flag=`) ولا تُساوي غيابَ المفتاح.
  */
-/**
- * CLM-0898: حذفُ الشرطاتِ الأخيرةِ بحلقةٍ من النهايةِ — خطّيٌّ بلا تراجع. كان
- * `replace(/\/+$/, "")` تربيعيًّا على شرطاتٍ يتبعُها حرف (80k ≈ 5 ث)، وإن كانَ
- * فحصُ التوقيعِ يسبقُهُ فلا يبلغُهُ إلّا حاملُ مفتاح.
- */
-function stripTrailingSlashes(path: string): string {
-  let end = path.length;
-  while (end > 0 && path.charCodeAt(end - 1) === 0x2f) end--;
-  return path.slice(0, end);
-}
-
 function canonicalQuery(rawQuery: string): string {
   if (rawQuery === "") return "";
   const params = new URLSearchParams(rawQuery);
