@@ -100,6 +100,10 @@ Market: CoreWebhookReceiver ─► inbox (dedupe بـevent_id في معاملة�
 ### ملاحظة تشغيل (CLM-0774، M2-02)
 `packages/core-client` و`packages/outbox` وحزم `packages/contracts/*` تكسب شرط تصدير `wasla-runtime` يشير إلى `./dist/index.js`. الصورة تحمّل الشيفرة المترجمة بدل `tsx`. لا يتغير أي عقد أو مخطط أو اسم حدث أو مسار HTTP أو سلوك عميل: `types` و`import`/`default` ما زالت تشير إلى `src/` للتطوير والاختبار. اختبار Market ⇄ Core الحقيقي (`core.integration.test.ts`) لم يتغير.
 
+### ملاحظة أمان (CLM-0922)
+
+`CoreHttp` يحذفُ الشرطاتِ الأخيرةَ من `CORE_BASE_URL` بحلقةٍ خطّيّةٍ داخلَ `packages/core-client` (الحزمةُ لا تعتمدُ على `@wasla/service-auth`). العنوانُ الناتجُ مطابقٌ للسابق؛ التغييرُ يُزيلُ التراجعَ التربيعيّ فقط. القاعدة: `docs/00-rules/SECURITY_RULES.md` §16.
+
 ## 7. الأدلّة
 
 - `packages/core-client/src/__tests__/client.test.ts` — 32 اختبارًا (منها 3 لتبليغِ إعادةِ المحاولة، CLM-0785، و1 لغيابِ حقولِ الهويّةِ القديمة، CLM-0800) (نقل، مهلة، إعادة، قاطع، مصادقة، تفويض، webhook، outbox).
