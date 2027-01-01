@@ -15,6 +15,23 @@
 - **Deployment:** none.
 - **Next:** يحذفُ المالكُ مشروعَ Supabase، ثمّ يفصلُ حسابَ uxxxug.
 
+# 2026-12-31 — CLM-0908 — D-OWN-BKP-SCOPE: إزالةُ آليّةِ النسخِ والاستعادةِ من market
+- **Work Item(s):** M6-18B — يبقى Blocked (مؤجَّلٌ إلى مرحلةِ الإنتاج).
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** ops/clm-0908-bkp-scope
+- **النطاق:** .github/workflows/ · scripts/ops/ · scripts/checks/ · docs/07-security/RISK_REGISTER.md · docs/08-infrastructure/HA_CAPACITY_DR.md · docs/12-testing/ · docs/16-progress/ · ROADMAP.md.
+- **السبب:** قرارُ المالكِ D-OWN-BKP-SCOPE (2026-12-31): النسخُ والاستعادةُ للمنظومةِ كلِّها في مرحلةِ الإنتاج، لا آليّةٌ لـmarket وحده.
+- **التغيير:** حذفُ 9 سيرِ عملٍ وسكربتاتِها الخاصّة، وحارسَي `validate-db-backup-schedule.py` و`test-backup-secret-shape.sh` (الفحص 30)، وخطوتَي `verify` الخاصّتين، وأسطرِ الجرد. RISK-0072 ⇒ closed، وRISK-0076 جديدٌ accepted، وHA_CAPACITY_DR §3a، وBASELINE الساكن.
+- **Evidence:** `docs/12-testing/2026-12-31-clm-0908-bkp-scope.md`، والحرّاسُ العامّةُ PASS محليًّا.
+- **No-Test-Reason:** حذفٌ لا سلوكَ جديدًا فيه. الاختبارُ هو الحرّاسُ العامّةُ الباقيةُ وحزمةُ `verify` في CI.
+- **الوحداتُ المتغيّرة:** `.github/workflows/ci.yml`، .github/workflows/db-backup-proof.yml، .github/workflows/dr-isolated-restore-proof.yml، .github/workflows/dr-replacement-restore.yml، .github/workflows/dr-restore-drill.yml، .github/workflows/risk-0056-apply-proof.yml، .github/workflows/risk-0056-apply.yml، .github/workflows/risk-0060-plaintext-probe.yml، .github/workflows/risk-0067-dr-calibration.yml، `scripts/checks/validate-workflow-supply-chain.sh`، `scripts/checks/verify-governance.sh`، scripts/ops/db-backup/check-secret-shape.py، scripts/ops/db-backup/fixtures/pgdg-ACCC4CF8.asc، scripts/ops/db-backup/pgdg-apt-selftest.sh، scripts/ops/db-backup/pgdg-apt.sh، scripts/ops/dr-drill/checksum-settings.txt، scripts/ops/dr-drill/local-restore-test.sh، scripts/ops/dr-drill/pick-backup-run.sh، scripts/ops/dr-drill/pick-run-selftest.sh، scripts/ops/dr-drill/restore-drill.sh، scripts/ops/dr-drill/rpo-from-history.py، scripts/ops/dr-drill/seed-synthetic.mjs، scripts/ops/dr-drill/table-checksums.sh، scripts/ops/m6-18b-dr/guard-replacement.py، scripts/ops/m6-18b-dr/replacement-restore.sh، scripts/ops/m6-18b-dr/service-on-replacement.mts، scripts/ops/risk-0056/apply.sh، scripts/ops/risk-0056/boot-health.sh، scripts/ops/risk-0056/check-apply-workflow.py، scripts/ops/risk-0056/guard-target.py، scripts/ops/risk-0056/guard-test-db.py، scripts/ops/risk-0056/inventory.mjs، scripts/ops/risk-0056/lock-timeout-preload.mjs، scripts/ops/risk-0056/lock-timeout-proof.mjs، scripts/ops/risk-0056/prove-lock-stop.sh، scripts/ops/risk-0056/schema-rw-smoke.mjs، scripts/ops/risk-0056/schema-sha256.txt، scripts/ops/risk-0056/snapshot-dump.mjs، scripts/ops/risk-0056/verify-backup.sh، scripts/ops/risk-0067-dr-calibration/calibrate.mjs، scripts/ops/risk-0067-dr-calibration/calibrate.test.mjs، `docs/00-rules/SECURITY_RULES.md`، `scripts/checks/test_validate_no_backtick_substitution.py`، و`docs/16-progress/WORK_CLAIMS.md` (CLM-0913).
+- **مراجعةٌ آليّةٌ على #174 (CLM-0908 وCLM-0915):** السيناريو 2 (قاعدةٌ غيرُ متاحةٍ، حقنُ أعطالٍ بلا سرٍّ ولا استعادة) ليس آليّةَ نسخ، فأُبقيَ وحدَه في `.github/workflows/dr-scenario2-fault-injection.yml` مع إعلانِه في `scripts/checks/validate-workflow-supply-chain.sh` (15 سيرًا، مطابِق)، فيبقى كلُّ تغييرٍ في `packages/resilience/**` يُشغِّلُه. و`docs/14-runbooks/DB_BACKUP_SECRETS.md` صار تاريخيًّا لا يُتَّبَع (Superseded)، ورابطُه في `docs/08-infrastructure/HA_CAPACITY_DR.md` موسومٌ كذلك. الحجز: `docs/16-progress/WORK_CLAIMS.md`.
+- **Risk(s):** RISK-0072 → closed · RISK-0076 → accepted
+- **Deployment:** none.
+- **R12-174-01 (مراجعةٌ على e3e3630d):** صفُّ RISK-0067 في `docs/07-security/RISK_REGISTER.md` يؤجّلُ معايرةَ L2 إلى مرحلةِ الإنتاجِ وفقَ D-OWN-BKP-SCOPE (المراجعة 2027-03-31، والحالةُ `mitigating`)، و`docs/12-testing/M6-18B_RISK-0067_LOAD_MEASUREMENT_PLAN.md` موسومٌ تاريخيًّا.
+- **Next:** مراجعةُ Code Owner بعدَ دمجِ #173 والمحو.
+
 # 2026-12-31 — CLM-0907 — D-OWN-DB-DEL: سيرُ عملٍ مؤقّتٌ لجردِ قاعدةِ الإنتاجِ ومحوِها
 - **Work Item(s):** M6-18B — والحالةُ لا تتغيّرُ في هذا الطلب.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
