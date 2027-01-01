@@ -1,14 +1,14 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2027-01-01T02:46:40Z",
+  "generated_at": "2027-01-01T02:45:04Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "e15bd805b22d42f92fcf5212bb048d219a24dc9f",
-    "branch": "ops/clm-0911-portable-deploy",
+    "commit": "2d5a0f8550821f50b9e6435c8bd492c03b595196",
+    "branch": "gates/driver-bot-edge-wiring",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",
-    "tracked_files": 4065
+    "tracked_files": 4036
   },
   "env": {
     "node": "v20.20.2",
@@ -19,7 +19,7 @@
   },
   "lock": {
     "path": "pnpm-lock.yaml",
-    "sha256": "95d031fd239b5be1ef9ca1225d9e173bbeb833dd18768d1e12b66a0d5de22697",
+    "sha256": "3ced5d20c9c54a90868522d3690dd4cd2c069da43b2bdcf239dee78e05b116ff",
     "lines": 4557
   },
   "static": {
@@ -41,6 +41,6 @@
     "governance_suite_failed": 0,
     "verify_overall": "passed"
   },
-  "fingerprint": "sha256:ec01245b71175b6bdd21f013238603f8ee02da40861b642207fc823ad1820342",
+  "fingerprint": "sha256:5b8bbb48fd9515429be35267c63eb339c78060a0c9dc37ec2fbcbc0a38386b6a",
   "reference": "docs/12-testing/BASELINE_FORMAT.md"
 }
