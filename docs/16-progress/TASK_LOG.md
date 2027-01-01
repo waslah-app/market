@@ -12,7 +12,7 @@
   - negotiations تركّبُ الاثنين؛ والعقدُ يعلنُ `429` و`NEGOTIATION_RATE_LIMITED` و`Retry-After`.
 - **Evidence:** `docs/12-testing/2027-01-01-clm-0926-codeql-47-48-shared-rate-limiter.md`.
 - **Tests:** service-auth 241/241 · negotiations 277/277 · contracts/negotiation 71/71 · channel-edge 42/42 · `tsc --noEmit` نظيفٌ في الأربع.
-- **Risk(s):** نموذجُ CodeQL لا يعرفُ إلا مكتباتٍ بعينِها و`config.rateLimit` على مسارات Fastify؛ فقد يبقى #47 مفتوحًا بعدَ الدمج (INFERENCE). لا Dismiss؛ يُرفعُ للمالك بدليلِ الربط (D-R13-02).
+- **Risk(s):** none — لا خطرَ جديد. ملاحظة (INFERENCE): نموذجُ CodeQL قد لا يعرفُ خطّافَ #47، فإن بقيَ مفتوحًا بعدَ الدمجِ يُرفعُ للمالك بلا Dismiss (D-R13-02).
 - **Deployment:** none.
 - **Next:** مراجعةُ Code Owner، ثمّ قراءةُ حالةِ #47/#48 بعدَ تحليلِ main.
 ---
