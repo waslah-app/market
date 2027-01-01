@@ -73,6 +73,16 @@ import {
 import type { UserAssertionMode, UserAssertionPublicKeys } from "@wasla/service-auth";
 import { endUserOwnershipDenied } from "@wasla/service-auth/fastify";
 import {
+  createServiceIngressRateLimiters,
+  type ServiceIngressRateLimiters,
+} from "@wasla/service-auth/ingress-rate-limit";
+import {
+  createRouteRateLimiters,
+  registerServiceRouteRateLimit,
+  type RouteRateLimiters,
+  type RouteRateLimitPolicy,
+} from "@wasla/service-auth/route-rate-limit";
+import {
   assertNoBody,
   assertRequestIdLength,
   requireIdempotencyKey,
@@ -122,6 +132,33 @@ export interface CreateNegotiationAppOptions {
     readonly mode: UserAssertionMode;
     readonly publicKeys: UserAssertionPublicKeys;
     readonly skewSeconds?: number;
+  };
+  /**
+   * CLM-0926: حدودُ المدخلِ المشتركة. الافتراضيُّ `createServiceIngressRateLimiters()` بسعاتِ
+   * `SERVICE_INGRESS_RATE_LIMIT_POLICY`؛ يُمرَّرُ في الاختباراتِ وحدَها.
+   */
+  readonly ingressRateLimiters?: ServiceIngressRateLimiters;
+  /** CLM-0926: دلوا كتابةِ الرسائل. الافتراضيُّ `NEGOTIATION_MESSAGE_WRITE_RATE_LIMIT_POLICY`. */
+  readonly messageWriteRateLimiters?: RouteRateLimiters;
+}
+
+/** CLM-0926 · CodeQL #48: فئةُ حدِّ كتابةِ الرسائل كما يُعلنُها المسار (`config.rateLimit`). */
+export const NEGOTIATION_MESSAGE_WRITE_RATE_LIMIT = "negotiations.message-write";
+
+/**
+ * قيمٌ مقترحةٌ، وقرارُها للمالك: لكلِّ مستخدمٍ 20 رسالةً دفعةً ثم رسالةٌ كلَّ ثانيتين؛ ولمنادٍ
+ * بلا مستخدمٍ مُسمّى سعةُ `servicePerCaller` نفسُها (600 ثم 100/ث).
+ */
+export const NEGOTIATION_MESSAGE_WRITE_RATE_LIMIT_POLICY: RouteRateLimitPolicy = {
+  perActor: { capacity: 20, refillPerSecond: 0.5, maxKeys: 10_000 },
+  perCaller: { capacity: 600, refillPerSecond: 100, maxKeys: 1_000 },
+};
+
+/** جسمُ 429 بمغلَّفِ خطأِ هذا الحدّ (`NegotiationErrorBody`). */
+function rateLimitedBody(_retryAfterSeconds: number, traceId: string) {
+  return {
+    error: { code: "NEGOTIATION_RATE_LIMITED", message: "تجاوز حدود المعدّل — أعد المحاولة لاحقاً" },
+    trace_id: traceId,
   };
 }
 
@@ -202,11 +239,29 @@ export function createNegotiationApp(options: CreateNegotiationAppOptions): Fast
   });
 
   // قبلَ أوّلِ مسارٍ: حاجزُ التصنيفِ يرى ما يُسجَّلُ بعدَهُ لا ما قبلَهُ.
-  registerServiceIdentity(app, {
-    ...options.serviceIdentity,
-    ...(options.userAssertion === undefined
-      ? {}
-      : { userAssertion: options.userAssertion }),
+  // CLM-0926 · CodeQL #47: حدُّ النظيرِ قبلَ خطّافِ الهويّة، وحدُّ `serviceName` بعدَه.
+  registerServiceIdentity(
+    app,
+    {
+      ...options.serviceIdentity,
+      ...(options.userAssertion === undefined
+        ? {}
+        : { userAssertion: options.userAssertion }),
+    },
+    {
+      limiters: options.ingressRateLimiters ?? createServiceIngressRateLimiters(),
+      healthRoutes: ["/health"],
+      rateLimitedBody,
+    },
+  );
+
+  // CLM-0926 · CodeQL #48: حدُّ المسارِ بعدَ الهويّة، قبلَ الجسمِ والمعالج.
+  registerServiceRouteRateLimit(app, {
+    limiters: {
+      [NEGOTIATION_MESSAGE_WRITE_RATE_LIMIT]:
+        options.messageWriteRateLimiters ?? createRouteRateLimiters(NEGOTIATION_MESSAGE_WRITE_RATE_LIMIT_POLICY),
+    },
+    rateLimitedBody,
   });
 
   app.get("/health", { config: OPEN }, async (_request, reply) => {
@@ -355,7 +410,10 @@ export function createNegotiationApp(options: CreateNegotiationAppOptions): Fast
     return reply.status(200).send({ messages: view.messages.map(messageToWire) });
   });
 
-  app.post("/negotiations/:threadId/messages", { config: asserted(NEGOTIATIONS_SCOPES.messageWrite) }, async (request, reply) => {
+  app.post(
+    "/negotiations/:threadId/messages",
+    { config: { ...asserted(NEGOTIATIONS_SCOPES.messageWrite), rateLimit: NEGOTIATION_MESSAGE_WRITE_RATE_LIMIT } },
+    async (request, reply) => {
     const traceId = request.id;
     assertRequestIdLength(request.headers);
     const idempotencyKey = requireIdempotencyKey(request.headers);
@@ -368,7 +426,8 @@ export function createNegotiationApp(options: CreateNegotiationAppOptions): Fast
       postMessage(deps, threadId, body, { idempotencyKey, traceId }),
     );
     return reply.status(result.replay ? 200 : 201).send(messageToWire(result.message));
-  });
+    },
+  );
 
   app.get("/negotiations/:threadId/agreement", { config: asserted(NEGOTIATIONS_SCOPES.agreementRead) }, async (request, reply) => {
     assertRequestIdLength(request.headers);

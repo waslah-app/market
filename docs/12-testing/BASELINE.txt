@@ -1,7 +1,7 @@
 أساسُ البيئةِ والاختبارات — WASLA
 الصيغةُ: wasla.baseline/v1
-التاريخ (UTC): 2027-01-01T14:02:50Z
-الالتزام: 661dca0b4b7fceffb04607da1af9764e0165a28e  الفرع: ops/r13-gov-07-deploy-smoke-always-reports  شجرةٌ نظيفةٌ
+التاريخ (UTC): 2027-01-01T15:02:38Z
+الالتزام: 7a53f238fda7eb7e2099a16331d3c5c6178a6f28  الفرع: m184  شجرةٌ نظيفةٌ
 البيئة: node v20.20.2 · pnpm 9.15.9 · Linux/x86_64 · python 3.14.8
 القفل: pnpm-lock.yaml · 4560 سطراً · sha256 eae9f0059c41e6e8…
 
@@ -9,7 +9,7 @@
   packages                   76
   packages_with_typecheck    72
   packages_with_test         76
-  test_files_tracked         623
+  test_files_tracked         626
   ci_jobs                    14
   ci_allow_failure           0
   governance_checks          29
@@ -22,5 +22,5 @@
   governance_suite_failed    0
   verify_overall             passed
 
-البصمة: sha256:b64ced0d43eb892aa69d6fac0027386c07097b18f31514572fe22e4444f3eecd
+البصمة: sha256:13fee284c890eb37d7ac3fde55c9403b38ce01e284e05604653d89af60533231
 المرجع: docs/12-testing/BASELINE_FORMAT.md

@@ -1605,3 +1605,26 @@ TOTAL_ROUTES: 0
   - وحذفُ الترميزِ يُفشلُ الحالةَ الثانية (طفرةٌ مقيسة).
 
 **الحدّ:** القراءةُ لا تشملُ خدماتٍ لا تظهرُ في قائمتَي السماح، ولا وكيلًا أمامَ الخدمات (NOT VERIFIED).
+
+## 11. حدُّ المعدّلِ حولَ خطّافِ الهويّة (`M1-03` · `CLM-0926` · CodeQL #47/#48)
+
+**السبب (FACT):** خطّافُ `onRequest` في `registerServiceIdentityOnFastify` يجري تحقُّقَ HMAC وحارسَ الإعادةِ لكلِّ طلبٍ بلا حدّ (CodeQL #47)، ومسارُ كتابةِ رسائلِ التفاوضِ يكتبُ بلا حدّ (#48). ولم يكن في `@wasla/service-auth` محدِّدٌ.
+
+**الآليّة:**
+- **`ingressRateLimit` (اختياريّ):**
+  - دلوُ النظيرِ (المقبس، لا `X-Forwarded-For`) يُسجَّلُ **قبلَ** خطّافِ الهويّة، ودلوُ `serviceName` الموقَّعِ **بعدَه**.
+  - المفتاحُ موجودٌ بلا قيمة ⇒ `SERVICE_INGRESS_RATE_LIMITER_REQUIRED` عندَ الإقلاع.
+  - غيابُه لا يغيّرُ السلوك، وحاجزُ `onRoute` المغلقُ افتراضيًّا بلا تغيير.
+- **`registerServiceRouteRateLimit`:**
+  - يحدُّ كلَّ مسارٍ يعلنُ `config.rateLimit` بعدَ الهويّة.
+  - المفتاح: `endUser` ← `obo` ← `serviceName` ← النظير.
+  - فئةٌ بلا دلو ⇒ `SERVICE_ROUTE_RATE_LIMITER_REQUIRED`.
+- **التركيب:** `services/negotiations` وحدَها اليوم. الحدودُ الأربعُ في market#169 محجوزةٌ بقرارِ المالك ولم تُمَسّ.
+
+**ما لا يُدَّعى:**
+- إغلاقُ الإنذارينِ يقرّرُه تحليلُ CodeQL على main.
+- نموذجُ القاعدةِ يعرفُ مكتباتٍ بعينِها و`config.rateLimit`، فقد لا يُعرَفُ خطّافُ #47 (INFERENCE). يُرفعُ للمالكِ بلا Dismiss.
+- الدلاءُ في الذاكرةِ لكلِّ نسخة.
+
+**الأدلّة:** `packages/service-auth/src/__tests__/rate-limit-integration.test.ts` (11) · `services/negotiations/src/__tests__/rate-limit.test.ts` (17) · `docs/12-testing/2027-01-01-clm-0926-codeql-47-48-shared-rate-limiter.md`.
+

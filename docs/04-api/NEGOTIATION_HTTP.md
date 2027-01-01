@@ -138,6 +138,7 @@ reply.code(result.replay ? 200 : 201);
 | `not_found`           |  404 | `THREAD_NOT_FOUND` · `ROUND_NOT_FOUND` · `AGREEMENT_NOT_FOUND`                                                                                                                                                                           |
 | `conflict`            |  409 | `IDEMPOTENCY_KEY_REUSED` · `THREAD_ALREADY_EXISTS` · `THREAD_CLOSED` · `ROUND_NOT_PENDING` · `ROUND_STALE` · `TURN_VIOLATION` · `ALREADY_AGREED`                                                                                          |
 | `unprocessable`       |  422 | `AMOUNT_OUT_OF_BOUNDS` · `CURRENCY_MISMATCH` · `CURRENCY_UNKNOWN` · `MAX_ROUNDS_REACHED` · `ROUND_EXPIRED` · `THREAD_EXPIRED` · `SELF_ACCEPT_FORBIDDEN` · `PARTY_MISMATCH` · `MESSAGE_LIMIT_REACHED` · `POLICY_NOT_FOUND` · `POLICY_NOT_FROZEN` · `ORDER_NOT_NEGOTIABLE` · `OFFER_NOT_ACTIVE` |
+| `rate_limited`        |  429 | `RATE_LIMITED` (CLM-0926) — مع `Retry-After` بالثواني؛ انظر §8.2 |
 | `service_unavailable` |  503 | `UNAVAILABLE`                                                                                                                                                                                                                            |
 
 معالج الخطأ يفحص أربعة فروع **بهذا الترتيب**:
@@ -149,7 +150,7 @@ reply.code(result.replay ? 200 : 201);
 
 ### 8.1 `NEGOTIATION_INTERNAL_ERROR` و`500` غائبان عن العقد قصداً
 
-`NEGOTIATION_ERROR_CODES` لا يحوي `NEGOTIATION_INTERNAL_ERROR`، و`NEGOTIATION_HTTP_STATUS_CODES = [200, 201, 400, 404, 409, 422, 503]` لا يحوي `500`. وهذا **مقصود ومحروس** لا سهوٌ:
+`NEGOTIATION_ERROR_CODES` لا يحوي `NEGOTIATION_INTERNAL_ERROR`، و`NEGOTIATION_HTTP_STATUS_CODES` (اليوم `[200, 201, 400, 401, 403, 404, 409, 422, 429, 503]`) لا يحوي `500`. وهذا **مقصود ومحروس** لا سهوٌ:
 
 - قيدٌ يُخالَف بعد أن أجاز المجالُ العمليّة **خللٌ فينا** لا حالةٌ يتعاقد عليها مستهلك. نشرُه في الكتالوج يجعله سلوكاً موعوداً، وسيكتب أحدٌ فرعاً يتعامل معه بدل أن يُبلَّغ عنه.
 - والقيود **القابلة لتصرّف المتصل** لا تصل إلى هنا: `infrastructure/drizzle/repository.ts` يترجم الستّة منها إلى رموزٍ منشورة (`ux_negotiation_threads_order_driver` → `THREAD_ALREADY_EXISTS`، `ck_negotiation_rounds_no_self_resolution` → `SELF_ACCEPT_FORBIDDEN`، …) ويعيد رفع ما عداها. فما يبلغ الفرع الثاني هو ما لا يُصلحه المتصل بأيّ طلب.
@@ -160,6 +161,26 @@ reply.code(result.replay ? 200 : 201);
 **ولا صدى للمرفوض:** لا رسالة خطأ تُعيد قيمةً أدخلها المتصل. و`toWireDetails` يُخرِّط `details` **مفتاحاً بمفتاح** من قائمة صريحة تطابق `additionalProperties: false` في العقد؛ والمفتاح الغائب غائبٌ لا `undefined`. و`expectedRoundNo` و`currency` **ليسا** فيها لأنّ العقد لم يُعلنهما، وتصديرهما انحراف صامت.
 
 ---
+
+### 8.2 `429 NEGOTIATION_RATE_LIMITED` (CLM-0926 · CodeQL #47/#48)
+
+- **المدخل (كلُّ المسارات):**
+  - دلوُ النظيرِ قبلَ التحقّقِ من هويّةِ الخدمة. المفتاحُ هو المقبس، لا `X-Forwarded-For`.
+  - دلوُ `serviceName` الموقَّعِ بعدَه.
+  - `/health` في دلوٍ مستقلّ.
+- **كتابةُ الرسائل** (`POST /negotiations/:threadId/messages`، `config.rateLimit: "negotiations.message-write"`):
+  - دلوٌ لكلِّ مستخدمٍ (`endUser` ثمَّ `obo`)، أو لكلِّ خدمةٍ إن لم يُسمَّ مستخدم.
+  - يعملُ بعدَ الهويّةِ وقبلَ الجسمِ والمعالج.
+- **الترتيب:**
+  - 401/403 يسبقانِ 429، فالطلبُ المرفوضُ هويّةً لا يستهلكُ دلوَ الكتابة.
+  - داخلَ المعالجِ بلا تغيير: `requireIdempotencyKey` ثمَّ `assertThreadMembership`/`assertAuthorRole`.
+- **الطلبُ المكرّر:**
+  - إعادةٌ بالمفتاحِ نفسِه ضمنَ الحدِّ تعيدُ `200` المحفوظ.
+  - عندَ الحدِّ تعيدُ `429` بلا كتابة، وبعدَ `Retry-After` تعيدُ `200`.
+  - الإعادةُ تستهلكُ رمزًا لأنَّ الحدَّ يسبقُ قراءةَ سجلِّ المنع.
+- **الفشل:** دلوٌ يرمي يصلُ إلى معالجِ الخطأ فيعيدُ `503` بلا كتابة، ولا يمرُّ الطلب.
+- **السعات:** `NEGOTIATION_MESSAGE_WRITE_RATE_LIMIT_POLICY` و`SERVICE_INGRESS_RATE_LIMIT_POLICY`. القيمُ مقترحةٌ وقرارُها للمالك، والدلاءُ في الذاكرةِ لكلِّ نسخة.
+- **الأدلّة:** `src/__tests__/rate-limit.test.ts` (17 حالة).
 
 ## 9. قواعد الترويسات والأجسام والمسارات
 
