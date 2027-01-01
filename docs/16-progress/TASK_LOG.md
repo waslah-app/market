@@ -1,5 +1,5 @@
 # 2027-01-01 — CLM-0920 — R10-169-01: إعلانُ 429 `RATE_LIMITED` في عقودِ audit وidentity وbilling وsupport
-- **Work Item(s):** M1-08، والحالةُ لا تتغيّر.
+- **Work Item(s):** M1-08 — والحالةُ لا تتغيّر.
 - **Status:** Released، ويُقرأُ الإفراجُ مع الدمج.
 - **Owner:** @uxxxug (agent:perplexity)
 - **Branch:** sec/service-ingress-rate-limit-batch1
