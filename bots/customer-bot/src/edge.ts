@@ -10,7 +10,7 @@
  * لا يُسجِّلُ مسارًا حيًّا (fail-closed · ADR-069 §2.6-9).
  */
 
-import { type BotApp } from "@wasla/bot-runtime";
+import { type BotApp, createBotIngressRateLimiters } from "@wasla/bot-runtime";
 import {
   createChannelEdge,
   createEdgeSessionRateLimiters,
@@ -98,7 +98,12 @@ function customerRequestSignerFor(
 }
 
 export function buildAppWithEdge(overrides?: CustomerBotEdgeOverrides): BotApp {
-  const app = buildApp(overrides);
+  // CLM-0903 (§3.2/§3.3/§3.5): حدودُ المدخلِ على الويب هوك والمساراتِ الداخليّةِ والصحّة —
+  // صريحةٌ هنا في التركيبِ الموصولِ بالعمليّةِ الحيّة، بمفتاحِ نظيرِ المقبس (لا XFF).
+  const app = buildApp({
+    ...overrides,
+    ingressRateLimiters: overrides?.ingressRateLimiters ?? createBotIngressRateLimiters(),
+  });
   const env = (overrides?.env ?? process.env) as Record<string, string | undefined>;
   const identityUrl = overrides?.identityServiceUrl ?? env.IDENTITY_SERVICE_URL;
   const edgeEnabled =

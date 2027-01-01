@@ -139,8 +139,8 @@
     {
       "root": "bots/customer-bot/src/main.ts",
       "class": "process-entry",
-      "status": "gap",
-      "ref": "wasla-evidence: sensitive/reports/round-05-executor (جرد الجولة 05)",
+      "status": "protected",
+      "ref": "CLM-0903 — حدودُ المدخلِ (§3.2/§3.3/§3.5) موصولةٌ في التركيبِ ومُثبَتةٌ بـ429 عبرَ دالّةِ الإطلاق؛ الجردُ الأصليّ: wasla-evidence sensitive/reports/round-05-executor",
       "surfaces": [
         {
           "surface": "edge-session",
@@ -165,16 +165,68 @@
         },
         {
           "surface": "channel-webhook",
-          "status": "gap",
-          "via": "packages/bot-runtime/src/http/server.ts"
+          "status": "protected",
+          "composition": "bots/customer-bot/src/edge.ts",
+          "launch": "buildAppWithEdge",
+          "wiring": {
+            "call": "buildApp",
+            "keys": [
+              "createBotIngressRateLimiters"
+            ]
+          },
+          "evidence": {
+            "file": "bots/customer-bot/src/__tests__/ingress-composition.test.ts",
+            "must_contain": [
+              "toBe(429)",
+              "/channel/customer/webhook"
+            ]
+          }
+        },
+        {
+          "surface": "channel-internal",
+          "status": "protected",
+          "composition": "bots/customer-bot/src/edge.ts",
+          "launch": "buildAppWithEdge",
+          "wiring": {
+            "call": "buildApp",
+            "keys": [
+              "createBotIngressRateLimiters"
+            ]
+          },
+          "evidence": {
+            "file": "bots/customer-bot/src/__tests__/ingress-composition.test.ts",
+            "must_contain": [
+              "toBe(429)",
+              "/channel/messages"
+            ]
+          }
+        },
+        {
+          "surface": "health",
+          "status": "protected",
+          "composition": "bots/customer-bot/src/edge.ts",
+          "launch": "buildAppWithEdge",
+          "wiring": {
+            "call": "buildApp",
+            "keys": [
+              "createBotIngressRateLimiters"
+            ]
+          },
+          "evidence": {
+            "file": "bots/customer-bot/src/__tests__/ingress-composition.test.ts",
+            "must_contain": [
+              "toBe(429)",
+              "/health"
+            ]
+          }
         }
       ]
     },
     {
       "root": "bots/driver-bot/src/main.ts",
       "class": "process-entry",
-      "status": "gap",
-      "ref": "wasla-evidence: sensitive/reports/round-05-executor (جرد الجولة 05)",
+      "status": "protected",
+      "ref": "CLM-0903 — حدودُ المدخلِ (§3.2/§3.3/§3.5) موصولةٌ في التركيبِ ومُثبَتةٌ بـ429 عبرَ دالّةِ الإطلاق؛ الجردُ الأصليّ: wasla-evidence sensitive/reports/round-05-executor",
       "surfaces": [
         {
           "surface": "edge-session",
@@ -199,21 +251,125 @@
         },
         {
           "surface": "channel-webhook",
-          "status": "gap",
-          "via": "packages/bot-runtime/src/http/server.ts"
+          "status": "protected",
+          "composition": "bots/driver-bot/src/edge.ts",
+          "launch": "buildAppWithEdge",
+          "wiring": {
+            "call": "buildApp",
+            "keys": [
+              "createBotIngressRateLimiters"
+            ]
+          },
+          "evidence": {
+            "file": "bots/driver-bot/src/__tests__/ingress-composition.test.ts",
+            "must_contain": [
+              "toBe(429)",
+              "/channel/driver/webhook"
+            ]
+          }
+        },
+        {
+          "surface": "channel-internal",
+          "status": "protected",
+          "composition": "bots/driver-bot/src/edge.ts",
+          "launch": "buildAppWithEdge",
+          "wiring": {
+            "call": "buildApp",
+            "keys": [
+              "createBotIngressRateLimiters"
+            ]
+          },
+          "evidence": {
+            "file": "bots/driver-bot/src/__tests__/ingress-composition.test.ts",
+            "must_contain": [
+              "toBe(429)",
+              "/channel/messages"
+            ]
+          }
+        },
+        {
+          "surface": "health",
+          "status": "protected",
+          "composition": "bots/driver-bot/src/edge.ts",
+          "launch": "buildAppWithEdge",
+          "wiring": {
+            "call": "buildApp",
+            "keys": [
+              "createBotIngressRateLimiters"
+            ]
+          },
+          "evidence": {
+            "file": "bots/driver-bot/src/__tests__/ingress-composition.test.ts",
+            "must_contain": [
+              "toBe(429)",
+              "/health"
+            ]
+          }
         }
       ]
     },
     {
       "root": "bots/partner-bot/src/main.ts",
       "class": "process-entry",
-      "status": "gap",
-      "ref": "wasla-evidence: sensitive/reports/round-05-executor (جرد الجولة 05)",
+      "status": "protected",
+      "ref": "CLM-0903 — حدودُ المدخلِ (§3.2/§3.3/§3.5) موصولةٌ في التركيبِ ومُثبَتةٌ بـ429 عبرَ دالّةِ الإطلاق؛ الجردُ الأصليّ: wasla-evidence sensitive/reports/round-05-executor",
       "surfaces": [
         {
           "surface": "channel-webhook",
-          "status": "gap",
-          "via": "packages/bot-runtime/src/http/server.ts"
+          "status": "protected",
+          "composition": "bots/partner-bot/src/server.ts",
+          "launch": "buildApp",
+          "wiring": {
+            "call": "buildBotApp",
+            "keys": [
+              "createBotIngressRateLimiters"
+            ]
+          },
+          "evidence": {
+            "file": "bots/partner-bot/src/__tests__/ingress-composition.test.ts",
+            "must_contain": [
+              "toBe(429)",
+              "/channel/partner/webhook"
+            ]
+          }
+        },
+        {
+          "surface": "channel-internal",
+          "status": "protected",
+          "composition": "bots/partner-bot/src/server.ts",
+          "launch": "buildApp",
+          "wiring": {
+            "call": "buildBotApp",
+            "keys": [
+              "createBotIngressRateLimiters"
+            ]
+          },
+          "evidence": {
+            "file": "bots/partner-bot/src/__tests__/ingress-composition.test.ts",
+            "must_contain": [
+              "toBe(429)",
+              "/channel/messages"
+            ]
+          }
+        },
+        {
+          "surface": "health",
+          "status": "protected",
+          "composition": "bots/partner-bot/src/server.ts",
+          "launch": "buildApp",
+          "wiring": {
+            "call": "buildBotApp",
+            "keys": [
+              "createBotIngressRateLimiters"
+            ]
+          },
+          "evidence": {
+            "file": "bots/partner-bot/src/__tests__/ingress-composition.test.ts",
+            "must_contain": [
+              "toBe(429)",
+              "/health"
+            ]
+          }
         }
       ]
     }

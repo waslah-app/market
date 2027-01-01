@@ -1,14 +1,14 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2027-01-01T07:47:03Z",
+  "generated_at": "2027-01-01T10:04:05Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "f7a5fa34cb0a492b3666467470621b68e97722d0",
-    "branch": "sec/codeql-redos-trailing-slash",
+    "commit": "b2e09114910a897178005065ce7af962cf48ead5",
+    "branch": "sec/bot-ingress-rate-limit",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",
-    "tracked_files": 3982
+    "tracked_files": 3990
   },
   "env": {
     "node": "v20.20.2",
@@ -19,14 +19,14 @@
   },
   "lock": {
     "path": "pnpm-lock.yaml",
-    "sha256": "95d031fd239b5be1ef9ca1225d9e173bbeb833dd18768d1e12b66a0d5de22697",
-    "lines": 4557
+    "sha256": "eae9f0059c41e6e82f57b07d9549d45c504b6793ef3629e735d2d0db69e29a1b",
+    "lines": 4560
   },
   "static": {
     "packages": 76,
     "packages_with_typecheck": 72,
     "packages_with_test": 76,
-    "test_files_tracked": 619,
+    "test_files_tracked": 623,
     "ci_jobs": 14,
     "ci_allow_failure": 0,
     "governance_checks": 29,
@@ -41,6 +41,6 @@
     "governance_suite_failed": 0,
     "verify_overall": "passed"
   },
-  "fingerprint": "sha256:6b79f273143147dcc142c927797755664e9f8496b1d575541880d928bf948964",
+  "fingerprint": "sha256:b64ced0d43eb892aa69d6fac0027386c07097b18f31514572fe22e4444f3eecd",
   "reference": "docs/12-testing/BASELINE_FORMAT.md"
 }

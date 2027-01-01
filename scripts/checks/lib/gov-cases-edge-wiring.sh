@@ -270,7 +270,8 @@ _ew_door "الطفرةُ M16: دليلٌ نصّيٌّ غيرُ مربوطٍ با
 _ew_restore_prot
 
 # M17: جذرٌ protected وأحدُ أسطحِهِ gap ⇒ [EW-PROT-ROOT-STATUS]
-_ew_ledger 'next(e for e in d["roots"] if e["root"]=="bots/customer-bot/src/main.ts")["status"]="protected"'
+#      (CLM-0903: الجذرُ صارَ protected حقًّا، فالطفرةُ تُعيدُ سطحَ الـwebhook gap والجذرُ باقٍ protected.)
+_ew_ledger 'e=next(e for e in d["roots"] if e["root"]=="bots/customer-bot/src/main.ts"); next(s for s in e["surfaces"] if s["surface"]=="channel-webhook")["status"]="gap"'
 _ew_door "الطفرةُ M17: مدخلٌ protected وسطحُ الـwebhook فيهِ gap يُسقِطُ [EW-PROT-ROOT-STATUS]" "[EW-PROT-ROOT-STATUS]"
 _ew_restore_prot
 
@@ -295,7 +296,8 @@ _ew_door "الطفرةُ M20: createServer في ملفٍّ اعتباطيِّ ا
 _ew_restore_prot
 
 # M21: تركيبُ حدٍّ غيرُ منسوبٍ إلى أيِّ مدخل ⇒ [EW-PROT-UNLISTED]
-_ew_ledger 'e=next(e for e in d["roots"] if e["root"]=="bots/driver-bot/src/main.ts"); e["surfaces"]=[s for s in e["surfaces"] if s["surface"]!="edge-session"]'
+#      (CLM-0903: أسطحُ المدخلِ الثلاثةُ تنسبُ edge.ts أيضًا، فتُنزَعُ كلُّ نسبةٍ إليه.)
+_ew_ledger 'e=next(e for e in d["roots"] if e["root"]=="bots/driver-bot/src/main.ts"); e["surfaces"]=[s for s in e["surfaces"] if s.get("composition")!="bots/driver-bot/src/edge.ts"]'
 _ew_door "الطفرةُ M21: driver-bot/src/edge.ts بلا نسبةٍ إلى مدخلٍ يُسقِطُ [EW-PROT-UNLISTED]" "[EW-PROT-UNLISTED]"
 _ew_restore_prot
 
@@ -332,6 +334,47 @@ _ew_restore_prot
 _ew_ledger 'd["non_production"].append({"glob":"tools/**","reason":"أدوات مطورين محلية لا تبنى في صورة الإنتاج أبدا","decision":"docs/14-runbooks"})'
 _ew_door "الطفرةُ M25: استثناءٌ غيرُ مسجَّلٍ في الحارسِ يُسقِطُ [EW-PROT-NONPROD-REG]" "[EW-PROT-NONPROD-REG]" "[EW-PROT-NONPROD]"
 _ew_restore_prot
+
+# ── CLM-0903: حدودُ مدخلِ البوت (webhook · داخليّ · صحّة) ─────────────────────
+EW_BR_APP="packages/bot-runtime/src/http/app.ts"
+cp "$EW_BR_APP" "$EW_BK/br_app.ts"
+_ew_restore_br() { cp "$EW_BK/br_app.ts" "$EW_BR_APP"; _ew_restore_prot; }
+
+# M26: تعطيلٌ صريحٌ لحدودِ المدخلِ في تركيبٍ protected ⇒ [EW-PROT-OPTOUT]
+python3 - "$EW_DRV_EDGE" <<'PY'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1]); s = p.read_text(encoding="utf-8")
+s = s.replace("    ingressRateLimiters: overrides?.ingressRateLimiters ?? createBotIngressRateLimiters(),\n",
+              "    ingressRateLimiters: overrides?.ingressRateLimiters ?? createBotIngressRateLimiters(),\n    ...{ ingressRateLimiters: undefined },\n", 1)
+p.write_text(s, encoding="utf-8")
+PY
+_ew_door "الطفرةُ M26: ingressRateLimiters: undefined في تركيبِ السائقِ يُسقِطُ [EW-PROT-OPTOUT]" "[EW-PROT-OPTOUT]"
+_ew_restore_br
+
+# M27: الحدودُ تصيرُ اختياريّةً في createBotApp ⇒ [EW-PROT-OPTIONAL]
+python3 - "$EW_BR_APP" <<'PY'
+import re, sys
+from pathlib import Path
+p = Path(sys.argv[1]); s = p.read_text(encoding="utf-8")
+s2 = re.sub(r"readonly\s+ingressRateLimiters\s*:", "readonly ingressRateLimiters?:", s, count=1)
+assert s2 != s, "M27: لا موضعَ للطفرة"
+p.write_text(s2, encoding="utf-8")
+PY
+_ew_door "الطفرةُ M27: ingressRateLimiters اختياريٌّ في createBotApp يُسقِطُ [EW-PROT-OPTIONAL]" "[EW-PROT-OPTIONAL]"
+_ew_restore_br
+
+# M28: الحدُّ يُنزَعُ من نداءِ buildApp في تركيبِ العميلِ ⇒ [EW-PROT-WIRING]
+python3 - "$EW_CUST_EDGE" <<'PY'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1]); s = p.read_text(encoding="utf-8")
+s = s.replace("    ingressRateLimiters: overrides?.ingressRateLimiters ?? createBotIngressRateLimiters(),\n", "", 1)
+s = s.replace("export function buildAppWithEdge", "const _unusedIngress = createBotIngressRateLimiters;\nexport function buildAppWithEdge", 1)
+p.write_text(s, encoding="utf-8")
+PY
+_ew_door "الطفرةُ M28: createBotIngressRateLimiters خارجَ وسائطِ buildApp يُسقِطُ [EW-PROT-WIRING]" "[EW-PROT-WIRING]"
+_ew_restore_br
 
 # ضابطٌ موجبٌ: الشجرةُ النظيفةُ تُمرِّرُ الحارسَ.
 _ew_pass "الشجرةُ النظيفةُ تُمرِّرُ الحارسَ (لا جدارًا أعمى)"

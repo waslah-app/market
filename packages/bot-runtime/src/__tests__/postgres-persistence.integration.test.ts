@@ -22,6 +22,7 @@
  *     pnpm --filter @wasla/bot-runtime test:integration
  */
 
+import { createBotIngressRateLimiters } from "../http/ingress-rate-limit.js";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { FakeIdentityBootstrap, MockChannelAdapter } from "@wasla/channel-core";
@@ -72,6 +73,7 @@ function processFor(bot: Bot) {
   // No `stores` override: persistence is whatever buildBotRuntime derives from DATABASE_URL.
   const runtime = buildBotRuntime(config, { channel, identity });
   const app = createBotApp({
+    ingressRateLimiters: createBotIngressRateLimiters(),
     deps: { bot: runtime.bot, inbound: runtime.inbound, outbound: runtime.outbound, launch: runtime.launch },
     serviceIdentity: createTestServiceIdentity(),
     webhookSecret: config.webhookSecret,

@@ -10,6 +10,7 @@
  * needs no port and no network.
  */
 
+import { createBotIngressRateLimiters, type BotIngressRateLimiters } from "../http/ingress-rate-limit.js";
 import type { UserAssertionIssuerPort } from "../user-assertion.js";
 import {
   FakeIdentityBootstrap,
@@ -116,6 +117,8 @@ export interface HarnessOptions {
   readonly withoutGroupLink?: boolean;
   /** A domain flow, as a composition root would attach one. */
   readonly onConversation?: ConversationHandler;
+  /** CLM-0903: ingress limiters with a small policy, for the N+1 ⇒ 429 tests. */
+  readonly ingressRateLimiters?: BotIngressRateLimiters;
   /** Commands this bot answers; `start` only when omitted. */
   readonly supportedCommands?: readonly string[];
   /** ADR-060 · CLM-0440: a user-assertion issuer, as the runtime would wire one. */
@@ -134,6 +137,7 @@ export function harnessFor(bot: BotKind, options: HarnessOptions = {}): Harness 
   const groups = new StaticGroupRegistry(options.groups ?? []);
 
   const app = createBotApp({
+    ingressRateLimiters: options.ingressRateLimiters ?? createBotIngressRateLimiters(),
     deps: {
       bot,
       inbound: {
