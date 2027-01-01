@@ -3,13 +3,14 @@
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
 - **Owner:** @vvxuu (agent:perplexity)
 - **Branch:** ops/r13-gov-07-deploy-smoke-always-reports
-- **النطاق:** .github/workflows/deploy-smoke.yml · scripts/checks/deploy-smoke-scope.sh · docs/08-infrastructure/LOCAL_HOSTING.md · docs/16-progress/ · ROADMAP.md
+- **النطاق:** .github/workflows/deploy-smoke.yml · scripts/checks/deploy-smoke-scope.sh · scripts/verify.sh · docs/15-decisions/ADR-083-portable-deployment.md · docs/08-infrastructure/LOCAL_HOSTING.md · docs/16-progress/ · ROADMAP.md
 - **السبب (FACT):** R13-GOV-07 (HIGH، المراجع): `on.pull_request.paths` يمنعُ بدءَ سيرِ العمل، فلم يُبلَّغ `deploy-compose-smoke` على #181. جعلُه مطلوبًا كما هو يُعلِّقُ كلَّ طلبٍ لا يمسُّ المسارات.
 - **التغيير:**
   - حُذفَ `paths` من `pull_request` وحدَه (يبقى على `push` إلى main).
   - أوّلُ خطوةٍ في الوظيفتين: `deploy-smoke-scope.sh --selftest` ثم `deploy-smoke-scope.sh HEAD^1 HEAD` (الأبُ الأوّلُ لـcommit الدمجِ هو القاعدة؛ `fetch-depth: 2`).
   - `run=false` فقط لقائمةِ ملفّاتٍ مقروءةٍ غيرِ فارغةٍ لا يطابقُ منها شيء؛ ما عداه ⇒ `run=true` (fail-closed). الخطواتُ الثقيلةُ مشروطةٌ بـ`run == 'true'`، فتُختَمُ الوظيفةُ ناجحةً بسببٍ مكتوبٍ في الملخّص.
   - المساراتُ انتقلت إلى السكربتِ وحدَه، ومنها السكربتُ نفسُه.
+  - الاختبارُ الذاتيُّ خطوةٌ في `scripts/verify.sh`، والحارسُ مُعلَنٌ في ADR-083 §10.
 - **Evidence:** `docs/12-testing/2027-01-01-clm-0924-deploy-smoke-always-reports.md`. الفحصُ الذاتيُّ 17/17 محلّيًّا.
 - **Tests:** `bash scripts/checks/deploy-smoke-scope.sh --selftest`.
 - **Risk(s):** جعلُ الفحصِ مطلوبًا قرارُ المالكِ في ruleset (BLOCKED على المالك)، ولا يُقترحُ قبلَ تشغيلِه على طلبٍ خارجَ المسارات.

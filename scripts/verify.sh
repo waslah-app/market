@@ -80,6 +80,10 @@ run_step "حزمةُ الاستضافةِ المحلّيّة infra/compose (CLM-
 run_step "بياناتُ Kubernetes infra/kubernetes (CLM-0911 · ADR-083)" \
   bash scripts/checks/validate-kubernetes-manifests.sh
 
+# ── 1-د0ج) نطاقُ برهانِ النشرِ يُغلِقُ عندَ الخطأ (CLM-0924 · R13-GOV-07) ──
+run_step "نطاقُ برهانِ النشرِ deploy-smoke-scope (CLM-0924)" \
+  bash scripts/checks/deploy-smoke-scope.sh --selftest
+
 # ── 1-د1) أهدافُ المراقبةِ لكلِّ بيئة (M6-18B · CLM-0499 · ADR-068) ─────────
 run_step "أهدافُ المراقبةِ لكلِّ بيئة (CLM-0499 · ADR-068)" \
   bash scripts/checks/validate-observability-targets.sh
