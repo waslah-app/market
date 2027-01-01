@@ -11,7 +11,7 @@
 # ولا «تخطٍّ» عندَ تعذُّرِ التنزيلِ، لأنَّ فحصاً لم يُشغَّلْ ليسَ فحصاً ناجحاً.
 set -euo pipefail
 
-TOOL="${1:?اسمُ الأداةِ مطلوبٌ: syft|trivy}"
+TOOL="${1:?اسمُ الأداةِ مطلوبٌ: syft|trivy|kind}"
 DEST="${2:-/tmp/wasla-tools}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -27,8 +27,13 @@ case "$TOOL" in
     VERSION="$TRIVY_VERSION"; SHA="$TRIVY_SHA256"
     URL="https://github.com/aquasecurity/trivy/releases/download/v${VERSION}/trivy_${VERSION}_Linux-64bit.tar.gz"
     ;;
+  kind)
+    # ثنائيٌّ لا أرشيف (CLM-0911): يُتحقَّقُ منه ويُثبَّتُ مباشرةً أدناه.
+    VERSION="$KIND_VERSION"; SHA="$KIND_SHA256"
+    URL="https://github.com/kubernetes-sigs/kind/releases/download/v${VERSION}/kind-linux-amd64"
+    ;;
   *)
-    echo "✗ أداةٌ غيرُ معروفةٍ: $TOOL (المعروفُ: syft|trivy)" >&2
+    echo "✗ أداةٌ غيرُ معروفةٍ: $TOOL (المعروفُ: syft|trivy|kind)" >&2
     exit 64
     ;;
 esac
@@ -53,6 +58,8 @@ if [[ "$ACTUAL" != "$SHA" ]]; then
   exit 1
 fi
 
-tar -xzf "$TMP/pkg.tar.gz" -C "$TMP" "$TOOL"
+if [[ "$TOOL" == kind ]]; then mv "$TMP/pkg.tar.gz" "$TMP/$TOOL"; else
+  tar -xzf "$TMP/pkg.tar.gz" -C "$TMP" "$TOOL"
+fi
 install -m 0755 "$TMP/$TOOL" "$DEST/$TOOL"
 echo "✓ $TOOL v$VERSION مُثبَّتٌ ومُتحقَّقٌ منهُ → $DEST/$TOOL"

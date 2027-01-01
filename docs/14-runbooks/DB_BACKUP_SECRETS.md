@@ -181,7 +181,7 @@ The job's secrets are set to `""` in that step's environment.
 
 ## 5a. Docker-free restore test for a throw-away local database (CLM-0766)
 
-`dr-isolated-restore-proof.yml`, `backup.sh` (via `risk-0056/verify-backup.sh`) and `restore-drill.sh` all start a scratch `postgres:17` with `docker run`, pinned by digest (`postgres:17@sha256:97fb5337…`, the same digest as the CI service containers and `infra/local/compose.yaml`; CLM-0835, guarded by `scripts/checks/validate-container-image-pins.py` in `verify`). Where Docker is not available (a developer machine, a sandbox, a CI test database), use:
+`dr-isolated-restore-proof.yml`, `backup.sh` (via `risk-0056/verify-backup.sh`) and `restore-drill.sh` all start a scratch `postgres:17` with `docker run`, pinned by digest (`postgres:17@sha256:97fb5337…`, the same digest as the CI service containers and `infra/compose/compose.yaml`; CLM-0835, guarded by `scripts/checks/validate-container-image-pins.py` in `verify`). Where Docker is not available (a developer machine, a sandbox, a CI test database), use:
 
 ```bash
 RESTORE_TEST_ADMIN_URL=postgresql://postgres@127.0.0.1:<port>/postgres \

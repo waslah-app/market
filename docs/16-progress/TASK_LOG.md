@@ -1,3 +1,49 @@
+# 2026-12-31 — CLM-0911 — P1-DEPLOY-A: نشرٌ محمول، صورةٌ واحدةٌ وثلاثةُ أهدافٍ ببرهانٍ آليّ (D-OWN-DEPLOY)
+- **Work Item(s):** M6-18B (يبقى Blocked على قرارِ الخادمِ والإنفاق).
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @uxxxug (agent:perplexity)
+- **Branch:** ops/clm-0911-portable-deploy (مكدَّسٌ فوقَ ops/clm-0910-legacy-host-removal)
+- **القرار:** `docs/15-decisions/ADR-083-portable-deployment.md`.
+- **Compose (نقلٌ من infra/local إلى infra/compose):**
+  - النقل: `infra/compose/.gitignore` · `infra/compose/Caddyfile` · `infra/compose/README.md` · `infra/compose/compose.yaml` (خطوةُ جدولِ الآثار) · `infra/compose/health-targets.txt` · `infra/compose/market.env.example` · `infra/compose/migrate.env.example` · `infra/compose/postgres/10-roles.sh` · `infra/compose/postgres/backup.sh` · `infra/compose/postgres/fingerprint.sql` · `infra/compose/postgres/seed-synthetic.sql` · `infra/compose/restore-drill.sh`.
+  - systemd: `infra/compose/systemd/wasla-market.service` · `infra/compose/systemd/wasla-market-backup.service` · `infra/compose/systemd/wasla-market-backup.timer`.
+- **Kubernetes:**
+  - README: `infra/kubernetes/README.md`.
+  - base/app: `infra/kubernetes/base/app/kustomization.yaml` · `infra/kubernetes/base/app/namespace.yaml` · `infra/kubernetes/base/app/networkpolicy.yaml` · `infra/kubernetes/base/app/marketplace.yaml` · `infra/kubernetes/base/app/search.yaml` · `infra/kubernetes/base/app/delivery.yaml` · `infra/kubernetes/base/app/edge.yaml`.
+  - base/migrate: `infra/kubernetes/base/migrate/kustomization.yaml` · `infra/kubernetes/base/migrate/job.yaml`.
+  - overlays/home: `infra/kubernetes/overlays/home/db/kustomization.yaml` · `infra/kubernetes/overlays/home/db/postgres.yaml` · `infra/kubernetes/overlays/home/migrate/kustomization.yaml` · `infra/kubernetes/overlays/home/app/kustomization.yaml`.
+  - overlays/cloud: `infra/kubernetes/overlays/cloud/migrate/kustomization.yaml` · `infra/kubernetes/overlays/cloud/app/kustomization.yaml`.
+- **أدواتُ النشر:** `scripts/deploy/k8s-render.sh` · `scripts/deploy/k8s-config.sh` · `scripts/deploy/k8s-smoke.sh` · `scripts/deploy/golden-journey.sh` · `scripts/deploy/provision-replay-table.mjs` · `scripts/local/stack-smoke.sh` (الرحلةُ الذهبيّة وSIGTERM).
+- **CI:** `.github/workflows/deploy-smoke.yml` (deploy-compose-smoke وdeploy-k8s-smoke) يحلُّ محلَّ .github/workflows/local-stack.yml · `.github/workflows/ci.yml` (مسار).
+- **حرّاسٌ ومثبِّتات:**
+  - جديد: `scripts/checks/validate-kubernetes-manifests.sh` · `scripts/checks/lib/kubernetes_manifests_guard.py`.
+  - تكيّفٌ مع المسارِ الجديد وfile_sd: `scripts/checks/validate-local-stack.sh` · `scripts/checks/validate-local-stack.py` · `scripts/checks/validate-observability-targets.sh` · `scripts/checks/validate-workflow-supply-chain.sh`.
+  - إصلاحُ تخطٍّ صامت: `scripts/checks/validate-container-image-pins.py` · `scripts/checks/test_validate_container_image_pins.py`.
+  - `scripts/verify.sh`.
+  - تثبيتُ kind: `scripts/container/tool-pins.env` · `scripts/container/install-tool.sh`.
+- **المراقبة:** `infra/observability/prometheus.yml` · `infra/observability/prometheus-entrypoint.sh` (file_sd)، و`infra/edge/app-rewrites.json` (مسار).
+- **الخدمات:** `services/search/src/http/server.ts` · `services/delivery/src/http/server.ts` (SIGTERM).
+- **الصحّة:** `scripts/ops/health/check-local-health.py` · `scripts/ops/health/README.md` · `scripts/ops/health/test_check_local_health_real.py` · `scripts/ops/health/test_health_targets.py` (مسار).
+- **الوثائق:**
+  - أدلّةُ التشغيل: `docs/14-runbooks/DEPLOY_HOME_SERVER.md` · `docs/14-runbooks/DEPLOY_VPS.md` · `docs/14-runbooks/DEPLOY_KUBERNETES.md` · `docs/14-runbooks/DEPLOY_ROLLBACK.md`.
+  - تحديثُ مسارات: `docs/14-runbooks/DB_BACKUP_SECRETS.md` · `docs/08-infrastructure/LOCAL_HOSTING.md` (G8 مُغلَقة) · `docs/08-infrastructure/HA_CAPACITY_DR.md` · `docs/08-infrastructure/FRESH_INFRASTRUCTURE_AND_DR_DESIGN.md` · `docs/00-rules/SECURITY_RULES.md` · `docs/00-rules/VERIFY_COMMAND.md` · `docs/15-decisions/ADR-079-local-hosting-compose-bundle.md`.
+- **المحذوف:** infra/kubernetes/.gitkeep · .github/workflows/local-stack.yml (أُعيدَت تسميتُه) · infra/local (نُقل).
+- **Evidence:** `docs/12-testing/2026-12-31-clm-0911-portable-deploy.md`.
+- **No-Test-Reason:** التغييرُ في `services/search/src/http/server.ts` و`services/delivery/src/http/server.ts` هو معالجُ SIGTERM في جذرِ التركيب (`main`)، وهذا لا يُستورَدُ في اختبارِ وحدة. يُقاسُ على الحاويةِ الحقيقيّةِ في `deploy-compose-smoke` (خروج 0 عندَ stop) و`deploy-k8s-smoke` (الحذفُ قبلَ المهلة). وتغييراتُ البنيةِ والأدواتِ تحرسُها طفراتُ الحرّاسِ الذاتيّة.
+- **Tests:**
+  - محليًّا: K1–K9 16/16، وأهدافُ المراقبة 14/14، وPrometheus 3.5.0 حقيقيٌّ يكتشفُ 15 هدفًا عبرَ file_sd، والمثبِّتات 17/17.
+  - وفي CI: deploy-compose-smoke وdeploy-k8s-smoke على رأسِ الطلب.
+- **G10 (CLM-0914):** `pg` صارت في `dependencies` لـ`packages/service-auth/package.json` (وأُزيلت من devDependencies وpeerDependencies)، و`pnpm-lock.yaml` أُعيدَ توليدُه بـpnpm 9.15.9 (`--lockfile-only`، ستّةُ أسطر). الاختبار `packages/service-auth/src/__tests__/runtime-dependencies.test.ts`. والسبب: الصورةُ بلا `pg` لهذه الحزمة، فكلُّ نداءٍ مُصادَقٍ 503. والوحداتُ أيضًا `docs/08-infrastructure/LOCAL_HOSTING.md` و`docs/16-progress/WORK_CLAIMS.md`.
+- **G11 والرحلة (CLM-0911):** `scripts/local/stack-smoke.sh` يأخذُ بصمةَ المصدرِ بعدَ الرحلةِ الذهبيّة (الرحلةُ تكتبُ آثارَ الرموز)، و`scripts/deploy/golden-journey.sh` يفحصُ `store_slug` كما في `StoreResource`. السجلّ: `docs/08-infrastructure/LOCAL_HOSTING.md` و`docs/12-testing/2026-12-31-clm-0911-portable-deploy.md`.
+- **مراجعةٌ آليّةٌ على #176 (CLM-0911):** `scripts/deploy/k8s-config.sh` بوضعِ `--external-secrets` لا يكتبُ Secret (7/7)؛ `scripts/deploy/k8s-smoke.sh` يضيفُ ضابطًا إيجابيًّا لـNetworkPolicy؛ `infra/observability/prometheus.yml` و`docs/15-decisions/ADR-083-portable-deployment.md` يصحّحان ادّعاءَ file_sd وF2؛ `docs/14-runbooks/DEPLOY_KUBERNETES.md` و`infra/kubernetes/README.md` يجريان الرحلةَ على `127.0.0.1:8080`؛ و`docs/12-testing/BASELINE.json` و`docs/12-testing/BASELINE.txt` يُحدَّثان لملفِّ اختبارٍ جديدٍ وبصمةِ القفل.
+- **دمجُ #175 (R12-175):** أهدافُ المراقبةِ على file_sd مع طفراتِ #175 الثلاث (مضيفٌ بلاحقةٍ غيرِ مدرجة، وكتلةُ alerting مثبَّتة، ووسمُ platform) في `scripts/checks/validate-observability-targets.sh`: 17/17.
+- **Risk(s):** RISK-0077 → open (المالك؛ بلا تغيير).
+- **Deployment:** none — لا نشرَ حيّ، ولا إنفاق، ولا DNS، وليس إعلانَ READY FOR LOCAL DEPLOYMENT.
+- **BLOCKED (المالك):** جعلُ deploy-compose-smoke وdeploy-k8s-smoke فحصَين مطلوبَين بعدَ ثلاثِ مرّاتٍ خضراءَ متتالية (ruleset).
+- **R12-176-01/02 (مراجعةٌ على 7fe62eb9):** `infra/kubernetes/overlays/cloud/app/kustomization.yaml` و`infra/kubernetes/overlays/cloud/migrate/kustomization.yaml` تحملانِ العنصرَ النائبَ WASLA_DB_CIDR بدلَ 0.0.0.0/0. `scripts/deploy/k8s-render.sh` يرفضُ غيابَه و0.0.0.0/0 وكلَّ بادئةٍ أقصرَ من /8، و`scripts/checks/validate-kubernetes-manifests.sh` و`scripts/checks/lib/kubernetes_manifests_guard.py` يضيفان K10 (21/21 طفرةً) وR1–R4 (10.0.0.0/24 وحدَها في المُخرَج). أمّا `docs/14-runbooks/DEPLOY_HOME_SERVER.md` فأمرُ الصحّةِ فيه يجري داخلَ الحاويات من `infra/compose/health-targets.txt`، و`scripts/local/stack-smoke.sh` يشغّلُه حرفيًّا بعدَ `up`. وأُضيفَ المتغيّرُ إلى `docs/14-runbooks/DEPLOY_KUBERNETES.md`.
+- **R12-176-03 (مراجعةٌ على 7122114b):** صار مرشّحُ المسارات في `.github/workflows/deploy-smoke.yml` يشملُ `services/*/src/**` و`packages/*/src/**` و`bots/*/src/**` وملفّاتِ `package.json` و`pnpm-lock.yaml`. فطلبٌ يغيّرُ `services/search/src/http/server.ts` يشغّلُ الوظيفتين، وهذا ما تحقّقتُ منه بمطابقةِ المرشّحِ على المسار.
+- **Next:** F1–F4 في ADR-083 (Ingress وإنفاذُ NetworkPolicy و/ready والتجربةُ السحابيّة).
+---
 # 2026-12-31 — CLM-0910 · CLM-0916 — R12-175: إغلاقُ ملاحظاتِ المراجعةِ العشر على P1-DEPLOY-B
 - **Work Item(s):** M6-20 — Cancelled (لا تتغيّر).
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.

@@ -1,0 +1,62 @@
+# الهجرةُ وظيفةٌ منفصلةٌ تعملُ قبلَ التشغيل، بدورِ wasla_migrator (MIGRATION_DATABASE_URL من
+# wasla-market-migrate وحدَه — لا تراه الخدمات). الحزمُ الخمسُ نفسُها في infra/compose/compose.yaml.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate
+  labels: { app.kubernetes.io/name: migrate, app.kubernetes.io/part-of: wasla-market }
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: migrate, app.kubernetes.io/part-of: wasla-market, wasla.dev/tier: migrate }
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: migrate
+          image: WASLA_MARKET_IMAGE
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              for p in @wasla/marketplace-service @wasla/partners-service @wasla/search-service @wasla/delivery-service @wasla/customers-service; do
+                echo "migrate: $p"
+                WASLA_START_SCRIPT=db:migrate:runtime /app/scripts/container/entrypoint.sh "$p"
+              done
+              # CLM-0911: جدولُ آثارِ رموزِ الخدمةِ بدورِ المهاجِر (لا هجرةَ تُنشئُه، وwasla_runtime لا يملكُ CREATE).
+              cd /app/services/marketplace && node --conditions=wasla-runtime --input-type=module - < /app/scripts/deploy/provision-replay-table.mjs
+          envFrom:
+            - secretRef: { name: wasla-market-migrate }
+          env:
+            - { name: NODE_ENV, value: production }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 384Mi }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: { sizeLimit: 64Mi } }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: migrate
+spec:
+  podSelector: { matchLabels: { wasla.dev/tier: migrate } }
+  policyTypes: [Ingress, Egress]
+  egress:
+    - to:
+        - namespaceSelector: {}
+          podSelector: { matchLabels: { k8s-app: kube-dns } }
+      ports: [{ protocol: UDP, port: 53 }, { protocol: TCP, port: 53 }]

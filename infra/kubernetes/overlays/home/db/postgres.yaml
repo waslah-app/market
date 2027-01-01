@@ -1,0 +1,105 @@
+# PostgreSQL داخلَ العنقودِ للخادمِ المنزليّ (k3s) وللبرهانِ على kind. الصورةُ نفسُها ببصمتِها في
+# infra/compose/compose.yaml، والتهيئةُ نفسُها: 10-roles.sh وleast-privilege.sql من ConfigMap
+# wasla-postgres-init الذي يولِّدُه scripts/deploy/k8s-config.sh من الملفّاتِ المرجعيّة (لا نسخة).
+# كلماتُ المرورِ ملفّاتٌ من Secret wasla-postgres (لا متغيّرات). لا Service خارجيّ: ClusterIP وحدَه.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  labels: { app.kubernetes.io/name: postgres, app.kubernetes.io/part-of: wasla-market, wasla.dev/tier: db }
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: postgres }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: postgres, app.kubernetes.io/part-of: wasla-market, wasla.dev/tier: db }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70
+        runAsGroup: 70
+        fsGroup: 70
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: postgres
+          image: postgres:17.12-alpine@sha256:af0fdbc877fc571fd90e131fc083cd84b6ab35e2123a34192592c016cffb8428
+          imagePullPolicy: IfNotPresent
+          env:
+            - { name: POSTGRES_DB, value: wasla_market }
+            - { name: POSTGRES_USER, value: wasla_admin }
+            - { name: POSTGRES_PASSWORD_FILE, value: /run/secrets/pg_admin_password }
+            - { name: WASLA_MIGRATOR_PASSWORD_FILE, value: /run/secrets/pg_migrator_password }
+            - { name: WASLA_RUNTIME_PASSWORD_FILE, value: /run/secrets/pg_runtime_password }
+            - { name: WASLA_BACKUP_PASSWORD_FILE, value: /run/secrets/pg_backup_password }
+            - { name: POSTGRES_INITDB_ARGS, value: "--auth-host=scram-sha-256 --data-checksums" }
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+          ports: [{ name: pg, containerPort: 5432 }]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          readinessProbe:
+            exec: { command: ["pg_isready", "-U", "wasla_admin", "-d", "wasla_market"] }
+            periodSeconds: 5
+          livenessProbe:
+            exec: { command: ["pg_isready", "-U", "wasla_admin", "-d", "wasla_market"] }
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 1Gi }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+            - { name: run, mountPath: /var/run/postgresql }
+            - { name: tmp, mountPath: /tmp }
+            - { name: secrets, mountPath: /run/secrets, readOnly: true }
+            - { name: init, mountPath: /docker-entrypoint-initdb.d/10-roles.sh, subPath: 10-roles.sh, readOnly: true }
+            - { name: init, mountPath: /wasla/least-privilege.sql, subPath: least-privilege.sql, readOnly: true }
+      volumes:
+        - { name: run, emptyDir: {} }
+        - { name: tmp, emptyDir: {} }
+        - name: secrets
+          secret: { secretName: wasla-postgres, defaultMode: 0440 }
+        - name: init
+          configMap: { name: wasla-postgres-init, defaultMode: 0555 }
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: { requests: { storage: 10Gi } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  labels: { app.kubernetes.io/name: postgres, app.kubernetes.io/part-of: wasla-market }
+spec:
+  type: ClusterIP
+  selector: { app.kubernetes.io/name: postgres }
+  ports: [{ name: pg, port: 5432, targetPort: pg }]
+---
+# القاعدةُ تقبلُ من الخدماتِ ووظيفةِ الهجرةِ وحدَها، ولا تخرجُ إلى أيِّ مكان.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres
+spec:
+  podSelector: { matchLabels: { wasla.dev/tier: db } }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector: { matchLabels: { wasla.dev/tier: app } }
+        - podSelector: { matchLabels: { wasla.dev/tier: migrate } }
+      ports: [{ protocol: TCP, port: 5432 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-db
+spec:
+  podSelector: { matchLabels: { wasla.dev/tier: db } }
+  policyTypes: [Egress]

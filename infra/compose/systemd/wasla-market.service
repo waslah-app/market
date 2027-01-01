@@ -1,0 +1,25 @@
+# wasla-market.service — يُقلِعُ حزمةَ Market على خادمٍ منزليٍّ أو VPS بـDocker Compose (CLM-0911 · ADR-083).
+#
+# التثبيت: docs/14-runbooks/DEPLOY_HOME_SERVER.md. المسارُ /opt/wasla-market نسخةٌ من المستودعِ على وسمِ إصدار،
+# و/etc/wasla-market/deploy.env (0600 root) يحملُ WASLA_MARKET_IMAGE=<وسم>@sha256:<بصمة> وWASLA_SITE_ADDRESS
+# فقط — لا سرّ فيه. الأسرارُ في infra/compose/secrets/ وmarket.env وmigrate.env (README).
+# `up --wait edge` يُشغِّلُ migrate أوّلًا (service_completed_successfully)، ثمَّ الخدماتِ، ثمَّ الحافّة.
+[Unit]
+Description=WASLA Market (Docker Compose)
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/wasla-market/infra/compose
+EnvironmentFile=/etc/wasla-market/deploy.env
+ExecStartPre=/bin/sh -c 'case "$$WASLA_MARKET_IMAGE" in *@sha256:*) ;; *) echo "WASLA_MARKET_IMAGE must be pinned @sha256" >&2; exit 1;; esac'
+ExecStart=/usr/bin/docker compose up -d --wait --wait-timeout 300 edge
+ExecStop=/usr/bin/docker compose stop --timeout 30
+TimeoutStartSec=420
+TimeoutStopSec=120
+
+[Install]
+WantedBy=multi-user.target

@@ -92,7 +92,7 @@ class Drift(unittest.TestCase):
     def test_compose_digest_counts(self):
         tmp, root = self._repo({
             ".github/workflows/a.yml": "run: docker pull postgres:17@sha256:%s\n" % D,
-            "infra/local/compose.yaml": "    image: postgres:17@sha256:%s\n" % E,
+            "infra/compose/compose.yaml": "    image: postgres:17@sha256:%s\n" % E,
         })
         with tmp:
             problems, _ = pins.check(root)
@@ -101,7 +101,7 @@ class Drift(unittest.TestCase):
     def test_different_tags_may_differ(self):
         tmp, root = self._repo({
             ".github/workflows/a.yml": "run: docker pull postgres:17@sha256:%s\n" % D,
-            "infra/local/compose.yaml": "    image: postgres:17.12-alpine@sha256:%s\n" % E,
+            "infra/compose/compose.yaml": "    image: postgres:17.12-alpine@sha256:%s\n" % E,
         })
         with tmp:
             problems, _ = pins.check(root)

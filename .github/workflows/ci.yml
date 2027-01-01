@@ -317,8 +317,8 @@ jobs:
       # No ruleset or required-check list was changed for this.
       - name: Local health probe tests on real sockets (#108)
         run: python3 -m unittest scripts/ops/health/test_check_local_health.py -v
-      # CLM-0838 (#108 criterion 1): infra/local/health-targets.txt is derived from
-      # infra/local/compose.yaml and each service's source; this guard keeps it so.
+      # CLM-0838 (#108 criterion 1): infra/compose/health-targets.txt is derived from
+      # infra/compose/compose.yaml and each service's source; this guard keeps it so.
       - name: Local health targets derived from compose and source (#108)
         run: python3 -m unittest scripts/ops/health/test_health_targets.py -v
       # CLM-0908 (D-OWN-BKP-SCOPE): the DR backup picker and PGDG pin self-tests left with the
