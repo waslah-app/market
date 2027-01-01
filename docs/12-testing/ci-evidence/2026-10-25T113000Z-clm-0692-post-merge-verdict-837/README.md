@@ -22,4 +22,4 @@
 
 - **D6 مُسلَّمٌ إلى main بأدلةٍ كاملةٍ:** الترطيبُ مقيسٌ بالحارسِ 29 وطفراتِه، وCI أخضرُ على رأسِ الدمجِ وrأسِ main بعدَه.
 - **لا يعني هذا تشغيلَ T1 ولا إثباتَ D4.3:** يبقى `approved=false` + `approval=null` في `deploy-target.json`، و`WASLA_EDGE_ENABLED` غيرُ مسجَّلٍ في env-registry، وD4.3 «غيرُ منفَّذٍ» حتى قياسٍ من البيئةِ الحيّةِ بإذنِ المالكِ.
-- **لا نشرَ ولا أثرٌ حيٌّ:** Render مجمَّدٌ · `production_open=false` · NO-GO سارٍ.
+- **لا نشرَ ولا أثرٌ حيٌّ:** LegacyHost مجمَّدٌ · `production_open=false` · NO-GO سارٍ.

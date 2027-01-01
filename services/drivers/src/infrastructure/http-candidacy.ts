@@ -59,7 +59,7 @@
 
 import { createHash } from "node:crypto";
 
-import { userAssertionHeaders, type ServiceRequestSigner } from "@wasla/service-auth";
+import { userAssertionHeaders, type ServiceRequestSigner, stripTrailingSlashes } from "@wasla/service-auth";
 
 import { driverUnavailable, isDriverError } from "../domain/errors.js";
 import type { ProjectedAvailability } from "../domain/model.js";
@@ -121,7 +121,7 @@ export class HttpCandidacyPort implements CandidacyProjectionPort {
   private attemptSequence = 0;
 
   constructor(options: HttpCandidacyOptions) {
-    this.baseUrl = options.baseUrl.replace(/\/+$/, "");
+    this.baseUrl = stripTrailingSlashes(options.baseUrl);
     this.timeoutMs = options.timeoutMs ?? 2000;
     this.fetchImpl = options.fetchImpl ?? fetch;
     this.clock = options.clock ?? { now: () => new Date().toISOString() };

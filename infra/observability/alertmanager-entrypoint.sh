@@ -1,5 +1,5 @@
 #!/bin/sh
-# Renders alertmanager.yml + web.yml from env (Render) and starts Alertmanager.
+# Renders alertmanager.yml + web.yml from env (any deployment target) and starts Alertmanager.
 # Fails closed on any missing variable. M6-18C · CLM-0403.
 set -eu
 : "${TELEGRAM_BOT_TOKEN:?TELEGRAM_BOT_TOKEN is not set — refusing to start without an alert destination}"
@@ -12,7 +12,7 @@ umask 077
 printf '%s' "$TELEGRAM_BOT_TOKEN" > /tmp/alertmanager/telegram_token
 sed "s/__TELEGRAM_CHAT_ID__/$TELEGRAM_CHAT_ID/" /etc/alertmanager/alertmanager.yml > /tmp/alertmanager/alertmanager.yml
 printf 'basic_auth_users:\n  %s: %s\n' "$AM_BASIC_AUTH_USER" "$AM_BASIC_AUTH_HASH" > /tmp/alertmanager/web.yml
-# Single instance: HA gossip is disabled. It finds no private IP on Render and aborts.
+# Single instance: HA gossip is disabled. It aborts where no private IP is found (single-host targets).
 exec /bin/alertmanager \
   --web.listen-address=":${PORT:-9093}" \
   --web.config.file=/tmp/alertmanager/web.yml \

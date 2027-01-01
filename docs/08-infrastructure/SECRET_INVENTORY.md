@@ -26,17 +26,17 @@ This inventory catalogs every secret used across the WASLA system. It is the fir
 
 | Secret | Consumers | Environments | Storage | Rotation | Status |
 |---|---|---|---|---|---|
-| `CUSTOMER_BOT_TOKEN` | customer-bot | dev, staging, prod | env var (Render) | on compromise / quarterly | active |
-| `DRIVER_BOT_TOKEN` | driver-bot | dev, staging, prod | env var (Render) | on compromise / quarterly | active |
-| `PARTNER_BOT_TOKEN` | partner-bot | dev, staging, prod | env var (Render) | on compromise / quarterly | active |
+| `CUSTOMER_BOT_TOKEN` | customer-bot | dev, staging, prod | env var (deployment target secret store) | on compromise / quarterly | active |
+| `DRIVER_BOT_TOKEN` | driver-bot | dev, staging, prod | env var (deployment target secret store) | on compromise / quarterly | active |
+| `PARTNER_BOT_TOKEN` | partner-bot | dev, staging, prod | env var (deployment target secret store) | on compromise / quarterly | active |
 
 ### 3. Webhook Secrets (3 secrets)
 
 | Secret | Consumers | Environments | Storage | Rotation | Status |
 |---|---|---|---|---|---|
-| `CUSTOMER_BOT_WEBHOOK_SECRET` | customer-bot | dev, staging, prod | env var (Render) | semi-annually | active |
-| `DRIVER_BOT_WEBHOOK_SECRET` | driver-bot | dev, staging, prod | env var (Render) | semi-annually | active |
-| `PARTNER_BOT_WEBHOOK_SECRET` | partner-bot | dev, staging, prod | env var (Render) | semi-annually | active |
+| `CUSTOMER_BOT_WEBHOOK_SECRET` | customer-bot | dev, staging, prod | env var (deployment target secret store) | semi-annually | active |
+| `DRIVER_BOT_WEBHOOK_SECRET` | driver-bot | dev, staging, prod | env var (deployment target secret store) | semi-annually | active |
+| `PARTNER_BOT_WEBHOOK_SECRET` | partner-bot | dev, staging, prod | env var (deployment target secret store) | semi-annually | active |
 
 ### 4. Service Auth Keys (2 secrets)
 
@@ -49,8 +49,6 @@ This inventory catalogs every secret used across the WASLA system. It is the fir
 
 | Secret | Consumers | Environments | Storage | Status |
 |---|---|---|---|---|
-| `RENDER_API_KEY` | Terraform provider | ci, dev, staging, prod | env only | BLOCKED — EXTERNAL CREDENTIAL REQUIRED |
-| `RENDER_OWNER_ID` | Terraform provider | ci, dev, staging, prod | env only | BLOCKED — EXTERNAL CREDENTIAL REQUIRED |
 | `KMS_KEY_ID` | secrets mgmt (future) | staging, prod | cloud KMS | BLOCKED — EXTERNAL/PAID FEATURE REQUIRED |
 | `KMS_KEY_ARN` | secrets mgmt (future) | staging, prod | cloud KMS | BLOCKED — EXTERNAL/PAID FEATURE REQUIRED |
 | `TLS_CERTIFICATE_ARN` | TLS termination | staging, prod | cloud cert mgr | BLOCKED — EXTERNAL/PAID FEATURE REQUIRED |
@@ -75,6 +73,5 @@ This inventory catalogs every secret used across the WASLA system. It is the fir
 ## What remains BLOCKED
 
 - **Rotation drill:** requires cloud KMS / secrets manager decision
-- **KMS integration:** requires cloud provider decision (AWS/GCP/Render Paid)
+- **KMS integration:** requires cloud provider decision (the chosen deployment target)
 - **TLS automation:** requires compute platform + DNS provider decisions
-- **Render credentials:** `RENDER_API_KEY`/`RENDER_OWNER_ID` not available in sandbox

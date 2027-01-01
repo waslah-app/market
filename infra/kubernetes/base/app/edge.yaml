@@ -1,0 +1,94 @@
+# الحافّة: Caddy نفسُه وCaddyfile نفسُه في infra/compose/Caddyfile (ConfigMap wasla-edge يولِّدُه
+# scripts/deploy/k8s-config.sh من الملفِّ المرجعيّ — لا نسخةَ ثانيةً هنا). الـIngress يصلُ الحافّةَ وحدَها،
+# فالحجبُ نفسُه لمساراتِ /health و/ready و/metrics سارٍ على كلِّ هدف.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: edge
+  labels: { app.kubernetes.io/name: edge, app.kubernetes.io/part-of: wasla-market, wasla.dev/tier: edge }
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels: { app.kubernetes.io/name: edge }
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: edge, app.kubernetes.io/part-of: wasla-market, wasla.dev/tier: edge }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: caddy
+          image: caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
+          imagePullPolicy: IfNotPresent
+          env:
+            - { name: WASLA_SITE_ADDRESS, value: ":8080" }
+            - { name: XDG_DATA_HOME, value: /data }
+            - { name: XDG_CONFIG_HOME, value: /config }
+          ports: [{ name: http, containerPort: 8080 }]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            # صورةُ caddy تمنحُ ملفَّها التنفيذيَّ cap_net_bind_service كقدرةِ ملف؛ ومع drop ALL وحدَها
+            # يرفضُ النواةُ التنفيذ (exec … operation not permitted). NET_BIND_SERVICE هي القدرةُ
+            # الوحيدةُ التي يسمحُ بإضافتِها PSA restricted، وهي نفسُها في compose (cap_add).
+            capabilities: { drop: [ALL], add: [NET_BIND_SERVICE] }
+          readinessProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 20m, memory: 32Mi }
+            limits: { memory: 128Mi }
+          volumeMounts:
+            - { name: caddyfile, mountPath: /etc/caddy, readOnly: true }
+            - { name: data, mountPath: /data }
+            - { name: config, mountPath: /config }
+      volumes:
+        - name: caddyfile
+          configMap: { name: wasla-edge }
+        - { name: data, emptyDir: {} }
+        - { name: config, emptyDir: {} }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: edge
+  labels: { app.kubernetes.io/name: edge, app.kubernetes.io/part-of: wasla-market }
+spec:
+  type: ClusterIP
+  selector: { app.kubernetes.io/name: edge }
+  ports: [{ name: http, port: 8080, targetPort: http }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: edge
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: edge }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: wasla-market
+spec:
+  # ingressClassName والمضيفُ وTLS تضبطُها الطبقةُ (overlays/home · overlays/cloud).
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: edge, port: { name: http } }

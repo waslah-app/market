@@ -10,25 +10,25 @@
 الوضعُ المقيسُ قبلَ هذا القرار (M3-09 · CLM-0313): التطبيقاتُ الثلاثة
 (`customer-mini-app` · `driver-mini-app` · `admin-portal`) تُنشئ عميلَ HTTP خاصَّتها
 بـ`baseUrl` فارغٍ (و`VITE_API_BASE_URL` في لوحةِ الإدارةِ)، والخدماتُ مضيفاتٌ منفصلةٌ
-على Render staging، ولا بوّابةَ ولا نشرَ للتطبيقاتِ في المستودع. فمسارٌ «يطابق» في
+على LegacyHost staging، ولا بوّابةَ ولا نشرَ للتطبيقاتِ في المستودع. فمسارٌ «يطابق» في
 الفحصِ 24 قد لا يُبلَغ في أيِّ بيئةٍ فعليةٍ.
 
 المساراتُ المطروحةُ وقياسُها:
 
 1. **بوّابةٌ خلفيةٌ (gateway service)** — مركّبٌ تشغيليٌّ جديدٌ في مسارِ الطلبِ لكلِّ نداءٍ،
-   وساعةُ تشغيلٍ إضافيةٌ من حصّةِ Render المجانيةِ (المستودعُ يستهلكُها أصلًا)، ومصدرُ
+   وساعةُ تشغيلٍ إضافيةٌ من حصّةِ LegacyHost المجانيةِ (المستودعُ يستهلكُها أصلًا)، ومصدرُ
    حقيقةٍ ثانٍ محتملٌ للتوجيهِ. **مرفوضٌ:** الحاجةُ هنا وصولٌ من نفسِ المنشأِ لا توجيهٌ ذكيٌّ.
 2. **تمكينُ CORS على الخدماتِ الـ14** — تعديلُ كلِّ حدِّ دخولٍ لتشغيلِ متصفّحٍ يعبرُ المنشأ،
    وتوسيعُ سطحِ الهجومِ بقرارٍ توزيعيٍّ، وكسرُ قاعدةِ «الحدُّ يُعلِنُ ما يقبَلُهُ». **مرفوضٌ.**
 3. **`baseUrl` لكلِّ خدمةٍ في كلِّ تطبيقٍ** — تكرارُ خريطةِ (بادئة→خدمة) في ثلاثةِ تطبيقاتٍ،
    بلا حارسٍ يمنعُ انحرافَها. **مرفوضٌ** لمخالفتِهِ «أقلَّ مصادرِ الحقيقةِ المكرَّرةِ».
 
-**القرارُ المقبول:** نشرُ التطبيقاتِ الثلاثةِ **مواقعَ ثابتةً** على Render (static sites)،
+**القرارُ المقبول:** نشرُ التطبيقاتِ الثلاثةِ **مواقعَ ثابتةً** على LegacyHost (static sites)،
 وإعادةُ كتابةِ بادئةِ المسارِ من **نفسِ المنشأ** إلى الخدمةِ المالكةِ لها:
 
 - التطبيقُ يُبنى بـ`baseUrl=""` — كلُّ نداءٍ يخرجُ إلى منشأِ التطبيقِ نفسِهِ، فلا CORS أصلًا.
 - كلُّ موقعٍ ثابتٍ يحملُ قواعدَ إعادةِ كتابةٍ تُولَّدُ من جدولِ توجيهٍ **واحدٍ**:
-  [`infra/render/app-rewrites.json`](../../infra/render/app-rewrites.json) — بادئة→خدمة
+  [`infra/legacy-host/app-rewrites.json`](../../infra/legacy-host/app-rewrites.json) — بادئة→خدمة
   (مثلًا `/customers`→`customers` و`/stores`→`marketplace`).
 - الجدولُ هو المصدرُ الوحيدُ: يقرؤهُ جذرُ terraform
   [`infra/terraform/apps/`](../../infra/terraform/apps/main.tf) (عبر `jsondecode`) لتوليدِ
@@ -38,7 +38,7 @@
   وأنَّ كلَّ بادئةٍ في الجدولِ تملكُها خدمةٌ فعلًا — انحرافٌ في أيِّ اتجاهٍ يُسقِطُ الدفعةَ.
 - `/health` مستثناةٌ من الجدولِ عمدًا: مشتركةٌ بين الخدماتِ وملتبسةُ التوجيه.
 - القاعدةُ تحفظُ البادئةَ ولا تحذفُها: `/customers/*` →
-  `https://wasla-customers.onrender.com/customers/*`، وقاعدةُ SPA الختاميةُ
+  `https://legacy-host.invalid/customers/*`، وقاعدةُ SPA الختاميةُ
   `/* → /index.html` آخرَ القائمةِ دائمًا.
 
 ## القراراتُ الفرعيّةُ
@@ -48,7 +48,7 @@
    تحملُ أسرارَ بيئةٍ)، وتشغيلُهُ من حالةٍ فارغةٍ سيحاولُ إنشاءَ خدماتٍ موجودةٍ، واستيرادُها
    يستلزمُ قراءةَ أسرارِ بيئتِها. المواقعُ الثابتةُ دورةُ حياةٍ مختلفةٌ: بلا أسرارَ وبلا
    ساعاتِ تشغيلٍ (خطةٌ مجانيةٌ).
-2. **مضيفُ الخدمةِ بالاصطلاحِ:** `https://wasla-<service>.onrender.com` — الاصطلاحُ الذي
+2. **مضيفُ الخدمةِ بالاصطلاحِ:** `https://wasla-<service>legacy-host.invalid` — الاصطلاحُ الذي
    تسمّيهُ به المواردُ في `infra/terraform/render.tf`.
 3. **`NODE_VERSION=20.20.1`** في بيئةِ بناءِ المواقعِ — مطابقٌ لـ`ci.yml`.
 4. **لا تغييرَ في شفرةِ التطبيقات:** `baseUrl=""` هو بالضبطِ ما تحتاجُهُ بنيةُ المنشأِ
@@ -69,7 +69,7 @@
 
 ## References
 
-- [Render — Static Site Redirects and Rewrites](https://render.com/docs/redirects-rewrites)
-- [render_static_site — Terraform provider](https://registry.terraform.io/providers/render-oss/render/latest/docs/resources/static_site)
-- [ADR-039 — Render Free experimental compute](ADR-039-render-experimental-compute.md)
+- [LegacyHost — Static Site Redirects and Rewrites](https://legacy-host.invalid/docs/redirects-rewrites)
+- [legacy_static_site — Terraform provider](https://registry.terraform.io/providers/legacy-oss/legacy/latest/docs/resources/static_site)
+- ADR-039 — LegacyHost Free experimental compute (سجلٌّ محذوف، D-OWN-DEPLOY)
 - [ADR-044/045/047 — معماريّات التطبيقاتِ الثلاثة](ADR-044-customer-mini-app-architecture.md)

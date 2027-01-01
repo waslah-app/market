@@ -1195,7 +1195,7 @@ AI Proposal
 | متطلب الحزمة | موضعه القائم / الفجوة |
 |---|---|
 | تعريف 100% (13 شرطًا) | §24b أعلاه (جديد بهذه الشريحة) |
-| المرحلة 1 — أمان التشغيل وبيئات الاختبار | فجوةٌ مسجَّلة: `INC-0007` (تدوير مفتاح Render — **قرار مالك**) + `docs/14-runbooks/` القائمة تحتاج تحديثًا ببيئة الاختبار المعزولة |
+| المرحلة 1 — أمان التشغيل وبيئات الاختبار | فجوةٌ مسجَّلة: `INC-0007` (تدوير مفتاح LegacyHost — **قرار مالك**) + `docs/14-runbooks/` القائمة تحتاج تحديثًا ببيئة الاختبار المعزولة |
 | المرحلة 2 — سجل المتطلبات القابل للفحص | فجوةٌ مسجَّلة: لا يوجد سجل متطلبات واحد بمصفوفة أثر؛ `docs/01-product/` يحمل المواصفات لكن بلا مصفوفة متطلبات-اختبار. **الشريحة التالية من المرحلة صفر.** |
 | المرحلة 3 — إكمال سطح المنتج | §A (تثبيت الأساس الحالي) قائم؛ الفجوة: جرد تفصيلي لكل شاشة وحالة UI ضد عقدها — **مسجل كعمل الشريحة التالية.** |
 | المرحلة 4 — Golden E2E journeys | **فجوةٌ مسجَّلةٌ صريحة:** لا يوجد قسم «رحلات ذهبية» مستقل في هذه الخارطة — أقربُ الأقسامِ هي المرحلة P (برنامج الاختبار · §21) وحزمُ `*-e2e` الـ15 (الاسمُ الكاملُ في دليلِ الجرد). تغطيةُ الرحلاتِ الحرجةِ الـ11 من الحزمةِ مقابلَ ما يغطيهِ `golden-e2e` فعليًا **لم تُقَس** — فجوةُ قياسٍ لا فجوةَ كودٍ. |
@@ -2588,8 +2588,8 @@ PASS / BLOCKED
 
 ## CLM-0335 — M2-08 Stage B Node.js Collector Update (2026-09-24)
 
-- Added `render_web_service.wasla_observability` to `infra/terraform/render.tf`
-- Node.js observability collector replaces 3 Docker-based services that failed to build on Render Free
+- Added `legacy_web_service.wasla_observability` to `infra/terraform/render.tf`
+- Node.js observability collector replaces 3 Docker-based services that failed to build on LegacyHost Free
 - Uses root Dockerfile with `WASLA_SERVICE=@wasla/observability-collector`
 - Updated `pnpm-lock.yaml` for new `services/observability` workspace package
 - Added `services/observability/tsconfig.json` and test file `src/__tests__/config.test.ts`
@@ -2599,10 +2599,10 @@ PASS / BLOCKED
 
 - PR #446 merged (squash `b94747a`, CI 38/38 green) — added `tsx@^4.23.12` to devDependencies
 - Root cause: start script `node --import tsx src/index.ts` requires tsx in package's node_modules
-- Render events confirmed: build succeeded, deploy failed with exit code 1 (nonZeroExit)
-- After fix: `wasla-observability` service is LIVE on Render Free
+- LegacyHost events confirmed: build succeeded, deploy failed with exit code 1 (nonZeroExit)
+- After fix: `wasla-observability` service is LIVE on LegacyHost Free
 - All endpoints verified: `/healthz` (200), `/api/v1/targets` (14 targets), `/api/v1/alerts` (4 SLI rules), `/metrics` (Prometheus format), `POST /v1/traces` (OTLP accepted), `/` (HTML dashboard)
-- RISK-0053 closed — Node.js collector builds and runs on Render Free
+- RISK-0053 closed — Node.js collector builds and runs on LegacyHost Free
 - M2-08 moved to Completed
 - Evidence: [`docs/12-testing/observability-evidence/2026-09-24-m2-08-node-collector-live.md`](../12-testing/observability-evidence/2026-09-24-m2-08-node-collector-live.md)
 

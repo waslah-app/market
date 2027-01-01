@@ -1,8 +1,0 @@
-# CLM-0720 — session settings pinned before any per-table content checksum (row::text depends on them).
-# Read by scripts/ops/risk-0056/snapshot-dump.mjs (SET LOCAL) and by the restore-side checks
-# (scripts/ops/dr-drill/table-checksums.sh, as SET statements). Change both sides together or not at all.
-TimeZone = 'UTC'
-DateStyle = 'ISO, MDY'
-IntervalStyle = 'postgres'
-extra_float_digits = 3
-bytea_output = 'hex'

@@ -1,8 +1,8 @@
 # LOCAL_HOSTING — حزمةُ Market على خادمٍ مملوك (CLM-0791 · M6-18B)
 
-> **الحالة:** حزمةٌ مُختبَرةٌ آليّاً على مضيفِ تطويرٍ، ويُقاسُ رأسُ الطلبِ في `local-stack` (CI)؛ **ليست READY FOR LOCAL
-> DEPLOYMENT** — لا تُقرأُ هذه الوثيقةُ ولا نجاحُ `local-stack` إعلاناً لجاهزيّةِ نشرٍ. ذاك يحتاجُ مواصفاتِ الخادمِ الفعليِّ وتشغيلاً مُثبَتاً عليه (توجيهُ المالكِ 2026-12-17).
-> Render خارجَ الخطّة ([ADR-073](../15-decisions/ADR-073-render-test-environment-only.md)).
+> **الحالة:** حزمةٌ مُختبَرةٌ آليّاً على مضيفِ تطويرٍ، ويُقاسُ رأسُ الطلبِ في `deploy-compose-smoke` (CI)؛ **ليست READY FOR LOCAL
+> DEPLOYMENT** — لا تُقرأُ هذه الوثيقةُ ولا نجاحُ `deploy-compose-smoke` إعلاناً لجاهزيّةِ نشرٍ. ذاك يحتاجُ مواصفاتِ الخادمِ الفعليِّ وتشغيلاً مُثبَتاً عليه (توجيهُ المالكِ 2026-12-17).
+> منصّةُ الاستضافةِ السابقةُ خارجَ الخطّة (ADR-073 (سجلٌّ محذوف، D-OWN-DEPLOY)).
 
 ## 1. ما يُشغَّلُ ولماذا هذا فقط
 
@@ -59,20 +59,25 @@
 - **مقيسٌ قبلَ التشفيرِ وفصلِ الأدوار (مضيفُ تطويرٍ، 2026-12-17، بياناتٌ اصطناعيّة 5,201 صفّاً في 47 جدولاً):** نسخةٌ 427 KB في ≈1.2 ث؛ استعادةٌ مطابقةٌ في 2.85–2.89 ث؛
   نسخةٌ مُعبَثٌ ببايتٍ واحدٍ رُفِضَت قبلَ الاستعادة؛ البصمةُ ثابتةٌ بعدَ `down`/`up`. **هذا ليسَ RTO إنتاجيّاً**: حجمُ البياناتِ والخادمُ غيرُ ممثَّلَين.
 - **غيرُ مُنجَزٍ هنا (قرارُ المالك):** النقلُ خارجَ الموقعِ، المزوّدُ، الموقعُ الجغرافيّ، WORM، مدّةُ الاحتفاظِ، مكانُ المفتاحِ الخاصِّ وتدويرُه. والجدولةُ
-  مؤقّتُ systemd على المضيفِ يُشغِّلُ أمرَ `backup` (لا يُفترَضُ مضيفٌ قبلَ مواصفاتِه).
+  (مؤقّتُ systemd صار في `infra/compose/systemd/` منذ CLM-0911، ولا حذفَ آليًّا فيه: الاحتفاظُ قرارُ المالك.)
 
 ## 4. البرهانُ الآليّ
 
-`scripts/local/stack-smoke.sh` (سيرُ العملِ `.github/workflows/local-stack.yml`، على كلِّ طلبِ دمجٍ يمسُّ مساراتِه أيّاً كانت قاعدتُه) يقيسُ الادّعاءاتِ ويُسقِطُ الوظيفةَ عندَ أيِّ مخالفةٍ. **ليسَ فحصاً مطلوباً للدمج** — إدراجُه قرارُ المالك — التفصيلُ في
+`scripts/local/stack-smoke.sh` (سيرُ العملِ `.github/workflows/deploy-smoke.yml`، وظيفةُ `deploy-compose-smoke`، على كلِّ طلبِ دمجٍ يمسُّ مساراتِه أيّاً كانت قاعدتُه) يقيسُ الادّعاءاتِ ويُسقِطُ الوظيفةَ عندَ أيِّ مخالفةٍ. **ليسَ فحصاً مطلوباً للدمج** — إدراجُه قرارُ المالك — التفصيلُ في
 [`docs/12-testing/2026-12-17-clm-0791-local-stack.md`](../12-testing/2026-12-17-clm-0791-local-stack.md).
 
 ### 4.1 فحصُ الصحّةِ بأهدافٍ ملتزَمة (CLM-0838 · CLM-0839 · #108)
 
-أهدافُ الفحصِ لهذه الحزمةِ ملتزَمةٌ في [`infra/local/health-targets.txt`](../../infra/local/health-targets.txt): `marketplace` و`search` و`delivery` بعناوينِ الشبكةِ الداخليّة `http://<name>:8080`، ومشتقّةٌ من هذه الحزمةِ ومن مصدرِ كلِّ خدمة؛ و`scripts/ops/health/test_health_targets.py` في `verify` يُسقِطُ الدمجَ إن انحرفت. من داخلِ الشبكة:
+أهدافُ الفحصِ لهذه الحزمةِ ملتزَمةٌ في [`infra/compose/health-targets.txt`](../../infra/compose/health-targets.txt): `marketplace` و`search` و`delivery` بعناوينِ الشبكةِ الداخليّة `http://<name>:8080`، ومشتقّةٌ من هذه الحزمةِ ومن مصدرِ كلِّ خدمة؛ و`scripts/ops/health/test_health_targets.py` في `verify` يُسقِطُ الدمجَ إن انحرفت. من داخلِ الشبكة:
 
-    python3 scripts/ops/health/check-local-health.py --targets-file infra/local/health-targets.txt
+    python3 scripts/ops/health/check-local-health.py --targets-file infra/compose/health-targets.txt
 
 ومن المضيفِ (المنافذُ غيرُ منشورةٍ خارجَ الحافّةِ، §2) يُغيَّرُ العنوانُ وحدَه بـ`--base NAME=URL`. الخروجُ 3 يعني «حيٌّ ولا جاهزيّةَ مقيسة» (`marketplace` بلا مسار، و`search` مسارُه يطلبُ رمزَ خدمة) — **ليس نجاحًا**. التشغيلُ على الخدماتِ الحقيقيّةِ على PostgreSQL مقيسٌ في `db-integration-shared` (سليمة/متوقّفة/قاعدةٌ مفقودة) — الدليل [`docs/12-testing/2026-12-22-clm-0838-local-health-real-services.md`](../12-testing/2026-12-22-clm-0838-local-health-real-services.md). **NOT VERIFIED:** التشغيلُ داخلَ `docker compose up` أو على الخادمِ المستضاف.
+
+## 4.2 أهدافٌ أخرى (CLM-0911 · ADR-083)
+
+الحزمةُ نفسُها على خادمٍ منزليٍّ أو VPS: [`DEPLOY_HOME_SERVER.md`](../14-runbooks/DEPLOY_HOME_SERVER.md) و[`DEPLOY_VPS.md`](../14-runbooks/DEPLOY_VPS.md).
+وعلى Kubernetes: [`infra/kubernetes/`](../../infra/kubernetes/README.md) و[`DEPLOY_KUBERNETES.md`](../14-runbooks/DEPLOY_KUBERNETES.md). والرجوع: [`DEPLOY_ROLLBACK.md`](../14-runbooks/DEPLOY_ROLLBACK.md).
 
 ## 5. فجواتٌ مفتوحة (لا تُغلَقُ بهذا الملفّ)
 
@@ -84,6 +89,8 @@
 | G4 | التطبيقاتُ الثابتة (customer/driver mini-app · admin-portal) والبوتات والمراقبة (`services/observability`) غيرُ مُدرَجة | Market |
 | G5 | مواصفاتُ الخادم · DNS · النسخُ خارجَ الموقع | المالك |
 | G7 | **TLS:** `WASLA_SITE_ADDRESS=localhost` (والافتراضيّ) يجعلُ Caddy يُصدِرُ من CA داخليٍّ له؛ لا دليلَ هنا على شهادةٍ عامّةٍ حقيقيّةٍ ولا على تجديدِها، والاختبارُ يعملُ على `:80` بلا TLS. يُقاسُ على الخادمِ بنطاقِه الحقيقيّ | المالك |
-| G8 | `packages/service-auth` يُنفِّذُ `CREATE TABLE IF NOT EXISTS wasla_service_token_replay` عندَ أوّلِ نداءٍ مُصادَقٍ، و`wasla_runtime` يُرفَضُ لهُ ذلك ولو وُجدَ الجدول (مقيس) ⇒ النداءاتُ المُصادَقةُ بين الخدماتِ ستُجابُ 503 حتّى يُنشِئَ المهاجِرُ الجدولَ ويتحقّقَ الحارسُ من وجودِه قبلَ DDL. الاختبارُ هنا يقيسُ 401 قبلَ ذلك ولا يُغطّيه | Market (متابعةُ CLM-0779) |
+| G8 | ~~`wasla_service_token_replay` بلا هجرة، فالنداءاتُ المُصادَقةُ تُجابُ 503 لدورِ التشغيل~~ **مُغلَقة (CLM-0911):** خطوةُ `migrate` تُنشئُ الجدولَ بدورِ `wasla_migrator` (`scripts/deploy/provision-replay-table.mjs`)، والرحلةُ الذهبيّةُ في `deploy-compose-smoke` و`deploy-k8s-smoke` تقيسُ نداءً مُصادَقًا 200 ثم إعادتَه 401 | — |
+| G10 | ~~`pg` تبعيّةُ تطويرٍ ونظيرٌ اختياريٌّ في `@wasla/service-auth`، فالصورةُ (`pnpm install --prod`) بلا `pg` لها، وكلُّ نداءٍ مُصادَقٍ يُجابُ `503 SERVICE_AUTH_REPLAY_STORE_UNAVAILABLE`~~ **مُغلَقة (CLM-0911 · CLM-0914):** `pg` في `dependencies`، واختبارُ `runtime-dependencies.test.ts` يرفضُ أيَّ استيرادِ تشغيلٍ غيرِ مُعلَن. قِيسَ الخطأُ في `deploy-compose-smoke` (ERR_MODULE_NOT_FOUND). | — |
+| G11 | ~~بصمةُ المصدرِ في `stack-smoke.sh` كانت تُؤخَذُ قبلَ الرحلةِ الذهبيّة، والرحلةُ تكتبُ آثارَ الرموزِ المقبولةِ في `wasla_service_token_replay`، فتُقارَنُ النسخةُ وdown/up بحالةٍ قديمة~~ **مُغلَقٌ (CLM-0911):** البصمةُ تُؤخَذُ بعدَ الرحلة | Market |
 | G9 | `services/search` (`rebuildAll` → `clearAll`) يستعملُ `TRUNCATE`، فإعادةُ البناءِ الكاملةُ ستُرفَضُ لدورِ التشغيل | Market |
 | G6 | الحزمةُ تعتمدُ على `db:migrate:runtime` من PR #75 — لا تُدمَجُ قبلَه | — |

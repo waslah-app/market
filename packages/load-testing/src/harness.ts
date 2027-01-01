@@ -1,4 +1,3 @@
-// LEGACY-ONLY (CLM-0502): default base URLs follow the legacy host convention; set the env overrides for any other stack
 /**
  * M4-03 Load/Capacity/Chaos testing harness.
  *
@@ -31,12 +30,21 @@ export function stagingConfig(): StagingConfig {
   };
 }
 
+/**
+ * Base URL of one deployed service, from the provider-neutral template
+ * WASLA_SERVICE_URL_TEMPLATE (e.g. "https://{service}.your-domain" or
+ * "http://{service}:8080"). No host is baked in (D-OWN-DEPLOY · CLM-0910).
+ */
 export function serviceUrl(service: string, path: string = "/health"): string {
-  return `https://wasla-${service}.onrender.com${path}`;
+  const t = process.env.WASLA_SERVICE_URL_TEMPLATE;
+  if (!t || !t.includes("{service}")) {
+    throw new Error("WASLA_SERVICE_URL_TEMPLATE is not set (it must contain {service}) — no default host");
+  }
+  return `${stripTrailingSlashes(t.replaceAll("{service}", service))}${path}`;
 }
 
 export function observatoryUrl(path: string = "/healthz"): string {
-  return `https://wasla-observability.onrender.com${path}`;
+  return serviceUrl("observability", path);
 }
 
 // ── SLO Definitions ──────────────────────────────────────────────────
@@ -308,4 +316,15 @@ export async function runChaosScenario(scenario: ChaosScenario): Promise<ChaosRe
       ? `All ${verified.length} services available during chaos scenario`
       : `${verified.filter((v) => !v.ok).length}/${verified.length} services unavailable`,
   };
+}
+
+/**
+ * CLM-0922: حذفُ الشرطاتِ الأخيرةِ خطّيٌّ بلا تراجع (نسخةُ `@wasla/service-auth`
+ * `stripTrailingSlashes`؛ هذه الحزمةُ لا تعتمدُ عليها). كان `replace` بتعبيرِ
+ * «شرطاتٍ في النهاية» تربيعيًّا على شرطاتٍ يتبعُها حرف (CodeQL `js/polynomial-redos`).
+ */
+function stripTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 0x2f) end--;
+  return value.slice(0, end);
 }

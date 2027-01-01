@@ -39,6 +39,6 @@
 - **PR #786** مدموجٌ (squash على main) — التزامُ الدمجِ `865f653` — [raw/pr-786-merged.json](raw/pr-786-merged.json).
 - **WASLA CI** على `865f653` (السيرُ 39359559810): **نجاحٌ — كلُّ الوظائفِ success** — [raw/ci-main-verdict-865f653.json](raw/ci-main-verdict-865f653.json).
 - **Roadmap freshness** على `865f653` (السيرُ 39359559752): **نجاحٌ** — [raw/ci-main-roadmap-freshness-865f653.json](raw/ci-main-roadmap-freshness-865f653.json).
-- لا نشرَ ولا تشغيلَ لـRender (الهدفُ `frozen` — ADR-073).
+- لا نشرَ ولا تشغيلَ لـLegacy (الهدفُ `frozen` — ADR-073).
 
 **الحُكمُ:** G-S9.12 / RQ-CMA-42 أُصلِحَ على main بدليلِ CI حيٍّ (865f653)؛ G-S9 الأمُّ تبقى مفتوحةً حتى إغلاقِ بقيةِ البنودِ.

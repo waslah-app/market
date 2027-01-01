@@ -1,0 +1,24 @@
+# Observability targets — retired
+# The ONLY source of scrape/alert targets for this environment (CLM-0499 · ADR-068).
+# RETIRED (CLM-0910, D-OWN-DEPLOY): the former hosting stack is gone; its hosts are no longer recorded in an active
+# path. This file keeps the fail-closed property tested (OBS-L1): `status retired` makes the collector
+# (config.ts loadTargets), prometheus-entrypoint.sh and scripts/ops/health/check-health.py refuse to start, before any scrape.
+# Line grammar: `environment <name>` · `status <active|retired>` (optional, default active) · `alertmanager <host|none>` · `service <name> <https base url>`.
+# Guard: scripts/checks/validate-observability-targets.sh (at most ONE environment may own paging).
+environment retired
+status retired
+alertmanager none
+service wasla-customers https://customers.retired.invalid
+service wasla-delivery https://delivery.retired.invalid
+service wasla-dispatch https://dispatch.retired.invalid
+service wasla-drivers https://drivers.retired.invalid
+service wasla-geography https://geography.retired.invalid
+service wasla-identity https://identity.retired.invalid
+service wasla-matching https://matching.retired.invalid
+service wasla-negotiations https://negotiations.retired.invalid
+service wasla-orders https://orders.retired.invalid
+service wasla-reputation https://reputation.retired.invalid
+service wasla-search https://search.retired.invalid
+service wasla-marketplace https://marketplace.retired.invalid
+service wasla-subscriptions https://subscriptions.retired.invalid
+service wasla-audit https://audit.retired.invalid

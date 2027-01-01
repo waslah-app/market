@@ -27,7 +27,7 @@ app calls 74 (unresolved 0, unmatched 0), callers app 65 / internal-http 29 / no
 | Event sink unconfigured | `packages/outbox/src/sink.ts` `unconfiguredEventSink`; used by reputation/subscriptions | no production sink |
 | Community escalation not posted | `rg community bots/*/src packages/bot-runtime/src` | config/welcome only; state set in `services/dispatch/src/use-cases/tick.ts:410` |
 | Driver availability toggle absent in app | `rg availab apps/driver-mini-app/src` | display only in `Profile.tsx`; spec §4.2 + acceptance 2 require `PUT /drivers/:id/availability` |
-| Golden E2E is reachability | `packages/golden-e2e/src/__tests__/golden-journeys.golden.test.ts` | `it("… is reachable …")` on LEGACY `wasla-<svc>.onrender.com` |
+| Golden E2E is reachability | `packages/golden-e2e/src/__tests__/golden-journeys.golden.test.ts` | `it("… is reachable …")` on LEGACY `wasla-<svc>legacy-host.invalid` |
 | Resilience imported by all 17 HTTP services | `rg -l "@wasla/resilience" services/*/src` | 17/17 |
 | No local Postgres/Docker in the agent sandbox | `which docker postgres psql` | none → RISK-0067 L1 must run in CI |
 

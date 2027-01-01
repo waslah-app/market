@@ -2,22 +2,22 @@
 
 | File | What |
 |---|---|
-| `render-env-t0.json` | Render env fingerprint **before** activation: per service, per key `sha256(value)[:16]` — no value (`scripts/ops/render-env-fingerprint.py snapshot`). |
+| `<سجلٌّ محذوف>` | LegacyHost env fingerprint **before** activation: per service, per key `sha256(value)[:16]` — no value (`scripts/ops/legacy-env-fingerprint.py snapshot`). |
 | `observe-pre-activation-24h.json` | `observe-report.py` over 2026-10-02T09:45Z → 2026-10-03T09:45Z: only uptime pings (`GET /`, `HEAD /`), no end-user request on any asserted route, no `user_assertion_*` event. |
 
 ## Activation (2026-10-03, CLM-0451 records it)
 
 | File | What |
 |---|---|
-| `render-env-t0b-pre-activation.json` | Fingerprint right before activation; diff against `render-env-t0.json`: **0 changes** |
-| `render-env-t1-post-activation.json` · `render-env-diff-t0b-t1.txt` | After activation: **exactly 7 keys added, none changed or removed**: identity `WASLA_USER_ASSERTION_SIGNING_KEY`; negotiations, matching, marketplace `WASLA_USER_ASSERTION_PUBLIC_KEYS` + `WASLA_USER_ASSERTION_MODE` |
+| `<سجلٌّ محذوف>` | Fingerprint right before activation; diff against `<سجلٌّ محذوف>`: **0 changes** |
+| `<سجلٌّ محذوف>` · `<سجلٌّ محذوف>` | After activation: **exactly 7 keys added, none changed or removed**: identity `WASLA_USER_ASSERTION_SIGNING_KEY`; negotiations, matching, marketplace `WASLA_USER_ASSERTION_PUBLIC_KEYS` + `WASLA_USER_ASSERTION_MODE` |
 | `boot-lines.json` | 10:24:01–10:24:05Z on `e29619f`: identity `user_assertion_signer enabled=true kid=ua-2026-10`; the three receivers `user_assertion_config mode=observe kids=[ua-2026-10]` |
-| `render-env-t2-after-dr-runs.json` | After the two M6-18B DR runs (12:32Z): diff against t1 **0 changes**, so observe stays configured |
+| `<سجلٌّ محذوف>` | After the two M6-18B DR runs (12:32Z): diff against t1 **0 changes**, so observe stays configured |
 | `observe-window-1.json` | `observe-report.py` 10:23:23Z → 12:32:34Z (2 h 9 min) |
 
 - **Key:** Ed25519, kid `ua-2026-10`. Generated in the operator sandbox with
-  `umask 077`, set through the Render API, then `shred -u`. It was never printed,
-  committed or logged. Render is the only store. Rotation without downtime is
+  `umask 077`, set through the LegacyHost API, then `shred -u`. It was never printed,
+  committed or logged. LegacyHost is the only store. Rotation without downtime is
   lifecycle §5.
 - **Deploys:** the four services were redeployed pinned to the live commit
   `e29619f`. All `live`, `/health` 200, delivery readiness database ok.

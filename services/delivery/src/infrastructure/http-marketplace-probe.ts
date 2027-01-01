@@ -33,6 +33,7 @@
 import type { ServiceRequestSigner } from "@wasla/service-auth";
 
 import type { DependencyProbePort, DependencyProbeResult } from "../domain/dependency-probe.js";
+import { stripTrailingSlashes } from "@wasla/service-auth";
 
 /** مِعجمٌ **مغلقٌ** لأسبابِ السبرِ: لا نصَّ استثناءٍ ولا عنوانَ ولا اسمَ مضيفٍ. */
 export const MARKETPLACE_PROBE_REASONS = [
@@ -71,7 +72,7 @@ export class HttpMarketplaceHealthProbe implements DependencyProbePort {
   private readonly fetchImpl: typeof fetch;
 
   constructor(options: HttpMarketplaceHealthProbeOptions) {
-    this.baseUrl = options.baseUrl.replace(/\/+$/, "");
+    this.baseUrl = stripTrailingSlashes(options.baseUrl);
     this.signRequest = options.signRequest;
     this.timeoutMs =
       options.timeoutMs && options.timeoutMs > 0

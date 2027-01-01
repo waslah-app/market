@@ -1,9 +1,9 @@
 # M6-18C — live-fire of the alert path on the deployed stack
 
-**Claim:** CLM-0404 · **Measured:** 2026-09-29T13:46:15Z–13:55:30Z · **Live commit (all services):** `871a3b7` · **Raw:** [`livefire.jsonl`](livefire.jsonl) (106 timestamped probes, 5 s interval) · [`alertmanager-notify-log.txt`](alertmanager-notify-log.txt) (Render log of wasla-alertmanager)
+**Claim:** CLM-0404 · **Measured:** 2026-09-29T13:46:15Z–13:55:30Z · **Live commit (all services):** `871a3b7` · **Raw:** [`livefire.jsonl`](livefire.jsonl) (106 timestamped probes, 5 s interval) · [`alertmanager-notify-log.txt`](alertmanager-notify-log.txt) (LegacyHost log of wasla-alertmanager)
 
 Path under test: **service down → Prometheus scrape `up==0` → rule `WASLAServiceDown` (`for: 2m`) → Alertmanager (HTTPS + basic auth) → Telegram `telegram_configs` → on-call chat of the driver bot @ODD_DR_BOT**.
-The fault was injected by suspending `wasla-reputation` through the Render API. It is a T2 service with no dependants on the paths under test, and it was resumed afterwards.
+The fault was injected by suspending `wasla-reputation` through the LegacyHost API. It is a T2 service with no dependants on the paths under test, and it was resumed afterwards.
 
 ## Timeline (UTC, measured)
 
@@ -26,8 +26,8 @@ The fault was injected by suspending `wasla-reputation` through the Render API. 
 ## Findings (not hidden)
 
 - Fault → notification in **2 m 43 s**. The rule's 2 min `for:` accounts for most of it. The notification itself added 11 s (`group_wait` 10 s + 0.6 s API).
-- Recovery was **slow to resolve**. After the resume at 13:49:10, `/health` answered 200 within about 40 s. Prometheus scrapes of `/metrics` kept timing out (`context deadline exceeded`) until about 13:55, although the same URL answered in 0.14 s from outside. The resolve therefore arrived about 6 min after the service was back. The cause is not verified (candidates: Render edge routing to the resumed instance, or keep-alive connections held by Prometheus). It is recorded, not explained away.
-- **Free-plan limit:** Prometheus and Alertmanager run on Render `free`, which sleeps after 15 min without inbound traffic. While asleep, **no rule is evaluated and no alert can fire**. During this live-fire the probes kept both awake. Continuous alerting needs an always-on plan: an owner decision (cost).
+- Recovery was **slow to resolve**. After the resume at 13:49:10, `/health` answered 200 within about 40 s. Prometheus scrapes of `/metrics` kept timing out (`context deadline exceeded`) until about 13:55, although the same URL answered in 0.14 s from outside. The resolve therefore arrived about 6 min after the service was back. The cause is not verified (candidates: LegacyHost edge routing to the resumed instance, or keep-alive connections held by Prometheus). It is recorded, not explained away.
+- **Free-plan limit:** Prometheus and Alertmanager run on LegacyHost `free`, which sleeps after 15 min without inbound traffic. While asleep, **no rule is evaluated and no alert can fire**. During this live-fire the probes kept both awake. Continuous alerting needs an always-on plan: an owner decision (cost).
 - Only `WASLAServiceDown` was live-fired. Error-rate, latency and SLO-burn rules were **not** exercised. Traffic generation against services whose domain schemas are missing (RISK-0056) would not produce meaningful 5xx/latency signals.
 
 ## Verdict

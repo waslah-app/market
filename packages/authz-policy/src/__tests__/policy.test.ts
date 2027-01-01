@@ -315,14 +315,17 @@ describe("حدُّ الدعوى في هذهِ الدفعةِ", () => {
    * عملياتِ حدِّ العميلِ كلُّها مربوطةٌ بالمالكِ في الدفعةِ نفسِها التي فرضَتْ
    * هويّةَ الخدمةِ عليها — فلم يمرَّ هذا الحدُّ بحالِ «مفروضٌ بلا ربطٍ» أصلاً.
    */
-  it("العملياتُ المربوطةُ بالرمزِ تسعٌ وأربعونَ ومُطابِقةٌ لصفوفِها — لا رقمٌ يُكتَبُ باليدِ (كانت خمساً وأربعينَ)", () => {
+  it("العملياتُ المربوطةُ بالرمزِ أربعٌ وخمسونَ ومُطابِقةٌ لصفوفِها — لا رقمٌ يُكتَبُ باليدِ (كانت تسعاً وأربعينَ ثمَّ خمساً وأربعينَ)", () => {
     const tokenBound = OPERATION_BINDINGS.filter((b) => b.strength === "token-bound");
     expect(TOKEN_BOUND_OPERATION_COUNT).toBe(tokenBound.length);
     // ADR-078 · CLM-0760: +4 — the reviewer (submit · amend · retract) and the moderator
     // (admin-revisions) come from `obo` (`tenantScoped`). Total: 49.
-    expect(TOKEN_BOUND_OPERATION_COUNT).toBe(49);
+    // CLM-0896: +5 — partners credentials (issue · list · revoke) and lifecycle
+    // (suspend · reinstate) take the actor from `obo`, no longer from `x-wasla-principal`. Total: 54.
+    expect(TOKEN_BOUND_OPERATION_COUNT).toBe(54);
     expect(tokenBound.map((b) => `${b.method} ${b.path}`).sort()).toEqual([
       "DELETE /customers/:waslaPublicId/places/:placeId",
+      "DELETE /partners/credentials/:id",
       "DELETE /stores/:storeSlug/staff/:memberPublicId",
       "GET /customers/:waslaPublicId/order-requests",
       "GET /customers/:waslaPublicId/order-requests/:orderRequestId",
@@ -336,6 +339,7 @@ describe("حدُّ الدعوى في هذهِ الدفعةِ", () => {
       "GET /orders/:orderId",
       "GET /orders/:orderId/history",
       "GET /orders/drivers/:driverPublicId/jobs",
+      "GET /partners/credentials",
       "GET /referrals/codes/:ownerPublicId",
       "GET /reputation/scores/:subjectType/:subjectPublicId",
       "GET /stores/:storeSlug/staff",
@@ -353,6 +357,9 @@ describe("حدُّ الدعوى في هذهِ الدفعةِ", () => {
       "POST /drivers/:waslaPublicId/suspend",
       "POST /drivers/:waslaPublicId/vehicles",
       "POST /orders/intake",
+      "POST /partners/credentials",
+      "POST /partners/lifecycle/reinstate",
+      "POST /partners/lifecycle/suspend",
       "POST /products/:productId/archive",
       "POST /products/:productId/inventory",
       "POST /products/:productId/publish",
@@ -416,8 +423,9 @@ describe("حدُّ الدعوى في هذهِ الدفعةِ", () => {
       OPERATION_BINDINGS.filter(
         (b) => b.dimension === "owner" && b.strength === "token-bound",
       ),
-    ).toHaveLength(41);
+    ).toHaveLength(46);
     // (`ADR-078` · `CLM-0760`) صارَ **واحداً وأربعينَ** بأربعِ عمليّاتِ تقييماتِ العملاء.
+    // (`CLM-0896`) صارَ **ستّةً وأربعينَ** بخمسِ عمليّاتِ `partners` فاعلُها من `obo`.
   });
 
   /**

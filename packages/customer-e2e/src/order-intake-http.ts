@@ -41,6 +41,7 @@ import {
 } from "@wasla/customers-service";
 
 import { STUB_ENGINE_INTAKE_PATH } from "./stub-order-engine.js";
+import { stripTrailingSlashes } from "@wasla/service-auth";
 
 export interface HttpOrderIntakeOptions {
   /** Base URL of the engine, e.g. http://127.0.0.1:34567 */
@@ -60,7 +61,7 @@ export class HttpStubOrderIntake implements OrderIntakePort {
   private readonly timeoutMs: number;
 
   constructor(options: HttpOrderIntakeOptions) {
-    this.baseUrl = options.baseUrl.replace(/\/+$/, "");
+    this.baseUrl = stripTrailingSlashes(options.baseUrl);
     this.timeoutMs = options.timeoutMs ?? 2000;
   }
 

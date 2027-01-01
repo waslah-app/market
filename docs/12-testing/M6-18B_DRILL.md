@@ -15,7 +15,7 @@ within the defined targets using the resilience patterns from M6-18A and
 the existing outbox replay mechanism.
 
 **Status:** Procedure defined. Drill execution requires a live environment
-with Render and Supabase access (not available in sandbox). The procedure
+with LegacyHost and Supabase access (not available in sandbox). The procedure
 is designed to be executable by an operator with the listed credentials.
 
 ---
@@ -36,17 +36,17 @@ is designed to be executable by an operator with the listed credentials.
 
 ### Scenario 1: Service Crash + Restart
 
-**Prerequisites:** billing service deployed on Render, Supabase DB accessible.
+**Prerequisites:** billing service deployed on LegacyHost, Supabase DB accessible.
 
 **Steps:**
-1. Stop the billing service via Render dashboard or API (`render restart <service-id>`)
+1. Stop the billing service via LegacyHost dashboard or API (`render restart <service-id>`)
 2. Poll `GET /health` on the billing service URL — expect non-200 during downtime
-3. Wait for Render auto-restart (expected: <30 seconds)
+3. Wait for LegacyHost auto-restart (expected: <30 seconds)
 4. Poll `GET /health` — expect 200 after restart
 5. Verify data integrity: query a recent invoice and confirm it exists
 
 **Expected Results:**
-- RTO: <15 minutes (Render auto-restart typically <30 seconds)
+- RTO: <15 minutes (LegacyHost auto-restart typically <30 seconds)
 - RPO: 0 (no data loss — database is independent of service process)
 - Health check: non-200 during downtime, 200 after restart
 
@@ -143,7 +143,7 @@ The DR drill procedure above verifies their integration in a live environment.
 ## 5. Execution Plan
 
 The DR drill procedure is designed to be executed by an operator with:
-- Render dashboard/API access (to stop/restart services)
+- LegacyHost dashboard/API access (to stop/restart services)
 - Supabase dashboard access (to verify database state)
 - Network access to service URLs (to make test requests)
 
@@ -154,7 +154,7 @@ is documented and ready for execution when a live environment is available.
 [`ci-evidence/2026-09-29T130000Z-m6-18b-dr-drill-live/`](ci-evidence/2026-09-29T130000Z-m6-18b-dr-drill-live/README.md).
 RTO met (0 s restart · 37.6 s outage); process RPO 0; DB RPO not met (no PITR/backups);
 scenarios 2/3/5 not executed (domain schemas absent on the live DB; fault injection
-requires owner decision). `billing` is not deployed on Render — `orders` drilled as T1.
+requires owner decision). `billing` is not deployed on LegacyHost — `orders` drilled as T1.
 
 ---
 
@@ -166,7 +166,7 @@ requires owner decision). `billing` is not deployed on Render — `orders` drill
 | RTO/RPO targets defined | ✅ | T1: 15min/5min, T2: 30min/15min, T3: 1h/1h |
 | Architecture review | ✅ | HA_CAPACITY_DR.md + ADR-052 |
 | Resilience patterns verified | ✅ | 35 unit tests (M6-18A) |
-| Drill execution in live env | ⏳ Pending | Requires live Render + Supabase access |
+| Drill execution in live env | ⏳ Pending | Requires live LegacyHost + Supabase access |
 
 **Note:** The drill procedure is fully defined and the resilience patterns
 are verified by unit tests. Live drill execution requires environment access
@@ -190,7 +190,7 @@ Evidence: [`ci-evidence/2026-10-02T153600Z-clm-0436-m6-18b-dr-scenario2-replacem
 - Production's stored artifact was restored into the replacement project `pvyuhjadrygqqdoczmnd`: 120/120 tables, 38/38 rows.
 - Data RTO: 471.1 s. Billing on the replacement gave its first DB-backed answer after 2.6 s.
 - auth, storage and vault have **0 rows at the source**: inventoried, not exercised.
-- Render repoint: not measured.
+- LegacyHost repoint: not measured.
 
 Earlier sections are unchanged. Scenario 4 (`orders → billing` breaker) is subject to the same cause: no breaker is wired anywhere.
 
@@ -207,7 +207,7 @@ The harness now fails closed on the §3 / ADR-059 criteria. Local result: **PASS
 - **Fleet:** 16/16 bootable services answer health 503 during the outage, none crash, and all are 200 again within 1.07 s.
 - **Partners:** excluded with the reason recorded (RISK-0059: it does not boot under enforced service identity).
 
-The CI verdict is recorded in the evidence README. **M6-18B stays `Blocked`:** the RPO is excepted only by ADR-058, and the failover RTO including Render is unmeasured.
+The CI verdict is recorded in the evidence README. **M6-18B stays `Blocked`:** the RPO is excepted only by ADR-058, and the failover RTO including LegacyHost is unmeasured.
 
 ## 9. Scenario 2 harness prerequisite after CLM-0812 (CLM-0819, 2026-12-20)
 

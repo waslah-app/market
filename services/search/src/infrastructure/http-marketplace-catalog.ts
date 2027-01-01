@@ -22,7 +22,7 @@
  * and the projection is not mutated (retry-safety, ADR-025 §2.3).
  */
 
-import { createServiceRequestSigner, type ServiceAuthKeyRegistry, type ServiceRequestSigner } from "@wasla/service-auth";
+import { createServiceRequestSigner, type ServiceAuthKeyRegistry, type ServiceRequestSigner, stripTrailingSlashes } from "@wasla/service-auth";
 
 import type { CatalogReadPort, CatalogStore, StoreCatalogReadPort } from "../ports.js";
 import type { CatalogProduct } from "../domain/consumed-events.js";
@@ -69,7 +69,7 @@ export class HttpMarketplaceCatalogReadPort implements CatalogReadPort, StoreCat
   private readonly fetchImpl: typeof fetch;
 
   constructor(options: HttpMarketplaceCatalogOptions) {
-    this.baseUrl = options.baseUrl.replace(/\/+$/, "");
+    this.baseUrl = stripTrailingSlashes(options.baseUrl);
     this.signRequest = options.signRequest;
     this.timeoutMs = options.timeoutMs ?? 5000;
     this.fetchImpl = options.fetchImpl ?? globalThis.fetch.bind(globalThis);

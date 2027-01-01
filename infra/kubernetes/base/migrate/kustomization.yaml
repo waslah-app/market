@@ -1,0 +1,6 @@
+# infra/kubernetes/base/migrate — وظيفةُ الهجرة. تُطبَّقُ وتُنتظَرُ قبلَ base/app (k8s-smoke.sh والدليل).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: wasla-market
+resources:
+  - job.yaml

@@ -15,7 +15,7 @@ Rules (read-only, no network, no Docker):
      image must carry `@sha256:<64 hex>`. A bare `postgres` (implicit `latest`)
      and `postgres:<tag>` both fail.
   2. Every `postgres:<tag>@sha256:<digest>` in the scanned files and in
-     infra/local/compose.yaml must use one digest per tag (no silent drift).
+     infra/compose/compose.yaml must use one digest per tag (no silent drift).
 
 Scope: .github/workflows/*.yml|*.yaml and scripts/**/*.sh. Not covered: an image
 passed through a shell variable (`docker run "$IMAGE"`), and images in other
@@ -94,11 +94,11 @@ def check(root: pathlib.Path):
         p, k = scan_text(str(f.relative_to(root)), f.read_text(encoding="utf-8"))
         problems += p
         pins += k
-    compose = root / "infra" / "local" / "compose.yaml"
+    compose = root / "infra" / "compose" / "compose.yaml"
     if compose.exists():
         for n, line in logical_lines(compose.read_text(encoding="utf-8")):
             for m in PINNED_ANY.finditer(line):
-                pins.append(("infra/local/compose.yaml", n, m.group("tag"), m.group("digest")))
+                pins.append(("infra/compose/compose.yaml", n, m.group("tag"), m.group("digest")))
     by_tag: dict[str, set[str]] = {}
     for _, _, tag, digest in pins:
         by_tag.setdefault(tag, set()).add(digest)

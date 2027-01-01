@@ -1,0 +1,11 @@
+# wasla-market-backup.timer — نسخةٌ يوميّةٌ 03:15 بتوقيتِ الخادم، مع تعويضِ ما فات (Persistent).
+[Unit]
+Description=Daily WASLA Market encrypted backup
+
+[Timer]
+OnCalendar=*-*-* 03:15:00
+RandomizedDelaySec=10m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

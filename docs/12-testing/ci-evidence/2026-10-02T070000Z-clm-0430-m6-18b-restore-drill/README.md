@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-02 · **Claim:** CLM-0430 · **Production:** `ppixaauyqoykrogwdxtv` · base main `0ecb62f`.
 تم اتخاذ القرار بموجب التفويض الكتابي بتاريخ 2026-09-30 — "MASTER REPAIR & MERGE".
-Nothing in this work connected to production, Render, migrations or connection settings. No secret values appear here.
+Nothing in this work connected to production, LegacyHost, migrations or connection settings. No secret values appear here.
 
 ## 1. Scheduled encrypted backups (the free mitigation in force)
 - `db-backup.yml`, cron `0 0/6 * * *` on main. Each run does: snapshot dump → GPG AES256 → decrypt of the uploaded ciphertext (byte-identical) → `pg_restore --exit-on-error --single-transaction` into postgres:17 → exact per-table compare. Every step is fail-closed, and a failure opens or updates an issue.
@@ -48,7 +48,7 @@ The real RPO of this mechanism is not "about 6 h". GitHub's schedule delays plus
 | component | measured | source |
 |---|---|---|
 | data restore from the stored artifact (download → verify → decrypt → restore → compare), schema `public` | **7.3–7.9 s** | §2 |
-| repoint 17 services to a database + redeploy + live verification | **97 s** (21:19:18 → 21:20:55 UTC) | cutover run [36927646063](https://github.com/skyosv10-art/wasla/actions/runs/36927646063), job "Render cutover" |
+| repoint 17 services to a database + redeploy + live verification | **97 s** (21:19:18 → 21:20:55 UTC) | cutover run [36927646063](https://github.com/skyosv10-art/wasla/actions/runs/36927646063), job "LegacyHost cutover" |
 | service crash / outage recovery | 37.6 s (orders) / 36.2 s (marketplace) | M6-18B live drill 2026-09-29 (`2026-09-29T130000Z-m6-18b-dr-drill-live`) |
 | restore into a REAL replacement Supabase project (create project, restore including `auth`/`storage`/`vault`, rotate secrets) | **not measured** | needs a second production-grade project or a destructive test on production → owner decision |
 
@@ -67,7 +67,7 @@ The measured parts total about 105 s, against T1's 15 min. End-to-end RTO for lo
 |---|---|
 | recovery from the **stored** artifact (not the runner that made it) | PITR / WAL-based recovery |
 | integrity verification: manifest + sha256 of the ciphertext and of the dump | RPO = 5 min (measured worst case **10.21 h**, median 5.21 h) |
-| fail-closed restore (`--exit-on-error --single-transaction`; any failed stage stops it) | a full restore into a real replacement Supabase project (`auth`, `storage`, `vault`, secrets, Render repoint end to end) |
+| fail-closed restore (`--exit-on-error --single-transaction`; any failed stage stops it) | a full restore into a real replacement Supabase project (`auth`, `storage`, `vault`, secrets, LegacyHost repoint end to end) |
 | negative-control rejection (tampered ciphertext refused at `stage=cipher`) | a guaranteed 6 h RPO: cron asks for 6 h, while measured gaps reach 10.21 h |
 | measured local data-restore RTO 7.3–7.9 s (isolated postgres:17, schema `public`) | |
 
@@ -86,4 +86,4 @@ The measured parts total about 105 s, against T1's 15 min. End-to-end RTO for lo
 Until then **M6-18B = Blocked** and **RISK-0055 = mitigating**.
 
 ## 8. RISK-0057 (independent)
-The 3 bots (`wasla-customer-bot`, `wasla-driver-bot`, `wasla-partner-bot`) have no `IDENTITY_SERVICE_URL` on Render (measured 2026-10-02), so `/health` reports `degraded`. This is a separate operational debt: it is not linked to RISK-0056 and not changed under CLM-0430. A fix needs its own claim.
+The 3 bots (`wasla-customer-bot`, `wasla-driver-bot`, `wasla-partner-bot`) have no `IDENTITY_SERVICE_URL` on LegacyHost (measured 2026-10-02), so `/health` reports `degraded`. This is a separate operational debt: it is not linked to RISK-0056 and not changed under CLM-0430. A fix needs its own claim.

@@ -1,6 +1,6 @@
 # M6 Gate Readiness Report
 
-> **Correction by addition (CLM-0488, 2026-10-06):** see `M7_READINESS_REVIEW_2026-10-06.md`. (1) Render deploys fail on `pipeline_minutes_exhausted` (RISK-0063), not on GitHub access. (2) The bot env-var write in CLM-0487 wiped the bot configuration (INC-0002). (3) RISK-0060: the server already refuses plaintext since 2026-10-04T11:35Z (`ESSLREQUIRED`); no dashboard toggle is needed, only a deliberate measurement. (4) ADR-066/067, which closed RISK-0055/0061, await explicit Program Owner ratification. (5) `main` was red after #643 (BASELINE `repo.commit`); fixed in CLM-0488.
+> **Correction by addition (CLM-0488, 2026-10-06):** see `M7_READINESS_REVIEW_2026-10-06.md`. (1) LegacyHost deploys fail on `pipeline_minutes_exhausted` (RISK-0063), not on GitHub access. (2) The bot env-var write in CLM-0487 wiped the bot configuration (INC-0002). (3) RISK-0060: the server already refuses plaintext since 2026-10-04T11:35Z (`ESSLREQUIRED`); no dashboard toggle is needed, only a deliberate measurement. (4) ADR-066/067, which closed RISK-0055/0061, await explicit Program Owner ratification. (5) `main` was red after #643 (BASELINE `repo.commit`); fixed in CLM-0488.
 
 
 **Date:** 2026-10-06 (updated CLM-0487)
@@ -43,8 +43,8 @@ ADR-058 temporary exception is superseded. The backup workflow (db-backup.yml, e
 
 **Current state:**
 - TLS code support exists (CLM-0453): `WASLA_PG_SSL_MODE` in `pg-guard.ts`, `verify-full` with CA pinning.
-- Production Render services deployed with TLS-capable code (CLM-0454, CLM-0457).
-- `WASLA_PG_SSL_MODE=verify-full` set on 17/17 Render services (CLM-0457) — production connections use TLS.
+- Production LegacyHost services deployed with TLS-capable code (CLM-0454, CLM-0457).
+- `WASLA_PG_SSL_MODE=verify-full` set on 17/17 LegacyHost services (CLM-0457) — production connections use TLS.
 - Backup workflow SSL: FIXED (CLM-0482) — `WASLA_PG_SSL_MODE=require` in `snapshot-dump.mjs` + `db-backup.yml`.
 - Still open: Supabase "Enforce SSL" on production (`ppixaauyqoykrogwdxtv`) — needs token with `database_ssl_config_write` or owner dashboard toggle.
 - Still open: plaintext-refused half of closure condition (4) — server does not refuse plaintext connections.
@@ -55,7 +55,7 @@ ADR-058 temporary exception is superseded. The backup workflow (db-backup.yml, e
 
 **Status:** CLOSED — ADR-067 formally accepts the cross-region latency as an operational characteristic.
 
-The 1/98 false 503 rate at 2.5s probe is documented and accepted. Render region move or Supabase co-location is deferred, not rejected. ADR-059 E3 invariant preserved.
+The 1/98 false 503 rate at 2.5s probe is documented and accepted. LegacyHost region move or Supabase co-location is deferred, not rejected. ADR-059 E3 invariant preserved.
 
 ---
 
@@ -91,7 +91,7 @@ Verification method: `gh pr list --head <branch> --state all` (no open PRs), `gr
 |---|---|---|---|
 | RISK-0055 | mitigating | Backup workflow fixed (SSL). RPO measured: median 5.49h, worst 54.72h. ADR-052 T1 (5min) not met. ADR-058 temporary exception in force (expiry 2026-11-02). | PITR or owner decision to accept longer RPO |
 | RISK-0058 | mitigating | No change. Code in place (CLM-0438), CI-passing. Production scenario 2 re-run not performed. | CI evidence + production scenario 2 re-run (owner approval) |
-| RISK-0060 | mitigating | Backup SSL fixed (CLM-0482). Production Render services on verify-full (CLM-0457). Remaining: Supabase Enforce SSL + plaintext-refused proof. | Supabase Enforce SSL on production (token or dashboard) |
+| RISK-0060 | mitigating | Backup SSL fixed (CLM-0482). Production LegacyHost services on verify-full (CLM-0457). Remaining: Supabase Enforce SSL + plaintext-refused proof. | Supabase Enforce SSL on production (token or dashboard) |
 | RISK-0061 | open | No change. Compute (Oregon) and DB (Mumbai) on different continents. | Owner infrastructure decision (region move) |
 
 ---
@@ -104,7 +104,7 @@ Two of four closure blockers are now resolved:
 
 2. **DR scenario 2 production verification** (RISK-0058) — **OPEN**. Code is in place and CI-passing. Production fleet re-run requires deliberate DB partition on production (needs production DB access).
 
-3. **Supabase Enforce SSL** (RISK-0060) — **OPEN**. Production connections use TLS (verify-full on 17/17 Render services). Server-side Enforce SSL requires Supabase dashboard toggle or token with `database_ssl_config_write` on production project `ppixaauyqoykrogwdxtv`. No programmatic API endpoint found; the provided Supabase token only has access to the test project.
+3. **Supabase Enforce SSL** (RISK-0060) — **OPEN**. Production connections use TLS (verify-full on 17/17 LegacyHost services). Server-side Enforce SSL requires Supabase dashboard toggle or token with `database_ssl_config_write` on production project `ppixaauyqoykrogwdxtv`. No programmatic API endpoint found; the provided Supabase token only has access to the test project.
 
 4. ~~**Cross-region latency** (RISK-0061)~~ — **CLOSED** by ADR-067. Cross-region latency formally accepted as operational characteristic.
 
@@ -112,7 +112,7 @@ Two of four closure blockers are now resolved:
 
 ## 6. Pre-existing Issues (Not Caused by M6 Closure Work)
 
-- **Render deploy workflow failing on main** since CLM-0478 (all services `build_failed`). Pre-existing, unrelated to M6 closure. Not a required CI check. Last successful deploy: CLM-0477 (commit `93a4e336`, 2026-10-06T01:57:47Z). See [Render Deploy Investigation](RENDER_DEPLOY_INVESTIGATION_2026-10-06.md) for full analysis.
+- **LegacyHost deploy workflow failing on main** since CLM-0478 (all services `build_failed`). Pre-existing, unrelated to M6 closure. Not a required CI check. Last successful deploy: CLM-0477 (commit `93a4e336`, 2026-10-06T01:57:47Z). See LegacyHost Deploy Investigation (سجلٌّ محذوف، D-OWN-DEPLOY) for full analysis.
 - **Main WASLA CI:** GREEN (main HEAD `3b675aa9`, CLM-0485). The BASELINE door 4 issue was fixed by PR #640 (CLM-0484, merged).
 
 ---

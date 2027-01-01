@@ -1,14 +1,14 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2027-01-01T02:10:22Z",
+  "generated_at": "2027-01-01T10:04:05Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "b3116ffd0818375bef2979c25e96600388fbb15e",
-    "branch": "sec/service-ingress-rate-limit-batch1",
+    "commit": "b2e09114910a897178005065ce7af962cf48ead5",
+    "branch": "sec/bot-ingress-rate-limit",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",
-    "tracked_files": 4099
+    "tracked_files": 3990
   },
   "env": {
     "node": "v20.20.2",
@@ -19,28 +19,28 @@
   },
   "lock": {
     "path": "pnpm-lock.yaml",
-    "sha256": "47c9f9f6cfcd1134a98bd7437dfce8bef73388c36a98731e69f7780c30309cf8",
-    "lines": 4556
+    "sha256": "eae9f0059c41e6e82f57b07d9549d45c504b6793ef3629e735d2d0db69e29a1b",
+    "lines": 4560
   },
   "static": {
     "packages": 76,
     "packages_with_typecheck": 72,
     "packages_with_test": 76,
-    "test_files_tracked": 625,
+    "test_files_tracked": 623,
     "ci_jobs": 14,
     "ci_allow_failure": 0,
-    "governance_checks": 30,
-    "risks_not_closed": 27
+    "governance_checks": 29,
+    "risks_not_closed": 25
   },
   "dynamic": {
     "measured": true,
-    "source": "docs/12-testing/baseline-sources/2026-12-30-baseline-measure-run-52728912765-main-0f6c4872.txt",
-    "tests_passed": 6571,
-    "test_files_executed": 468,
-    "governance_suite_cases": 924,
-    "governance_suite_failed": 1,
-    "verify_overall": "failed"
+    "source": "docs/12-testing/baseline-sources/2026-12-31-baseline-measure-run-52879061237-main-8f5c8c43.txt",
+    "tests_passed": 6534,
+    "test_files_executed": 459,
+    "governance_suite_cases": 899,
+    "governance_suite_failed": 0,
+    "verify_overall": "passed"
   },
-  "fingerprint": "sha256:553e2d8f06e3b5e18282707199d436d71a117dba8db2b9bcbb90cd0b3f1dc7e7",
+  "fingerprint": "sha256:b64ced0d43eb892aa69d6fac0027386c07097b18f31514572fe22e4444f3eecd",
   "reference": "docs/12-testing/BASELINE_FORMAT.md"
 }

@@ -2,13 +2,13 @@
 
 - **الحجز:** CLM-0554 (حجزٌ ثانٍ على فرعِ CLM-0551 وفقَ WORK_CLAIM_RULE §6 — لا يُوسَّعُ حجزٌ بعدَ بدءِ الكتابة).
 - **الفرع / PR:** `docs/clm-0551-risk-0067-stage0-pool-map-correction` · PR #708.
-- **المرجعُ البرمجيّ:** main عند `79729e07` (الكودُ الذي يعملُ على Render — كلُّ الخدماتِ الـ21 `live` على هذا الالتزامِ بعدَ إعادةِ نشرِ `wasla-search` في 2026-10-14T06:47:35Z؛ انظر §6).
-- **النطاق:** قراءةٌ فقط. لا حِملَ، لا اتصالاتٍ اختباريةً للضغط، لا كتابةَ على الإنتاج أو DR، لا تغييرَ لإعداداتِ Render أو Supavisor، لا تمرينَ RISK-0058، لا تعديلَ لخطةِ القياس (حجزٌ مستقلٌّ لاحق).
+- **المرجعُ البرمجيّ:** main عند `79729e07` (الكودُ الذي يعملُ على LegacyHost — كلُّ الخدماتِ الـ21 `live` على هذا الالتزامِ بعدَ إعادةِ نشرِ `wasla-search` في 2026-10-14T06:47:35Z؛ انظر §6).
+- **النطاق:** قراءةٌ فقط. لا حِملَ، لا اتصالاتٍ اختباريةً للضغط، لا كتابةَ على الإنتاج أو DR، لا تغييرَ لإعداداتِ LegacyHost أو Supavisor، لا تمرينَ RISK-0058، لا تعديلَ لخطةِ القياس (حجزٌ مستقلٌّ لاحق).
 - **الحالةُ لا تتغيّر:** RISK-0067 `mitigating` · M6-18B `Blocked` · حكمُ الإصدار `NO-GO`.
 
 ## 1. الخلاصة
 
-**الحدُّ النظريُّ لاتصالاتِ أسطولِ Render المتزامنةِ نحو Supavisor = 104 لا 28 ولا 42 ولا 34.**
+**الحدُّ النظريُّ لاتصالاتِ أسطولِ LegacyHost المتزامنةِ نحو Supavisor = 104 لا 28 ولا 42 ولا 34.**
 
 | مصدر الرقم | القيمة | لماذا خاطئ / صحيح |
 |---|---:|---|
@@ -19,17 +19,17 @@
 
 الحدُّ 104 أكبرُ من `pool_size` لجلسةِ Supavisor (آخرُ قراءةٍ موثّقة 40 بتاريخ 2026-10-08 — **غيرُ مُقاسةٍ اليوم**، §4) وأكبرُ من `max_connections` لـPostgreSQL (60، مُقاسةٌ اليوم). أي أنّ إجراءَ CLM-0510 (`max=2` لكلِّ مجمع) **لا يحدُّ الطلبَ النظريَّ تحتَ السقف**؛ الشرطُ الأوّلُ لإغلاقِ RISK-0067 («تغييرٌ مدموجٌ يحدُّ الطلب») لم يتحقّقْ نظريًّا. هذا اكتشافٌ جديدٌ مسجَّلٌ في RISK_REGISTER تحتَ RISK-0067 (§7)، وإصلاحُه حجزٌ مستقلٌّ لاحقٌ لا يدخلُ هذا الـPR.
 
-## 2. الجرد لكلِّ خدمة (Render API · 2026-10-14T06:51:19Z)
+## 2. الجرد لكلِّ خدمة (LegacyHost API · 2026-10-14T06:51:19Z)
 
 المصدرُ الكاملُ القابلُ للآلة: [`pool-inventory.json`](./pool-inventory.json) (أسماءُ المفاتيحِ فقط، لا قيمَ سرية).
 
-- **عدد خدمات Render:** 24 = 21 `web_service` + 3 `static_site` (admin-app · customer-app · driver-app).
+- **عدد خدمات LegacyHost:** 24 = 21 `web_service` + 3 `static_site` (admin-app · customer-app · driver-app).
 - **numInstances = 1** لكلِّ الخدماتِ الـ21، الخطةُ `free`، المنطقةُ `singapore`، لا خدمةَ معلّقة.
 - **مجموعةُ البيئة `wasla-prod-db`** (evg-db40ojmb7d7c739u51jg، آخرُ تعديل 2026-10-08T21:34:06Z): مفتاحانِ فقط `DATABASE_URL` و`CUSTOMER_DATABASE_URL`، مربوطةٌ بـ**17** خدمة = الـ14 خدمةَ مجالٍ + البوتاتُ الثلاثة. (CLM-0551 فحصَ env-vars الخدمةِ وحدَها ولم يفحصْ مجموعةَ البيئة — هذا سببُ تصنيفِ البوتاتِ «غيرَ DB».)
 - **`WASLA_PG_POOL_MAX` غائبٌ** عن env-vars الخدماتِ الـ21 وعن مجموعةِ البيئة ⇒ القيمةُ الفعّالةُ لكلِّ مجمعٍ لا يحدّدُ المستدعي حدَّه = `PG_GUARD_DEFAULTS.poolMax` = **2** (`packages/resilience/src/pg-guard.ts:56`).
 - **هدفُ الاتصال:** `DATABASE_URL` و`CUSTOMER_DATABASE_URL` كلاهما Supavisor `aws-0-ap-south-1` على المنفذ **5432 (وضعُ session)**، بنفسِ المستأجرِ والمستخدمِ وقاعدةِ البيانات (قورِنتْ دونَ طباعةِ القيم) ⇒ كلُّ المجمعاتِ تتنافسُ على **مجمعِ Supavisor واحد** (`tenant ppixaauyqoykrogwdxtv · mode :session · user postgres · db postgres` — مؤكَّدٌ من `supavisor_logs`).
 
-| خدمة Render | نسخ | المجمعات (الحدّ · المصدر) | لكل نسخة | الإجمالي |
+| خدمة LegacyHost | نسخ | المجمعات (الحدّ · المصدر) | لكل نسخة | الإجمالي |
 |---|---:|---|---:|---:|
 | wasla-audit · customers · delivery · dispatch · drivers · geography · identity · marketplace · matching · negotiations · orders · reputation · search · subscriptions (14) | 1 | مجمعُ الخدمة 2 (افتراضي) + `service-auth-replay` **4 (صريح)** | 6 | 84 |
 | wasla-customer-bot | 1 | `channel-postgres` 2 + customers (جهة البوت، `CUSTOMER_DATABASE_URL`) 2 + `service-auth-replay` 4 | 8 | 8 |
@@ -44,8 +44,8 @@
 
 | الموضع | القيمة | الأثر |
 |---|---:|---|
-| `packages/service-auth/src/replay-store.ts:104` — `withPgPoolDefaults({ connectionString, max: 4 })` | 4 | `withPgPoolDefaults` لا يتجاوزُ قيمةً حدّدها المستدعي، فـ`WASLA_PG_POOL_MAX` **لا يحكمُ** هذا المجمع. يُنشأُ في كلِّ عمليةٍ (17 على Render) لأنّ `WASLA_SERVICE_TOKEN_REPLAY_MODE` غائبٌ ⇒ النمطُ `postgres` (`replay-store.ts:58-60`) والوصلةُ تسقطُ إلى `DATABASE_URL`. يُفتحُ **كسولًا** عندَ أوّلِ طلبٍ مصادَقٍ برمزِ خدمة (`replay-store.ts:228-247`) — فوجودُه في الحدِّ النظريِّ ثابتٌ وإن لم يُفتحْ في الخمول. |
-| `services/billing/src/http/server.ts:81` (`sourcePool`) `max: 2` | 2 | billing غيرُ مُنشرٍ على Render ⇒ 0 في الأسطولِ الحيّ. |
+| `packages/service-auth/src/replay-store.ts:104` — `withPgPoolDefaults({ connectionString, max: 4 })` | 4 | `withPgPoolDefaults` لا يتجاوزُ قيمةً حدّدها المستدعي، فـ`WASLA_PG_POOL_MAX` **لا يحكمُ** هذا المجمع. يُنشأُ في كلِّ عمليةٍ (17 على LegacyHost) لأنّ `WASLA_SERVICE_TOKEN_REPLAY_MODE` غائبٌ ⇒ النمطُ `postgres` (`replay-store.ts:58-60`) والوصلةُ تسقطُ إلى `DATABASE_URL`. يُفتحُ **كسولًا** عندَ أوّلِ طلبٍ مصادَقٍ برمزِ خدمة (`replay-store.ts:228-247`) — فوجودُه في الحدِّ النظريِّ ثابتٌ وإن لم يُفتحْ في الخمول. |
+| `services/billing/src/http/server.ts:81` (`sourcePool`) `max: 2` | 2 | billing غيرُ مُنشرٍ على LegacyHost ⇒ 0 في الأسطولِ الحيّ. |
 
 لا تجاوزاتٍ أخرى في كودِ زمنِ التشغيل (`rg "new (pg\.)?Pool\(|withPgPoolDefaults\("` خارجَ الاختباراتِ وأدواتِ CLI).
 
@@ -90,7 +90,7 @@
 
 ## 6. أثرٌ جانبيٌّ موثّقٌ أثناءَ هذا الحجز (ليس جزءًا من القياس)
 
-نشرُ main `79729e07` (run 38521315979) فشلَ على `wasla-search` وحدَها: `dep-db7ht3mq1p3s73cip4v0` = `update_failed`. السببُ الجذريُّ من سجلِّ Render: بعدَ «Deploying…» في 06:18:41Z لم تبدأ الحاويةُ إلّا 06:33:12Z (تأخّرُ جدولةٍ في المنصّة 14.5 دقيقة)، فاستمعتْ 06:33:13Z ثمّ انتهتْ مهلةُ النشر 06:33:41Z. **لا خطأَ في الكود** (الخدمةُ أقلعتْ واستمعتْ خلالَ ثانية). المعالجة: إعادةُ تشغيلِ وظيفةِ النشرِ المُثبَّتةِ على الالتزامِ نفسه (`gh run rerun --failed`) ⇒ `dep-db7iaoavcj2c73dou4gg` `live` على `79729e07` في 06:47:35Z. لا تغييرَ في إعدادِ Render. الصلةُ بـRISK-0066: خطةُ `free` وتأخّرُ الجدولةِ فيها.
+نشرُ main `79729e07` (run 38521315979) فشلَ على `wasla-search` وحدَها: `dep-db7ht3mq1p3s73cip4v0` = `update_failed`. السببُ الجذريُّ من سجلِّ LegacyHost: بعدَ «Deploying…» في 06:18:41Z لم تبدأ الحاويةُ إلّا 06:33:12Z (تأخّرُ جدولةٍ في المنصّة 14.5 دقيقة)، فاستمعتْ 06:33:13Z ثمّ انتهتْ مهلةُ النشر 06:33:41Z. **لا خطأَ في الكود** (الخدمةُ أقلعتْ واستمعتْ خلالَ ثانية). المعالجة: إعادةُ تشغيلِ وظيفةِ النشرِ المُثبَّتةِ على الالتزامِ نفسه (`gh run rerun --failed`) ⇒ `dep-db7iaoavcj2c73dou4gg` `live` على `79729e07` في 06:47:35Z. لا تغييرَ في إعدادِ LegacyHost. الصلةُ بـRISK-0066: خطةُ `free` وتأخّرُ الجدولةِ فيها.
 
 ## 7. ما سُجِّل
 

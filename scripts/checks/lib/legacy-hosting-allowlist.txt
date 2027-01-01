@@ -1,0 +1,7 @@
+# legacy-hosting-allowlist.txt — CLM-0910 · CLM-0917 · D-OWN-DEPLOY · ADR-082
+# Owner decision (2026-12-31, CLM-0917): the historical records are removed too. Records that
+# existed only for the former hosting platform were deleted; every other record names it only
+# through neutral placeholders (LegacyHost, legacy-host.invalid, LEGACY_HOST_*).
+# Nothing but the guard itself is exempt; adding any path here is a review finding, not a fix.
+scripts/checks/validate-no-legacy-hosting.sh
+scripts/checks/lib/legacy-hosting-allowlist.txt

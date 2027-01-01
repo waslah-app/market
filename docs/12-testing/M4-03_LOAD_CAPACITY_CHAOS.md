@@ -7,7 +7,7 @@
 
 ## Overview
 
-Load, capacity, and chaos testing for the WASLA staging environment on Render. This artifact defines workloads, SLOs, chaos scenarios, and executable tests that verify system behavior under stress and failure conditions.
+Load, capacity, and chaos testing for the WASLA staging environment on LegacyHost. This artifact defines workloads, SLOs, chaos scenarios, and executable tests that verify system behavior under stress and failure conditions.
 
 ## SLOs (from Beta Charter)
 
@@ -65,7 +65,7 @@ packages/load-testing/
 
 ```bash
 # Set staging env vars
-export GOLDEN_STAGING_BASE=https://wasla-identity.onrender.com
+export GOLDEN_STAGING_BASE=https://legacy-host.invalid
 export GOLDEN_SERVICE_AUTH_KEY=...
 export GOLDEN_SERVICE_AUTH_KID=...
 
@@ -96,9 +96,9 @@ After running load tests, the results are compared against SLOs:
 
 - M2-08 (observability stack) — for metrics verification
 - M4-02 (golden E2E journeys) — for staging URL conventions and harness patterns
-- Render staging services (14 HTTP services + observability collector)
+- LegacyHost staging services (14 HTTP services + observability collector)
 
-## Render Dashboard
+## LegacyHost Dashboard
 
-- Observability: https://dashboard.render.com/web/srv-daqk61h42hec73a0koo0
-- All 14 services: https://wasla-<service>.onrender.com
+- Observability: https://legacy-host.invalid/web/srv-redacted
+- All 14 services: https://wasla-<service>legacy-host.invalid

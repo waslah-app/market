@@ -1,8 +1,8 @@
-"""Guard for infra/local/health-targets.txt (#108 criterion 1 · CLM-0838).
+"""Guard for infra/compose/health-targets.txt (#108 criterion 1 · CLM-0838).
 
 The committed targets must be *derived*, not hand-kept:
 
-  * from infra/local/compose.yaml — exactly one target per runtime service of the
+  * from infra/compose/compose.yaml — exactly one target per runtime service of the
     default profile (a service with `command: ["@wasla/<x>-service"]` and no
     `profiles:`), addressed as http://<name>:8080 (the compose network name and
     the shared PORT=8080);
@@ -21,8 +21,8 @@ import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
-COMPOSE = ROOT / "infra/local/compose.yaml"
-TARGETS = ROOT / "infra/local/health-targets.txt"
+COMPOSE = ROOT / "infra/compose/compose.yaml"
+TARGETS = ROOT / "infra/compose/health-targets.txt"
 
 _spec = importlib.util.spec_from_file_location(
     "clh", pathlib.Path(__file__).with_name("check-local-health.py"))
@@ -203,9 +203,9 @@ class RetiredEnvironmentRefused(unittest.TestCase):
             self.assertFalse(pathlib.Path(f"{d}/r.json").exists(), "a report was written")
         return str(cm.exception)
 
-    def test_render_oregon_legacy_is_refused_without_network(self):
+    def test_retired_environment_is_refused_without_network(self):
         ch = _load_check_health()
-        self.assertIn("retired", self._run_main(ch, "render-oregon-legacy"))
+        self.assertIn("retired", self._run_main(ch, "retired"))
 
     def _with_targets(self, body):
         ch = _load_check_health()

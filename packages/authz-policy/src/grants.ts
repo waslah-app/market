@@ -238,7 +238,7 @@ export const PRODUCTION_GRANTS: Readonly<Record<Role, readonly Grant[]>> = {
       evidence: ["CHANNEL_IDENTITY_SCOPES", "CHANNEL_USER_ASSERTION_SCOPES"],
     },
   ],
-  // مُجدوِلُ النبضاتِ الخارجيُّ (G8 · M2-09A · CLM-0330): وظيفةُ Render Cron تُشغِّلُ
+  // مُجدوِلُ النبضاتِ الخارجيُّ (G8 · M2-09A · CLM-0330): وظيفةُ cron مجدولةٌ على هدفِ النشر تُشغِّلُ
   // نبضةَ خدمةٍ واحدةٍ. صلاحيّةُ النبضةِ وحدَها على كلِّ جمهورٍ — لا قراءةَ ولا كتابةَ.
   "tick-scheduler": [
     {

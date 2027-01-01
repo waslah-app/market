@@ -133,7 +133,6 @@ const server = http.createServer(async (req, res) => {
           job: 'wasla-services',
           instance: r.service,
           environment: TARGETS.environment,
-          platform: 'render',
         },
         scrapedUrl: r.url,
         lastError: r.error || '',
