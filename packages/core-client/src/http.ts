@@ -153,7 +153,7 @@ export class CoreHttp {
     if (url.protocol !== "https:" && !(options.allowInsecureHttp && url.protocol === "http:")) {
       throw new CoreClientConfigError("CORE base URL must be https");
     }
-    this.baseUrl = url.toString().replace(/\/+$/, "");
+    this.baseUrl = stripTrailingSlashes(url.toString());
     this.timeoutMs = options.timeoutMs ?? 5_000;
     this.retries = Math.max(0, options.retries ?? 2);
     this.retryBaseDelayMs = options.retryBaseDelayMs ?? 200;
@@ -266,4 +266,15 @@ export class CoreHttp {
     }
     return { status: response.status, body: parsed as T, correlationId: echoed };
   }
+}
+
+/**
+ * CLM-0922: حذفُ الشرطاتِ الأخيرةِ خطّيٌّ بلا تراجع (نسخةُ `@wasla/service-auth`
+ * `stripTrailingSlashes`؛ هذه الحزمةُ لا تعتمدُ عليها). كان `replace` بتعبيرِ
+ * «شرطاتٍ في النهاية» تربيعيًّا على شرطاتٍ يتبعُها حرف (CodeQL `js/polynomial-redos`).
+ */
+function stripTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 0x2f) end--;
+  return value.slice(0, end);
 }

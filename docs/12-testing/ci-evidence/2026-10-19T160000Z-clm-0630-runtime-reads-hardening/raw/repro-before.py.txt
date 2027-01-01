@@ -1,7 +1,7 @@
 """CLM-0630 reproduction on main 8958621e: arg-blind fingerprint lets a changed read target pass."""
 import json, os, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(__file__))
-import runtime_reads as rr, render_plan as rp
+import runtime_reads as rr, legacy_plan as rp
 def sh(r,*a): subprocess.run(["git","-C",r,*a],check=True,capture_output=True)
 def w(r,p,t): p=os.path.join(r,p); os.makedirs(os.path.dirname(p),exist_ok=True); open(p,"w").write(t)
 def commit(r,m): sh(r,"add","-A"); sh(r,"commit","-qm",m); return subprocess.run(["git","-C",r,"rev-parse","HEAD"],capture_output=True,text=True).stdout.strip()

@@ -1,0 +1,19 @@
+# overlays/home/app — خادمٌ منزليّ (k3s، ومتحكّمُه الافتراضيّ traefik) وبرهانُ kind: نسخةٌ واحدةٌ لكلِّ خدمة.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: wasla-market
+resources:
+  - ../../../base/app
+patches:
+  - target: { kind: Ingress, name: wasla-market }
+    patch: |-
+      - op: add
+        path: /spec/ingressClassName
+        value: traefik
+  - target: { kind: NetworkPolicy, name: app-egress }
+    patch: |-
+      - op: add
+        path: /spec/egress/-
+        value:
+          to: [{ podSelector: { matchLabels: { wasla.dev/tier: db } } }]
+          ports: [{ protocol: TCP, port: 5432 }]

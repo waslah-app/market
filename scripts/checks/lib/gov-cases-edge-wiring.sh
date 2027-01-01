@@ -15,7 +15,7 @@
 # كلُّ التشويهاتِ في نسخةِ `/tmp` وحدَها وتُستعادُ بعدَ كلِّ حالةٍ؛ المستودعُ الحقيقيُّ
 # لا يُمسُّ.
 #
-# المرجع: RENDER_TEST_ENVIRONMENT_PLAN (T1) · ADR-069 · CLM-0661 (D6) · CLM-0691 · CLM-0693 (M5/M6).
+# المرجع: ADR-069 · CLM-0661 (D6) · CLM-0691 · CLM-0693 (M5/M6).
 
 printf '\n\033[1m[د] ترطيبُ حدِّ القناةِ في المدخلِ (D6 · CLM-0691 · الحارسُ 29)\033[0m\n'
 
@@ -154,6 +154,227 @@ p.write_text(s, encoding="utf-8")
 PY
 _ew_door "الطفرةُ M6: URL سليمٌ في متغيّرٍ مجاورٍ وallowlistUrl نفسُها غائبةٌ تُسقِطُ [EW-ALLOWLIST-URL]" "[EW-ALLOWLIST-URL]" "[EW-ALLOWLIST-JSON]"
 _ew_restore
+
+# ── CLM-0893: سجلُّ حمايةِ نقاطِ الدخول (EW-PROT-*) ─────────────────────────
+EW_LEDGER="docs/07-security/EDGE_PROTECTION_LEDGER.json"
+EW_CE="packages/channel-edge/src/create-channel-edge.ts"
+cp "$EW_LEDGER" "$EW_BK/ledger.json"; cp "$EW_CE" "$EW_BK/ce.ts"
+_ew_restore_prot() { cp "$EW_BK/ledger.json" "$EW_LEDGER"; cp "$EW_BK/ce.ts" "$EW_CE"; _ew_restore; }
+
+_ew_ledger() {  # _ew_ledger <python يعدّلُ d>
+  python3 - "$EW_LEDGER" "$1" <<'PY'
+import json, sys
+p, code = sys.argv[1], sys.argv[2]
+d = json.load(open(p, encoding="utf-8"))
+exec(code)
+json.dump(d, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+PY
+}
+
+# مداخلُ وملفّاتٌ إضافيةٌ تمسُّها طفراتُ CLM-0894 — نسخٌ احتياطيٌّ واستعادةٌ صريحان.
+EW_CUST_EV="bots/customer-bot/src/__tests__/edge-composition.test.ts"
+EW_ALLOW="packages/channel-edge/allowlist/customer-mini-app.json"
+cp "$EW_CUST_EV" "$EW_BK/ev.ts"; cp "$EW_ALLOW" "$EW_BK/allow.json"
+_ew_restore_prot() {
+  cp "$EW_BK/ledger.json" "$EW_LEDGER"; cp "$EW_BK/ce.ts" "$EW_CE"
+  cp "$EW_BK/ev.ts" "$EW_CUST_EV"; cp "$EW_BK/allow.json" "$EW_ALLOW"
+  rm -rf services/zz-gov-probe packages/zz-gov-probe
+  _ew_restore
+}
+EW_CUST_SURF='next(e for e in d["roots"] if e["root"]=="bots/customer-bot/src/main.ts")["surfaces"][0]'
+
+# M7: خدمةٌ جديدةٌ تستمعُ بلا إدراجٍ ⇒ [EW-PROT-UNLISTED]
+mkdir -p services/zz-gov-probe/src/http && printf 'export const up = (a: { listen(p: number): void }) => a.listen(0);\n' > services/zz-gov-probe/src/http/server.ts
+_ew_door "الطفرةُ M7: خدمةٌ جديدةٌ تستمعُ بلا إدراجٍ في السجلِّ تُسقِطُ [EW-PROT-UNLISTED]" "[EW-PROT-UNLISTED]"
+_ew_restore_prot
+
+# M8: الاسمُ حاضرٌ في الملفِّ لكن خارجَ وسائطِ النداء ⇒ [EW-PROT-WIRING] (لا مطابقةَ كلمة)
+python3 - "$EW_CUST_EDGE" <<'PY'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1]); s = p.read_text(encoding="utf-8")
+s = s.replace("    ...createEdgeSessionRateLimiters(),\n", "", 1)
+s = s.replace("export function buildAppWithEdge", "const _unused = createEdgeSessionRateLimiters;\nexport function buildAppWithEdge", 1)
+p.write_text(s, encoding="utf-8")
+PY
+_ew_door "الطفرةُ M8: المحدِّدُ مُسمّىً في الملفِّ لا في وسائطِ createChannelEdge يُسقِطُ [EW-PROT-WIRING]" "[EW-PROT-WIRING]"
+_ew_restore_prot
+
+# M9: تعطيلٌ صريحٌ بعدَ الانتشار في التركيبِ المحميّ ⇒ [EW-PROT-OPTOUT]
+python3 - "$EW_CUST_EDGE" <<'PY'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1]); s = p.read_text(encoding="utf-8")
+s = s.replace("    ...createEdgeSessionRateLimiters(),\n", "    ...createEdgeSessionRateLimiters(),\n    preVerifyRateLimiter: undefined,\n", 1)
+p.write_text(s, encoding="utf-8")
+PY
+_ew_door "الطفرةُ M9: preVerifyRateLimiter: undefined في تركيبٍ محميٍّ يُسقِطُ [EW-PROT-OPTOUT]" "[EW-PROT-OPTOUT]"
+_ew_restore_prot
+
+# M10: دليلٌ لا يشترطُ 429 ⇒ [EW-PROT-EVIDENCE]
+_ew_ledger "$EW_CUST_SURF"'["evidence"]["must_contain"]=["/edge/session"]'
+_ew_door "الطفرةُ M10: دليلُ protected بلا toBe(429) يُسقِطُ [EW-PROT-EVIDENCE]" "[EW-PROT-EVIDENCE]"
+_ew_restore_prot
+
+# M11: استثناءٌ بلا قرار ⇒ [EW-PROT-EXEMPT]
+_ew_ledger 'e=next(e for e in d["roots"] if e["root"]=="services/audit/src/http/server.ts"); e.update(status="exempt", reason="داخليٌّ")'
+_ew_door "الطفرةُ M11: exempt بسببٍ قصيرٍ وبلا قرارٍ يُسقِطُ [EW-PROT-EXEMPT]" "[EW-PROT-EXEMPT]"
+_ew_restore_prot
+
+# M12: جذرٌ يستمعُ جديدٌ مُدرَجٌ gap ⇒ [EW-PROT-GAP-GROWTH] (الإدراجُ لا يُبيحُ النموّ)
+mkdir -p services/zz-gov-probe/src/http && printf 'export const up = (a: { listen(p: number): void }) => a.listen(0);\n' > services/zz-gov-probe/src/http/server.ts
+_ew_ledger 'd["roots"].append({"root":"services/zz-gov-probe/src/http/server.ts","class":"service-to-service","status":"gap","ref":"probe"})'
+_ew_door "الطفرةُ M12: فجوةٌ إضافيةٌ فوقَ السقفِ تُسقِطُ [EW-PROT-GAP-GROWTH]" "[EW-PROT-GAP-GROWTH]" "[EW-PROT-UNLISTED]"
+_ew_restore_prot
+
+# M13: عودةُ المحدِّدِ اختياريًّا في الحزمة ⇒ [EW-PROT-OPTIONAL]
+python3 - "$EW_CE" <<'PY'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1]); s = p.read_text(encoding="utf-8")
+s = s.replace("readonly preVerifyRateLimiter: KeyedRateLimiter;", "readonly preVerifyRateLimiter?: KeyedRateLimiter;", 1)
+p.write_text(s, encoding="utf-8")
+PY
+_ew_door "الطفرةُ M13: preVerifyRateLimiter اختياريٌّ في createChannelEdge يُسقِطُ [EW-PROT-OPTIONAL]" "[EW-PROT-OPTIONAL]"
+_ew_restore_prot
+
+# M14: جذرٌ في السجلِّ لا وجودَ لهُ ⇒ [EW-PROT-STALE]
+_ew_ledger 'd["roots"].append({"root":"services/ghost/src/http/server.ts","class":"service-to-service","status":"gap","ref":"probe"})'
+_ew_door "الطفرةُ M14: جذرٌ ميّتٌ في السجلِّ يُسقِطُ [EW-PROT-STALE]" "[EW-PROT-STALE]"
+_ew_restore_prot
+
+# ── CLM-0894: ملاحظاتُ المراجعِ الثاني — المدخلُ الفعليُّ والاكتشافُ وربطُ الدليل ──
+
+# M15: المدخلُ يعودُ إلى buildApp والتركيبُ ما زالَ موجودًا ⇒ [EW-PROT-ENTRY]
+#      (هذا عيبُ driver-bot بعينِهِ: تركيبٌ سليمٌ لا تُطلقُهُ العمليةُ الحيّة)
+python3 - "$EW_MAIN" <<'PY'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1]); s = p.read_text(encoding="utf-8")
+s = s.replace('import { BOT } from "./server.js";', 'import { BOT, buildApp } from "./server.js";', 1)
+s = s.replace("void runBotApp(BOT, buildAppWithEdge);", "void buildAppWithEdge;\nvoid runBotApp(BOT, () => buildApp());", 1)
+p.write_text(s, encoding="utf-8")
+PY
+_ew_door "الطفرةُ M15: تركيبٌ محميٌّ لا يُطلقُهُ المدخلُ يُسقِطُ [EW-PROT-ENTRY]" "[EW-PROT-ENTRY]"
+_ew_restore_prot
+
+# M16: دليلُ 429 لا يستوردُ التركيبَ نفسَهُ ⇒ [EW-PROT-EVIDENCE-LINK]
+python3 - "$EW_CUST_EV" <<'PY'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1]); s = p.read_text(encoding="utf-8")
+s = s.replace('import { buildAppWithEdge } from "../edge.js";', 'import { buildApp as buildAppWithEdge } from "../server.js";', 1)
+p.write_text(s, encoding="utf-8")
+PY
+_ew_door "الطفرةُ M16: دليلٌ نصّيٌّ غيرُ مربوطٍ بالتركيبِ يُسقِطُ [EW-PROT-EVIDENCE-LINK]" "[EW-PROT-EVIDENCE-LINK]"
+_ew_restore_prot
+
+# M17: جذرٌ protected وأحدُ أسطحِهِ gap ⇒ [EW-PROT-ROOT-STATUS]
+#      (CLM-0903: الجذرُ صارَ protected حقًّا، فالطفرةُ تُعيدُ سطحَ الـwebhook gap والجذرُ باقٍ protected.)
+_ew_ledger 'e=next(e for e in d["roots"] if e["root"]=="bots/customer-bot/src/main.ts"); next(s for s in e["surfaces"] if s["surface"]=="channel-webhook")["status"]="gap"'
+_ew_door "الطفرةُ M17: مدخلٌ protected وسطحُ الـwebhook فيهِ gap يُسقِطُ [EW-PROT-ROOT-STATUS]" "[EW-PROT-ROOT-STATUS]"
+_ew_restore_prot
+
+# M18: استثناءٌ غيرُ إنتاجيٍّ يبتلعُ شجرةً إنتاجية ⇒ [EW-PROT-NONPROD]
+_ew_ledger 'd["non_production"].append({"glob":"services/**","reason":"كلُّ الخدماتِ داخليةٌ فلا حاجةَ إلى حدٍّ لها هنا أبدًا","decision":"probe"})'
+_ew_door "الطفرةُ M18: استثناءُ services/** يُسقِطُ [EW-PROT-NONPROD]" "[EW-PROT-NONPROD]"
+_ew_restore_prot
+
+# M19: مسارُ وكيلٍ يُفتَحُ إنتاجيًّا بلا حدٍّ لكلِّ مسار ⇒ [EW-PROT-ROUTE-UNLIMITED]
+python3 - "$EW_ALLOW" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p, encoding="utf-8"))
+d["entries"][0]["production_open"] = True
+json.dump(d, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+PY
+_ew_door "الطفرةُ M19: production_open بلا حدٍّ لكلِّ مسارٍ يُسقِطُ [EW-PROT-ROUTE-UNLIMITED]" "[EW-PROT-ROUTE-UNLIMITED]"
+_ew_restore_prot
+
+# M20: مستمعٌ في ملفٍّ لا يطابقُ أيَّ نمطِ اسمٍ (لا server.ts ولا main.ts) ⇒ [EW-PROT-UNLISTED]
+mkdir -p packages/zz-gov-probe/src && printf 'import { createServer } from "node:http";\nexport const s = createServer(() => {});\n' > packages/zz-gov-probe/src/anything.ts
+_ew_door "الطفرةُ M20: createServer في ملفٍّ اعتباطيِّ الاسمِ يُكتشَفُ ويُسقِطُ [EW-PROT-UNLISTED]" "[EW-PROT-UNLISTED]"
+_ew_restore_prot
+
+# M21: تركيبُ حدٍّ غيرُ منسوبٍ إلى أيِّ مدخل ⇒ [EW-PROT-UNLISTED]
+#      (CLM-0903: أسطحُ المدخلِ الثلاثةُ تنسبُ edge.ts أيضًا، فتُنزَعُ كلُّ نسبةٍ إليه.)
+_ew_ledger 'e=next(e for e in d["roots"] if e["root"]=="bots/driver-bot/src/main.ts"); e["surfaces"]=[s for s in e["surfaces"] if s.get("composition")!="bots/driver-bot/src/edge.ts"]'
+_ew_door "الطفرةُ M21: driver-bot/src/edge.ts بلا نسبةٍ إلى مدخلٍ يُسقِطُ [EW-PROT-UNLISTED]" "[EW-PROT-UNLISTED]"
+_ew_restore_prot
+
+# ── CLM-0895: الإعفاءُ والاستثناءُ من سجلٍّ مغلقٍ في الحارسِ لا من نصٍّ حرٍّ في السجلّ ──
+EW_GUARD="scripts/checks/lib/edge_wiring_guard.py"
+cp "$EW_GUARD" "$EW_BK/guard.py"
+_ew_restore_guard() { cp "$EW_BK/guard.py" "$EW_GUARD"; _ew_restore_prot; }
+
+# M22: جذرٌ إنتاجيٌّ exempt بسببٍ مستوفٍ وقرارٍ وهميٍّ ⇒ [EW-PROT-EXEMPT-UNREGISTERED]
+#      (قبلَ CLM-0895 كانت تمرُّ وتُنزلُ الفجواتِ إلى 22).
+_ew_ledger 'e=next(e for e in d["roots"] if e["root"]=="services/partners/src/http/server.ts"); e.update(status="exempt", reason="هذه الخدمة داخلية بالكامل ولا تستقبل أي طلب من الإنترنت العام", decision="ADR-9999")'
+_ew_door "الطفرةُ M22: جذرٌ إنتاجيٌّ exempt بقرارٍ وهميٍّ يُسقِطُ [EW-PROT-EXEMPT-UNREGISTERED]" "[EW-PROT-EXEMPT-UNREGISTERED]" "[EW-PROT-EXEMPT]"
+_ew_restore_prot
+
+# M23: الجذرُ في السجلِّ المغلقِ لكنّ قرارَهُ ADR مقترحٌ لا مقبول ⇒ [EW-PROT-EXEMPT-DECISION]
+python3 - "$EW_GUARD" <<'PY2'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1]); s = p.read_text(encoding="utf-8")
+s = s.replace('EXEMPT_REGISTRY: dict[str, str] = {}', 'EXEMPT_REGISTRY: dict[str, str] = {"services/partners/src/http/server.ts": "docs/15-decisions/ADR-081-unlisted-exposed-entry-is-unlimited.md"}', 1)
+p.write_text(s, encoding="utf-8")
+PY2
+_ew_ledger 'e=next(e for e in d["roots"] if e["root"]=="services/partners/src/http/server.ts"); e.update(status="exempt", reason="هذه الخدمة داخلية بالكامل ولا تستقبل أي طلب من الإنترنت العام", decision="docs/15-decisions/ADR-081-unlisted-exposed-entry-is-unlimited.md")'
+_ew_door "الطفرةُ M23: إعفاءٌ مسجَّلٌ بقرارٍ Proposed يُسقِطُ [EW-PROT-EXEMPT-DECISION]" "[EW-PROT-EXEMPT-DECISION]" "[EW-PROT-EXEMPT-UNREGISTERED]"
+_ew_restore_guard
+
+# M24: استثناءٌ غيرُ إنتاجيٍّ يبدأُ بنمطٍ (s*) فيُخفي 17 خادمًا إنتاجيًّا ⇒ [EW-PROT-NONPROD]
+#      (قبلَ CLM-0895 كان يمرُّ بستِّ فجواتٍ فقط).
+_ew_ledger 'd["non_production"].append({"glob":"s*/*/src/http/server.ts","reason":"خوادم داخلية تعمل خلف شبكة خاصة ولا تُعرض للإنترنت العام","decision":"ADR-9999"}); d["roots"]=[r for r in d["roots"] if not (r["root"].startswith("services/") and r["root"].endswith("src/http/server.ts"))]'
+_ew_door "الطفرةُ M24: نمطُ s*/… يُخفي خوادمَ إنتاجيةً يُسقِطُ [EW-PROT-NONPROD]" "[EW-PROT-NONPROD]"
+_ew_restore_prot
+
+# M25: استثناءٌ حرفيٌّ في شجرةٍ غيرِ إنتاجيةٍ لكنّهُ خارجَ السجلِّ المغلق ⇒ [EW-PROT-NONPROD-REG]
+_ew_ledger 'd["non_production"].append({"glob":"tools/**","reason":"أدوات مطورين محلية لا تبنى في صورة الإنتاج أبدا","decision":"docs/14-runbooks"})'
+_ew_door "الطفرةُ M25: استثناءٌ غيرُ مسجَّلٍ في الحارسِ يُسقِطُ [EW-PROT-NONPROD-REG]" "[EW-PROT-NONPROD-REG]" "[EW-PROT-NONPROD]"
+_ew_restore_prot
+
+# ── CLM-0903: حدودُ مدخلِ البوت (webhook · داخليّ · صحّة) ─────────────────────
+EW_BR_APP="packages/bot-runtime/src/http/app.ts"
+cp "$EW_BR_APP" "$EW_BK/br_app.ts"
+_ew_restore_br() { cp "$EW_BK/br_app.ts" "$EW_BR_APP"; _ew_restore_prot; }
+
+# M26: تعطيلٌ صريحٌ لحدودِ المدخلِ في تركيبٍ protected ⇒ [EW-PROT-OPTOUT]
+python3 - "$EW_DRV_EDGE" <<'PY'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1]); s = p.read_text(encoding="utf-8")
+s = s.replace("    ingressRateLimiters: overrides?.ingressRateLimiters ?? createBotIngressRateLimiters(),\n",
+              "    ingressRateLimiters: overrides?.ingressRateLimiters ?? createBotIngressRateLimiters(),\n    ...{ ingressRateLimiters: undefined },\n", 1)
+p.write_text(s, encoding="utf-8")
+PY
+_ew_door "الطفرةُ M26: ingressRateLimiters: undefined في تركيبِ السائقِ يُسقِطُ [EW-PROT-OPTOUT]" "[EW-PROT-OPTOUT]"
+_ew_restore_br
+
+# M27: الحدودُ تصيرُ اختياريّةً في createBotApp ⇒ [EW-PROT-OPTIONAL]
+python3 - "$EW_BR_APP" <<'PY'
+import re, sys
+from pathlib import Path
+p = Path(sys.argv[1]); s = p.read_text(encoding="utf-8")
+s2 = re.sub(r"readonly\s+ingressRateLimiters\s*:", "readonly ingressRateLimiters?:", s, count=1)
+assert s2 != s, "M27: لا موضعَ للطفرة"
+p.write_text(s2, encoding="utf-8")
+PY
+_ew_door "الطفرةُ M27: ingressRateLimiters اختياريٌّ في createBotApp يُسقِطُ [EW-PROT-OPTIONAL]" "[EW-PROT-OPTIONAL]"
+_ew_restore_br
+
+# M28: الحدُّ يُنزَعُ من نداءِ buildApp في تركيبِ العميلِ ⇒ [EW-PROT-WIRING]
+python3 - "$EW_CUST_EDGE" <<'PY'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1]); s = p.read_text(encoding="utf-8")
+s = s.replace("    ingressRateLimiters: overrides?.ingressRateLimiters ?? createBotIngressRateLimiters(),\n", "", 1)
+s = s.replace("export function buildAppWithEdge", "const _unusedIngress = createBotIngressRateLimiters;\nexport function buildAppWithEdge", 1)
+p.write_text(s, encoding="utf-8")
+PY
+_ew_door "الطفرةُ M28: createBotIngressRateLimiters خارجَ وسائطِ buildApp يُسقِطُ [EW-PROT-WIRING]" "[EW-PROT-WIRING]"
+_ew_restore_br
 
 # ضابطٌ موجبٌ: الشجرةُ النظيفةُ تُمرِّرُ الحارسَ.
 _ew_pass "الشجرةُ النظيفةُ تُمرِّرُ الحارسَ (لا جدارًا أعمى)"

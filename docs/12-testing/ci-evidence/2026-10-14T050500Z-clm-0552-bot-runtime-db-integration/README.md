@@ -70,7 +70,7 @@ Local Postgres 18 (CI runs `postgres:17`), DB `wasla_bot_runtime_test`:
 
 ## 5. What this does NOT prove
 
-- Any production behaviour of the Render bot services (no deployment, no production write).
+- Any production behaviour of the LegacyHost bot services (no deployment, no production write).
 - Supavisor behaviour (`EMAXCONNSESSION`) — RISK-0067 is untouched.
 - Why the context was added to the protection — not measurable from here (§2).
 

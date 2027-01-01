@@ -33,7 +33,7 @@
 
 - لا بوّابةَ فشلٍ: تحويلُ الإنذارِ إلى إسقاطٍ قرارٌ مستقلٌّ للمالكِ لم يُتَّخَذ.
 - لا عدّادَ ساكناً تغيّرَ، فلا إعادةَ توليدٍ للأساسِ.
-- لا نشرَ · Render مجمَّدٌ · `production_open=false` · NO-GO · M0-53 In Progress · M6-18B Blocked.
+- لا نشرَ · LegacyHost مجمَّدٌ · `production_open=false` · NO-GO · M0-53 In Progress · M6-18B Blocked.
 
 ## السجلُّ الخامُّ
 

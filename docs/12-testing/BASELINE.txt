@@ -1,26 +1,26 @@
 أساسُ البيئةِ والاختبارات — WASLA
 الصيغةُ: wasla.baseline/v1
-التاريخ (UTC): 2026-12-25T23:05:16Z
-الالتزام: 1f63f4675375f2c1ee53fb143f395a117a7e9214  الفرع: main  شجرةٌ نظيفةٌ
-البيئة: node v26.15.0 · pnpm 9.15.9 · Linux/x86_64 · python 3.12.3
-القفل: pnpm-lock.yaml · 4553 سطراً · sha256 ca526cce37dde88f…
+التاريخ (UTC): 2027-01-01T10:57:52Z
+الالتزام: 07167b3c685540380b803be2f20e6fe4853dbefe  الفرع: sec/codeql-triage-register-20270101  شجرةٌ نظيفةٌ
+البيئة: node v20.20.2 · pnpm 9.15.9 · Linux/x86_64 · python 3.14.8
+القفل: pnpm-lock.yaml · 4560 سطراً · sha256 eae9f0059c41e6e8…
 
 العدَّاداتُ الساكنةُ (مُبصَّمةٌ):
   packages                   76
   packages_with_typecheck    72
   packages_with_test         76
-  test_files_tracked         614
+  test_files_tracked         623
   ci_jobs                    14
   ci_allow_failure           0
-  governance_checks          30
-  risks_not_closed           27
+  governance_checks          29
+  risks_not_closed           25
 
-العدَّاداتُ الحركيّةُ (مقيسةٌ من docs/12-testing/baseline-sources/2026-12-25-baseline-measure-run-51860024204-main-1f63f467.txt):
-  tests_passed               6459
-  test_files_executed        455
-  governance_suite_cases     886
+العدَّاداتُ الحركيّةُ (مقيسةٌ من docs/12-testing/baseline-sources/2026-12-31-baseline-measure-run-52879061237-main-8f5c8c43.txt):
+  tests_passed               6534
+  test_files_executed        459
+  governance_suite_cases     899
   governance_suite_failed    0
   verify_overall             passed
 
-البصمة: sha256:cefc1bc002f214bb4922e338258995e24a236c1617d323ad0ce381b9994d645e
+البصمة: sha256:b64ced0d43eb892aa69d6fac0027386c07097b18f31514572fe22e4444f3eecd
 المرجع: docs/12-testing/BASELINE_FORMAT.md

@@ -8,7 +8,7 @@
 |---|---|---|
 | WASLA CI | [39184072763](https://github.com/skyosv10-art/wasla/actions/runs/39184072763) | **success** |
 | Roadmap freshness | [39184072751](https://github.com/skyosv10-art/wasla/actions/runs/39184072751) | **success** |
-| Render deploy | — | لم يُطلَقْ: التغييرُ وثائقُ فقط (لا `apps/**` ولا `services/**`) — سلوكُ المستودعِ لا استثناءٌ |
+| LegacyHost deploy | — | لم يُطلَقْ: التغييرُ وثائقُ فقط (لا `apps/**` ولا `services/**`) — سلوكُ المستودعِ لا استثناءٌ |
 
 على الرأسِ المدفوعِ لـ#771 (`7dd0e2e6`): 42 نجاحًا · 0 إخفاقٍ · 0 معلَّقٍ (`merge-on-approved-head.sh`).
 

@@ -2695,9 +2695,36 @@
         {
           "file": "bots/customer-bot/src/__tests__/main-entry-wiring.test.ts",
           "mode": "direct"
+        },
+        {
+          "file": "bots/driver-bot/src/__tests__/edge-composition.test.ts",
+          "mode": "direct"
         }
       ],
       "note_ar": "الغياب ليس إخفاقًا بل القاعدة: تركيب الحدّ معطّل افتراضيًا ولا يُقرأ إلا بقيمة \"true\" صريحة."
+    },
+    {
+      "name": "WASLA_EDGE_TRUSTED_PROXIES",
+      "type": "csv",
+      "required": "optional",
+      "default": null,
+      "secret": false,
+      "scopes": [
+        "runtime"
+      ],
+      "description_ar": "عناوين IP (حرفيًا، بلا نطاقات) للوكلاء العكسيين الموثوقين أمام حدّ القناة. لا يُقرأ X-Forwarded-For إلا إذا كان نظير المقبس أحدها (E-01 · سياسة حماية نقاط الدخول).",
+      "owner_item": "M3-09",
+      "readers": [
+        {
+          "file": "bots/customer-bot/src/edge.ts",
+          "mode": "direct"
+        },
+        {
+          "file": "bots/driver-bot/src/edge.ts",
+          "mode": "direct"
+        }
+      ],
+      "note_ar": "الغياب هو القاعدة: مفتاح الحدّ عنوان نظير المقبس وتُهمل ترويسات التمرير كلها. قيمة غير صالحة تُفشل التركيب."
     },
     {
       "name": "WASLA_OBS_ENVIRONMENT",
@@ -2950,6 +2977,32 @@
       "note_ar": "شرطيّةٌ لا دائمةٌ: في نمطِ `postgres` يجبُ أن تُوجَدَ هيَ أو `DATABASE_URL`، وغيابُهُما معاً يُسقِطُ الإقلاعَ بقصدٍ. الصيغةُ: postgresql://USER:PASSWORD@HOST:5432/DB"
     },
     {
+      "name": "WASLA_SERVICE_URL_TEMPLATE",
+      "type": "string",
+      "required": "optional",
+      "default": null,
+      "secret": false,
+      "scopes": [
+        "test"
+      ],
+      "description_ar": "قالبُ عنوانِ الخدمةِ لاختباراتِ staging، محايدٌ عن أيِّ مزوِّد، مثلُ https://{service}.your-domain؛ لا مضيفَ افتراضيّ (CLM-0910 · ADR-082).",
+      "owner_item": "M4-02",
+      "readers": [
+        {
+          "file": "packages/golden-e2e/src/harness.ts",
+          "mode": "direct"
+        },
+        {
+          "file": "packages/load-testing/src/harness.ts",
+          "mode": "direct"
+        },
+        {
+          "file": "packages/incident-ops/src/harness.ts",
+          "mode": "direct"
+        }
+      ]
+    },
+    {
       "name": "WASLA_TICK_BASE_URL_DISPATCH",
       "type": "http_url",
       "required": "conditional",
@@ -3102,7 +3155,7 @@
       "scopes": [
         "runtime"
       ],
-      "description_ar": "وضعُ تحقُّقِ الخدمةِ المُستقبِلةِ من تأكيدِ المستخدمِ النهائيِّ wua1: `off` | `observe` | `enforce` (ADR-060 · CLM-0440). الافتراضيُّ `off`؛ ولا يُضبطُ `observe`/`enforce` على Render إلّا بقرارِ مالكٍ مكتوبٍ (P3).",
+      "description_ar": "وضعُ تحقُّقِ الخدمةِ المُستقبِلةِ من تأكيدِ المستخدمِ النهائيِّ wua1: `off` | `observe` | `enforce` (ADR-060 · CLM-0440). الافتراضيُّ `off`؛ ولا يُضبطُ `observe`/`enforce` على أيِّ هدفِ نشرٍ إلّا بقرارِ مالكٍ مكتوبٍ (P3).",
       "owner_item": "M0-49",
       "readers": [
         {

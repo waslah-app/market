@@ -14,5 +14,5 @@
   "content_checksums": "verified",
   "rto_limit_seconds": 1800,
   "result": "PASS",
-  "scope_note": "Restore of schema public into an isolated postgres:17 from the stored artifact. Nothing connected to production. Service-level recovery (repointing Render) is not part of this timing."
+  "scope_note": "Restore of schema public into an isolated postgres:17 from the stored artifact. Nothing connected to production. Service-level recovery (repointing LegacyHost) is not part of this timing."
 }

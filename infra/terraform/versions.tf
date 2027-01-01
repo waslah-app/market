@@ -1,21 +1,8 @@
 terraform {
   required_version = ">= 1.5.0"
 
-  required_providers {
-    # Render official Terraform provider (render-oss/render).
-    # Added per owner decision 2026-09-18: Render Free as M2-02 experimental
-    # compute target. Not production. See ADR-039.
-    render = {
-      source  = "render-oss/render"
-      version = "1.9.1"
-    }
-  }
-}
-
-# Provider configuration — credentials from environment only, never committed.
-# Set RENDER_API_KEY and RENDER_OWNER_ID in your environment.
-# See: https://registry.terraform.io/providers/render-oss/render/latest/docs
-provider "render" {
-  # api_key and owner_id are read from RENDER_API_KEY and RENDER_OWNER_ID
-  # environment variables. Do not set them here.
+  # Provider-neutral scaffold (owner decision D-OWN-DEPLOY · CLM-0910 · ADR-082).
+  # No hosting provider is declared. A target-specific module is added only
+  # by a reviewed PR with its own ADR; credentials always come from the
+  # environment, never from this repository.
 }

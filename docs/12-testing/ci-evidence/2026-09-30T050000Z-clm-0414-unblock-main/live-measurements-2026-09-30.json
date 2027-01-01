@@ -24,7 +24,7 @@
    ".github/workflows/ci.yml",
    ".github/workflows/db-backup-proof.yml",
    ".github/workflows/db-backup.yml",
-   ".github/workflows/render-deploy.yml",
+   ".github/workflows/legacy-deploy.yml",
    ".github/workflows/risk-0056-pgtrgm-readonly.yml",
    ".github/workflows/risk-0056-prod-preflight.yml",
    ".github/workflows/risk-0056-readiness-proof.yml",

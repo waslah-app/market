@@ -2,7 +2,7 @@
 
 - **main read:** `a93fe5ece4e0874f9b230c1962ce1048226dd1a2` (local `git rev-parse HEAD` == GitHub API `commits/main`, 2026-10-09)
 - **Deliverable:** [ADR-069 (Proposed)](../../../15-decisions/ADR-069-human-authentication-edge-for-apps.md)
-- **Scope:** design only. No code, no auth-path change, no grants change, no production/Render/DB change.
+- **Scope:** design only. No code, no auth-path change, no grants change, no production/LegacyHost/DB change.
 
 ## Decisions and code read
 

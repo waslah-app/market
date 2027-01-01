@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Code measured live** | `main` `f53e0a7` (CLM-0459, PR [#608](https://github.com/skyosv10-art/wasla/pull/608), guard probe 2.5 s). Main CI run 37173621444 and Render deploy run 37173621434 green. Scenario 2 on the PR: [37172097263](https://github.com/skyosv10-art/wasla/actions/runs/37172097263) **PASS 19/19**, E3 health 503 in **2 503 ms** (< 3 s) |
+| **Code measured live** | `main` `f53e0a7` (CLM-0459, PR [#608](https://github.com/skyosv10-art/wasla/pull/608), guard probe 2.5 s). Main CI run 37173621444 and LegacyHost deploy run 37173621434 green. Scenario 2 on the PR: [37172097263](https://github.com/skyosv10-art/wasla/actions/runs/37172097263) **PASS 19/19**, E3 health 503 in **2 503 ms** (< 3 s) |
 | **TLS** | unchanged since run 37167859053: 17/17 verify-full + pinned CA |
 
 ## 1. Live acceptance on `f53e0a7` (idle-spaced, 20 s between rounds, operator sandbox)
@@ -16,14 +16,14 @@
 
 So 2.5 s did not remove the tail. A cold connect with verify-full sometimes takes longer than 2.5 s. The probe bound cannot grow further without breaking ADR-059 E3 (< 3 s under partition), so the bound is **not** changed again. The cause is recorded as RISK-0061.
 
-Impact of one false miss, measured: one 503 on health. The breaker stays `closed` (5 consecutive failures are needed, and the next success resets it), and query traffic is not refused. Render has no `healthCheckPath` on these services, so there is no restart either.
+Impact of one false miss, measured: one 503 on health. The breaker stays `closed` (5 consecutive failures are needed, and the next success resets it), and query traffic is not refused. LegacyHost has no `healthCheckPath` on these services, so there is no restart either.
 
 ## 2. RISK-0061: compute and database are on different continents
 
-- Render API: 21 services in `oregon` (3 without a region: static/cron).
+- LegacyHost API: 21 services in `oregon` (3 without a region: static/cron).
 - Production DB pooler: `aws-0-ap-south-1` (Mumbai).
-- So every cold connect (TCP + TLS + startup/SCRAM, several round trips) crosses the Pacific. The sandbox, against the Seoul test pooler, measured a median of 954 ms in clear and 1 293 ms with verify-full. From Render to Mumbai, the end-to-end health tail exceeds 2.5 s.
-- Moving one side (Render region, or a Supabase project in the US) is an infrastructure decision with DR and data-residency implications. It is not taken by this claim.
+- So every cold connect (TCP + TLS + startup/SCRAM, several round trips) crosses the Pacific. The sandbox, against the Seoul test pooler, measured a median of 954 ms in clear and 1 293 ms with verify-full. From LegacyHost to Mumbai, the end-to-end health tail exceeds 2.5 s.
+- Moving one side (LegacyHost region, or a Supabase project in the US) is an infrastructure decision with DR and data-residency implications. It is not taken by this claim.
 - Open, `sev:medium`.
 
 ## 3. Bots' `/health` now reports the database (ADR-059 gap)

@@ -61,6 +61,11 @@ import {
 import { buildGroupStartReply, buildStartReply } from "../welcome.js";
 
 import { sendChannelError } from "./errors.js";
+import {
+  registerIngressPostVerifyLimit,
+  registerIngressPreVerifyLimit,
+  type BotIngressRateLimiters,
+} from "./ingress-rate-limit.js";
 import type { UserDelegation } from "@wasla/service-auth";
 import { UserAssertionUnavailableError, type UserAssertionIssuerPort } from "../user-assertion.js";
 import {
@@ -99,6 +104,12 @@ export interface CreateBotAppOptions {
    * missing secret instead of treating authentication as disabled.
    */
   readonly webhookSecret: string | undefined;
+  /**
+   * CLM-0903: حدودُ المدخلِ الأربعة (`createBotIngressRateLimiters`). **إلزاميّةٌ بلا
+   * قيمةٍ افتراضيّةٍ هنا** — غيابُها يُسقِطُ البناءَ بـ`CHANNEL_INGRESS_RATE_LIMITER_REQUIRED`،
+   * فلا يوجدُ تطبيقُ بوتٍ يستمعُ بلا حدّ.
+   */
+  readonly ingressRateLimiters: BotIngressRateLimiters;
   /** Overrides the default Arabic `/start` copy. */
   readonly welcomeText?: string;
   /** Overrides the default Arabic group `/start` copy (all roles). */
@@ -299,8 +310,16 @@ export function createBotApp(options: CreateBotAppOptions): FastifyInstance {
     sendChannelError(reply, error, request);
   });
 
+  // CLM-0903: the pre-verify ingress limit runs first — before the service-token check,
+  // the webhook secret and body parsing — so a flood is refused at its cheapest point.
+  const ingress = registerIngressPreVerifyLimit(app, options.ingressRateLimiters);
+
   // Before routes: so the classification guard sees every route registered after it.
   registerServiceIdentity(app, options.serviceIdentity);
+
+  // CLM-0903: after the service-identity hook (hooks run in registration order), keyed on
+  // the verified `serviceName`, still before the body is parsed.
+  registerIngressPostVerifyLimit(app, ingress);
 
   // GET /health — liveness. `channel` is reported so an operator can tell which
   // channel implementation a process is running (ADR-007: the channel is a value).
@@ -321,7 +340,20 @@ export function createBotApp(options: CreateBotAppOptions): FastifyInstance {
   //
   // `OPEN` here means service-auth does not gate this route: its authentication
   // is the Telegram webhook secret (ADR-007 rule 1), not a service token.
-  app.post("/channel/:bot/webhook", { config: OPEN }, async (request, reply) => {
+  //
+  // CLM-0903: the secret is a header, so it is checked in `onRequest` — before Fastify
+  // parses the body. Previously it ran in the handler, i.e. after parsing, so an
+  // unauthenticated malformed body was answered 400 instead of 401. The handler check is
+  // kept as a second line, not as the gate.
+  app.post(
+    "/channel/:bot/webhook",
+    {
+      config: OPEN,
+      onRequest: async (request) => {
+        assertWebhookSecret(request.headers, options.webhookSecret);
+      },
+    },
+    async (request, reply) => {
     assertWebhookSecret(request.headers, options.webhookSecret);
 
     const { bot: rawBot } = request.params as { bot: string };
@@ -366,7 +398,8 @@ export function createBotApp(options: CreateBotAppOptions): FastifyInstance {
       channel_update_id: result.channelUpdateId,
       kind: result.kind,
     } satisfies UpdateAccepted);
-  });
+    },
+  );
 
   // POST /channel/messages — the single exit point. `failed` is not a contract
   // status: a message the channel permanently rejected is an error to the caller,

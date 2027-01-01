@@ -10,7 +10,7 @@
 
 ## Context
 
-WASLA operates 16 microservices on Render Free tier with Supabase managed
+WASLA operates 16 microservices on LegacyHost Free tier with Supabase managed
 PostgreSQL. The platform provides auto-restart and managed backups, but
 there is no documented HA, capacity, or DR strategy. The LAUNCH_EXECUTION_BOARD
 requires an "RTO/RPO drill" and "architecture review" for M6-18B.
@@ -32,7 +32,7 @@ Define RTO/RPO targets aligned with the SLO tiers from M6-18A:
 
 ### 2. Recovery Strategy
 
-- **Service crash:** Render auto-restart + circuit breaker isolation (M6-18A)
+- **Service crash:** LegacyHost auto-restart + circuit breaker isolation (M6-18A)
 - **Database failure:** Supabase managed recovery (daily backup on Free, PITR on Pro)
 - **Event recovery:** Outbox replay + consumed-event ledger (existing from M5-17P/Q)
 - **Data loss:** Bounded by RPO (daily backup on Free = up to 24h; PITR on Pro = seconds)
@@ -52,8 +52,8 @@ The drill evidence is recorded in M6-18B_DRILL.md.
 ### 5. Upgrade Path
 
 - **Free → Pro (Supabase):** Enables PITR, managed HA, more connections
-- **Free → Starter (Render):** Dedicated CPU/RAM, multi-instance scaling
-- **Render → Kubernetes:** Deferred to Stage D, justified by traffic
+- **Free → Starter (LegacyHost):** Dedicated CPU/RAM, multi-instance scaling
+- **LegacyHost → Kubernetes:** Deferred to Stage D, justified by traffic
 
 ## Consequences
 

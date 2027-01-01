@@ -46,7 +46,7 @@ import { createMarketplaceApp, type MarketplaceServices } from "./app.js";
 import { registerMetrics, instrumentApp, addMetricsEndpoint, startTracing } from "@wasla/observability";
 import { attachDatabaseHealth } from "@wasla/resilience";
 
-/** المنفذُ من `PORT` أوّلاً (Render) ثمَّ `MARKETPLACE_SERVICE_PORT` (= 8094). */
+/** المنفذُ من `PORT` أوّلاً (هدفُ النشر) ثمَّ `MARKETPLACE_SERVICE_PORT` (= 8094). */
 function readPort(): number {
   const raw = process.env.PORT ?? process.env.MARKETPLACE_SERVICE_PORT;
   if (raw === undefined || raw.trim() === "") return MARKETPLACE_SERVICE_PORT;

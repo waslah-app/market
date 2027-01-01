@@ -164,7 +164,7 @@
 | فحوص main بعدَه | WASLA CI [39015524732](https://github.com/skyosv10-art/wasla/actions/runs/39015524732) ✅ · Roadmap freshness [39015524761](https://github.com/skyosv10-art/wasla/actions/runs/39015524761) ✅ (كلاهما على `9a778a72` تحديدًا) · الفرعُ حُذف · `validate-merged-branches` PASS |
 | دمج #741 | squash `e4340d9b077699ef280152320d1d1d2f3e0af042` · عبر الحارس (`--match-head-commit abfabde2…`) |
 | فحوص main بعدَه | WASLA CI [39016919063](https://github.com/skyosv10-art/wasla/actions/runs/39016919063) ✅ · Roadmap freshness [39016919091](https://github.com/skyosv10-art/wasla/actions/runs/39016919091) ✅ (كلاهما على `e4340d9b` تحديدًا) · الفرعُ حُذف · `validate-merged-branches` PASS |
-| **عدمُ انطلاقِ render-deploy** | **مقيسٌ من قائمةِ تشغيلاتِ سيرِ render-deploy نفسِه** (workflow 370191153): آخرُ تشغيلٍ `39010213462` على `505e7e6d` (دمجُ #738 — حادثةُ INC-0008) — **لا تشغيلَ على `9a778a72` ولا على `e4340d9b`** (شريحتانِ توثيقيتان · paths-ignore docs/**.md). لا استنتاجَ من «آخر ثلاثةِ تشغيلات» — استعلامٌ مباشر. |
+| **عدمُ انطلاقِ legacy-deploy** | **مقيسٌ من قائمةِ تشغيلاتِ سيرِ legacy-deploy نفسِه** (workflow 370191153): آخرُ تشغيلٍ `39010213462` على `505e7e6d` (دمجُ #738 — حادثةُ INC-0008) — **لا تشغيلَ على `9a778a72` ولا على `e4340d9b`** (شريحتانِ توثيقيتان · paths-ignore docs/**.md). لا استنتاجَ من «آخر ثلاثةِ تشغيلات» — استعلامٌ مباشر. |
 
 ## §C9 توضيحُ تسلسلِ التزاماتِ شريحةِ CLM-0588 (أمانةَ سجل)
 

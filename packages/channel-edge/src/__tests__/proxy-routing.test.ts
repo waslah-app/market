@@ -16,6 +16,7 @@ import { join } from "node:path";
 import Fastify from "fastify";
 
 import { createChannelEdge } from "../create-channel-edge.js";
+import { createEdgeSessionRateLimiters } from "../user-rate-limit.js";
 import {
   createServiceRequestSigner,
   keyRegistryFromEnv,
@@ -231,6 +232,7 @@ describe("توجيهُ الحدِّ — العقدُ الكاملُ (D1–D5 · 
   function buildApp(overrides: Record<string, unknown> = {}) {
     const app = Fastify();
     const additions = createChannelEdge({
+      ...createEdgeSessionRateLimiters(),
       surface: fakeSurface,
       issueSession: async () => {
         throw new Error("لا يُستدعى في هذا الفحص");
@@ -279,6 +281,7 @@ describe("توجيهُ الحدِّ — العقدُ الكاملُ (D1–D5 · 
     cleanup.push(wrongDir);
     const app = Fastify();
     const additions = createChannelEdge({
+      ...createEdgeSessionRateLimiters(),
       surface: fakeSurface,
       issueSession: async () => {
         throw new Error("لا يُستدعى");
@@ -392,6 +395,81 @@ describe("توجيهُ الحدِّ — العقدُ الكاملُ (D1–D5 · 
     })).toBe(true);
   });
 
+  it("D4: قيمةُ معاملِ مسارٍ هي مقطعُ نقطةٍ تُرَدُّ بـ400 ولا يُبنى بها هدفٌ (عبرَ مقبسٍ حقيقيّ)", async () => {
+    // عبرَ مقبسٍ لا `inject`: `inject` يُطبِّعُ العنوانَ قبلَ التوجيه، والخادمُ الحقيقيُّ لا يفعل.
+    const app = buildApp();
+    await app.listen({ port: 0, host: "127.0.0.1" });
+    try {
+      const port = (app.server.address() as { port: number }).port;
+      const { request } = await import("node:http");
+      for (const value of ["%2e%2e", "%2E%2E", "%2e", ".%2e"]) {
+        const before = searchUpstream.captured();
+        const res = await new Promise<{ status: number; body: string }>((resolve, reject) => {
+          const req = request(
+            { host: "127.0.0.1", port, method: "GET", path: `/stores/${value}/products?limit=5`, headers: { authorization: "Bearer session-token" } },
+            (r) => {
+              let body = "";
+              r.on("data", (c) => (body += String(c)));
+              r.on("end", () => resolve({ status: r.statusCode ?? 0, body }));
+            },
+          );
+          req.on("error", reject);
+          req.end();
+        });
+        expect(res.status, value).toBe(400);
+        expect(JSON.parse(res.body).code, value).toBe("EDGE_INVALID_QUERY");
+        // لم يُرسَل شيءٌ إلى المنبع.
+        expect(searchUpstream.captured(), value).toBe(before);
+      }
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("D4: متغيّراتُ مقطعِ النقطةِ (`..%2F` · `%2e%2e%2f` مزدوجُ الترميز · `....`) لا تخرجُ من القالب (عبرَ مقبسٍ حقيقيّ)", async () => {
+    // ليست مقاطعَ نقطةٍ بعدَ فكِّ Fastify للمعامل، فـ`encodeURIComponent` يُرمِّزُها مقطعًا واحدًا.
+    // الشرطُ إذن: المنبعُ يستقبلُ المسارَ المدرجَ نفسَه، والمعاملُ مقطعٌ واحدٌ يُفكُّ إلى القيمةِ المفكوكة.
+    const app = buildApp();
+    await app.listen({ port: 0, host: "127.0.0.1" });
+    try {
+      const port = (app.server.address() as { port: number }).port;
+      const { request } = await import("node:http");
+      const cases: ReadonlyArray<{ raw: string; decoded: string }> = [
+        { raw: "..%2F", decoded: "../" },
+        { raw: "..%2f..%2fadmin", decoded: "../../admin" },
+        { raw: "%2e%2e%2f", decoded: "../" },
+        { raw: "%252e%252e%252f", decoded: "%2e%2e%2f" },
+        { raw: "....", decoded: "...." },
+      ];
+      for (const { raw, decoded } of cases) {
+        const before = searchUpstream.captured();
+        const res = await new Promise<{ status: number }>((resolve, reject) => {
+          const req = request(
+            { host: "127.0.0.1", port, method: "GET", path: `/stores/${raw}/products?limit=5`, headers: { authorization: "Bearer session-token" } },
+            (r) => {
+              r.resume();
+              r.on("end", () => resolve({ status: r.statusCode ?? 0 }));
+            },
+          );
+          req.on("error", reject);
+          req.end();
+        });
+        expect(res.status, raw).toBe(200);
+        // وصلَ طلبٌ جديدٌ فعلًا، لا التقاطٌ سابق.
+        expect(searchUpstream.captured(), raw).not.toBe(before);
+        const url = searchUpstream.captured()?.url ?? "";
+        const [pathname] = url.split("?");
+        const segments = (pathname ?? "").split("/");
+        expect(segments.length, `${raw} → ${url}`).toBe(4);
+        expect(segments[1], raw).toBe("stores");
+        expect(segments[3], raw).toBe("products");
+        expect(decodeURIComponent(segments[2] ?? ""), raw).toBe(decoded);
+      }
+    } finally {
+      await app.close();
+    }
+  });
+
   it("شاهدُ سياسةٍ: تركيبُ موقِّعٍ بجمهورِ search باسمِ customer-bot يُرفضُ اليومَ (لا منحَ M1-05)", () => {
     // هذا هوَ الحاجزُ الحقيقيُّ لا عيبَ حزمةٍ: مصفوفةُ المنحِ لا تمنحُ
     // customer-bot جمهورَ search — والرفضُ مرئيٌّ لا صامتٌ. الدورُ الاختباريُّ
@@ -466,6 +544,7 @@ describe("توجيهُ الحدِّ — العقدُ الكاملُ (D1–D5 · 
   it("رفضٌ مغلقٌ: مسارٌ مفتوحٌ بلا وجهةٍ يمنعُ اكتمالَ التركيبِ (D2)", () => {
     const app = Fastify();
     const additions = createChannelEdge({
+      ...createEdgeSessionRateLimiters(),
       surface: fakeSurface,
       issueSession: async () => {
         throw new Error("لا يُستدعى");
@@ -486,6 +565,7 @@ describe("توجيهُ الحدِّ — العقدُ الكاملُ (D1–D5 · 
   it("رفضٌ: لا موقِّعَ للخدمةِ يمنعُ اكتمالَ التركيبِ (D5 · فشلٌ مغلقٌ)", () => {
     const app = Fastify();
     const additions = createChannelEdge({
+      ...createEdgeSessionRateLimiters(),
       surface: fakeSurface,
       issueSession: async () => {
         throw new Error("لا يُستدعى");

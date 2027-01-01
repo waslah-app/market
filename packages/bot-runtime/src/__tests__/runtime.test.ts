@@ -7,6 +7,7 @@
  * identity service swapped for test doubles, with nothing above changed.
  */
 
+import { createBotIngressRateLimiters } from "../http/ingress-rate-limit.js";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -50,6 +51,7 @@ function appFor(
   });
 
   const app = createBotApp({
+    ingressRateLimiters: createBotIngressRateLimiters(),
     deps: {
       bot: runtime.bot,
       inbound: runtime.inbound,

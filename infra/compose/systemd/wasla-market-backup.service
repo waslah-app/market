@@ -1,0 +1,13 @@
+# wasla-market-backup.service — نسخةٌ مشفَّرةٌ محلّيّةٌ بدورِ wasla_backup (CLM-0911 · ADR-083).
+# يكتبُ *.dump.gpg و.sha256 في WASLA_BACKUP_DIR (افتراضيًّا infra/compose/backups). النقلُ خارجَ الموقعِ ومدّةُ الاحتفاظِ قرارُ المالك؛ لا حذفَ آليًّا للنسخ.
+[Unit]
+Description=WASLA Market encrypted local backup
+Requires=docker.service wasla-market.service
+After=wasla-market.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/wasla-market/infra/compose
+EnvironmentFile=/etc/wasla-market/deploy.env
+ExecStart=/usr/bin/docker compose --profile backup run --rm backup
+TimeoutStartSec=3600

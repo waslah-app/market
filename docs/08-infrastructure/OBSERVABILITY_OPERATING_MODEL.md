@@ -129,9 +129,9 @@ groups:
 **Symptoms:** `critical_service_down` alert fires. `/health` returns non-200.  
 **Impact:** Service unavailable for all routes.  
 **Steps:**
-1. Check Render dashboard for service status
+1. Check the service status on the deployment target (`docker compose ps` / `kubectl get pods`)
 2. If crashed: wait for auto-restart (typically <30s)
-3. If not restarting: manually restart via Render dashboard or `render restart <id>`
+3. If not restarting: manually restart on the deployment target (`docker compose restart <svc>` / `kubectl rollout restart`)
 4. Check logs for crash cause
 5. If database-related: check Supabase dashboard for DB status
 6. If cascading: verify circuit breakers are tripping (M6-18A)
@@ -158,7 +158,7 @@ groups:
 2. Check if timeout is firing (M6-18A `withTimeout`)
 3. Check DB query performance (Supabase dashboard)
 4. Check if bulkhead is rejecting requests (M6-18A `createBulkhead`)
-5. If resource exhaustion: consider scaling up (Render Starter tier)
+5. If resource exhaustion: consider scaling up the host or the replica count
 6. Post-incident: file incident report
 
 ### RB-04: Database Issues
@@ -246,10 +246,10 @@ and can be deployed when a monitoring infrastructure is provisioned.
 
 ### Verification Steps (for live-fire)
 
-1. Deploy Prometheus + Alertmanager (e.g., on Render or external)
+1. Deploy Prometheus + Alertmanager (on the chosen deployment target)
 2. Configure scrape targets for all 16 services' `/metrics` endpoints
    (one `infra/observability/targets/<env>.targets` file per environment, ADR-068; a file with
-   `status retired` — today `render-oregon-legacy` — refuses to boot the collector or Prometheus, CLM-0862 · OBS-L1)
+   `status retired` — today `retired` — refuses to boot the collector or Prometheus, CLM-0862 · OBS-L1)
 3. Load alert rules from this document
 4. Simulate each alert condition:
    - Stop a service → `critical_service_down`

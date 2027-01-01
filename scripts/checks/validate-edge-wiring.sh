@@ -11,7 +11,7 @@
 #
 #   bash scripts/checks/validate-edge-wiring.sh
 #
-# المرجع: docs/08-infrastructure/RENDER_TEST_ENVIRONMENT_PLAN.md (T1) ·
+# المرجع: docs/08-infrastructure/LOCAL_HOSTING.md ·
 #         docs/12-testing/EDGE_ALLOWLIST.md · ADR-069 · CLM-0662 (D6 وحدةٌ لاحقةٌ) · CLM-0691.
 set -uo pipefail
 

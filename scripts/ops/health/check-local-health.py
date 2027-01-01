@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""#108 — read-only health probe for a locally hosted WASLA Market server (no Render).
+"""#108 — read-only health probe for a locally hosted WASLA Market server (no hosting provider).
 
 Targets are passed explicitly, never inferred from a convention:
 
     check-local-health.py [--report FILE] [--timeout S] TARGET [TARGET ...]
 
-    check-local-health.py --targets-file infra/local/health-targets.txt [--base NAME=URL ...]
+    check-local-health.py --targets-file infra/compose/health-targets.txt [--base NAME=URL ...]
 
     TARGET = NAME=BASE_URL[@health=PATH][,ready=PATH|none]
 
 `--targets-file` reads one TARGET per line (# comments). The committed file
-infra/local/health-targets.txt is derived from infra/local/compose.yaml and from
+infra/compose/health-targets.txt is derived from infra/compose/compose.yaml and from
 each service's source, and a guard test keeps it so (CLM-0838). `--base NAME=URL`
 replaces only the base URL of a named target (e.g. a host port instead of the
 compose network name); the declared paths are kept. An override that names no

@@ -84,6 +84,19 @@ async function main(): Promise<void> {
   instrumentApp(fastify, metrics);
   addMetricsEndpoint(fastify, metrics);
 
+  // P1-DEPLOY-A · CLM-0911: orderly stop on SIGTERM/SIGINT. The platform sends SIGTERM, waits the
+  // grace period, then kills. Close the HTTP server (in-flight requests finish), then the pool.
+  for (const signal of ["SIGTERM", "SIGINT"] as const) {
+    process.once(signal, () => {
+      void (async () => {
+        await close();
+        stopTracing();
+        await pool.end();
+        process.exit(0);
+      })().catch(() => process.exit(1));
+    });
+  }
+
   try {
     // RISK-0058 · ADR-059: health answers 503 with the real database state when a pool is down.
     attachDatabaseHealth(fastify, { paths: ["/search/health", "/health"], service: "search" });

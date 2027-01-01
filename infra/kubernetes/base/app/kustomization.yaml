@@ -1,0 +1,15 @@
+# infra/kubernetes/base/app — الخدماتُ النشطةُ في Market على أيِّ Kubernetes قياسيّ (CLM-0911 · ADR-083).
+# النطاقُ نفسُه في infra/compose/compose.yaml: marketplace · search · delivery والحافّة. customers خلفَ
+# هويّةِ Core (ADR-076) وpartners بلا أمرِ تشغيل، فلا Deployment لهما.
+# لا Secret هنا: wasla-market-runtime تحقنُه المنصّة (انظر docs/14-runbooks/DEPLOY_KUBERNETES.md).
+# الصورةُ WASLA_MARKET_IMAGE عنصرٌ نائبٌ يستبدلُه scripts/deploy/k8s-render.sh بوسمٍ ببصمة.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: wasla-market
+resources:
+  - namespace.yaml
+  - networkpolicy.yaml
+  - marketplace.yaml
+  - search.yaml
+  - delivery.yaml
+  - edge.yaml

@@ -37,7 +37,7 @@
 
 ## §4 الحوكمةُ والأساسُ
 
-لا ملفَّ اختبارٍ جديدٌ (الاختباراتُ داخلَ `RideOrder.test.tsx` و`DeliveryOrder.test.tsx` القائمَينِ) ← `test_files_tracked` بلا تغييرٍ (578) ← لا إعادةَ توليدٍ. الفحوصُ الأربعةُ على الأساسِ في وصفِ الـPR. النشرُ: `apps/**` ← render-deploy بعدَ الدمجِ (التطبيقُ خلفَ حدٍّ مغلقٍ `production_open=false`).
+لا ملفَّ اختبارٍ جديدٌ (الاختباراتُ داخلَ `RideOrder.test.tsx` و`DeliveryOrder.test.tsx` القائمَينِ) ← `test_files_tracked` بلا تغييرٍ (578) ← لا إعادةَ توليدٍ. الفحوصُ الأربعةُ على الأساسِ في وصفِ الـPR. النشرُ: `apps/**` ← legacy-deploy بعدَ الدمجِ (التطبيقُ خلفَ حدٍّ مغلقٍ `production_open=false`).
 
 ## §5 الإغلاقُ
 

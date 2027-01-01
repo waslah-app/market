@@ -46,6 +46,7 @@ import type { ServiceRequestSigner } from "@wasla/service-auth";
 
 import { driverUnavailable, isDriverError } from "../domain/errors.js";
 import type { ZoneCatalogPort } from "../ports.js";
+import { stripTrailingSlashes } from "@wasla/service-auth";
 
 export interface HttpZoneCatalogOptions {
   /** Base URL of the geography service, e.g. `http://geography:8081`. */
@@ -77,7 +78,7 @@ export class HttpZoneCatalogPort implements ZoneCatalogPort {
   private readonly fetchImpl: typeof fetch;
 
   constructor(options: HttpZoneCatalogOptions) {
-    this.baseUrl = options.baseUrl.replace(/\/+$/, "");
+    this.baseUrl = stripTrailingSlashes(options.baseUrl);
     this.timeoutMs = options.timeoutMs ?? 2000;
     this.signRequest = options.signRequest;
     this.fetchImpl = options.fetchImpl ?? fetch;

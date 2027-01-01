@@ -1,0 +1,27 @@
+# overlays/cloud/app — أيُّ Kubernetes مُدار: نسختانِ لكلِّ خدمة، ومتحكّمُ ingress-nginx، وقاعدةٌ مُدارة.
+# المضيفُ وTLS يُضافانِ في طبقةٍ للمشغِّلِ فوقَ هذه (لا اسمَ نطاقٍ في المستودع).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: wasla-market
+resources:
+  - ../../../base/app
+replicas:
+  - { name: marketplace, count: 2 }
+  - { name: search, count: 2 }
+  - { name: delivery, count: 2 }
+  - { name: edge, count: 2 }
+patches:
+  - target: { kind: Ingress, name: wasla-market }
+    patch: |-
+      - op: add
+        path: /spec/ingressClassName
+        value: nginx
+  - target: { kind: NetworkPolicy, name: app-egress }
+    patch: |-
+      - op: add
+        path: /spec/egress/-
+        value:
+          # قاعدةٌ مُدارةٌ خارجَ العنقود: WASLA_DB_CIDR عنصرٌ نائبٌ إلزاميّ (R12-176-01). k8s-render.sh يرفضُه
+          # ما لم يضبطِ المشغِّلُ WASLA_DB_CIDR على شبكةِ القاعدةِ الخاصّة (مثلًا 10.0.0.0/24)، ويرفضُ 0.0.0.0/0.
+          to: [{ ipBlock: { cidr: WASLA_DB_CIDR } }]
+          ports: [{ protocol: TCP, port: 5432 }]

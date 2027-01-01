@@ -43,10 +43,10 @@ Verdict: **PASS, 19/19 checks** (record: `verdict.checks` in the harness output)
 
 ### Recovery time and RTO (scenario 2)
 
-- **Service recovery after the DB returns, with health traffic** (which Render's health checks provide): about **1.0–1.1 s**. That is the 1 s probe cache plus one poll.
+- **Service recovery after the DB returns, with health traffic** (which LegacyHost's health checks provide): about **1.0–1.1 s**. That is the 1 s probe cache plus one poll.
 - **Without any health traffic:** at most the **30 s** breaker cooldown, followed by one half-open trial.
 - **Scenario 2 RTO** (DB back → service serving DB-backed answers): **≈ 1 s**, measured on billing and on the 16-service fleet.
-- **Not measured: failover RTO including a Render repoint.** It stays the open item that keeps M6-18B `Blocked`.
+- **Not measured: failover RTO including a LegacyHost repoint.** It stays the open item that keeps M6-18B `Blocked`.
 
 ### Partners: excluded with a recorded reason
 
@@ -78,7 +78,7 @@ Run [`37044898119`](https://github.com/skyosv10-art/wasla/actions/runs/370448981
   
   The previous drill (CLM-0436) took 471.1 s.
 - Billing on the replacement: listening at 2 429 ms, **first DB-backed answer at 2 672 ms**.
-- Production was not contacted, and no Render service was linked.
+- Production was not contacted, and no LegacyHost service was linked.
 
 ### RTO summary (scenario 2 and the replacement)
 
@@ -88,14 +88,14 @@ Run [`37044898119`](https://github.com/skyosv10-art/wasla/actions/runs/370448981
 | service recovery after the DB returns, no health traffic | ≤ 30.1 s (breaker cooldown) |
 | data restore RTO into the DR project | 437.8 s |
 | first DB-backed answer on the DR project | 2.7 s |
-| failover RTO including a Render repoint | **not measured** (no cutover by owner decision) |
+| failover RTO including a LegacyHost repoint | **not measured** (no cutover by owner decision) |
 
 ## DR environment `pvyuhjadrygqqdoczmnd`
 
 - Project ref: `pvyuhjadrygqqdoczmnd` (ap-south-1, free plan, $0). It is kept, by owner decision, for periodic DR drills.
 - **DR only, not production.**
   - no cutover
-  - no Render service points at it
+  - no LegacyHost service points at it
   - no live traffic
   - `guard-replacement.py` refuses any other ref
   - production `ppixaauyqoykrogwdxtv` is never contacted by the `replacement` job
@@ -103,10 +103,10 @@ Run [`37044898119`](https://github.com/skyosv10-art/wasla/actions/runs/370448981
 ## Unchanged
 
 - ADR-052 (the 5-minute RPO target stays the target), ADR-058, RISK-0055 (`mitigating`) and RISK-0056.
-- Production, Render and migrations.
+- Production, LegacyHost and migrations.
 - No PITR. No destructive test on production.
 
 ## Status
 
 - **RISK-0058 → `mitigating`, not `closed`.** Closing requires the CI verdict of this branch, then of main after the merge, recorded here.
-- **M6-18B stays `Blocked`:** the RPO is only excepted (ADR-058), and the failover RTO including Render is unmeasured.
+- **M6-18B stays `Blocked`:** the RPO is only excepted (ADR-058), and the failover RTO including LegacyHost is unmeasured.

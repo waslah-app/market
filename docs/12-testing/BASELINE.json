@@ -1,46 +1,46 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2026-12-25T23:05:16Z",
+  "generated_at": "2027-01-01T10:57:52Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "1f63f4675375f2c1ee53fb143f395a117a7e9214",
-    "branch": "main",
+    "commit": "07167b3c685540380b803be2f20e6fe4853dbefe",
+    "branch": "sec/codeql-triage-register-20270101",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",
-    "tracked_files": 4025
+    "tracked_files": 3992
   },
   "env": {
-    "node": "v26.15.0",
+    "node": "v20.20.2",
     "pnpm": "9.15.9",
     "os": "Linux",
     "arch": "x86_64",
-    "python": "3.12.3"
+    "python": "3.14.8"
   },
   "lock": {
     "path": "pnpm-lock.yaml",
-    "sha256": "ca526cce37dde88f85daf3fa9dea2c652ef8e96f6a0bb2120c04108d41552135",
-    "lines": 4553
+    "sha256": "eae9f0059c41e6e82f57b07d9549d45c504b6793ef3629e735d2d0db69e29a1b",
+    "lines": 4560
   },
   "static": {
     "packages": 76,
     "packages_with_typecheck": 72,
     "packages_with_test": 76,
-    "test_files_tracked": 614,
+    "test_files_tracked": 623,
     "ci_jobs": 14,
     "ci_allow_failure": 0,
-    "governance_checks": 30,
-    "risks_not_closed": 27
+    "governance_checks": 29,
+    "risks_not_closed": 25
   },
   "dynamic": {
     "measured": true,
-    "source": "docs/12-testing/baseline-sources/2026-12-25-baseline-measure-run-51860024204-main-1f63f467.txt",
-    "tests_passed": 6459,
-    "test_files_executed": 455,
-    "governance_suite_cases": 886,
+    "source": "docs/12-testing/baseline-sources/2026-12-31-baseline-measure-run-52879061237-main-8f5c8c43.txt",
+    "tests_passed": 6534,
+    "test_files_executed": 459,
+    "governance_suite_cases": 899,
     "governance_suite_failed": 0,
     "verify_overall": "passed"
   },
-  "fingerprint": "sha256:cefc1bc002f214bb4922e338258995e24a236c1617d323ad0ce381b9994d645e",
+  "fingerprint": "sha256:b64ced0d43eb892aa69d6fac0027386c07097b18f31514572fe22e4444f3eecd",
   "reference": "docs/12-testing/BASELINE_FORMAT.md"
 }

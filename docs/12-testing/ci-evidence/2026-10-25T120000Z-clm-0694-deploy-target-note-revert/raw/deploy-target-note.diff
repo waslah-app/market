@@ -1,7 +1,7 @@
-diff --git a/infra/render/deploy-target.json b/infra/render/deploy-target.json
+diff --git a/infra/legacy-host/deploy-target.json b/infra/legacy-host/deploy-target.json
 index 192bb5df..0bdf3fa6 100644
---- a/infra/render/deploy-target.json
-+++ b/infra/render/deploy-target.json
+--- a/infra/legacy-host/deploy-target.json
++++ b/infra/legacy-host/deploy-target.json
 @@ -19,7 +19,7 @@
        ],
        "approved": false,

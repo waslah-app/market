@@ -22,6 +22,7 @@ import type {
   DispatchJobResultOutput,
 } from "../ports.js";
 import type { ServiceRequestSigner } from "@wasla/service-auth";
+import { stripTrailingSlashes } from "@wasla/service-auth";
 
 export const DISPATCH_JOBS_PATH = "/dispatch/jobs";
 
@@ -57,7 +58,7 @@ export class HttpDispatchJobPort implements DispatchJobPort {
   private readonly signRequest: ServiceRequestSigner;
 
   constructor(options: HttpDispatchJobOptions) {
-    this.baseUrl = options.baseUrl.replace(/\/+$/, "");
+    this.baseUrl = stripTrailingSlashes(options.baseUrl);
     this.timeoutMs = options.timeoutMs ?? 2000;
     this.signRequest = options.signRequest;
   }

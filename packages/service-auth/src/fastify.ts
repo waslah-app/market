@@ -209,7 +209,7 @@ export function registerServiceIdentityOnFastify(
   const { audience, boundaryLabel, denialBody } = options;
   const now = options.now ?? (() => new Date());
 
-  // CLM-0448: one boot line per receiver so a Render activation is checkable from the
+  // CLM-0448: one boot line per receiver so an activation on any deployment target is checkable from the
   // logs alone — the mode and the kid list, never key material. `off` logs too.
   app.addHook("onReady", async () => {
     const ua = options.userAssertion;

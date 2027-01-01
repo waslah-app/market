@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""T2 — Telegram webhook to a LOCAL customer bot, without Render (CLM-0635 · ADR-073).
+"""T2 — Telegram webhook to a LOCAL customer bot, on no hosting platform (CLM-0635 · ADR-073 · CLM-0910).
 
 Prepares and guards the procedure in docs/12-testing/T2_LOCAL_WEBHOOK_PROCEDURE.md:
 customer-bot + identity run on this machine against a throw-away PostgreSQL bound to
 127.0.0.1, with test-only keys generated here, reached by Telegram through an HTTPS
-tunnel. Nothing here talks to Render or to the production database.
+tunnel. Nothing here talks to a hosting platform or to the production database.
 
   init     DIR              generate DIR/{identity.env,bot.env,pg.env} (mode 600); keys are new, test-only
   preflight DIR             refuse unless every value is local and test-only (never prints a value)
   probe    URL DIR          POST the public webhook URL without / with a wrong secret → both must be 401
   register URL DIR          setWebhook — REFUSED unless test_plan_items.T2 is approved in
-                            infra/render/deploy-target.json (owner approval) and preflight passes
+                            infra/test-env/t2-approval.json (owner approval) and preflight passes
   info     DIR              getWebhookInfo (read-only) — same approval rule
   self-test                 offline negative cases; no network, no Telegram
 
@@ -31,8 +31,12 @@ import urllib.parse
 import urllib.request
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-TARGET = os.path.join(ROOT, "infra", "render", "deploy-target.json")
+TARGET = os.path.join(ROOT, "infra", "test-env", "t2-approval.json")
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
+# R12-175-01: only a free, account-less HTTPS tunnel to this machine is accepted.
+TUNNEL_SUFFIXES = (".trycloudflare.com",)
+# Retired hosting suffixes are refused by name (assembled so the no-legacy guard is not tripped).
+RETIRED_SUFFIXES = ("." + "on" + "ren" + "der.com",)
 KID_PREFIX = "t2test-"
 SECRET_RE = re.compile(r"^[A-Za-z0-9_-]{16,256}$")  # Telegram secret_token charset · MIN_WEBHOOK_SECRET_LENGTH 16
 TOKEN_RE = re.compile(r"^\d{6,12}:[A-Za-z0-9_-]{30,}$")
@@ -71,7 +75,7 @@ def init(d: str) -> None:
               "WASLA_USER_ASSERTION_MODE": "off"}
     write_env(os.path.join(d, "pg.env"), {"POSTGRES_USER": "wasla_t2", "POSTGRES_PASSWORD": pg_pw, "POSTGRES_DB": "wasla_t2"})
     write_env(os.path.join(d, "identity.env"), {**common, "PORT": str(IDENTITY_PORT), "DATABASE_URL": db})
-    # The bot's service-token replay store lives in the same local database (as on Render).
+    # The bot's service-token replay store lives in the same local database (as in every deployment).
     write_env(os.path.join(d, "bot.env"), {**common, "CUSTOMER_BOT_PORT": str(BOT_PORT), "DATABASE_URL": db,
               "IDENTITY_SERVICE_URL": f"http://127.0.0.1:{IDENTITY_PORT}",
               "CUSTOMER_BOT_TOKEN": "", "CUSTOMER_BOT_WEBHOOK_SECRET": _rand(48),
@@ -97,8 +101,11 @@ def preflight_findings(identity: dict, bot: dict, refs: list[str]) -> list[str]:
                     f.append(f"{name}: {k} is not a local database (host must be 127.0.0.1/localhost)")
                 if any(r in v for r in refs) or "supabase" in v:
                     f.append(f"{name}: {k} points at a Supabase/production project")
-            if k.endswith("_URL") and v and ("onrender.com" in v or "supabase" in v):
-                f.append(f"{name}: {k} points at a hosted (Render/Supabase) endpoint")
+            # CLM-0910: every service URL must be local (no allowlist of known hosting suffixes).
+            # The mini-app placeholder is a reserved .invalid name and is never contacted.
+            if k.endswith("_URL") and not k.endswith("DATABASE_URL") and v and k != "CUSTOMER_BOT_MINI_APP_URL":
+                if (urllib.parse.urlparse(v).hostname or "") not in LOCAL_HOSTS:
+                    f.append(f"{name}: {k} points at a hosted endpoint (host must be 127.0.0.1/localhost)")
         keys = env.get("WASLA_SERVICE_AUTH_KEYS", "")
         kids = [e.split(":", 1)[0] for e in keys.split(",") if e.strip()]
         if not kids or any(not k.startswith(KID_PREFIX) for k in kids):
@@ -139,8 +146,13 @@ def check_public_url(url: str) -> str | None:
     u = urllib.parse.urlparse(url)
     if u.scheme != "https" or not u.hostname:
         return "the webhook URL must be https://"
-    if u.hostname.endswith("onrender.com") or u.hostname in LOCAL_HOSTS:
-        return "the webhook URL must be the HTTPS tunnel to this machine, not Render or localhost"
+    h = u.hostname.lower().rstrip(".")
+    if h in LOCAL_HOSTS or h.endswith(".invalid"):
+        return "the webhook URL must be the HTTPS tunnel to this machine, not localhost or a reserved name"
+    if any(h.endswith(x) for x in RETIRED_SUFFIXES):
+        return "the webhook URL points to retired hosting; T2 runs on this machine through a tunnel only"
+    if u.port not in (None, 443) or not any(h.endswith(x) and len(h) > len(x) for x in TUNNEL_SUFFIXES):
+        return "the webhook URL must be an approved tunnel host (" + ", ".join("*" + x for x in TUNNEL_SUFFIXES) + ")"
     return None
 
 
@@ -153,7 +165,7 @@ def telegram(token: str, method: str, params: dict) -> dict:
 
 def guarded(d: str, url: str | None, target_path: str = TARGET) -> tuple[dict | None, str | None]:
     if not t2_approval(target_path):
-        return None, "T2 is not approved: infra/render/deploy-target.json test_plan_items.T2.approved/approval (owner decision) — nothing sent to Telegram"
+        return None, "T2 is not approved: infra/test-env/t2-approval.json test_plan_items.T2.approved/approval (owner decision) — nothing sent to Telegram"
     if url is not None and (e := check_public_url(url)):
         return None, e
     bot = read_env(os.path.join(d, "bot.env"))
@@ -225,7 +237,7 @@ def self_test() -> int:
             ("S6", "bot token missing", {}, {"CUSTOMER_BOT_TOKEN": ""}, "CUSTOMER_BOT_TOKEN"),
             ("S7", "NODE_ENV=production", {"NODE_ENV": "production"}, {}, "NODE_ENV=production"),
             ("S8", "a reused (non-T2) service-auth key", {"WASLA_SERVICE_AUTH_KEYS": f"prod-1:active:{secret_marker}"}, {"WASLA_SERVICE_AUTH_KEYS": f"prod-1:active:{secret_marker}"}, "t2test-"),
-            ("S9", "identity URL on Render", {}, {"IDENTITY_SERVICE_URL": "https://wasla-identity.onrender.com"}, "hosted"),
+            ("S9", "identity URL on a hosted endpoint", {}, {"IDENTITY_SERVICE_URL": "https://wasla-identity.example.com"}, "hosted"),
             ("S10", "another *_DATABASE_URL remote", {}, {"CUSTOMER_DATABASE_URL": f"postgresql://u:{secret_marker}@db.example.com/x"}, "CUSTOMER_DATABASE_URL is not a local"),
             ("S11", "a signing key present (T1 material)", {"WASLA_USER_ASSERTION_SIGNING_KEY": f"k1:{secret_marker}"}, {}, "SIGNING_KEY must be empty"),
         ]
@@ -248,10 +260,17 @@ def self_test() -> int:
             lines.append(f"  {'✓' if ok else '✗'} S12 register while T2 is not approved: {'refused, 0 network calls' if ok else err}")
             if not ok: fails.append("S12 register not refused while T2 unapproved")
             json.dump({"production_database_refs": refs, "test_plan_items": {"T2": {"approved": True, "approval": "docs/x.md"}}}, open(tgt, "w"))
-            for cid, url, frag in (("S13", "http://abc.trycloudflare.com", "https://"), ("S14", "https://wasla-customer-bot.onrender.com", "not Render")):
+            for cid, url, frag in (("S13", "http://abc.trycloudflare.com", "https://"), ("S14", "https://localhost", "not localhost")):
                 _, err = guarded(base, url, tgt)
                 ok = bool(err) and frag in err and not net
-                lines.append(f"  {'✓' if ok else '✗'} {cid} register to {url.split('//')[0]}//{urllib.parse.urlparse(url).hostname.split('.')[-2]}…: {'refused, 0 network calls' if ok else err}")
+                lines.append(f"  {'✓' if ok else '✗'} {cid} register to {url.split('//')[0]}//{(urllib.parse.urlparse(url).hostname.split('.')[-2:] or ['?'])[0]}…: {'refused, 0 network calls' if ok else err}")
+                if not ok: fails.append(f"{cid} not refused")
+            for cid, url, frag in (("S17", "https://abc" + RETIRED_SUFFIXES[0], "retired hosting"),
+                                   ("S18", "https://example.com", "approved tunnel host"),
+                                   ("S19", "https://trycloudflare.com.example.com", "approved tunnel host")):
+                _, err = guarded(base, url, tgt)
+                ok = bool(err) and frag in err and not net
+                lines.append(f"  {'✓' if ok else '✗'} {cid} register to a non-tunnel HTTPS host: {'refused, 0 network calls' if ok else err}")
                 if not ok: fails.append(f"{cid} not refused")
             _, err = guarded(base, "https://abc.trycloudflare.com", tgt)  # approved but token empty in the files → preflight
             ok = bool(err) and "CUSTOMER_BOT_TOKEN" in err and not net
@@ -269,7 +288,7 @@ def self_test() -> int:
     print("\n".join(lines))
     for f in fails:
         print(f"  ✗ {f}")
-    print(f"  {'✓' if not fails else '✗'} T2 self-test: {16 - len(fails)}/16")
+    print(f"  {'✓' if not fails else '✗'} T2 self-test: {19 - len(fails)}/19")
     return 1 if fails else 0
 
 

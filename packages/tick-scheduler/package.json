@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "WASLA external tick scheduler (G8 · M2-09A) — one Render Cron Job run mints a service-identity token and POSTs one tick route. Resolved by the image entrypoint via WASLA_SERVICE=@wasla/tick-scheduler.",
+  "description": "WASLA external tick scheduler (G8 · M2-09A) — one scheduled cron run (any deployment target) mints a service-identity token and POSTs one tick route. Resolved by the image entrypoint via WASLA_SERVICE=@wasla/tick-scheduler.",
   "exports": {
     ".": {
       "types": "./src/index.ts",

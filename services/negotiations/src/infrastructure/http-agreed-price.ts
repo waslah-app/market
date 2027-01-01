@@ -36,6 +36,7 @@
 import type { ServiceRequestSigner } from "@wasla/service-auth";
 
 import type { AgreedPriceHandoffResult, AgreedPricePort } from "../ports.js";
+import { stripTrailingSlashes } from "@wasla/service-auth";
 
 /** مسار تسجيل السعر المتَّفق عليه في محرّك الطلب (MR 5/6). */
 export const ORDER_AGREED_PRICES_PATH = "/orders/agreed-prices";
@@ -65,7 +66,7 @@ export class HttpAgreedPricePort implements AgreedPricePort {
   private readonly signRequest: ServiceRequestSigner;
 
   constructor(options: HttpAgreedPriceOptions) {
-    this.baseUrl = options.baseUrl.replace(/\/+$/, "");
+    this.baseUrl = stripTrailingSlashes(options.baseUrl);
     this.timeoutMs = options.timeoutMs ?? 2000;
     this.signRequest = options.signRequest;
   }

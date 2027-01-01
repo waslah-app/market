@@ -79,9 +79,9 @@ The Offer Feed screen polls `GET /dispatch/jobs/:job_id/offers` on an interval (
 
 **Consequence:** There may be a delay of up to 10 seconds between an offer being created and the driver seeing it. This is acceptable for M3-02 MVP.
 
-### Decision 5 — Build output is static files served by Render
+### Decision 5 — Build output is static files served by LegacyHost
 
-Same as ADR-044 Decision 8. The Vite build produces static files in `apps/driver-mini-app/dist/`. Served by Render static site or a lightweight Fastify static handler. HTTPS required (Telegram requirement).
+Same as ADR-044 Decision 8. The Vite build produces static files in `apps/driver-mini-app/dist/`. Served by LegacyHost static site or a lightweight Fastify static handler. HTTPS required (Telegram requirement).
 
 ## Consequences
 

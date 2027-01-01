@@ -1,10 +1,9 @@
-// LEGACY-ONLY (CLM-0502): default base URLs follow the legacy host convention
 /**
  * M4-02 Golden Journeys — staging-targeted E2E tests.
  *
- * These tests drive deployed Render staging URLs over HTTP. They are NOT
+ * These tests drive a deployed staging stack over HTTP. They are NOT
  * in-process harness tests — they require `GOLDEN_STAGING_BASE` to be set
- * (defaults to https://wasla-<service>.onrender.com convention).
+ * and WASLA_SERVICE_URL_TEMPLATE (no default host — D-OWN-DEPLOY).
  *
  * Without `GOLDEN_STAGING_BASE`, tests are skipped with a documented reason.
  *

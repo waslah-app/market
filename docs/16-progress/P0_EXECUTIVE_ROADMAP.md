@@ -64,7 +64,7 @@
 
 - **المشكلةُ:** لا توجدُ بنيةٌ تحتويّةٌ قابلةٌ للإعادةِ (`infra/` = `.gitkeep` فقط): لا حاوياتٌ ولا `IaC` ولا أسرارٌ/`KMS` ولا بيئةُ staging ولا نسخٌ احتياطيٌّ/استعادةٌ ولا مراقبةٌ. ولا يوجدُ سطحُ منتجٍ قابلٌ للنشر (`apps/` كلُّها `placeholder`).
 - **لماذا يمنعُ الإطلاقَ:** لا يوجدُ ما يُنشرُ أصلاً. حتى لو أُغلِقَ الأمنُ والبياناتُ، يبقى الإطلاقُ مستحيلًا بلا بيئةٍ قابلةٍ لإعادةِ الإنتاجِ وخطِّ نشرٍ/استرجاعٍ موثَّق.
-- **الدليلُ والمصدرُ:** [`WORK_INDEX.md`](WORK_INDEX.md) (`infra/{terraform,kubernetes,docker,environments}`). [`LAUNCH_EXECUTION_BOARD.md`](LAUNCH_EXECUTION_BOARD.md) `M2-01` (صورٌ/حاوياتٌ/`SBOM`) = `Completed` · `M2-02` (`IaC` وبيئاتٌ و`TLS`) = `In Progress` (محجوبٌ على `RENDER_API_KEY`/`RENDER_OWNER_ID`) · `M2-03` (أسرارٌ/`KMS`/دوران) = `In Progress` · `M2-04` (مخطَّطُ الإعداد) = `Completed` · `M2-08` (سجلّاتٌ/مقاييسٌ/آثارٌ) = `In Progress` (Stage A مُنجَزٌ) · `M2-09` (تكافؤُ staging ونشرٌ/استرجاع) = `Completed`.
+- **الدليلُ والمصدرُ:** [`WORK_INDEX.md`](WORK_INDEX.md) (`infra/{terraform,kubernetes,docker,environments}`). [`LAUNCH_EXECUTION_BOARD.md`](LAUNCH_EXECUTION_BOARD.md) `M2-01` (صورٌ/حاوياتٌ/`SBOM`) = `Completed` · `M2-02` (`IaC` وبيئاتٌ و`TLS`) = `In Progress` (محجوبٌ على `LEGACY_HOST_API_KEY`/`LEGACY_HOST_OWNER_ID`) · `M2-03` (أسرارٌ/`KMS`/دوران) = `In Progress` · `M2-04` (مخطَّطُ الإعداد) = `Completed` · `M2-08` (سجلّاتٌ/مقاييسٌ/آثارٌ) = `In Progress` (Stage A مُنجَزٌ) · `M2-09` (تكافؤُ staging ونشرٌ/استرجاع) = `Completed`.
 - **العاقبةُ إن لم يُغلق:** لا يمكنُ تشغيلُ WASLA في الإنتاجِ إطلاقًا. وأيُّ محاولةِ نشرٍ يدويٍّ ستكونُ غيرَ قابلةٍ للتكرارِ وللاسترجاع.
 
 ### P0-4 · أمانُ ترحيلِ قاعدةِ البياناتِ (Database Migration Safety)
@@ -159,7 +159,7 @@
 
 - **أمنٌ (A):** كلُّ حدودِ HTTP الـ14 تُنفِّذُ هويّةَ خدمةٍ وتخويلًا؛ `AUD-004`/`AUD-005` مُغلَقةٌ بدليل؛ نموذجُ تهديداتٍ (`M1-09`) موثَّق. — **الحالة: BLOCKED** (`M1-04` = `In Progress`: حدودُ المحرِّكاتِ مفروضةٌ كلُّها وبقيَت بوّابتُه و`AUD-004`/`AUD-005` · `M1-05`/`M1-06`/`M1-07`/`M1-08` = `Not Started`).
 - **بياناتٌ (C):** ترحيلٌ قابلٌ للعكس؛ نسخٌ/استعادةٌ مُثبَتانِ؛ RPO/RTO مُحدَّدان. — **الحالة: PARTIALLY UNBLOCKED** (`M0-23`/`M0-34` = `Completed` · `RISK-0020` مُغلَقٌ · `M2-05`/`M2-06` = `In Progress`: المُنجَزُ مكتملٌ لكنّهما محجوبانِ على `M2-02`).
-- **نشرٌ (B):** بنيةٌ تحتويّةٌ قابلةٌ للإعادة؛ staging؛ نشرٌ/استرجاعٌ موثَّق؛ أسرارٌ/`KMS`. — **الحالة: PARTIALLY UNBLOCKED** (`M2-01` = `Completed` · `M2-04` = `Completed` · `M2-02`/`M2-03`/`M2-08` = `In Progress` · `M2-02` محجوبٌ على `RENDER_API_KEY`/`RENDER_OWNER_ID`).
+- **نشرٌ (B):** بنيةٌ تحتويّةٌ قابلةٌ للإعادة؛ staging؛ نشرٌ/استرجاعٌ موثَّق؛ أسرارٌ/`KMS`. — **الحالة: PARTIALLY UNBLOCKED** (`M2-01` = `Completed` · `M2-04` = `Completed` · `M2-02`/`M2-03`/`M2-08` = `In Progress` · `M2-02` محجوبٌ على `LEGACY_HOST_API_KEY`/`LEGACY_HOST_OWNER_ID`).
 - **منتجٌ (D):** سطحُ منتجٍ قابلٌ للنشر؛ E2E ذهبيٌّ؛ خطُّ أساسِ حملٍ. — **الحالة: NOT READY** (`apps/` = `placeholder`؛ `M3`/`M4` = `Not Started`).
 - **CI:** أخضرُ على `main` بكلِّ الفحوصِ الـ33 المطلوبة. — **الحالة: ✅ VERIFIED** (WASLA CI 35557571003: 33/33 success · Roadmap freshness 35557570955 · main@5428a7c · 2026-09-21).
 - **تعافٍ ومراقبة:** RTO/RPO؛ runbooks؛ أثرٌ تركيبيٌّ. — **الحالة: NOT VERIFIED** (`M2-08`/`M6` = `Not Started`).

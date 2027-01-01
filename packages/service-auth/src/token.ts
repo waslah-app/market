@@ -60,6 +60,7 @@ import type { ServicePrincipal } from "@wasla/auth-sdk";
 
 import { ServiceAuthError } from "./errors.js";
 import type { ServiceAuthKeyRegistry } from "./keys.js";
+import { stripTrailingSlashes } from "./trailing-slash.js";
 
 /** بادئةُ النسخةِ. تغييرُها تغييرُ صيغةٍ لا إعدادٍ. */
 export const SERVICE_TOKEN_SCHEME = "wsvc3";
@@ -235,7 +236,7 @@ export function canonicalRequestBinding(method: string, path: string): string {
   const separator = path.indexOf("?");
   const rawPath = separator < 0 ? path : path.slice(0, separator);
   const rawQuery = separator < 0 ? "" : path.slice(separator + 1);
-  const trimmed = rawPath.length > 1 ? rawPath.replace(/\/+$/, "") : rawPath;
+  const trimmed = rawPath.length > 1 ? stripTrailingSlashes(rawPath) : rawPath;
   const normalized = trimmed === "" ? "/" : trimmed;
   const query = canonicalQuery(rawQuery);
   return query === ""

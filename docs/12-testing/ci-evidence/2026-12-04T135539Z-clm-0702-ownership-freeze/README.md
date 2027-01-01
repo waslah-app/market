@@ -8,7 +8,7 @@
 | --- | --- |
 | `scripts/verify.sh` كاملًا (`raw/verify.log`) | الأنواعُ ✓ · الاختباراتُ ✓ (6328 ناجحًا) · الحوكمةُ ✗ في البوّاباتِ 9 و10 و11 وحدَها |
 | `packages/ownership` | 18/18 |
-| `validate-render-deploy-plan.sh` · `validate-container-image.sh` | rc=0 |
+| `validate-legacy-host-deploy-plan.sh` · `validate-container-image.sh` | rc=0 |
 
 ## الإخفاقاتُ القائمةُ قبلَ هذه الدفعة (لا تُنسَبُ إليها)
 

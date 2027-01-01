@@ -32,7 +32,7 @@ export interface EnvVarSpec {
   readonly ownerItem: string;
 }
 
-/** كلُّ متغيّرٍ مقروءٍ في الشجرةِ: 131 متغيّراً. */
+/** كلُّ متغيّرٍ مقروءٍ في الشجرةِ: 133 متغيّراً. */
 export const ENV_REGISTRY: readonly EnvVarSpec[] = [
   {
     name: "BILLING_DATABASE_URL",
@@ -1131,7 +1131,17 @@ export const ENV_REGISTRY: readonly EnvVarSpec[] = [
     secret: false,
     default: null,
     scopes: ["runtime"],
-    readerCount: 4,
+    readerCount: 5,
+    ownerItem: "M3-09",
+  },
+  {
+    name: "WASLA_EDGE_TRUSTED_PROXIES",
+    type: "csv",
+    required: "optional",
+    secret: false,
+    default: null,
+    scopes: ["runtime"],
+    readerCount: 2,
     ownerItem: "M3-09",
   },
   {
@@ -1233,6 +1243,16 @@ export const ENV_REGISTRY: readonly EnvVarSpec[] = [
     scopes: ["runtime", "test"],
     readerCount: 1,
     ownerItem: "M1-03",
+  },
+  {
+    name: "WASLA_SERVICE_URL_TEMPLATE",
+    type: "string",
+    required: "optional",
+    secret: false,
+    default: null,
+    scopes: ["test"],
+    readerCount: 3,
+    ownerItem: "M4-02",
   },
   {
     name: "WASLA_TICK_BASE_URL_DISPATCH",
@@ -1458,6 +1478,7 @@ export const ENV_VAR_NAMES = [
   "WASLA_CORE_URL",
   "WASLA_CORE_WEBHOOK_SECRET",
   "WASLA_EDGE_ENABLED",
+  "WASLA_EDGE_TRUSTED_PROXIES",
   "WASLA_OBS_ENVIRONMENT",
   "WASLA_PG_CONNECT_TIMEOUT_MS",
   "WASLA_PG_POOL_MAX",
@@ -1468,6 +1489,7 @@ export const ENV_VAR_NAMES = [
   "WASLA_SERVICE_AUTH_KEYS",
   "WASLA_SERVICE_TOKEN_REPLAY_MODE",
   "WASLA_SERVICE_TOKEN_REPLAY_URL",
+  "WASLA_SERVICE_URL_TEMPLATE",
   "WASLA_TICK_BASE_URL_DISPATCH",
   "WASLA_TICK_BASE_URL_DRIVERS",
   "WASLA_TICK_BASE_URL_NEGOTIATIONS",
