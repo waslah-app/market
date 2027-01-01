@@ -29,6 +29,7 @@ import {
   keyRegistryFromEnv,
   type ServiceAuthKeyRegistry,
   type ServiceRequestSigner,
+  stripTrailingSlashes,
 } from "@wasla/service-auth";
 import { postTick } from "./infrastructure/http-tick.js";
 
@@ -189,7 +190,7 @@ export async function runTicks(deps: RunDependencies): Promise<RunResult> {
       continue;
     }
     try {
-      outcomes.push(await postTick(deps.fetch, tick, baseUrl.replace(/\/+$/, ""), timeoutMs, signers[tick.service]!));
+      outcomes.push(await postTick(deps.fetch, tick, stripTrailingSlashes(baseUrl), timeoutMs, signers[tick.service]!));
     } finally {
       await releaseLock(lockPath);
     }

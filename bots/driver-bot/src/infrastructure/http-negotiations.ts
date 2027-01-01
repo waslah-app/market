@@ -7,7 +7,7 @@
  * افتراضيّةَ للموقِّعِ عن قصدٍ: «بلا توقيعٍ» افتراضاً كانَ سيَجعلُ نداءً يُنسى
  * توقيعُهُ ينجحُ في كلِّ اختبارٍ ويُرَدُّ 401 في الإنتاجِ وحدَهُ.
  */
-import { userAssertionHeaders, type ServiceRequestSigner, type UserDelegation } from "@wasla/service-auth";
+import { userAssertionHeaders, type ServiceRequestSigner, type UserDelegation, stripTrailingSlashes } from "@wasla/service-auth";
 
 import { DriverFlowError } from "../flows.js";
 import type { DriverNegotiationsPort, NegotiationRoundView, NegotiationThreadView } from "../negotiation-flows.js";
@@ -35,7 +35,7 @@ type WireRound = { round_no: number; proposed_by: NegotiationRoundView["proposed
 export class HttpDriverNegotiations implements DriverNegotiationsPort {
   private readonly baseUrl: string; private readonly timeoutMs: number;
   private readonly signRequest: ServiceRequestSigner;
-  constructor(options: HttpDriverNegotiationsOptions) { this.baseUrl = options.baseUrl.replace(/\/+$/, ""); this.timeoutMs = options.timeoutMs ?? 2000; this.signRequest = options.signRequest; }
+  constructor(options: HttpDriverNegotiationsOptions) { this.baseUrl = stripTrailingSlashes(options.baseUrl); this.timeoutMs = options.timeoutMs ?? 2000; this.signRequest = options.signRequest; }
   /**
    * الطريقةُ تُقرأُ من `init.method` والمسارُ يُوقَّعُ كما هوَ: `canonicalRequestBinding`
    * هيَ الموضعُ **المركزيُّ** الذي يُطبِّعُ الهدفَ عندَ المُوقِّعِ وعندَ الفاحصِ معاً

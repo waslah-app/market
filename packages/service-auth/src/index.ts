@@ -164,3 +164,5 @@ export type {
   UserAssertionVerdict,
   UserDelegation,
 } from "./user-assertion.js";
+
+export { stripTrailingSlashes } from "./trailing-slash.js";

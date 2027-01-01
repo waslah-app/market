@@ -82,6 +82,7 @@ import type {
   OrderIntakeCallContext,
 } from "../ports.js";
 import { toOrderIntakeRequestDto } from "../use-cases/mappers.js";
+import { stripTrailingSlashes } from "@wasla/service-auth";
 
 /** The engine's published intake path (orders service contract). */
 export const ORDER_INTAKE_PATH = "/orders/intake";
@@ -124,7 +125,7 @@ export class HttpOrderIntakePort implements OrderIntakePort {
   private readonly signRequest: ServiceRequestSigner;
 
   constructor(options: HttpOrderIntakeOptions) {
-    this.baseUrl = options.baseUrl.replace(/\/+$/, "");
+    this.baseUrl = stripTrailingSlashes(options.baseUrl);
     this.timeoutMs = options.timeoutMs ?? 2000;
     this.signRequest = options.signRequest;
   }

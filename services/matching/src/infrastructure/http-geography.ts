@@ -11,6 +11,7 @@ import type { ServiceRequestSigner } from "@wasla/service-auth";
 import { matchingUnavailable } from "../domain/errors.js";
 import type { ZoneLineage } from "../domain/model.js";
 import type { ZoneHierarchyPort } from "../ports.js";
+import { stripTrailingSlashes } from "@wasla/service-auth";
 
 export interface HttpZoneHierarchyOptions {
   /** عنوان خدمة الجغرافيا؛ المنفذ الافتراضي في بنية WASLA هو 8081. */
@@ -68,7 +69,7 @@ export class HttpZoneHierarchy implements ZoneHierarchyPort {
   private readonly signRequest: ServiceRequestSigner;
 
   constructor(options: HttpZoneHierarchyOptions) {
-    this.baseUrl = (options.baseUrl ?? "http://localhost:8081").replace(/\/+$/, "");
+    this.baseUrl = stripTrailingSlashes(options.baseUrl ?? "http://localhost:8081");
     this.timeoutMs = options.timeoutMs ?? 2000;
     this.signRequest = options.signRequest;
   }

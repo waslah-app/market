@@ -68,6 +68,10 @@ run_step "كتالوجُ البيئاتِ (M2-02C)" \
 run_step "لا منصّةَ استضافةٍ قديمة (CLM-0910 · ADR-082)" \
   bash scripts/checks/validate-no-legacy-hosting.sh
 
+# ── 1-د-ب) لا تعبيرَ تربيعيًّا لحذفِ الشرطاتِ الأخيرة (CLM-0922 · CodeQL js/polynomial-redos) ──
+run_step "لا تعبيرَ تربيعيًّا لحذفِ الشرطاتِ الأخيرة (CLM-0922)" \
+  bash scripts/checks/validate-no-quadratic-trailing-slash.sh
+
 # ── 1-د0) حزمةُ الاستضافةِ المحلّيّة (CLM-0791 · ADR-079) ─────────────────
 run_step "حزمةُ الاستضافةِ المحلّيّة infra/compose (CLM-0791 · ADR-079)" \
   bash scripts/checks/validate-local-stack.sh
