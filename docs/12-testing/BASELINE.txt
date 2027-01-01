@@ -1,7 +1,7 @@
 أساسُ البيئةِ والاختبارات — WASLA
 الصيغةُ: wasla.baseline/v1
-التاريخ (UTC): 2027-01-01T03:23:41Z
-الالتزام: 7112edd3758542dee91955f8893ffb844360c053  الفرع: ops/clm-0911-portable-deploy  شجرةٌ نظيفةٌ
+التاريخ (UTC): 2027-01-01T04:24:03Z
+الالتزام: 605686455ff4669b6fb8602ce658b36fd7a59561  الفرع: fix/channel-edge-path-segment-values  شجرةٌ نظيفةٌ
 البيئة: node v20.20.2 · pnpm 9.15.9 · Linux/x86_64 · python 3.14.8
 القفل: pnpm-lock.yaml · 4557 سطراً · sha256 95d031fd239b5be1…
 
