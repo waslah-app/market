@@ -3,7 +3,7 @@
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
 - **Owner:** @vvxuu (agent:perplexity)
 - **Branch:** sec/codeql-47-48-shared-rate-limiter (مستقلٌّ عن market#169، وهو محجوزٌ ولم يُمَسّ)
-- **النطاق:** packages/service-auth (`keyed-rate-limit` · `ingress-rate-limit` · `route-rate-limit` · `fastify.ts`) · packages/channel-edge/src/rate-limit.ts · packages/contracts/negotiation · services/negotiations/src/http · services/negotiations/contracts · docs/16-progress/ · ROADMAP.md
+- **النطاق:** packages/service-auth (`keyed-rate-limit` · `ingress-rate-limit` · `route-rate-limit` · `fastify.ts`) · packages/channel-edge/src/rate-limit.ts · packages/contracts/negotiation · services/negotiations/src/http · services/negotiations/contracts · docs/04-api/NEGOTIATION_HTTP.md · docs/07-security/SERVICE_AUTH_ENFORCEMENT.md · docs/07-security/SUPPLY_CHAIN_HARDENING.md · docs/16-progress/ · ROADMAP.md
 - **السبب (FACT):** إنذارا `js/missing-rate-limiting` (HIGH): #47 خطّافُ الهويّةِ في `packages/service-auth/src/fastify.ts` يُجري تحقُّقَ HMAC بلا حدّ، و#48 مسارُ `POST /negotiations/:threadId/messages` يكتبُ بلا حدّ. الجذرُ المشترك: لا محدِّدَ في `@wasla/service-auth`، والمحدِّدُ الوحيدُ كانَ في `channel-edge` لحدِّ القناةِ فقط.
 - **التغيير:**
   - `KeyedRateLimiter` انتقلَ إلى `@wasla/service-auth/keyed-rate-limit` (مطابقٌ لنسخةِ #169)، و`channel-edge` يعيدُ تصديرَه.

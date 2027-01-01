@@ -297,7 +297,8 @@ describe("CLM-0926 · #48 — حدُّ كتابةِ الرسائل", () => {
     const h = await harness({ messages: { perActor: throwing, perCaller: throwing } });
     const before = await h.count();
     const r = await h.post(key("t"));
-    expect(r.statusCode).toBeGreaterThanOrEqual(500);
+    expect(r.statusCode).toBe(503);
+    expect(r.json().error.code).toBe("NEGOTIATION_UNAVAILABLE");
     expect(await h.count()).toBe(before);
   });
 
