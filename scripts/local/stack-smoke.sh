@@ -13,6 +13,7 @@
 # (6) نسخةٌ مُعبَثٌ بها تُرفَض (7) لا كلمةَ مرورٍ في سجلّاتِ الحاويات (8) البياناتُ تبقى بعدَ down/up
 # (9) الرحلةُ الذهبيّةُ scripts/deploy/golden-journey.sh عبرَ الحافّة (CLM-0911).
 # (10) SIGTERM: كلُّ خدمةٍ تخرجُ 0 عندَ stop قبلَ المهلة (CLM-0911).
+# (11) انتظارُ جاهزيّةِ التمرينِ يفشلُ صراحةً عندَ غيابِها (R13-176-F1 · CLM-0921).
 # ويُنظِّفُ كلَّ شيءٍ (down -v) عند الخروج.
 #
 # أسرارُه تُولَّدُ هنا وتموتُ مع التشغيل (ملفّاتٌ لا وسائط)؛ ولا اتّصالَ بأيِّ قاعدةٍ أو خدمةٍ خارجيّة:
@@ -163,6 +164,18 @@ cp "$DUMP" "$WORK/tampered.dump.gpg"; sed "s#$(basename "$DUMP")#tampered.dump.g
 printf 'X' | dd of="$WORK/tampered.dump.gpg" bs=1 seek=4096 conv=notrunc 2>/dev/null
 if WASLA_BACKUP_SECRET_KEY="$WORK/offhost/backup-secret.asc" DOCKER="${DOCKER[*]}" bash "$L/restore-drill.sh" "$WORK/tampered.dump.gpg" >/dev/null 2>&1
 then bad "نسخةٌ مُعبَثٌ بها قُبِلَت"; else ok "نسخةٌ مُعبَثٌ بها رُفِضَت قبلَ الاستعادة"; fi
+
+# R13-176-F1 (CLM-0921): انتظارُ الجاهزيّةِ يفشلُ صراحةً إن لم تحضُر، ولا يمضي إلى psql.
+# غلافٌ لـdocker يُفشِلُ pg_isready وحدَه ويمرّرُ ما سواه كما هو.
+NOREADY="$WORK/docker-noready"
+{ printf '#!/usr/bin/env bash\n'
+  printf 'if [[ "$1" == exec && " $* " == *" pg_isready "* ]]; then exit 2; fi\n'
+  printf 'exec %s "$@"\n' "${DOCKER[*]}"; } > "$NOREADY"
+chmod +x "$NOREADY"
+nr_rc=0; nr_out="$(RESTORE_DRILL_READY_TRIES=3 WASLA_BACKUP_SECRET_KEY="$WORK/offhost/backup-secret.asc" DOCKER="$NOREADY" \
+  bash "$L/restore-drill.sh" "$DUMP" 2>&1)" || nr_rc=$?
+if ((nr_rc != 0)) && grep -qF 'لم يصبح جاهزاً عبر TCP' <<<"$nr_out" && ! grep -qF 'fingerprint=' <<<"$nr_out"
+then ok "غيابُ الجاهزيّةِ يُفشِلُ التمرينَ صراحةً (rc=$nr_rc)"; else bad "غيابُ الجاهزيّةِ لم يُفشِل التمرينَ صراحةً (rc=$nr_rc)"; fi
 
 # لا كلمةَ مرورٍ في سجلّاتِ أيِّ حاوية (التهيئة · migrate · الخدمات · backup).
 LOGS="$WORK/compose.log"; "${COMPOSE[@]}" --profile backup logs --no-color > "$LOGS" 2>&1 || true

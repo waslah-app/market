@@ -1,14 +1,14 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2027-01-01T06:00:39Z",
+  "generated_at": "2027-01-01T06:05:03Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "c80080873eab06f717d064343396c0f322b724b8",
-    "branch": "sec/bot-ingress-rate-limit",
+    "commit": "edfc37845e77d4d1e35b037ce2fa1f413031c89a",
+    "branch": "ops/r13-176-f1-restore-ready",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",
-    "tracked_files": 3985
+    "tracked_files": 3978
   },
   "env": {
     "node": "v20.20.2",
@@ -19,14 +19,14 @@
   },
   "lock": {
     "path": "pnpm-lock.yaml",
-    "sha256": "eae9f0059c41e6e82f57b07d9549d45c504b6793ef3629e735d2d0db69e29a1b",
-    "lines": 4560
+    "sha256": "95d031fd239b5be1ef9ca1225d9e173bbeb833dd18768d1e12b66a0d5de22697",
+    "lines": 4557
   },
   "static": {
     "packages": 76,
     "packages_with_typecheck": 72,
     "packages_with_test": 76,
-    "test_files_tracked": 622,
+    "test_files_tracked": 618,
     "ci_jobs": 14,
     "ci_allow_failure": 0,
     "governance_checks": 29,
@@ -41,6 +41,6 @@
     "governance_suite_failed": 0,
     "verify_overall": "passed"
   },
-  "fingerprint": "sha256:aaa9c40a8576a52dee9638a5970886105a962839a3bec41c501997f8edc28f8f",
+  "fingerprint": "sha256:34d49d724f306d2d56bbe93c869f8c3fc8df76ca85b94da6e7a80afe24f0991c",
   "reference": "docs/12-testing/BASELINE_FORMAT.md"
 }
