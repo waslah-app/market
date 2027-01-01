@@ -1,7 +1,7 @@
 أساسُ البيئةِ والاختبارات — WASLA
 الصيغةُ: wasla.baseline/v1
-التاريخ (UTC): 2027-01-01T10:04:05Z
-الالتزام: b2e09114910a897178005065ce7af962cf48ead5  الفرع: sec/bot-ingress-rate-limit  شجرةٌ نظيفةٌ
+التاريخ (UTC): 2027-01-01T10:56:38Z
+الالتزام: 1eb523672962f513055b7ff0b40ebb94fad797a8  الفرع: sec/service-ingress-rate-limit-batch1  شجرةٌ نظيفةٌ
 البيئة: node v20.20.2 · pnpm 9.15.9 · Linux/x86_64 · python 3.14.8
 القفل: pnpm-lock.yaml · 4560 سطراً · sha256 eae9f0059c41e6e8…
 
@@ -9,7 +9,7 @@
   packages                   76
   packages_with_typecheck    72
   packages_with_test         76
-  test_files_tracked         623
+  test_files_tracked         628
   ci_jobs                    14
   ci_allow_failure           0
   governance_checks          29
@@ -22,5 +22,5 @@
   governance_suite_failed    0
   verify_overall             passed
 
-البصمة: sha256:b64ced0d43eb892aa69d6fac0027386c07097b18f31514572fe22e4444f3eecd
+البصمة: sha256:79e0bd44fc86c97134d700e0273e2de4f289ab71ba9030842bff9dc5326b0463
 المرجع: docs/12-testing/BASELINE_FORMAT.md

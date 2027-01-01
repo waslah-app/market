@@ -1,14 +1,14 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2027-01-01T10:04:05Z",
+  "generated_at": "2027-01-01T10:56:38Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "b2e09114910a897178005065ce7af962cf48ead5",
-    "branch": "sec/bot-ingress-rate-limit",
+    "commit": "1eb523672962f513055b7ff0b40ebb94fad797a8",
+    "branch": "sec/service-ingress-rate-limit-batch1",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",
-    "tracked_files": 3990
+    "tracked_files": 4001
   },
   "env": {
     "node": "v20.20.2",
@@ -26,7 +26,7 @@
     "packages": 76,
     "packages_with_typecheck": 72,
     "packages_with_test": 76,
-    "test_files_tracked": 623,
+    "test_files_tracked": 628,
     "ci_jobs": 14,
     "ci_allow_failure": 0,
     "governance_checks": 29,
@@ -41,6 +41,6 @@
     "governance_suite_failed": 0,
     "verify_overall": "passed"
   },
-  "fingerprint": "sha256:b64ced0d43eb892aa69d6fac0027386c07097b18f31514572fe22e4444f3eecd",
+  "fingerprint": "sha256:79e0bd44fc86c97134d700e0273e2de4f289ab71ba9030842bff9dc5326b0463",
   "reference": "docs/12-testing/BASELINE_FORMAT.md"
 }
