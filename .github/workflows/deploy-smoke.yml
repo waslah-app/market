@@ -11,7 +11,7 @@
 # ليستا فحصين مطلوبين للدمجِ بعدُ: جعلُهما مطلوبتين تعديلُ ruleset للمالك (BLOCKED).
 # CLM-0924 · R13-GOV-07: بلا مُرشِّحِ `paths` على pull_request، فيبدأُ سيرُ العملِ على كلِّ طلبٍ ويُبلَّغُ الفحصانِ دائمًا
 #   (شرطٌ لجعلِهما مطلوبَين: فحصٌ لا يبدأُ يُعلِّقُ الطلب). أوّلُ خطوةٍ في كلِّ وظيفةٍ scripts/checks/deploy-smoke-scope.sh:
-#   يقارنُ الأبَ الأوّلَ لـcommit الدمجِ بالـcommit نفسِه، ويخرجُ run=false فقط لقائمةِ ملفّاتٍ مقروءةٍ لا يطابقُ منها شيء،
+#   يقارنُ الأبَ الأوّلَ لـcommit الدمجِ بالـcommit نفسِه، ويخرجُ run=false فقط لقائمةِ ملفّاتٍ مقروءةٍ (بلا اقتباسٍ ومفصولةٍ بـNUL) لا يطابقُ منها شيء، والخطواتُ تُتخطّى على false صريحٍ وحدَه،
 #   وأيُّ خطأٍ ⇒ run=true (fail-closed). المساراتُ صارت في السكربتِ وحدَه. push وworkflow_dispatch ⇒ run=true دائمًا.
 # بلا مُرشِّحِ `branches`: تعملُ على كلِّ طلبِ دمج، ومنها الطلباتُ المكدَّسة.
 name: Deploy smoke (compose · kubernetes · synthetic data)
@@ -60,19 +60,21 @@ jobs:
             echo "run=true" >> "$GITHUB_OUTPUT"
             echo "deploy-smoke-scope: حدثُ $EVENT_NAME ⇒ البرهانُ كاملًا." >> "$GITHUB_STEP_SUMMARY"
           fi
+          # R13-182-M2: بلا سطرِ run=true|false في GITHUB_OUTPUT تفشلُ الخطوة، ولا يُتخطّى إلّا على false صريح.
+          grep -Eq '^run=(true|false)$' "$GITHUB_OUTPUT" || { echo "::error::deploy-smoke-scope: no run=true|false in GITHUB_OUTPUT"; exit 1; }
       - name: "بيئةُ القياس"
-        if: steps.scope.outputs.run == 'true'
+        if: steps.scope.outputs.run != 'false'
         run: |
           docker --version
           docker compose version
       - name: "حارسُ الإعدادِ (validate-local-stack)"
-        if: steps.scope.outputs.run == 'true'
+        if: steps.scope.outputs.run != 'false'
         run: bash scripts/checks/validate-local-stack.sh
       - name: "بناءُ الصورة"
-        if: steps.scope.outputs.run == 'true'
+        if: steps.scope.outputs.run != 'false'
         run: bash scripts/container/build-image.sh wasla:deploy-smoke
       - name: "إقلاعُ الحزمةِ وقياسُها (stack-smoke + الرحلةُ الذهبيّة)"
-        if: steps.scope.outputs.run == 'true'
+        if: steps.scope.outputs.run != 'false'
         env:
           WASLA_MARKET_IMAGE: wasla:deploy-smoke
         run: bash scripts/local/stack-smoke.sh
@@ -98,31 +100,33 @@ jobs:
             echo "run=true" >> "$GITHUB_OUTPUT"
             echo "deploy-smoke-scope: حدثُ $EVENT_NAME ⇒ البرهانُ كاملًا." >> "$GITHUB_STEP_SUMMARY"
           fi
+          # R13-182-M2: بلا سطرِ run=true|false في GITHUB_OUTPUT تفشلُ الخطوة، ولا يُتخطّى إلّا على false صريح.
+          grep -Eq '^run=(true|false)$' "$GITHUB_OUTPUT" || { echo "::error::deploy-smoke-scope: no run=true|false in GITHUB_OUTPUT"; exit 1; }
       - name: "حارسُ البيانات (validate-kubernetes-manifests)"
-        if: steps.scope.outputs.run == 'true'
+        if: steps.scope.outputs.run != 'false'
         run: bash scripts/checks/validate-kubernetes-manifests.sh
       - name: "kind مُثبَّتٌ ببصمة"
-        if: steps.scope.outputs.run == 'true'
+        if: steps.scope.outputs.run != 'false'
         run: |
           bash scripts/container/install-tool.sh kind "$RUNNER_TEMP/tools"
           echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
       - name: "عنقودٌ مؤقّت"
-        if: steps.scope.outputs.run == 'true'
+        if: steps.scope.outputs.run != 'false'
         run: |
           source scripts/container/tool-pins.env
           kind create cluster --name wasla-smoke --image "$KIND_NODE_IMAGE" --wait 180s
           kubectl version
       - name: "بناءُ الصورةِ وتحميلُها إلى العنقود"
-        if: steps.scope.outputs.run == 'true'
+        if: steps.scope.outputs.run != 'false'
         run: |
           bash scripts/container/build-image.sh wasla:deploy-smoke
           kind load docker-image wasla:deploy-smoke --name wasla-smoke
       - name: "تطبيقُ overlays/home وقياسُه (k8s-smoke + الرحلةُ الذهبيّة)"
-        if: steps.scope.outputs.run == 'true'
+        if: steps.scope.outputs.run != 'false'
         env:
           WASLA_MARKET_IMAGE: wasla:deploy-smoke
           WASLA_ALLOW_UNPINNED_IMAGE: "1"
         run: bash scripts/deploy/k8s-smoke.sh
       - name: "تنظيف"
-        if: always() && steps.scope.outputs.run == 'true'
+        if: always() && steps.scope.outputs.run != 'false'
         run: kind delete cluster --name wasla-smoke || true

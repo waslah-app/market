@@ -41,13 +41,17 @@ DEPLOY_SMOKE_PATTERNS=(
   'pnpm-lock.yaml'
 )
 
-# يقرأُ أسماءَ الملفّاتِ من stdin، ويطبعُ أوّلَ ملفٍّ مطابقٍ ويخرجُ بـ0، أو يخرجُ بـ1 إن لم يطابقْ شيء.
-# يخرجُ بـ2 إن كانت القائمةُ فارغة.
+# يقرأُ أسماءَ الملفّاتِ من stdin مفصولةً بـNUL، ويطبعُ أوّلَ ملفٍّ مطابقٍ ويخرجُ بـ0، أو يخرجُ بـ1 إن لم يطابقْ شيء.
+# يخرجُ بـ2 إن كانت القائمةُ فارغة. R13-182-M1: اسمٌ يبدأُ بـ«"» (اسمٌ مُقتبَسٌ فاتَه quotePath) يُعَدُّ مطابقًا.
 first_match() {
   local f p seen=0
-  while IFS= read -r f; do
+  while IFS= read -r -d '' f; do
     [[ -z "$f" ]] && continue
     seen=1
+    if [[ "$f" == '"'* ]]; then
+      printf '%s\n' "$f"
+      return 0
+    fi
     for p in "${DEPLOY_SMOKE_PATTERNS[@]}"; do
       # shellcheck disable=SC2053 # المطابقةُ بالنمطِ مقصودة.
       if [[ "$f" == $p ]]; then
@@ -65,7 +69,11 @@ emit() {
   printf 'run=%s\n' "$run"
   printf 'deploy-smoke-scope: %s\n' "$reason" >&2
   if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
-    printf 'run=%s\n' "$run" >>"$GITHUB_OUTPUT"
+    # R13-182-M2: كتابةٌ فاشلةٌ خطأٌ صريح، لا صمت.
+    if ! printf 'run=%s\n' "$run" >>"$GITHUB_OUTPUT"; then
+      printf 'deploy-smoke-scope: تعذّرت الكتابةُ إلى GITHUB_OUTPUT\n' >&2
+      exit 1
+    fi
   fi
   if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
     printf '**deploy-smoke-scope:** run=%s — %s\n' "$run" "$reason" >>"$GITHUB_STEP_SUMMARY"
@@ -87,12 +95,20 @@ decide() {
     emit true "تعذّرَ حلُّ المرجعَين إلى commit؛ يُشغَّلُ البرهانُ كاملًا (fail-closed)."
     return 0
   fi
-  if ! files=$(git diff --name-only --no-renames "$b" "$h" --); then
+  # R13-182-M1: بلا اقتباس (quotePath=false) ومفصولةً بـNUL، فاسمٌ عربيٌّ أو فيه TAB يُطابَقُ كما هو.
+  local list
+  list=$(mktemp) || {
+    emit true "تعذّرَ إنشاءُ ملفٍّ مؤقّت؛ يُشغَّلُ البرهانُ كاملًا (fail-closed)."
+    return 0
+  }
+  if ! git -c core.quotePath=false diff --name-only --no-renames -z "$b" "$h" -- >"$list"; then
+    rm -f "$list"
     emit true "فشلَ git diff؛ يُشغَّلُ البرهانُ كاملًا (fail-closed)."
     return 0
   fi
-  hit=$(printf '%s\n' "$files" | first_match)
+  hit=$(first_match <"$list")
   rc=$?
+  rm -f "$list"
   case $rc in
     0) emit true "الطلبُ يمسُّ ${hit}؛ يُشغَّلُ البرهانُ كاملًا." ;;
     1) emit false "لا ملفَّ في الطلبِ يطابقُ مساراتِ البرهان؛ تُختَمُ الوظيفةُ ناجحةً دونَ بناء." ;;
@@ -106,7 +122,7 @@ selftest() {
   expect_match() { # $1 وصف, $2 متوقَّع (0|1|2), بقيّةُ الأسطرِ ملفّات
     local desc="$1" want="$2"
     shift 2
-    printf '%s\n' "$@" | first_match >/dev/null
+    printf '%s\0' "$@" | first_match >/dev/null
     got=$?
     if [[ "$got" == "$want" ]]; then
       printf 'ok   %s\n' "$desc"
@@ -126,6 +142,8 @@ selftest() {
   expect_match "سيرُ العملِ نفسُه يُشغِّل" 0 ".github/workflows/deploy-smoke.yml"
   expect_match "هذا السكربتُ يُشغِّل" 0 "scripts/checks/deploy-smoke-scope.sh"
   expect_match "قائمةٌ فارغةٌ رمزُها 2" 2 ""
+  expect_match "اسمٌ عربيٌّ تحتَ compose يُشغِّل" 0 "infra/compose/ملف.yaml"
+  expect_match "اسمٌ مُقتبَسٌ يُعَدُّ مطابقًا" 0 '"infra/compose/\331\205.yaml"'
 
   # decide: الإغلاقُ عندَ الخطأ، ثم قرارٌ حقيقيٌّ على مستودعٍ مؤقّت.
   local tmp out
@@ -136,6 +154,8 @@ selftest() {
     mkdir -p docs infra/compose && echo a >docs/a.md && git add -A && git commit -qm base
     echo b >>docs/a.md && git commit -qam docs
     echo c >infra/compose/compose.yaml && git add -A && git commit -qm compose
+    echo d >infra/compose/ملف.yaml && git add -A && git commit -qm arabic
+    mkdir -p services/x/src && echo e >"services/x/src/a$(printf '\t')b.ts" && git add -A && git commit -qm tab
   ) || fails=$((fails + 1))
   check_decide() { # $1 وصف, $2 متوقَّع, بقيّةُ المعاملات
     local desc="$1" want="$2"
@@ -148,12 +168,21 @@ selftest() {
       fails=$((fails + 1))
     fi
   }
-  check_decide "طلبُ وثائقَ فقط ⇒ false" false HEAD~2 HEAD~1
-  check_decide "طلبٌ يمسُّ compose ⇒ true" true HEAD~1 HEAD
+  check_decide "طلبُ وثائقَ فقط ⇒ false" false HEAD~4 HEAD~3
+  check_decide "طلبٌ يمسُّ compose ⇒ true" true HEAD~3 HEAD~2
+  check_decide "اسمٌ عربيٌّ وحدَه تحتَ compose ⇒ true (R13-182-M1)" true HEAD~2 HEAD~1
+  check_decide "اسمٌ فيه TAB وحدَه تحتَ services/*/src ⇒ true (R13-182-M1)" true HEAD~1 HEAD
   check_decide "مرجعٌ مفقود ⇒ true" true "" HEAD
   check_decide "مرجعٌ يبدأُ بـ- ⇒ true" true --output=/tmp/x HEAD
   check_decide "مرجعٌ لا يُحَلّ ⇒ true" true deadbeefdeadbeef HEAD
   check_decide "بلا فرق ⇒ true (قائمةٌ فارغة)" true HEAD HEAD
+  # R13-182-M2: كتابةٌ فاشلةٌ إلى GITHUB_OUTPUT تُسقِطُ السكربت.
+  if (cd "$tmp" && GITHUB_OUTPUT="$tmp/no-such-dir/out" GITHUB_STEP_SUMMARY='' decide HEAD~4 HEAD~3 >/dev/null 2>&1); then
+    printf 'FAIL %s\n' "كتابةٌ فاشلةٌ إلى GITHUB_OUTPUT ⇒ خروجٌ غيرُ صفريّ"
+    fails=$((fails + 1))
+  else
+    printf 'ok   %s\n' "كتابةٌ فاشلةٌ إلى GITHUB_OUTPUT ⇒ خروجٌ غيرُ صفريّ (R13-182-M2)"
+  fi
   rm -rf "$tmp"
 
   if [[ $fails -ne 0 ]]; then
