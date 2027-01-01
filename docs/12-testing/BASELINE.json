@@ -1,14 +1,14 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2027-01-01T10:04:05Z",
+  "generated_at": "2027-01-01T10:57:52Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "b2e09114910a897178005065ce7af962cf48ead5",
-    "branch": "sec/bot-ingress-rate-limit",
+    "commit": "07167b3c685540380b803be2f20e6fe4853dbefe",
+    "branch": "sec/codeql-triage-register-20270101",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",
-    "tracked_files": 3990
+    "tracked_files": 3992
   },
   "env": {
     "node": "v20.20.2",
