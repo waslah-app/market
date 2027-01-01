@@ -51,6 +51,7 @@ import type { StoreSlug } from "@wasla/contracts-delivery";
 
 import { DeliveryError } from "../domain/errors.js";
 import type { CatalogProductSnapshot, StoreOrderCatalogPort } from "../ports.js";
+import { stripTrailingSlashes } from "@wasla/service-auth";
 
 /** الصلاحيّاتُ التي يحتاجُها هذا العميلُ على حدِّ السوقِ، لا أكثر. */
 export const DELIVERY_MARKETPLACE_SCOPES: readonly string[] = [
@@ -114,7 +115,7 @@ export class HttpMarketplaceCatalogPort implements StoreOrderCatalogPort {
   private readonly fetchImpl: typeof fetch;
 
   constructor(options: HttpMarketplaceCatalogOptions) {
-    this.baseUrl = options.baseUrl.replace(/\/+$/, "");
+    this.baseUrl = stripTrailingSlashes(options.baseUrl);
     this.signRequest = options.signRequest;
     this.timeoutMs = options.timeoutMs && options.timeoutMs > 0 ? options.timeoutMs : 2000;
     this.maxConcurrency =

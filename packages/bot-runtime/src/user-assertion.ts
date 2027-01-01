@@ -14,6 +14,7 @@ import type { BotKind, ChannelName } from "@wasla/contracts-channel";
 import type { ServiceRequestSigner, UserDelegation } from "@wasla/service-auth";
 
 import type { FetchLike } from "./identity-bootstrap.js";
+import { stripTrailingSlashes } from "@wasla/service-auth";
 
 export const USER_ASSERTION_ISSUE_PATH = "/identity/assertions";
 
@@ -67,7 +68,7 @@ export class HttpUserAssertionIssuer implements UserAssertionIssuerPort {
   private readonly signRequest: ServiceRequestSigner;
 
   constructor(options: HttpUserAssertionIssuerOptions) {
-    this.baseUrl = options.baseUrl.replace(/\/+$/, "");
+    this.baseUrl = stripTrailingSlashes(options.baseUrl);
     this.timeoutMs = options.timeoutMs ?? 2000;
     this.fetchImpl = options.fetchImpl ?? (globalThis.fetch as unknown as FetchLike);
     this.signRequest = options.signRequest;

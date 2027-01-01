@@ -26,6 +26,7 @@ import type { ServiceRequestSigner } from "@wasla/service-auth";
 import { CustomerError } from "../domain/errors.js";
 import type { ZoneReference } from "../domain/model.js";
 import type { GeographyPort } from "../ports.js";
+import { stripTrailingSlashes } from "@wasla/service-auth";
 
 export interface HttpGeographyOptions {
   /** Base URL of the geography service, e.g. http://geography:8081 */
@@ -80,7 +81,7 @@ export class HttpGeographyPort implements GeographyPort {
   private readonly signRequest: ServiceRequestSigner;
 
   constructor(options: HttpGeographyOptions) {
-    this.baseUrl = options.baseUrl.replace(/\/+$/, "");
+    this.baseUrl = stripTrailingSlashes(options.baseUrl);
     this.locale = options.locale ?? "ar";
     this.timeoutMs = options.timeoutMs ?? 2000;
     this.signRequest = options.signRequest;

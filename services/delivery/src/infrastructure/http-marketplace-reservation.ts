@@ -29,6 +29,7 @@ import type {
   ReservationRequest,
   ReservationResult,
 } from "../ports.js";
+import { stripTrailingSlashes } from "@wasla/service-auth";
 
 export interface HttpMarketplaceReservationOptions {
   readonly baseUrl: string;
@@ -63,7 +64,7 @@ export class HttpMarketplaceReservationPort implements InventoryReservationPort 
   private readonly fetchImpl: typeof fetch;
 
   constructor(options: HttpMarketplaceReservationOptions) {
-    this.baseUrl = options.baseUrl.replace(/\/+$/, "");
+    this.baseUrl = stripTrailingSlashes(options.baseUrl);
     this.signRequest = options.signRequest;
     this.timeoutMs = options.timeoutMs && options.timeoutMs > 0 ? options.timeoutMs : 3000;
     this.fetchImpl = options.fetchImpl ?? globalThis.fetch;

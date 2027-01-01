@@ -37,6 +37,7 @@ import type { ServiceRequestSigner } from "@wasla/service-auth";
 import { negotiationUnavailable } from "../domain/errors.js";
 import type { NegotiationServiceKind } from "../domain/model.js";
 import type { DispatchOfferPort, DispatchOfferSnapshot } from "../ports.js";
+import { stripTrailingSlashes } from "@wasla/service-auth";
 
 /** مسار قراءة عرضٍ واحد في التوزيع (MR 5/6 · `GET /dispatch/offers/{offer_id}`). */
 export const DISPATCH_OFFER_PATH = (offerId: string): string => `/dispatch/offers/${offerId}`;
@@ -94,8 +95,8 @@ export class HttpDispatchOfferPort implements DispatchOfferPort {
   private readonly timeoutMs: number;
 
   constructor(options: HttpDispatchOfferOptions) {
-    this.dispatchBaseUrl = options.dispatchBaseUrl.replace(/\/+$/, "");
-    this.ordersBaseUrl = options.ordersBaseUrl.replace(/\/+$/, "");
+    this.dispatchBaseUrl = stripTrailingSlashes(options.dispatchBaseUrl);
+    this.ordersBaseUrl = stripTrailingSlashes(options.ordersBaseUrl);
     this.signOrdersRequest = options.signOrdersRequest;
     this.signDispatchRequest = options.signDispatchRequest;
     // ٢٠٠٠ms هي المهلة نفسها التي تستعملها بقيّة المنافذ الصادرة في المستودع

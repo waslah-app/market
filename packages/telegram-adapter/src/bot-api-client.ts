@@ -69,7 +69,7 @@ export class BotApiClient {
       throw new Error("botToken is required (load it from the environment)");
     }
     this.botToken = options.botToken.trim();
-    this.baseUrl = (options.baseUrl ?? BOT_API_DEFAULTS.baseUrl).replace(/\/+$/, "");
+    this.baseUrl = stripTrailingSlashes(options.baseUrl ?? BOT_API_DEFAULTS.baseUrl);
     this.fetchImpl = options.fetchImpl ?? (globalThis.fetch as unknown as FetchLike);
     this.timeoutMs = options.timeoutMs ?? BOT_API_DEFAULTS.timeoutMs;
     if (typeof this.fetchImpl !== "function") {
@@ -117,4 +117,15 @@ export class BotApiClient {
       clearTimeout(timer);
     }
   }
+}
+
+/**
+ * CLM-0922: حذفُ الشرطاتِ الأخيرةِ خطّيٌّ بلا تراجع (نسخةُ `@wasla/service-auth`
+ * `stripTrailingSlashes`؛ هذه الحزمةُ لا تعتمدُ عليها). كان `replace` بتعبيرِ
+ * «شرطاتٍ في النهاية» تربيعيًّا على شرطاتٍ يتبعُها حرف (CodeQL `js/polynomial-redos`).
+ */
+function stripTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 0x2f) end--;
+  return value.slice(0, end);
 }

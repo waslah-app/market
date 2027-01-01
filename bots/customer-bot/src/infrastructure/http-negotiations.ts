@@ -7,7 +7,7 @@
  * افتراضيّةَ للموقِّعِ عن قصدٍ: «بلا توقيعٍ» افتراضاً كانَ سيَجعلُ نداءً يُنسى
  * توقيعُهُ ينجحُ في كلِّ اختبارٍ ويُرَدُّ 401 في الإنتاجِ وحدَهُ.
  */
-import { userAssertionHeaders, type ServiceRequestSigner, type UserDelegation } from "@wasla/service-auth";
+import { userAssertionHeaders, type ServiceRequestSigner, type UserDelegation, stripTrailingSlashes } from "@wasla/service-auth";
 
 import { CustomerFlowError } from "../flows.js";
 import type { CustomerNegotiationsPort, NegotiationRoundView, NegotiationThreadView } from "../negotiation-flows.js";
@@ -35,7 +35,7 @@ type WireRound = { round_no: number; proposed_by: NegotiationRoundView["proposed
 export class HttpCustomerNegotiations implements CustomerNegotiationsPort {
   private readonly baseUrl: string; private readonly timeoutMs: number;
   private readonly signRequest: ServiceRequestSigner;
-  constructor(options: HttpCustomerNegotiationsOptions) { this.baseUrl = options.baseUrl.replace(/\/+$/, ""); this.timeoutMs = options.timeoutMs ?? 2000; this.signRequest = options.signRequest; }
+  constructor(options: HttpCustomerNegotiationsOptions) { this.baseUrl = stripTrailingSlashes(options.baseUrl); this.timeoutMs = options.timeoutMs ?? 2000; this.signRequest = options.signRequest; }
   /**
    * الطريقةُ تُقرأُ من `init.method` والمسارُ يُوقَّعُ كما هوَ: `canonicalRequestBinding`
    * هيَ الموضعُ **المركزيُّ** الذي يُطبِّعُ الهدفَ عندَ المُوقِّعِ وعندَ الفاحصِ معاً

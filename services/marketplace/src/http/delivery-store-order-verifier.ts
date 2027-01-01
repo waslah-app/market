@@ -12,7 +12,7 @@
  *   ستُخفي عطلاً، وقراءتُه «موجوداً» كانت ستفتح التقييمَ بلا شراء.
  */
 
-import { USER_ASSERTION_HEADER, type ServiceRequestSigner } from "@wasla/service-auth";
+import { USER_ASSERTION_HEADER, type ServiceRequestSigner, stripTrailingSlashes } from "@wasla/service-auth";
 
 import type { StoreOrderVerifier } from "../app/customer-reviews.js";
 import type { VerifiedStoreOrder } from "../domain/customer-review.js";
@@ -51,7 +51,7 @@ export class DeliveryStoreOrderVerifier implements StoreOrderVerifier {
   private readonly fetchImpl: typeof fetch;
 
   constructor(private readonly options: DeliveryStoreOrderVerifierOptions) {
-    this.baseUrl = options.baseUrl.replace(/\/+$/u, "");
+    this.baseUrl = stripTrailingSlashes(options.baseUrl);
     this.timeoutMs = options.timeoutMs !== undefined && options.timeoutMs > 0 ? options.timeoutMs : 3000;
     this.fetchImpl = options.fetchImpl ?? globalThis.fetch;
   }
