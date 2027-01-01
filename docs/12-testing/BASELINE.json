@@ -1,14 +1,14 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2027-01-01T03:26:54Z",
+  "generated_at": "2027-01-01T03:23:41Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "809c23aafec19425b50ba17483ec5d0643854a79",
-    "branch": "ops/clm-0917-legacy-records-removal",
+    "commit": "7112edd3758542dee91955f8893ffb844360c053",
+    "branch": "ops/clm-0911-portable-deploy",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",
-    "tracked_files": 3975
+    "tracked_files": 4068
   },
   "env": {
     "node": "v20.20.2",
