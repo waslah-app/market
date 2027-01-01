@@ -1,4 +1,4 @@
-# Caddyfile — حافّةُ Market المحلّيّة. جدولُ البادئاتِ نفسُه في infra/render/app-rewrites.json
+# Caddyfile — حافّةُ Market المحلّيّة. جدولُ البادئاتِ نفسُه في infra/edge/app-rewrites.json
 # للخدماتِ النشطةِ فقط؛ ويحرسُ التطابقَ `scripts/checks/validate-local-stack.sh`.
 # البادئةُ لا تُنزَعُ (handle لا handle_path): الخدمةُ تملكُ المسارَ الكامل.
 {

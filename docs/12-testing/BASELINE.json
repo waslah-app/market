@@ -1,46 +1,46 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2026-12-30T07:11:03Z",
+  "generated_at": "2027-01-01T02:45:04Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "f426cf4286fa442db9a8ef433d3805dbc34e6acc",
-    "branch": "fix/channel-edge-path-segment-values",
+    "commit": "2d5a0f8550821f50b9e6435c8bd492c03b595196",
+    "branch": "gates/driver-bot-edge-wiring",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",
-    "tracked_files": 4078
+    "tracked_files": 4036
   },
   "env": {
-    "node": "v26.15.0",
+    "node": "v20.20.2",
     "pnpm": "9.15.9",
     "os": "Linux",
     "arch": "x86_64",
-    "python": "3.12.3"
+    "python": "3.14.8"
   },
   "lock": {
     "path": "pnpm-lock.yaml",
-    "sha256": "ca526cce37dde88f85daf3fa9dea2c652ef8e96f6a0bb2120c04108d41552135",
-    "lines": 4553
+    "sha256": "3ced5d20c9c54a90868522d3690dd4cd2c069da43b2bdcf239dee78e05b116ff",
+    "lines": 4557
   },
   "static": {
     "packages": 76,
     "packages_with_typecheck": 72,
     "packages_with_test": 76,
-    "test_files_tracked": 616,
+    "test_files_tracked": 617,
     "ci_jobs": 14,
     "ci_allow_failure": 0,
-    "governance_checks": 30,
-    "risks_not_closed": 27
+    "governance_checks": 29,
+    "risks_not_closed": 25
   },
   "dynamic": {
     "measured": true,
-    "source": "docs/12-testing/baseline-sources/2026-12-30-baseline-measure-run-52698679932-main-f426cf42.txt",
-    "tests_passed": 6529,
+    "source": "docs/12-testing/baseline-sources/2026-12-31-baseline-measure-run-52879061237-main-8f5c8c43.txt",
+    "tests_passed": 6534,
     "test_files_executed": 459,
-    "governance_suite_cases": 917,
-    "governance_suite_failed": 1,
-    "verify_overall": "failed"
+    "governance_suite_cases": 899,
+    "governance_suite_failed": 0,
+    "verify_overall": "passed"
   },
-  "fingerprint": "sha256:2d5c13e17ed0317cf36fbf1c26a316056181bf3794761ffb6a616c2fbc55dec9",
+  "fingerprint": "sha256:5b8bbb48fd9515429be35267c63eb339c78060a0c9dc37ec2fbcbc0a38386b6a",
   "reference": "docs/12-testing/BASELINE_FORMAT.md"
 }

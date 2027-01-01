@@ -149,8 +149,8 @@ describe("guardedPoolFor — one pool per database per process (RISK-0067 · ADR
     expect(guardedPoolFor("   ")).toBeUndefined();
   });
 
-  it("the Render fleet ceiling measured in CLM-0554 fits the pooler only with one pool per database", () => {
-    // Render, 2026-10-14T06:51:19Z: 17 processes link the database env group, numInstances = 1.
+  it("the hosted fleet ceiling measured in CLM-0554 fits the pooler only with one pool per database", () => {
+    // Former hosting platform, 2026-10-14T06:51:19Z: 17 processes link the database env group, numInstances = 1.
     // 14 domain services hold one pool; customer-bot holds two (channel + customers); the
     // other two bots one (channel). The replay store borrows — it adds none.
     const poolsPerProcess = [...Array<number>(14).fill(1), 2, 1, 1];

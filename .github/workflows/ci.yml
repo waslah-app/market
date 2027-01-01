@@ -91,12 +91,14 @@ jobs:
         run: node scripts/ci/assert-pnpm-filter.mjs --self-test
       - name: Every literal pnpm filter names a workspace package
         run: node scripts/ci/assert-pnpm-filter.mjs --static
+      # CLM-0910: the local T2 webhook harness (no hosting platform, no network) keeps its
+      # offline self-test after the retired platform's guard that used to run it was removed.
+      - name: Self-test the local T2 webhook harness (offline, 16 cases)
+        run: python3 scripts/test-env/t2_local.py self-test
       - name: validate-launch-board
         run: bash scripts/checks/validate-launch-board.sh
       - name: validate-work-claims
         run: bash scripts/checks/validate-work-claims.sh
-      - name: validate-db-backup-schedule (D-05)
-        run: python3 scripts/checks/validate-db-backup-schedule.py && python3 scripts/checks/validate-db-backup-schedule.py --self-test
       - name: scan-secrets
         run: bash scripts/checks/scan-secrets.sh
       - name: validate-terraform-scaffold
@@ -319,15 +321,9 @@ jobs:
       # infra/local/compose.yaml and each service's source; this guard keeps it so.
       - name: Local health targets derived from compose and source (#108)
         run: python3 -m unittest scripts/ops/health/test_health_targets.py -v
-      # CLM-0878 (F150-02): the DR backup picker is exercised in `verify`, a required context.
-      # The self-test runs scripts/ops/dr-drill/pick-backup-run.sh itself (the file both DR
-      # workflows call) against a fake gh; no ruleset or required-check list was changed.
-      - name: DR backup picker self-test — origin checks and pagination (CLM-0878)
-        run: bash scripts/ops/dr-drill/pick-run-selftest.sh
-      # CLM-0883 (SC-PG-01): every PGDG key download goes through pgdg-apt.sh, which checks the key
-      # fingerprint; the self-test also fails if a workflow trusts a downloaded key globally again.
-      - name: PGDG key fingerprint pin self-test (CLM-0883)
-        run: bash scripts/ops/db-backup/pgdg-apt-selftest.sh
+      # CLM-0908 (D-OWN-BKP-SCOPE): the DR backup picker and PGDG pin self-tests left with the
+      # backup/DR workflows they guarded. "No unverified download, no download piped into gpg"
+      # stays enforced for every workflow by download-hash-check.py below.
       # CLM-0884 (F007-G): no workflow downloads a file (curl -o/-O, wget, Invoke-WebRequest -OutFile)
       # without verifying that same file later in the same run block; piping a download into a shell,
       # gpg or tar always fails. Self-test first, then the live tree.

@@ -1,7 +1,7 @@
 /**
  * RISK-0060 (CLM-0456): the readiness race covers obtaining a connection.
  *
- * On Render, with verify-full TLS, 12/12 idle-spaced `/delivery/ready` calls answered
+ * On the former hosting platform, with verify-full TLS, 12/12 idle-spaced `/delivery/ready` calls answered
  * 503 `probe_timeout` while `/health` and real traffic were fine: the 1.5 s client race
  * was shorter than a cold TLS connect. The race is now connect bound + query bound;
  * the server-side `statement_timeout` still bounds the query itself.

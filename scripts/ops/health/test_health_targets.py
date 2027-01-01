@@ -203,9 +203,9 @@ class RetiredEnvironmentRefused(unittest.TestCase):
             self.assertFalse(pathlib.Path(f"{d}/r.json").exists(), "a report was written")
         return str(cm.exception)
 
-    def test_render_oregon_legacy_is_refused_without_network(self):
+    def test_retired_environment_is_refused_without_network(self):
         ch = _load_check_health()
-        self.assertIn("retired", self._run_main(ch, "render-oregon-legacy"))
+        self.assertIn("retired", self._run_main(ch, "retired"))
 
     def _with_targets(self, body):
         ch = _load_check_health()

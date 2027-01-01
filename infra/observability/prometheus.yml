@@ -1,5 +1,5 @@
 # WASLA Observability — Prometheus scrape config TEMPLATE (M2-08 Stage B · CLM-0499 · ADR-068)
-# Scrapes /metrics from the 14 HTTP services of ONE Render environment.
+# Scrapes /metrics from the 14 HTTP services of ONE environment.
 #
 # This file holds NO hostnames. The entrypoint renders it from
 # infra/observability/targets/<WASLA_OBS_ENVIRONMENT>.targets:
@@ -10,7 +10,7 @@
 #   __PORT__            → the listen port
 # Guard: scripts/checks/validate-observability-targets.sh renders every environment.
 #
-# Services sleep after 15 min idle (Render Free/Starter). Scrape interval
+# Services sleep after 15 min idle (free-tier hosting). Scrape interval
 # is 30s to catch metrics during active periods. honor_labels: true so
 # service-set labels (service, method, route, status) are preserved.
 
@@ -29,7 +29,7 @@ scrape_configs:
   # ── WASLA HTTP Services (14) ──────────────────────────────────────────
   - job_name: "wasla-services"
     metrics_path: /metrics
-    # Render serves HTTPS on 443; the default http scheme reached port 80.
+    # Targets are served over HTTPS on 443 (Caddy edge); the default http scheme reached port 80.
     scheme: https
     scrape_interval: 30s
     honor_labels: true
@@ -38,7 +38,6 @@ scrape_configs:
 __SERVICE_TARGETS__
         labels:
           environment: __ENVIRONMENT__
-          platform: render
 
   # ── Prometheus self-monitoring ────────────────────────────────────────
   - job_name: "prometheus"

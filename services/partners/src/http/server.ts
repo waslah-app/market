@@ -17,6 +17,7 @@ import { PgUsageStore } from "../infrastructure/usage-store.js";
 import { PgAuditStore } from "../infrastructure/audit-store.js";
 import { PgLifecycleStore } from "../infrastructure/lifecycle-store.js";
 import { PgStoreStaffPort } from "../infrastructure/store-staff-port.js";
+import { denyAllModerationAuthority } from "../infrastructure/deny-all-moderation-authority.js";
 import type { PartnerPorts } from "../ports.js";
 import { attachDatabaseHealth } from "@wasla/resilience";
 
@@ -63,6 +64,8 @@ export async function startPartnersServer(): Promise<void> {
     ...ports,
     logger: true,
     serviceIdentity: serviceIdentityFromEnv(),
+    // CLM-0896 · owner decision (a): no production claim resolver yet — deny explicitly.
+    moderationAuthority: denyAllModerationAuthority,
   });
 
   const metrics = registerMetrics("partners");

@@ -2977,6 +2977,32 @@
       "note_ar": "شرطيّةٌ لا دائمةٌ: في نمطِ `postgres` يجبُ أن تُوجَدَ هيَ أو `DATABASE_URL`، وغيابُهُما معاً يُسقِطُ الإقلاعَ بقصدٍ. الصيغةُ: postgresql://USER:PASSWORD@HOST:5432/DB"
     },
     {
+      "name": "WASLA_SERVICE_URL_TEMPLATE",
+      "type": "string",
+      "required": "optional",
+      "default": null,
+      "secret": false,
+      "scopes": [
+        "test"
+      ],
+      "description_ar": "قالبُ عنوانِ الخدمةِ لاختباراتِ staging، محايدٌ عن أيِّ مزوِّد، مثلُ https://{service}.your-domain؛ لا مضيفَ افتراضيّ (CLM-0910 · ADR-082).",
+      "owner_item": "M4-02",
+      "readers": [
+        {
+          "file": "packages/golden-e2e/src/harness.ts",
+          "mode": "direct"
+        },
+        {
+          "file": "packages/load-testing/src/harness.ts",
+          "mode": "direct"
+        },
+        {
+          "file": "packages/incident-ops/src/harness.ts",
+          "mode": "direct"
+        }
+      ]
+    },
+    {
       "name": "WASLA_TICK_BASE_URL_DISPATCH",
       "type": "http_url",
       "required": "conditional",
@@ -3129,7 +3155,7 @@
       "scopes": [
         "runtime"
       ],
-      "description_ar": "وضعُ تحقُّقِ الخدمةِ المُستقبِلةِ من تأكيدِ المستخدمِ النهائيِّ wua1: `off` | `observe` | `enforce` (ADR-060 · CLM-0440). الافتراضيُّ `off`؛ ولا يُضبطُ `observe`/`enforce` على Render إلّا بقرارِ مالكٍ مكتوبٍ (P3).",
+      "description_ar": "وضعُ تحقُّقِ الخدمةِ المُستقبِلةِ من تأكيدِ المستخدمِ النهائيِّ wua1: `off` | `observe` | `enforce` (ADR-060 · CLM-0440). الافتراضيُّ `off`؛ ولا يُضبطُ `observe`/`enforce` على أيِّ هدفِ نشرٍ إلّا بقرارِ مالكٍ مكتوبٍ (P3).",
       "owner_item": "M0-49",
       "readers": [
         {
