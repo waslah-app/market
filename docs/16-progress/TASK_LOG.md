@@ -1,3 +1,20 @@
+# 2027-01-01 — CLM-0927 — محرّكُ doc-gate 1.1.0، الخطوة 2 من 2 (CodeQL #49)
+- **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ci/doc-gate-engine-1.1.0-step2
+- **النطاق:** tools/doc-gate/doc-gate.mjs · tools/doc-gate/doc-gate.test.mjs · tools/doc-gate/ENGINE.sha256 · tools/doc-gate/policy.json · tools/doc-gate/README.md · docs/16-progress/ · ROADMAP.md
+- **السبب (FACT):** CodeQL #49 (`js/regex-injection`، `tools/doc-gate/doc-gate.mjs:234`): `--pr` يدخلُ `new RegExp` بلا تحقّق. أُصلحَ في محرّك 1.1.0 (core#216)، واعتُمدت بصمتاه في market#183 (CLM-0925).
+- **التغيير:**
+  - `doc-gate.mjs` و`doc-gate.test.mjs` و`ENGINE.sha256` من Core main بايتًا ببايت.
+  - `policy.json` تغيّرَ فيه `engineVersion` وحدَه.
+  - README.
+- **Evidence:** sha256 `doc-gate.mjs` = `bf4aa77b…`، و`policy.json` = `8038c29f…`، وكلاهما مطابقٌ لـ`verifier` في `WORKFLOW_PINS.json`. `node --test tools/doc-gate/` 83/83.
+- **Tests:** `node --test tools/doc-gate/`.
+- **Risk(s):** none — البصماتُ معتمدةٌ سلفًا، ولا تغييرَ في قواعدِ الحماية ولا في أسماءِ الفحوص.
+- **Deployment:** none.
+- **Next:** قراءةُ حالةِ #49 بعدَ تحليلِ main، ثمَّ طلبٌ مستقلٌّ يزيلُ البصماتِ القديمة.
+---
 # 2027-01-01 — CLM-0925 — محرّكُ doc-gate 1.1.0: اعتمادُ البصماتِ سلفاً (الخطوة 1 من 2)
 - **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
