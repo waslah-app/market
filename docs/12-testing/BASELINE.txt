@@ -1,8 +1,8 @@
 أساسُ البيئةِ والاختبارات — WASLA
 الصيغةُ: wasla.baseline/v1
-التاريخ (UTC): 2026-12-30T10:27:00Z
-الالتزام: 0f6c4872502923ee5d7303e73ca8cbf9a8ac6804  الفرع: sec/service-ingress-rate-limit-batch1  شجرةٌ نظيفةٌ
-البيئة: node v26.15.0 · pnpm 9.15.9 · Linux/x86_64 · python 3.12.3
+التاريخ (UTC): 2027-01-01T02:10:22Z
+الالتزام: b3116ffd0818375bef2979c25e96600388fbb15e  الفرع: sec/service-ingress-rate-limit-batch1  شجرةٌ نظيفةٌ
+البيئة: node v20.20.2 · pnpm 9.15.9 · Linux/x86_64 · python 3.14.8
 القفل: pnpm-lock.yaml · 4556 سطراً · sha256 47c9f9f6cfcd1134…
 
 العدَّاداتُ الساكنةُ (مُبصَّمةٌ):

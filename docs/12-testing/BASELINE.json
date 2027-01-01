@@ -1,21 +1,21 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2026-12-30T10:27:00Z",
+  "generated_at": "2027-01-01T02:10:22Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "0f6c4872502923ee5d7303e73ca8cbf9a8ac6804",
+    "commit": "b3116ffd0818375bef2979c25e96600388fbb15e",
     "branch": "sec/service-ingress-rate-limit-batch1",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",
-    "tracked_files": 4096
+    "tracked_files": 4099
   },
   "env": {
-    "node": "v26.15.0",
+    "node": "v20.20.2",
     "pnpm": "9.15.9",
     "os": "Linux",
     "arch": "x86_64",
-    "python": "3.12.3"
+    "python": "3.14.8"
   },
   "lock": {
     "path": "pnpm-lock.yaml",
