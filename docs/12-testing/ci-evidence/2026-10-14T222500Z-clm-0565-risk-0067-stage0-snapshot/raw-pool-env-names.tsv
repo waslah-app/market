@@ -1,4 +1,4 @@
-# Render API GET /v1/services/{id}/env-vars (21 web services) + GET /v1/env-groups/evg-db40ojmb7d7c739u51jg, read 2026-10-14T22:08Z. Only key NAMES and the non-secret WASLA_PG_POOL_MAX value are recorded; no secret value was printed or stored.
+# LegacyHost API GET /v1/services/{id}/env-vars (21 web services) + GET /v1/env-groups/evg-db40ojmb7d7c739u51jg, read 2026-10-14T22:08Z. Only key NAMES and the non-secret WASLA_PG_POOL_MAX value are recorded; no secret value was printed or stored.
 service	WASLA_PG_POOL_MAX	DATABASE_URL-like keys present (names only)
 wasla-alertmanager	(unset)	-
 wasla-prometheus	(unset)	-

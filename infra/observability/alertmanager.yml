@@ -2,7 +2,7 @@
 #
 # Destination: Telegram, primary on-call = driver bot (OBSERVABILITY_OPERATING_MODEL.md §4).
 # This file is a TEMPLATE. `alertmanager-entrypoint.sh` substitutes
-# __TELEGRAM_CHAT_ID__ at start-up from the Render env var TELEGRAM_CHAT_ID and
+# __TELEGRAM_CHAT_ID__ at start-up from the env var TELEGRAM_CHAT_ID and
 # writes the token from TELEGRAM_BOT_TOKEN to a file — no secret is committed.
 # A missing variable stops the container (fail closed). A receiver that silently
 # drops every alert is worse than a down Alertmanager, because only the down one is

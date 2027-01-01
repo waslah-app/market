@@ -140,7 +140,7 @@ fi
 _ar_restore
 
 # ── البابُ 6: جدولُ التوجيهِ (M3-09) ─────────────────────────────────────
-AR_JSON=infra/render/app-rewrites.json
+AR_JSON=infra/edge/app-rewrites.json
 cp "$AR_JSON" "$AR_BK/json"
 
 _ar_edit_json() { # _ar_edit_json <python: عباراتٌ تُنفَّذُ على d في مكانِها>

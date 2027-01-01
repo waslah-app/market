@@ -9,9 +9,9 @@
 
 ## Context
 
-The Render blue/green migration (CLM-0498) runs two stacks at once: the legacy
-workspace (`oregon`, hosts `wasla-<svc>.onrender.com`) and the new workspace
-(`singapore`, hosts `wasla-<svc>-<suffix>.onrender.com`). Scrape targets were
+The LegacyHost blue/green migration (CLM-0498) runs two stacks at once: the legacy
+workspace (`oregon`, hosts `wasla-<svc>legacy-host.invalid`) and the new workspace
+(`singapore`, hosts `wasla-<svc>-<suffix>legacy-host.invalid`). Scrape targets were
 hard-coded in two places:
 
 - `infra/observability/prometheus.yml` — 14 legacy hosts + the legacy Alertmanager;
@@ -51,11 +51,11 @@ legacy Prometheus's alerts.
 - **Legacy keeps monitoring now:** the running legacy Prometheus, Alertmanager and
   collector use their baked images and are not redeployed (old workspace frozen).
   A future legacy deploy of these services needs one env key added first
-  (`WASLA_OBS_ENVIRONMENT=render-oregon-legacy`), so it fails visibly instead of
+  (`WASLA_OBS_ENVIRONMENT=legacy-oregon-legacy`), so it fails visibly instead of
   guessing. The legacy label changes from `environment=staging` to
-  `environment=render-oregon-legacy` on that deploy; no alert rule reads this label.
+  `environment=legacy-oregon-legacy` on that deploy; no alert rule reads this label.
 - **New stack:** `wasla-observability` (Singapore) needs
-  `WASLA_OBS_ENVIRONMENT=render-singapore` **before** its next deploy.
+  `WASLA_OBS_ENVIRONMENT=legacy-singapore` **before** its next deploy.
 - **Ownership transfer** is a one-line, reviewed change: set the new environment's
   `alertmanager` to the new host and the legacy one to `none` in the same PR. The
   guard rejects any state with two owners (Phase 4 report §3).
@@ -71,8 +71,8 @@ legacy Prometheus's alerts.
 - `status retired` makes the collector (`loadTargets` in `services/observability/src/config.ts`) and
   `prometheus-entrypoint.sh` refuse to start for that environment, before any scrape. `readTargets` and the
   entrypoint's render-only mode still read the file (guards, no network).
-- `render-oregon-legacy` is marked `status retired`: its hosts were deleted (CLM-0505) and could be re-registered
+- `legacy-oregon-legacy` is marked `status retired`: its hosts were deleted (CLM-0505) and could be re-registered
   by a third party (HYPOTHESIS, not tested). The file stays as a historical record (addition, not erasure).
-- `render-singapore` is unchanged until the owner decides its fate (D4).
+- `legacy-singapore` is unchanged until the owner decides its fate (D4).
 - Guard: `validate-observability-targets.sh` rule 8 — a file whose header says RETIRED must carry `status retired`,
   and a retired environment's entrypoint must refuse to start; two new self-test mutations.

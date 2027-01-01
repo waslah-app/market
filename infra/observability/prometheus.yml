@@ -1,16 +1,21 @@
 # WASLA Observability — Prometheus scrape config TEMPLATE (M2-08 Stage B · CLM-0499 · ADR-068)
-# Scrapes /metrics from the 14 HTTP services of ONE Render environment.
+# Scrapes /metrics from the 14 HTTP services of ONE environment.
 #
 # This file holds NO hostnames. The entrypoint renders it from
 # infra/observability/targets/<WASLA_OBS_ENVIRONMENT>.targets:
 #   __ALERTING__        → the Alertmanager block, or `alertmanagers: []` when the
 #                         environment does not own paging (`alertmanager none`)
-#   __SERVICE_TARGETS__ → one `- "<host>"` line per `service` entry
 #   __ENVIRONMENT__     → the environment name (label)
+# Service targets are NOT in this file: Prometheus discovers them with file_sd from
+# targets/wasla-services.json, which the entrypoint writes next to the rendered config
+# (one target group, `environment` label). The entrypoint renders it once at start from
+# targets/<env>.targets, which is baked into the image: changing that source takes a
+# redeploy (or restart) of this container. Only an edit to the generated JSON itself is
+# picked up live by file_sd, and that edit does not survive a restart (CLM-0911 · ADR-083).
 #   __PORT__            → the listen port
 # Guard: scripts/checks/validate-observability-targets.sh renders every environment.
 #
-# Services sleep after 15 min idle (Render Free/Starter). Scrape interval
+# Services sleep after 15 min idle (free-tier hosting). Scrape interval
 # is 30s to catch metrics during active periods. honor_labels: true so
 # service-set labels (service, method, route, status) are preserved.
 
@@ -29,16 +34,13 @@ scrape_configs:
   # ── WASLA HTTP Services (14) ──────────────────────────────────────────
   - job_name: "wasla-services"
     metrics_path: /metrics
-    # Render serves HTTPS on 443; the default http scheme reached port 80.
+    # Targets are served over HTTPS on 443 (Caddy edge); the default http scheme reached port 80.
     scheme: https
     scrape_interval: 30s
     honor_labels: true
-    static_configs:
-      - targets:
-__SERVICE_TARGETS__
-        labels:
-          environment: __ENVIRONMENT__
-          platform: render
+    file_sd_configs:
+      - files: ["targets/wasla-services.json"]
+        refresh_interval: 1m
 
   # ── Prometheus self-monitoring ────────────────────────────────────────
   - job_name: "prometheus"

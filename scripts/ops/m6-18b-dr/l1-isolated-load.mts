@@ -2,7 +2,7 @@
  * M6-18B · RISK-0067 · CLM-0546 — L1 isolated load measurement (matrix §5).
  *
  * Non-production harness. It never touches the production database, Supavisor, or
- * Render. It runs on a throwaway local postgres:17 with `max_connections=40`
+ * any hosting platform. It runs on a throwaway local postgres:17 with `max_connections=40`
  * (simulating the 40 Supavisor session slots) and the 17 real DB services, each
  * started from its own `src/http/server.ts` with the shipped `withPgPoolDefaults`
  * (`max` default 2, `WASLA_PG_POOL_MAX` absent ⇒ default).

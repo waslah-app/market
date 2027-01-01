@@ -8,18 +8,18 @@
 
 ## 1. What this adds (fresh evidence, timestamped)
 
-1. A complete **pool-map** linking every Render web service to its package, `creates_pg_pool` status, and `WASLA_PG_POOL_MAX` in env-vars — all measured from Render API on 2026-10-14T03:00:35Z. [pool-map.md](pool-map.md)
+1. A complete **pool-map** linking every LegacyHost web service to its package, `creates_pg_pool` status, and `WASLA_PG_POOL_MAX` in env-vars — all measured from LegacyHost API on 2026-10-14T03:00:35Z. [pool-map.md](pool-map.md)
 2. Fresh **Supabase connector readings** for production and DR on 2026-10-14T02:35Z–02:42Z — pg_stat_activity, max_connections, supavisor_logs coverage, EMAXCONNSESSION count in requested window, DR project status. [supabase-connector-readings-2026-10-14.md](supabase-connector-readings-2026-10-14.md)
 3. A dated correction of the 2026-10-13 CLM-0545 "theoretical overflow 42 > 40" conclusion — by addition, not deletion.
 
 ## 2. The key correction (by addition)
 
-The 2026-10-13 CLM-0545 README §1.3 applied «كل خدمات الـDB تُنشئ `pg.Pool`» to all 21 Render web services. That is over-counted. The measured pool-map shows:
+The 2026-10-13 CLM-0545 README §1.3 applied «كل خدمات الـDB تُنشئ `pg.Pool`» to all 21 LegacyHost web services. That is over-counted. The measured pool-map shows:
 
-- 21 Render web services = **14 DB-pool services** + **7 non-DB services** (3 bots + otel-collector + observability + alertmanager + prometheus).
-- 17 L1 harness services = **14 deployed on Render** + **3 code-only** (billing·partners·support — these are repo packages, not Render deployments).
-- **Theoretical worst case for the Render fleet = 14 × 1 × 2 = 28 ≤ 40 Supavisor session slots** (not 42 > 40 as CLM-0545 concluded).
-- The "overflow" concern at the theoretical level is **resolved for the Render fleet**.
+- 21 LegacyHost web services = **14 DB-pool services** + **7 non-DB services** (3 bots + otel-collector + observability + alertmanager + prometheus).
+- 17 L1 harness services = **14 deployed on LegacyHost** + **3 code-only** (billing·partners·support — these are repo packages, not LegacyHost deployments).
+- **Theoretical worst case for the LegacyHost fleet = 14 × 1 × 2 = 28 ≤ 40 Supavisor session slots** (not 42 > 40 as CLM-0545 concluded).
+- The "overflow" concern at the theoretical level is **resolved for the LegacyHost fleet**.
 
 ## 3. What stays NOT measured (with the exact source needed)
 

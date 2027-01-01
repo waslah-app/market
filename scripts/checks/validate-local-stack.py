@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""validate-local-stack.py — حارسُ infra/local (CLM-0791 · M6-18B).
+"""validate-local-stack.py — حارسُ infra/compose (CLM-0791 · M6-18B).
 
 يقرأُ ناتجَ `docker compose config --format json` (لا YAML يدويّاً: الحكمُ على ما
 سيُشغِّلُه Compose فعلاً بعدَ الدمجِ والاستيفاء) ويفرضُ:
@@ -20,7 +20,7 @@ import json, re, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-L = ROOT / "infra/local"
+L = ROOT / "infra/compose"
 MARKET_IMAGE_SENTINEL = "wasla-market-image-under-test"
 DIGEST = re.compile(r"@sha256:[0-9a-f]{64}$")
 
@@ -122,7 +122,7 @@ def problems(cfg, caddy, rewrites, ownership, gitignore):
 
 def load_real(cfg_path):
     return (json.loads(Path(cfg_path).read_text()), (L / "Caddyfile").read_text(),
-            json.loads((ROOT / "infra/render/app-rewrites.json").read_text()),
+            json.loads((ROOT / "infra/edge/app-rewrites.json").read_text()),
             json.loads((ROOT / "packages/ownership/component-ownership.json").read_text()),
             (L / ".gitignore").read_text())
 

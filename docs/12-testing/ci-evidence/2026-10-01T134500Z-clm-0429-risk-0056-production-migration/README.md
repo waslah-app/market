@@ -82,7 +82,7 @@ All 14 DB-dependent services respond `/health` → HTTP 200:
 
 ### Delivery Readiness Probe
 
-`GET https://wasla-delivery.onrender.com/delivery/ready`:
+`GET https://legacy-host.invalid/delivery/ready`:
 ```json
 {"checks":[{"name":"database","ok":true}],"status":"ready"}
 ```
@@ -102,9 +102,9 @@ Previously reported `database: schema_missing` — now reports `database: ok: tr
 - `SUPABASE_PUBLISHABLE_KEY`: sb_publishable_... (masked)
 - `SUPABASE_ANON_KEY`: sb_publishable_... (masked)
 
-## H. Render Services
+## H. LegacyHost Services
 
-All 24 Render services verified. Backend services (14) already had `DATABASE_URL` set to the IPv4 pooler connection for `snlpxywskyqrjattbpgn`. No Render secret changes were needed — the previous agent had already configured them correctly.
+All 24 LegacyHost services verified. Backend services (14) already had `DATABASE_URL` set to the IPv4 pooler connection for `snlpxywskyqrjattbpgn`. No LegacyHost secret changes were needed — the previous agent had already configured them correctly.
 
 ## I. RISK-0056 Closure Verdict
 
@@ -130,7 +130,7 @@ Direct database probe via session pooler (IPv4):
 ### Scope Clarification
 
 - This is **schema initialization** (applying Drizzle migrations to a database that had no domain schema), not a data migration from a separate old database. Only one Supabase project exists (snlpxywskyqrjattbpgn).
-- **14 DB-dependent Render services** were health-checked (not all 24 — 3 are observability, 3 are static sites, 3 are bots, 1 is audit). All 14 returned 200 with postgres mode.
+- **14 DB-dependent LegacyHost services** were health-checked (not all 24 — 3 are observability, 3 are static sites, 3 are bots, 1 is audit). All 14 returned 200 with postgres mode.
 - **Backup manifest** was not downloaded due to GitHub Actions artifact authentication limitation. The workflow run succeeded (status: success, 3m6s), which includes the fail-closed restore verification per `backup.sh`.
 
 تم اتخاذ القرار بموجب التفويض الكتابي بتاريخ 2026-09-30 — "MASTER REPAIR & MERGE".

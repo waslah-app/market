@@ -73,7 +73,7 @@ Behaviour:
 
 This 503 is an operational answer defined here. It is not added to the service OpenAPI contracts.
 
-**Render implication (accepted):** Render's health check now sees 503 during a database outage and may restart instances. That is acceptable:
+**LegacyHost implication (accepted):** LegacyHost's health check now sees 503 during a database outage and may restart instances. That is acceptable:
 
 - a restart cannot make things worse when the database is down
 - the guarded process recovers in about 1 s once the database returns
@@ -88,7 +88,7 @@ This 503 is an operational answer defined here. It is not added to the service O
 
 - ADR-052: the targets, including the 5-minute RPO.
 - ADR-058 and RISK-0055 (`mitigating`).
-- RISK-0056, production `ppixaauyqoykrogwdxtv`, Render configuration, and migrations.
+- RISK-0056, production `ppixaauyqoykrogwdxtv`, LegacyHost configuration, and migrations.
 
 No PITR, and no destructive test on production.
 
@@ -102,12 +102,12 @@ Results: [CLM-0438 evidence](../12-testing/ci-evidence/2026-10-02T180000Z-clm-04
 
 ## Consequences
 
-- RISK-0058 moves to `mitigating`. M6-18B stays `Blocked`: the RPO is only excepted (ADR-058), and the Render failover RTO is still unmeasured.
+- RISK-0058 moves to `mitigating`. M6-18B stays `Blocked`: the RPO is only excepted (ADR-058), and the LegacyHost failover RTO is still unmeasured.
 - Partners cannot boot under enforced service identity, regardless of the database. This is recorded as RISK-0059, to be fixed in its own auth PR.
 
 ## Amendment 2026-10-04 (CLM-0456 · RISK-0060): the probe bound covers connection acquisition
 
-Measured: with verify-full TLS on Render, 12/12 idle-spaced readiness calls answered `probe_timeout` while the database was reachable (evidence: `docs/12-testing/ci-evidence/2026-10-04T003917Z-clm-0456-risk-0060-render-tls-activation-1/`). An idle pool opens a connection inside the probe, and a 2 s probe bound shorter than the pool's own 5 s connect bound turns a slow-but-successful connect into a false "down" that also counts against the breaker.
+Measured: with verify-full TLS on LegacyHost, 12/12 idle-spaced readiness calls answered `probe_timeout` while the database was reachable (evidence: `<سجلٌّ محذوف>/`). An idle pool opens a connection inside the probe, and a 2 s probe bound shorter than the pool's own 5 s connect bound turns a slow-but-successful connect into a false "down" that also counts against the breaker.
 
 Decision: the default probe bound is now `connectionTimeoutMillis` of the pool + 2 s (7 s with the defaults). It is still finite, so a hanging database is still "down" in bounded time. An explicit `probeTimeoutMs` is kept as given. The 1 s cache, the reset-on-success and the stale-"up" invalidation are unchanged. The text above is left as it was; this section supersedes the "**2 s**" in the `probe()` bullet.
 
@@ -115,7 +115,7 @@ Decision: the default probe bound is now `connectionTimeoutMillis` of the pool +
 
 ## Amendment 2 2026-10-04 (CLM-0458): amendment 1 is withdrawn — the guard probe stays 2 s
 
-Measured: DR scenario 2 on the amendment-1 guard (run 37168930267) failed **E3.health-503**. Under partition, health answered 503 in 5 007 ms against the < 3 s criterion. Amendment 1 had been merged without that run. The guard probe at 2 s had already passed under verify-full TLS on Render (CLM-0456 attempt 1: idle-spaced `/health` 9/9 200). The readiness failures came from delivery's own 1.5 s race, and that fix stays.
+Measured: DR scenario 2 on the amendment-1 guard (run 37168930267) failed **E3.health-503**. Under partition, health answered 503 in 5 007 ms against the < 3 s criterion. Amendment 1 had been merged without that run. The guard probe at 2 s had already passed under verify-full TLS on LegacyHost (CLM-0456 attempt 1: idle-spaced `/health` 9/9 200). The readiness failures came from delivery's own 1.5 s race, and that fix stays.
 
 Decision: the default probe bound is 2 s again, independent of the pool's connect bound. Amendment 1 stays in this file as the record. This section supersedes it. `dr-replacement-restore.yml` now runs scenario 2 on every PR that touches the guard, so a change to these bounds is measured before merge.
 
@@ -123,7 +123,7 @@ Decision: the default probe bound is 2 s again, independent of the pool's connec
 
 ## Amendment 3 2026-10-04 (CLM-0459): probe default 2.5 s, from the live TLS measurement
 
-Measured on `e75c08f` with verify-full on Render: 1 of 140 idle-spaced guarded `/health` calls answered a false 503 (geography, 2.34 s end to end). The 2 s probe sometimes falls just short of a cold TLS connect. Decision: the default probe bound is **2.5 s**. The binding requirement stays E3 (health 503 within 3 s under partition), and scenario 2 runs on the PR. The bound still excludes the connect bound (amendment 2). Evidence: `docs/12-testing/ci-evidence/2026-10-04T024500Z-clm-0459-risk-0060-guard-probe-tls-margin/`.
+Measured on `e75c08f` with verify-full on LegacyHost: 1 of 140 idle-spaced guarded `/health` calls answered a false 503 (geography, 2.34 s end to end). The 2 s probe sometimes falls just short of a cold TLS connect. Decision: the default probe bound is **2.5 s**. The binding requirement stays E3 (health 503 within 3 s under partition), and scenario 2 runs on the PR. The bound still excludes the connect bound (amendment 2). Evidence: `docs/12-testing/ci-evidence/2026-10-04T024500Z-clm-0459-risk-0060-guard-probe-tls-margin/`.
 
 Recorded gap: the bots' `/health` (`packages/bot-runtime`) does not report the database. It goes to its own claim.
 
@@ -132,6 +132,6 @@ Recorded gap: the bots' `/health` (`packages/bot-runtime`) does not report the d
 ## Amendment 4 2026-10-04 (CLM-0460): bots are covered; the probe tail is a region problem
 
 - The three bots' `/health` now answers the ADR-059 503 while their guarded pools are down (`attachBotDatabaseHealth` in `packages/bot-runtime` launchers). This closes the "every service health path" gap for the bots. Scenario 2 E4 still excludes them.
-- At 2.5 s the live false-503 tail remains (1/98, orders 2.80 s). The bound is **not** raised further: E3 (< 3 s) is the binding requirement. The tail comes from cold cross-region connects (Render `oregon`, DB `ap-south-1`), recorded as RISK-0061.
+- At 2.5 s the live false-503 tail remains (1/98, orders 2.80 s). The bound is **not** raised further: E3 (< 3 s) is the binding requirement. The tail comes from cold cross-region connects (LegacyHost `oregon`, DB `ap-south-1`), recorded as RISK-0061.
 
 تم اتخاذ القرار بموجب التفويض الكتابي بتاريخ 2026-09-30 — "MASTER REPAIR & MERGE".

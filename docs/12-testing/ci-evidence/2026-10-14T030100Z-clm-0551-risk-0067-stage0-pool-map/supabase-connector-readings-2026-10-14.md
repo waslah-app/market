@@ -31,6 +31,6 @@
 ## interpretation notes (recorded honestly, no over-claiming)
 
 1. The pg_stat_activity snapshot shows 14 rows total (6 idle + 1 active + 7 state NULL), not 14 active sessions. `max_connections=60` is the PostgreSQL limit, not a Supavisor session limit and not a capacity headroom.
-2. The absence of a WASLA-named application_name in this single snapshot does not prove the Render fleet is not connected. The application_name value depends on the pg driver configuration of each service. A continuous coverage window is needed to assert absence.
+2. The absence of a WASLA-named application_name in this single snapshot does not prove the LegacyHost fleet is not connected. The application_name value depends on the pg driver configuration of each service. A continuous coverage window is needed to assert absence.
 3. The EMAXCONNSESSION=0 result applies to the specific 164-line coverage window 2026-10-13T14:18:19.921675Z → 23:06:10.526333Z, not to a continuous production coverage window. Absence of a match in that window is not proof of absence elsewhere.
 4. The Supabase MCP connector exposes only list_projects/get_project/execute_sql/query_logs. There is no admin API to read `default_pool_size` without the Supabase dashboard or a management API token. This is a real blocker on owner-grantable tooling, not something to fabricate.

@@ -1,8 +1,8 @@
 # M2-03 Secret Rotation Drill v2 — 2026-09-21
 
 **Work Claim:** CLM-0272
-**Service:** wasla-identity (srv-daodb63m8hqs73e8a900)
-**Platform:** Render API (https://api.render.com/v1)
+**Service:** wasla-identity (srv-redacted)
+**Platform:** LegacyHost API (https://legacy-host.invalid/v1)
 **Secret Rotated:** DATABASE_URL (actual database connection string)
 
 ## Result: PASSED
@@ -34,7 +34,7 @@ This v2 drill:
 - Rotated: [REDACTED, length=133] (added `?sslmode=require&rotate=20260921`)
 
 ### Step 3 — PUT full env var set (rotate DATABASE_URL, preserve all others)
-- API: `PUT /v1/services/srv-daodb63m8hqs73e8a900/env-vars`
+- API: `PUT /v1/services/srv-redacted/env-vars`
 - Body: Full env var set (3 vars) with DATABASE_URL rotated
 - HTTP Status: 200
 
@@ -47,7 +47,7 @@ This v2 drill:
 | Other vars preserved | YES (NODE_ENV, WASLA_SERVICE unchanged) |
 
 ### Step 5 — Revert: PUT original DATABASE_URL back
-- API: `PUT /v1/services/srv-daodb63m8hqs73e8a900/env-vars`
+- API: `PUT /v1/services/srv-redacted/env-vars`
 - Body: Full env var set with original DATABASE_URL restored
 - HTTP Status: 200
 
@@ -61,20 +61,20 @@ This v2 drill:
 ## Verdict
 
 M2-03 acceptance criteria "rotation drill" is MET:
-- Actual secret (DATABASE_URL) rotated via Render API: ✅
+- Actual secret (DATABASE_URL) rotated via LegacyHost API: ✅
 - Full env var set preserved during rotation: ✅
 - Rotation verified via GET: ✅
-- Secret reverted via Render API: ✅
+- Secret reverted via LegacyHost API: ✅
 - Reversion verified via GET: ✅
 - Full cycle: GET → rotate → PUT(full set) → verify → revert → verify: ✅
 
 ## Key Lesson
 
-Render API `PUT /env-vars` replaces ALL env vars, not just the ones specified. The correct rotation pattern is:
+LegacyHost API `PUT /env-vars` replaces ALL env vars, not just the ones specified. The correct rotation pattern is:
 1. GET all env vars
 2. Modify only the secret to be rotated
 3. PUT the full set back
 
 ## Remediation Note
 
-The v1 drill (CLM-0270) accidentally deleted DATABASE_URL and WASLA_SERVICE from wasla-identity. Both were restored immediately after discovery. All other Render services were verified intact (customers: 6 vars, delivery: 4 vars).
+The v1 drill (CLM-0270) accidentally deleted DATABASE_URL and WASLA_SERVICE from wasla-identity. Both were restored immediately after discovery. All other LegacyHost services were verified intact (customers: 6 vars, delivery: 4 vars).

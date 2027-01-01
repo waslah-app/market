@@ -73,7 +73,7 @@ BEFORE WORK → WORK → UPDATE PROJECT STATE → VERIFY → PUSH/PR → MERGE �
 | `implementation` | `services/ packages/ apps/ bots/` · `package.json` · `pnpm-lock.yaml` · `tsconfig.json` · `.env.example` | claim · task_log · board · roadmap · units · **tests** |
 | `security` | `packages/service-auth/` · `packages/authz-policy/` · `services/*/src/http/service-identity*.ts` · `infra/secrets/` · `docs/07-security/` · `SECURITY.md` · `CODEOWNERS` · حراس الأسرار والتفويض | claim · task_log · board · **risk_sync** |
 | `governance` | `scripts/checks/` · `scripts/hooks/` · `tools/` (بوابةُ `doc-gate` · CLM-0706) · `.github/` · `.gitlab*` · `docs/00-rules/` · `docs/15-decisions/` · `CODEOWNERS` | claim · task_log · board · roadmap · units · **guard_documented** |
-| `deployment` | `infra/` · `Dockerfile` · `render.yaml` · سكربتات النشر · سير عمل النشر/النسخ/الاستعادة | claim · task_log · board · roadmap · units · **evidence_field** |
+| `deployment` | `infra/` · `Dockerfile` · سكربتات النشر · سير عمل النشر/النسخ/الاستعادة | claim · task_log · board · roadmap · units · **evidence_field** |
 | `scripts` | باقي `scripts/` | claim · task_log · board · roadmap · units |
 | `documentation` | `docs/` (غير السجلات) · `README.md` · `CONTRIBUTING.md` · `packages/*/README.md` · `packages/*/CHANGELOG.md` · `docs/12-testing/ci-evidence/` | claim · task_log · board |
 | `repo-meta` | `.gitignore` · `.editorconfig` · … | claim · task_log |

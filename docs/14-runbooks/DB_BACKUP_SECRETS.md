@@ -1,5 +1,9 @@
 # Runbook — Database backup secrets (owner procedure)
 
+> **تاريخيّ — لا يُتَّبَع (CLM-0915، 2026-12-31):** قرارُ المالك D-OWN-BKP-SCOPE أزالَ آليّةَ النسخِ والاستعادةِ الخاصّةَ بـMarket
+> وسيرَ عملِها كلَّه، وقرارُ D-OWN-DB-DEL يحذفُ السرَّين، ومنصّةُ الاستضافةِ السابقةُ أُزيلت بقرارِ D-OWN-DEPLOY (CLM-0910). الخطواتُ أدناه (ومنها §4) تُشيرُ إلى سيرِ عملٍ لم يَعُد موجودًا، فلا تُنفَّذ.
+> الحالةُ النافذةُ في `docs/08-infrastructure/HA_CAPACITY_DR.md` §3a، والنسخُ بندُ إنتاجٍ للمنظومةِ كلِّها. يُحفَظُ الملفُّ سجلًّا مؤرَّخًا فقط.
+
 > **الخلاصة بالعربية (الحالةُ النافذة، 2026-12-14):** السرّانِ `SUPABASE_DB_URL` و`BACKUP_PASSPHRASE` موجودانِ في
 > `waslah-app/market` (بالاسمِ والتاريخِ فقط، بلا قراءةِ القيمة)، وأوّلُ نسخةٍ إنتاجيّةٍ مشفّرةٍ من `ppixaauyqoykrogwdxtv`
 > نجحت في التشغيل [49263770115](https://github.com/waslah-app/market/actions/runs/49263770115) مع استعادةِ مخطّطِ `public`
@@ -10,7 +14,7 @@
 > لا يقرأُ أيُّ وكيلٍ هذه القيمَ ولا يضعُها؛ المالكُ وحدَه يضعُها من طرفيّةٍ محلّيّةٍ أو من واجهةِ GitHub.
 
 - **Scope:** every GitHub Actions secret the backup / restore / DR workflows of this repository read, its exact format, the least privilege it needs, how the owner adds and rotates it, and how to verify the result without ever displaying a value.
-- **Work item:** M6-18B · `CLM-0720` · RISK-0055 (no proven automatic backup) · **Last Updated:** 2026-12-14 · **Status:** Active · **Owner:** @uxxxug
+- **Work item:** M6-18B · `CLM-0720` · RISK-0055 (no proven automatic backup) · **Last Updated:** 2026-12-14 · **Status:** Superseded (historical, CLM-0915 — D-OWN-BKP-SCOPE) · **Owner:** @uxxxug
 - **Agents never read, set, create or print these values.** The procedure below is for the owner only.
 
 ---
@@ -20,7 +24,7 @@
 | Fact | Evidence |
 |---|---|
 | `gh secret list -R uxxxug/wasla-market` returns **nothing**; the repository has **no environments** (so `production-migration` does not exist either). | read-only `gh` metadata calls, 2026-12-06 |
-| The previous repository (`skyosv10-art/wasla`) had `BACKUP_PASSPHRASE`, `SUPABASE_DB_URL`, `DR_REPLACEMENT_DB_URL`, `RENDER_API_KEY`, … — they were not carried over by the move. | [CLM-0690 secret metadata](../12-testing/ci-evidence/2026-10-25T080000Z-clm-0690-risk-0069-review/raw/gh-secret-metadata.txt) |
+| The previous repository (`skyosv10-art/wasla`) had `BACKUP_PASSPHRASE`, `SUPABASE_DB_URL`, `DR_REPLACEMENT_DB_URL`, `LEGACY_HOST_API_KEY`, … — they were not carried over by the move. | [CLM-0690 secret metadata](../12-testing/ci-evidence/2026-10-25T080000Z-clm-0690-risk-0069-review/raw/gh-secret-metadata.txt) |
 | `db-backup.yml` failed its last 4 scheduled runs, each with `SUPABASE_DB_URL secret is missing — backup cannot proceed.`: 47583537243 · 47533377180 · 47483670659 · 47415473566. Issue #5 (auto-created by the alert job) is open. | Actions history |
 | `dr-restore-drill.yml`, `db-backup-proof.yml`, `dr-replacement-restore.yml`, `risk-0067-dr-calibration.yml` have **no runs** in this repository. | Actions history |
 | Therefore: **there is currently no backup of the production database produced by this repository**, and no restore of one has been proven here. Supabase's own platform backups (if any on the current plan) are outside this repository and are not evidenced here. | — |
@@ -83,15 +87,15 @@
 
 | Name | Read by | Purpose | Exact format | Least privilege |
 |---|---|---|---|---|
-| `SUPABASE_DB_URL` | `db-backup.yml` (every 3 h at :23 since CLM-0772, and as `workflow_call` from `risk-0056-apply.yml`, `risk-0056-cutover.yml`, `dr-render-cutover.yml`); also `risk-0056-cutover.yml` guard and `risk-0060-plaintext-probe.yml` (host/ref parsing only) | Source of the logical dump (`pg_dump -Fc` inside one exported `REPEATABLE READ READ ONLY` snapshot, `snapshot-dump.mjs`) | `postgresql://<role>.ppixaauyqoykrogwdxtv:<password>@<region>.pooler.supabase.com:5432/postgres?sslmode=require` — **session pooler, port 5432** (the transaction pooler 6543 is refused by `guard-target.py`, and a snapshot needs one session). The user must keep the Supavisor form `<role>.<project_ref>`: `db-backup.yml` derives the project ref from it and refuses a mismatch when called with `expect_project_ref`. Production ref = `ppixaauyqoykrogwdxtv`; never the retired `snlpxywskyqrjattbpgn` nor the DR `pvyuhjadrygqqdoczmnd`. | A **dedicated read-only backup role** (§2), not `postgres`. Nothing in this repository writes through `SUPABASE_DB_URL`: the URL written to Render by `risk-0056-cutover.yml` is `PRODUCTION_MIGRATION_DB_URL`, not this one. |
-| `BACKUP_PASSPHRASE` | `db-backup.yml` (encrypt), `dr-restore-drill.yml` (decrypt), `dr-replacement-restore.yml`, `dr-render-cutover.yml`, `risk-0056-apply*.yml`, `risk-0056-cutover.yml` | GPG symmetric key (`--symmetric --cipher-algo AES256`) for the dump `wasla-db-<TS>.dump.gpg` and the integrity file `wasla-db-<TS>.integrity.json.gpg` | One line, **≥ 32 random characters** (e.g. password-manager generator, or `openssl rand -base64 48` run locally and pasted straight into the password manager). No trailing newline matters: the scripts feed it with `printf '%s'`. | Only GitHub Actions holds it in the repo; a **second copy offline** (password manager + sealed paper/vault). **Losing it makes every stored backup permanently unrecoverable** — there is no recovery path. |
+| `SUPABASE_DB_URL` | `db-backup.yml` (every 3 h at :23 since CLM-0772, and as `workflow_call` from `risk-0056-apply.yml`, `risk-0056-cutover.yml`, `dr-legacy-cutover.yml`); also `risk-0056-cutover.yml` guard and `risk-0060-plaintext-probe.yml` (host/ref parsing only) | Source of the logical dump (`pg_dump -Fc` inside one exported `REPEATABLE READ READ ONLY` snapshot, `snapshot-dump.mjs`) | `postgresql://<role>.ppixaauyqoykrogwdxtv:<password>@<region>.pooler.supabase.com:5432/postgres?sslmode=require` — **session pooler, port 5432** (the transaction pooler 6543 is refused by `guard-target.py`, and a snapshot needs one session). The user must keep the Supavisor form `<role>.<project_ref>`: `db-backup.yml` derives the project ref from it and refuses a mismatch when called with `expect_project_ref`. Production ref = `ppixaauyqoykrogwdxtv`; never the retired `snlpxywskyqrjattbpgn` nor the DR `pvyuhjadrygqqdoczmnd`. | A **dedicated read-only backup role** (§2), not `postgres`. Nothing in this repository writes through `SUPABASE_DB_URL`: the URL written to LegacyHost by `risk-0056-cutover.yml` is `PRODUCTION_MIGRATION_DB_URL`, not this one. |
+| `BACKUP_PASSPHRASE` | `db-backup.yml` (encrypt), `dr-restore-drill.yml` (decrypt), `dr-replacement-restore.yml`, `dr-legacy-cutover.yml`, `risk-0056-apply*.yml`, `risk-0056-cutover.yml` | GPG symmetric key (`--symmetric --cipher-algo AES256`) for the dump `wasla-db-<TS>.dump.gpg` and the integrity file `wasla-db-<TS>.integrity.json.gpg` | One line, **≥ 32 random characters** (e.g. password-manager generator, or `openssl rand -base64 48` run locally and pasted straight into the password manager). No trailing newline matters: the scripts feed it with `printf '%s'`. | Only GitHub Actions holds it in the repo; a **second copy offline** (password manager + sealed paper/vault). **Losing it makes every stored backup permanently unrecoverable** — there is no recovery path. |
 
 ### 1.2 Needed later for DR exercises (not for the scheduled backup)
 
 | Name | Read by | Purpose / format | Note |
 |---|---|---|---|
-| `DR_REPLACEMENT_DB_URL` | `dr-replacement-restore.yml`, `risk-0067-dr-calibration.yml`, `dr-render-cutover.yml` | Restore target: DR project `pvyuhjadrygqqdoczmnd` only (`scripts/ops/m6-18b-dr/guard-replacement.py` refuses any other ref), session pooler **5432**, `sslmode=require`. | Needs write (restore) on the **DR** project only; must never point at production. |
-| `RENDER_API_KEY` | `dr-render-cutover.yml`, `render-deploy.yml`, `risk-0056-cutover.yml`, `risk-0060-render-tls.yml` | Render API key for repointing services. | Out of scope for backup; listed so the inventory is complete. |
+| `DR_REPLACEMENT_DB_URL` | `dr-replacement-restore.yml`, `risk-0067-dr-calibration.yml`, `dr-legacy-cutover.yml` | Restore target: DR project `pvyuhjadrygqqdoczmnd` only (`scripts/ops/m6-18b-dr/guard-replacement.py` refuses any other ref), session pooler **5432**, `sslmode=require`. | Needs write (restore) on the **DR** project only; must never point at production. |
+| `LEGACY_HOST_API_KEY` | `dr-legacy-cutover.yml`, `legacy-deploy.yml`, `risk-0056-cutover.yml`, `risk-0060-legacy-tls.yml` | LegacyHost API key for repointing services. | Out of scope for backup; listed so the inventory is complete. |
 | `SUPABASE_TEST_DB_URL` | `db-backup-proof.yml`, `risk-0056-apply-proof.yml` | TEST database only. Both workflows trigger only on push to old claim branches; the isolated proof (§6) replaces the need for it. | Optional. |
 | `PRODUCTION_MIGRATION_DB_URL` | `risk-0056-apply*.yml`, `risk-0056-cutover.yml` | Lives in **Environment `production-migration`** (required reviewer, self-review prevented, `main` only). The environment does not exist in this repository yet. | Not needed for backup; recreate the environment before any migration workflow is used. |
 
@@ -177,7 +181,7 @@ The job's secrets are set to `""` in that step's environment.
 
 ## 5a. Docker-free restore test for a throw-away local database (CLM-0766)
 
-`dr-isolated-restore-proof.yml`, `backup.sh` (via `risk-0056/verify-backup.sh`) and `restore-drill.sh` all start a scratch `postgres:17` with `docker run`, pinned by digest (`postgres:17@sha256:97fb5337…`, the same digest as the CI service containers and `infra/local/compose.yaml`; CLM-0835, guarded by `scripts/checks/validate-container-image-pins.py` in `verify`). Where Docker is not available (a developer machine, a sandbox, a CI test database), use:
+`dr-isolated-restore-proof.yml`, `backup.sh` (via `risk-0056/verify-backup.sh`) and `restore-drill.sh` all start a scratch `postgres:17` with `docker run`, pinned by digest (`postgres:17@sha256:97fb5337…`, the same digest as the CI service containers and `infra/compose/compose.yaml`; CLM-0835, guarded by `scripts/checks/validate-container-image-pins.py` in `verify`). Where Docker is not available (a developer machine, a sandbox, a CI test database), use:
 
 ```bash
 RESTORE_TEST_ADMIN_URL=postgresql://postgres@127.0.0.1:<port>/postgres \

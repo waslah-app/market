@@ -1,5 +1,5 @@
 # WASLA OTLP Collector — M2-08 Stage B
-# Render sets PORT automatically — collector must listen on it.
+# The deployment target sets PORT — collector must listen on it.
 # The config uses ${env:PORT} substitution via the env extension.
 FROM otel/opentelemetry-collector-contrib:0.108.0
 

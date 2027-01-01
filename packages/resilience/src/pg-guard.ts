@@ -35,7 +35,7 @@ export const PG_GUARD_DEFAULTS = {
   cooldownMs: 30_000,
   /**
    * Health probe: `SELECT 1` must answer within this bound…
-   * 2.5 s (CLM-0459, ADR-059 amendment 3). With verify-full TLS on Render, a cold connect
+   * 2.5 s (CLM-0459, ADR-059 amendment 3). With verify-full TLS on the former hosting platform, a cold connect
    * exceeded 2 s on 1 of 140 idle-spaced probes. The upper limit is ADR-059 E3: health
    * must answer 503 within 3 s under partition, so this bound must not include the 5 s
    * connect bound (CLM-0458).

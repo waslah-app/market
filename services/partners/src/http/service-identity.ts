@@ -34,14 +34,29 @@ export interface MarketplaceServiceIdentityOptions {
 
 export type MarketplaceRouteConfig = ServiceIdentityRouteConfig;
 
+/**
+ * CLM-0896: وضعُ الهويّةِ صريحٌ لا مُستنتَج. `"disabled"` للاختباراتِ وحدَها (لا يمرّرُهُ
+ * `server.ts`)، وأيُّ كائنٍ ينقصُهُ `keys` أو `replayGuard` يرمي عندَ التركيب — كان قبلَ
+ * ذلك يُعطِّلُ الهويّةَ صامتًا. والجذرُ الإنتاجيُّ يقرأُ المفاتيحَ بـ`keyRegistryFromEnv` الذي
+ * يرمي عندَ غيابِها، فلا يُقلعُ بلا مصادقة.
+ */
+export type PartnersServiceIdentity = MarketplaceServiceIdentityOptions | "disabled";
+
+export class PartnersServiceIdentityConfigError extends Error {}
+
 export function registerServiceIdentity(
   app: FastifyInstance,
-  options: Partial<MarketplaceServiceIdentityOptions>,
+  options: PartnersServiceIdentity | Partial<MarketplaceServiceIdentityOptions>,
 ): void {
   // CLM-0444 (RISK-0059): every route is now classified in app.ts (OPEN or scoped).
-  // If keys/replayGuard are not provided, the onRoute hook would reject every route.
-  // This was the root cause of RISK-0059 — the service could not boot under service identity.
-  if (!options.keys || !options.replayGuard) return;
+  // RISK-0059 was a boot failure from registering identity without keys; "disabled" keeps
+  // that path for tests, and partial config is now an explicit error instead of a silent skip.
+  if (options === "disabled") return;
+  if (!options.keys || !options.replayGuard) {
+    throw new PartnersServiceIdentityConfigError(
+      "هويّةُ خدمةِ الشركاءِ ناقصةٌ (keys وreplayGuard معًا أو \"disabled\" صراحةً) — لا تعطيلَ صامت.",
+    );
+  }
   registerServiceIdentityOnFastify(app, {
     audience: options.audience ?? PARTNERS_SERVICE_AUDIENCE,
     keys: options.keys,

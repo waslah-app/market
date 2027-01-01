@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# stack-smoke.sh — يُقلِعُ infra/local/compose.yaml كاملاً ويقيسُ ما يُدَّعى عنه (CLM-0791).
+# stack-smoke.sh — يُقلِعُ infra/compose/compose.yaml كاملاً ويقيسُ ما يُدَّعى عنه (CLM-0791).
 #
 #   WASLA_MARKET_IMAGE=<وسم> bash scripts/local/stack-smoke.sh
 #
@@ -10,14 +10,16 @@
 # يُرفَضُ لهُ CREATE TABLE وTRUNCATE وDISABLE TRIGGER وDROP وDISABLE RLS وsession_replication_role
 # ولا يملكُ جدولاً، ويقرأُ ويكتبُ؛ wasla_backup يُرفَضُ لهُ INSERT (5) نسخةٌ مشفَّرةٌ (لا تبدأُ بـPGDMP)
 # → استعادةٌ معزولةٌ بالمفتاحِ الخاصِّ ببصمةِ محتوى مطابقة، وتفشلُ بمفتاحٍ آخرَ وبلا مفتاح
-# (6) نسخةٌ مُعبَثٌ بها تُرفَض (7) لا كلمةَ مرورٍ في سجلّاتِ الحاويات (8) البياناتُ تبقى بعدَ down/up.
+# (6) نسخةٌ مُعبَثٌ بها تُرفَض (7) لا كلمةَ مرورٍ في سجلّاتِ الحاويات (8) البياناتُ تبقى بعدَ down/up
+# (9) الرحلةُ الذهبيّةُ scripts/deploy/golden-journey.sh عبرَ الحافّة (CLM-0911).
+# (10) SIGTERM: كلُّ خدمةٍ تخرجُ 0 عندَ stop قبلَ المهلة (CLM-0911).
 # ويُنظِّفُ كلَّ شيءٍ (down -v) عند الخروج.
 #
 # أسرارُه تُولَّدُ هنا وتموتُ مع التشغيل (ملفّاتٌ لا وسائط)؛ ولا اتّصالَ بأيِّ قاعدةٍ أو خدمةٍ خارجيّة:
 # WASLA_CORE_URL يشيرُ إلى https://core.invalid عمداً (لا Core محلّيٌّ في هذا الاختبار).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-L="$ROOT/infra/local"
+L="$ROOT/infra/compose"
 read -ra DOCKER <<<"${DOCKER:-docker}"
 : "${WASLA_MARKET_IMAGE:?WASLA_MARKET_IMAGE مطلوب}"
 PORT_HTTP="${WASLA_EDGE_HTTP_PORT:-18080}"
@@ -77,6 +79,11 @@ if "${COMPOSE[@]}" up -d --wait --wait-timeout 300 edge; then ok "الحزمةُ
 else bad "الإقلاع"; "${COMPOSE[@]}" ps -a; "${COMPOSE[@]}" logs --tail 40; exit 1; fi
 code="$("${DOCKER[@]}" inspect "$("${COMPOSE[@]}" ps -aq migrate)" --format '{{.State.ExitCode}}')"
 [[ "$code" == 0 ]] && ok "migrate خرجَ بـ0 (الحزمُ الخمسُ بدورِ wasla_migrator)" || bad "migrate خرجَ بـ$code"
+# R12-176-02: أمرُ الصحّةِ في docs/14-runbooks/DEPLOY_HOME_SERVER.md يُستخرَجُ حرفيًّا ويُشغَّلُ من infra/compose، فلا ينحرفان.
+HC="$(sed -n '/^grep -v .\^#. health-targets.txt/,/^done$/p' "$ROOT/docs/14-runbooks/DEPLOY_HOME_SERVER.md")"
+hc="$(cd "$L" && bash -c "$HC" 2>&1 || true)"  # الوثيقةُ تكتبُ docker صريحًا، كما على المضيف
+nh="$(grep -c '^healthy ' <<<"$hc" || true)"; nu="$(grep -c '^UNHEALTHY ' <<<"$hc" || true)"
+[[ -n "$HC" && "$nh" -ge 3 && "$nu" == 0 ]] && ok "أمرُ الصحّةِ في DEPLOY_HOME_SERVER.md حرفيًّا: $nh مسارًا healthy" || bad "أمرُ الصحّةِ في DEPLOY_HOME_SERVER.md: healthy=$nh UNHEALTHY=$nu"
 
 PSQL=("${COMPOSE[@]}" exec -T postgres psql -U wasla_admin -d wasla_market -tA -v ON_ERROR_STOP=1)
 roles="$("${PSQL[@]}" -c "select count(*) || ':' || coalesce(sum(rolsuper::int+rolcreatedb::int+rolcreaterole::int+rolbypassrls::int+rolreplication::int),-1) from pg_roles where rolname in ('wasla_migrator','wasla_runtime','wasla_backup')")"
@@ -116,6 +123,28 @@ for p in /customers /partners; do check "$p" 503; done
 for p in /identity /orders /health /search/health /delivery/health /delivery/ready /partners/ready /metrics; do check "$p" 404; done
 
 "${PSQL[@]}" -q < "$L/postgres/seed-synthetic.sql"
+# الرحلةُ الذهبيّةُ نفسُها على كلِّ هدف (CLM-0911): مسارُ قراءةِ search على marketplace عبرَ الحافّة.
+if GJ_BASE=http://edge:80 bash "$ROOT/scripts/deploy/golden-journey.sh" "${COMPOSE[@]}" exec -T marketplace
+then ok "الرحلةُ الذهبيّةُ عبرَ الحافّة"
+else bad "الرحلةُ الذهبيّة"
+  # تشخيصٌ عندَ الإخفاقِ فقط: أعلامٌ وأسماءٌ، لا بيانات.
+  "${PSQL[@]}" -c "select to_regclass('wasla_service_token_replay') is not null, has_table_privilege('wasla_runtime','wasla_service_token_replay','INSERT,UPDATE,DELETE,SELECT')" || true
+  "${COMPOSE[@]}" logs --no-color migrate | grep -E 'migrate:|provision-replay' | cut -c1-300 || true
+  "${COMPOSE[@]}" exec -T marketplace sh -c 'cd /app/services/marketplace && node --conditions=wasla-runtime --input-type=module -' <<'JS' || true
+// تشخيصٌ: يفتحُ مخزنَ الآثارِ كما تفتحُه الخدمة، ويطبعُ سلسلةَ الخطأِ (اسمٌ ورمزٌ ورسالةٌ مقصوصة)، وإدراجٌ يُتراجَعُ عنه.
+import pg from "pg";
+const chain = (e) => { const out = []; for (let d = 0; e && d < 6; d++, e = e.cause) out.push(`${e.name ?? "?"}/${e.code ?? "-"}: ${String(e.message ?? "").slice(0, 160)}`); return out.join(" <- "); };
+const p = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
+const c = await p.connect();
+try { await c.query("begin"); await c.query("insert into wasla_service_token_replay values ('diag','diag',now())"); console.log("diag insert ok (rolled back)"); }
+catch (e) { console.log("diag insert", chain(e)); } finally { await c.query("rollback").catch(() => {}); c.release(); await p.end(); }
+try { const m = await import("@wasla/service-auth/replay-store"); const s = await m.createServiceTokenReplayStore(process.env); console.log("diag store open:", s.mode); await s.close(); }
+catch (e) { console.log("diag store", chain(e)); }
+JS
+  "${COMPOSE[@]}" logs --no-color --tail 40 marketplace | cut -c1-400 || true
+fi
+# البصمةُ بعدَ الرحلة لا قبلَها: الرحلةُ تكتبُ آثارَ الرموزِ المقبولة في wasla_service_token_replay (G10)،
+# فبصمةٌ قبلَها تُقارِنُ النسخةَ وdown/up بحالةٍ لم تعُد قائمة.
 SRC_FP="$("${PSQL[@]}" < "$L/postgres/fingerprint.sql" | tail -1)"
 ok "بصمةُ المصدر: $SRC_FP"
 "${COMPOSE[@]}" --profile backup run --rm backup
@@ -139,6 +168,14 @@ then bad "نسخةٌ مُعبَثٌ بها قُبِلَت"; else ok "نسخةٌ 
 LOGS="$WORK/compose.log"; "${COMPOSE[@]}" --profile backup logs --no-color > "$LOGS" 2>&1 || true
 leak=0; for s in admin migrator runtime backup; do grep -qF -f "$WASLA_SECRETS_DIR/pg_${s}_password" "$LOGS" && leak=1; done
 ((leak == 0)) && ok "لا كلمةَ مرورِ PostgreSQL في سجلّاتِ الحاويات ($(wc -l < "$LOGS") سطراً)" || bad "كلمةُ مرورٍ في سجلّاتِ الحاويات"
+
+# SIGTERM (CLM-0911 · ADR-083): كلُّ خدمةٍ تُغلِقُ نفسَها بنظامٍ قبلَ مهلةِ الإيقاف — رمزُ الخروجِ 0، لا 137 (SIGKILL).
+for svc in marketplace search delivery; do
+  cid="$("${COMPOSE[@]}" ps -q "$svc")"
+  "${COMPOSE[@]}" stop -t 20 "$svc" >/dev/null
+  code="$("${DOCKER[@]}" inspect -f '{{.State.ExitCode}}' "$cid")"
+  [[ "$code" == 0 ]] && ok "$svc: SIGTERM ⇒ إيقافٌ نظيف (خروج 0)" || bad "$svc: SIGTERM ⇒ خروج $code"
+done
 
 "${COMPOSE[@]}" down >/dev/null
 "${COMPOSE[@]}" up -d --wait --wait-timeout 300 edge >/dev/null

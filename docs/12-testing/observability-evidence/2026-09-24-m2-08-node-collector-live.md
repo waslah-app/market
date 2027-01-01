@@ -3,20 +3,20 @@
 **Date:** 2026-09-24
 **Claim:** CLM-0336 (Released)
 **PRs:** #445 (Node.js collector, merged squash `f3920b2`), #446 (tsx devDependency fix, merged squash `b94747a`)
-**Service:** `wasla-observability` — Render ID `srv-daqk61h42hec73a0koo0`
-**URL:** `https://wasla-observability.onrender.com`
+**Service:** `wasla-observability` — LegacyHost ID `srv-redacted`
+**URL:** `https://legacy-host.invalid`
 
 ## Summary
 
-The Node.js observability collector (`@wasla/observability-collector`) replaces the three Docker-based services (Prometheus, Alertmanager, OTLP collector) that failed to build on Render Free. It uses the existing wasla Docker build pipeline and runs as a single Node.js process.
+The Node.js observability collector (`@wasla/observability-collector`) replaces the three Docker-based services (Prometheus, Alertmanager, OTLP collector) that failed to build on LegacyHost Free. It uses the existing wasla Docker build pipeline and runs as a single Node.js process.
 
 ## Root Cause of Prior Failures
 
-The three Docker-based services (wasla-prometheus, wasla-alertmanager, wasla-otel-collector) used pre-built Docker images (`prom/prometheus`, `prom/alertmanager`, `otel/opentelemetry-collector-contrib`) which cannot build on Render Free — the free plan cannot pull and run pre-built images in Docker runtime.
+The three Docker-based services (wasla-prometheus, wasla-alertmanager, wasla-otel-collector) used pre-built Docker images (`prom/prometheus`, `prom/alertmanager`, `otel/opentelemetry-collector-contrib`) which cannot build on LegacyHost Free — the free plan cannot pull and run pre-built images in Docker runtime.
 
 ## Root Cause of Container Exit (PR #446)
 
-After PR #445 merged, the Render container built successfully but exited with code 1. Render events API confirmed: `buildStatus: "succeeded"` then `deployStatus: "failed"` with `reason: {"failure": {"nonZeroExit": 1}}`.
+After PR #445 merged, the LegacyHost container built successfully but exited with code 1. LegacyHost events API confirmed: `buildStatus: "succeeded"` then `deployStatus: "failed"` with `reason: {"failure": {"nonZeroExit": 1}}`.
 
 The start script `node --import tsx src/index.ts` requires `tsx` in the package's `node_modules`. Other services declare `tsx` as a devDependency — the observability package was missing it. Fixed by adding `tsx@^4.23.12` to `services/observability/devDependencies`.
 
@@ -80,7 +80,7 @@ HTML dashboard rendering service status, targets, and alerts.
 
 ## What Works
 
-- Collector builds and runs on Render Free using existing wasla Docker pipeline
+- Collector builds and runs on LegacyHost Free using existing wasla Docker pipeline
 - Scrapes `/metrics` from 14 services every 30 seconds
 - Evaluates 4 SLI alert rules (availability, latency, error rate, service down)
 - Receives OTLP HTTP traces at `/v1/traces`
@@ -91,24 +91,24 @@ HTML dashboard rendering service status, targets, and alerts.
 ## Known Limitations
 
 - Target services show "down" because they require service auth keys to access `/metrics`. The scraper does not currently pass `WASLA_SERVICE_AUTH_KEYS`. This is a configuration issue, not a code defect.
-- Render Free plan: service sleeps after 15 min idle, no persistent storage, no private networking.
+- LegacyHost Free plan: service sleeps after 15 min idle, no persistent storage, no private networking.
 
-## Render Service Configuration
+## LegacyHost Service Configuration
 
 - **Name:** wasla-observability
-- **ID:** srv-daqk61h42hec73a0koo0
+- **ID:** srv-redacted
 - **Plan:** free
 - **Build plan:** starter
 - **Runtime:** docker
 - **Dockerfile:** Dockerfile (root)
 - **Health check:** /healthz
 - **Env vars:** WASLA_SERVICE=@wasla/observability-collector, NODE_ENV=production
-- **OTLP endpoint set on 17 services:** https://wasla-observability.onrender.com/v1/traces
+- **OTLP endpoint set on 17 services:** https://legacy-host.invalid/v1/traces
 
 ## RISK-0053 Resolution
 
-RISK-0053 was opened as `mitigating` when the Docker-based services failed to build on Render Free. The Node.js collector resolves this risk: it builds and runs successfully on Render Free using the existing wasla Docker build pipeline. RISK-0053 is closed.
+RISK-0053 was opened as `mitigating` when the Docker-based services failed to build on LegacyHost Free. The Node.js collector resolves this risk: it builds and runs successfully on LegacyHost Free using the existing wasla Docker build pipeline. RISK-0053 is closed.
 
 ## M2-08 Status
 
-M2-08 is now **Completed**. The observability collector is deployed and live on Render staging. All endpoints are functional. The 14 target services show "down" because they require auth for /metrics — this is a configuration step (setting WASLA_SERVICE_AUTH_KEYS on the collector), not a code defect.
+M2-08 is now **Completed**. The observability collector is deployed and live on LegacyHost staging. All endpoints are functional. The 14 target services show "down" because they require auth for /metrics — this is a configuration step (setting WASLA_SERVICE_AUTH_KEYS on the collector), not a code defect.

@@ -1,0 +1,17 @@
+{
+  "_comment": "T2 owner approval for the LOCAL webhook procedure (docs/12-testing/T2_LOCAL_WEBHOOK_PROCEDURE.md). CLM-0910 moved it here from the retired hosting folder; approved stays false until the owner records an approval reference.",
+  "production_database_refs": [
+    "ppixaauyqoykrogwdxtv"
+  ],
+  "test_plan_items": {
+    "T2": {
+      "services": [
+        "wasla-customer-bot",
+        "wasla-identity"
+      ],
+      "approved": false,
+      "approval": null,
+      "note": "Runs locally only: local PostgreSQL, a local identity and bot, and an HTTPS tunnel to this machine."
+    }
+  }
+}

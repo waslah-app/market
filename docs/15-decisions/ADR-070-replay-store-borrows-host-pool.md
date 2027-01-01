@@ -7,9 +7,9 @@
 
 ## 1. المشكلةُ المقيسة
 
-جردُ CLM-0554 (Render API 2026-10-14T06:51:19Z + الكودُ عند `79729e07`):
+جردُ CLM-0554 (LegacyHost API 2026-10-14T06:51:19Z + الكودُ عند `79729e07`):
 
-- كلُّ عمليةٍ من الـ17 المربوطةِ بقاعدةِ البيانات على Render تفتحُ — فوقَ مجمعِها — مجمعَ `service-auth-replay` بـ`max: 4` **يحدّدُه المستدعي** (`packages/service-auth/src/replay-store.ts`)، و`withPgPoolDefaults` لا يتجاوزُ قيمةً حدّدها المستدعي، فـ`WASLA_PG_POOL_MAX` لا يحكمُه.
+- كلُّ عمليةٍ من الـ17 المربوطةِ بقاعدةِ البيانات على LegacyHost تفتحُ — فوقَ مجمعِها — مجمعَ `service-auth-replay` بـ`max: 4` **يحدّدُه المستدعي** (`packages/service-auth/src/replay-store.ts`)، و`withPgPoolDefaults` لا يتجاوزُ قيمةً حدّدها المستدعي، فـ`WASLA_PG_POOL_MAX` لا يحكمُه.
 - كلُّها تتّجهُ إلى مجمعِ Supavisor **session** واحد (:5432، المستأجرُ والمستخدمُ وقاعدةُ البياناتِ نفسُها).
 - الحدُّ النظريُّ للأسطول = 14 × (2 + 4) + 8 + 6 + 6 = **104**، أمامَ `pool_size` = 40 (آخرُ قراءة) و`max_connections` = 60.
 

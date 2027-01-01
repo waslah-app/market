@@ -42,13 +42,19 @@ else
   fi
   printf '  alertmanagers:\n    - scheme: https\n      api_version: v2\n      basic_auth:\n        username: wasla-prometheus\n        password_file: /tmp/prometheus/am_password\n      static_configs:\n        - targets:\n            - "%s"\n' "$AM" > "$OUT/alerting.block"
 fi
-awk '$1=="service"{h=$3; sub(/^https:\/\//,"",h); sub(/\/.*$/,"",h); printf "          - \"%s\"\n", h}' "$TF" > "$OUT/targets.block"
-awk -v port="${PORT:-9090}" -v env="$WASLA_OBS_ENVIRONMENT" -v ab="$OUT/alerting.block" -v tb="$OUT/targets.block" '
+# file_sd (CLM-0911 · ADR-083): one target group with the environment label, as JSON.
+mkdir -p "$OUT/targets"
+awk -v env="$WASLA_OBS_ENVIRONMENT" '
+  $1=="service"{h=$3; sub(/^https:\/\//,"",h); sub(/\/.*$/,"",h); t = t (n++ ? ", " : "") "\"" h "\""}
+  END{printf "[{\"targets\": [%s], \"labels\": {\"environment\": \"%s\"}}]\n", t, env}
+' "$TF" > "$OUT/targets/wasla-services.json.tmp"
+mv "$OUT/targets/wasla-services.json.tmp" "$OUT/targets/wasla-services.json"
+awk -v port="${PORT:-9090}" -v env="$WASLA_OBS_ENVIRONMENT" -v ab="$OUT/alerting.block" '
   /^__ALERTING__$/        { while ((getline l < ab) > 0) print l; next }
-  /^__SERVICE_TARGETS__$/ { while ((getline l < tb) > 0) print l; next }
   { gsub(/__ENVIRONMENT__/, env); gsub(/__PORT__/, port); print }
 ' "$CONF/prometheus.yml" > "$OUT/prometheus.yml"
-if [ "${WASLA_OBS_RENDER_ONLY:-0}" = "1" ]; then cat "$OUT/prometheus.yml"; rm -rf "$OUT"; exit 0; fi
+# WASLA_OBS_RENDER_ONLY=1 prints the config, then a YAML document separator, then the file_sd target groups.
+if [ "${WASLA_OBS_RENDER_ONLY:-0}" = "1" ]; then cat "$OUT/prometheus.yml"; echo '---'; cat "$OUT/targets/wasla-services.json"; rm -rf "$OUT"; exit 0; fi
 cp "$CONF/alert-rules.yml" /tmp/prometheus/alert-rules.yml
 exec /bin/prometheus \
   --web.listen-address=":${PORT:-9090}" \

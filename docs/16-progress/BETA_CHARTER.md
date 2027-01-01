@@ -24,7 +24,7 @@
 - **Primary:** Jeddah, Mecca Region, Saudi Arabia
 - **Exclusions:** All other cities/regions during beta
 
-### 1.3 Services in Scope (live on Render staging)
+### 1.3 Services in Scope (live on LegacyHost staging)
 
 | Service | Role in Beta |
 |---|---|
@@ -54,13 +54,13 @@
 | support | Customer support tickets |
 | translation | i18n and translation |
 | partners | Partner management |
-| observability | Metrics, traces, alerts (Node.js collector on Render) |
+| observability | Metrics, traces, alerts (Node.js collector on LegacyHost) |
 
 ### 1.4 Data Environment
 
 - **Database:** Supabase PostgreSQL (shared staging instance)
-- **Secrets:** Render environment variables (no secrets in repo)
-- **OTLP:** Traces sent to `https://wasla-observability.onrender.com/v1/traces`
+- **Secrets:** LegacyHost environment variables (no secrets in repo)
+- **OTLP:** Traces sent to `https://legacy-host.invalid/v1/traces`
 - **Metrics:** Scraped by Node.js observability collector from 14 services
 
 ### 1.5 Exclusions
@@ -85,7 +85,7 @@
 | Data environment | Staging (Supabase shared) | No production data exposure |
 | Rollback authority | Program owner (@uxxxu) + agent | Immediate stop on stop-metric breach |
 | Stop authority | Any participant may report a blocking issue | Safety-first |
-| Render Free tier limits | Services sleep after 15 min idle | Acceptable for beta; cold starts expected |
+| LegacyHost Free tier limits | Services sleep after 15 min idle | Acceptable for beta; cold starts expected |
 
 ---
 
@@ -172,7 +172,7 @@ M4-01 is **Ready for Gate** when:
 | Dependency | Status | Reference |
 |---|---|---|
 | M3-01 through M3-09 | All Completed | LAUNCH_EXECUTION_BOARD |
-| M2-08 (observability) | Completed | Node.js collector live on Render |
-| M2-09 (staging parity) | Completed | 16/16 services live on Render staging |
+| M2-08 (observability) | Completed | Node.js collector live on LegacyHost |
+| M2-09 (staging parity) | Completed | 16/16 services live on LegacyHost staging |
 | M2-07 (outbox/tick/DLQ) | Completed | G1-G8 closed |
 | RISK-0053 | Closed | RISK_REGISTER.md (CLM-0338) |

@@ -218,7 +218,7 @@ ROADMAP.md هو **سجلُ ادعاءاتٍ زمني** (كل CLM سطر) لا و
 
 ## §P5 ما لم يتغير
 
-G4 وG-S2 **UNRESOLVED — OWNER DECISION REQUIRED** (لم يُحسما) · لا شفرةَ ولا إعداداتٍ تشغيليةٍ ولا نشرَ Render · INC-0007/INC-0008/M6-20 كما هي · M0-53 يبقى `In Progress` بلا نسبةِ اكتمال.
+G4 وG-S2 **UNRESOLVED — OWNER DECISION REQUIRED** (لم يُحسما) · لا شفرةَ ولا إعداداتٍ تشغيليةٍ ولا نشرَ LegacyHost · INC-0007/INC-0008/M6-20 كما هي · M0-53 يبقى `In Progress` بلا نسبةِ اكتمال.
 
 ## §P6 حزمة الحوكمة لهذه الشريحة المصحِّحة (قبل الدفع)
 

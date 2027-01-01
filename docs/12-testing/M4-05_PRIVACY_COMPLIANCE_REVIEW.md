@@ -72,7 +72,7 @@ Privacy and compliance review for the WASLA platform against the Saudi Arabia Pe
 4. **Consent management** (PDPL-002): Formalize consent flow with audit trail
 5. **Privacy notice** (PDPL-003): Publish in Arabic and English before pilot
 6. **Breach notification** (PDPL-008): Add to incident-ops runbooks
-7. **Cross-border DPA** (PDPL-011): Sign DPAs with Supabase and Render
+7. **Cross-border DPA** (PDPL-011): Sign DPAs with Supabase and LegacyHost
 8. **DPIA** (PDPL-012): Conduct formal DPIA before pilot launch
 
 ## Test Package

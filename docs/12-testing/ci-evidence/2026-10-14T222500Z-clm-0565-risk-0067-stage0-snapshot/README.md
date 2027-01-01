@@ -1,7 +1,7 @@
 # CLM-0565 — إغلاقُ CLM-0564 + لقطةُ قياسٍ طازجةٌ للمرحلة 0 من RISK-0067 (قراءةٌ فقط)
 
 - **الحجز:** CLM-0565 · الفرع `docs/clm-0565-risk-0067-stage0-snapshot-clm-0564-closure` · العنصر `M6-18B` (يخصُّ RISK-0067) ويُغلِقُ CLM-0564 (`M0-07`)
-- **ما لم يُفعَل:** لا اتصالاتِ ضغط، لا حمل، لا كتابةَ على الإنتاجِ أو DR، لا تغييرَ في Render أو Supavisor، لا تشغيلَ لـDR، لا تمرينَ RISK-0058. لم تُطبَعْ قيمةُ أيِّ سرّ؛ سُجّلت أسماءُ المفاتيحِ فقط.
+- **ما لم يُفعَل:** لا اتصالاتِ ضغط، لا حمل، لا كتابةَ على الإنتاجِ أو DR، لا تغييرَ في LegacyHost أو Supavisor، لا تشغيلَ لـDR، لا تمرينَ RISK-0058. لم تُطبَعْ قيمةُ أيِّ سرّ؛ سُجّلت أسماءُ المفاتيحِ فقط.
 
 ## A. إغلاقُ CLM-0564 (#718)
 
@@ -16,11 +16,11 @@
 
 | القيمة | المقيس | المصدر والتوقيت |
 |---|---|---|
-| عددُ الخدمات | 21 web service + 3 static sites | Render API `GET /v1/services`، 2026-10-14T21:58:17Z — [`raw-render-inventory-2026-10-14T215817Z.tsv`](raw-render-inventory-2026-10-14T215817Z.tsv) |
+| عددُ الخدمات | 21 web service + 3 static sites | LegacyHost API `GET /v1/services`، 2026-10-14T21:58:17Z — `<سجلٌّ محذوف>` (سجلٌّ محذوف، D-OWN-DEPLOY) |
 | عددُ النسخ | **`numInstances=1` لكلٍّ من الـ21**، كلُّها `free` و`not_suspended` | نفسُه |
-| الشفرةُ الحيّة | 20/21 على `6280760a`؛ `wasla-alertmanager` على `3c9edc71` (آخرُ نشرٍ `update_failed` — متابعةُ CLM-0563) | Render deploys API، نفسُ التوقيت |
-| `WASLA_PG_POOL_MAX` | **غيرُ مضبوطٍ** في env-vars الخدماتِ الـ21 وفي مجموعةِ `wasla-prod-db` (مفاتيحُها `DATABASE_URL` و`CUSTOMER_DATABASE_URL` فقط، مرتبطةٌ بـ17 خدمة) ⇒ الافتراضيُّ `PG_GUARD_DEFAULTS.poolMax = 2` (`packages/resilience/src/pg-guard.ts:56`) | Render API env-vars + env-groups، 22:08Z — [`raw-pool-env-names.tsv`](raw-pool-env-names.tsv) |
-| حدودُ المجمعاتِ في الشفرة | لا تغييرَ في `services/` `packages/` `bots/` `apps/` منذ `6ad1a384` (ADR-070)؛ التجاوزاتُ الصريحةُ غيرُ الاختبارية: `services/billing/src/http/server.ts:81` (`max: 2`، مجمعُ المصدرِ في billing) و`packages/search-e2e` (`max: 8`، e2e لا يعملُ على Render) | `git log 6ad1a384..580458a5` و`git grep` |
+| الشفرةُ الحيّة | 20/21 على `6280760a`؛ `wasla-alertmanager` على `3c9edc71` (آخرُ نشرٍ `update_failed` — متابعةُ CLM-0563) | LegacyHost deploys API، نفسُ التوقيت |
+| `WASLA_PG_POOL_MAX` | **غيرُ مضبوطٍ** في env-vars الخدماتِ الـ21 وفي مجموعةِ `wasla-prod-db` (مفاتيحُها `DATABASE_URL` و`CUSTOMER_DATABASE_URL` فقط، مرتبطةٌ بـ17 خدمة) ⇒ الافتراضيُّ `PG_GUARD_DEFAULTS.poolMax = 2` (`packages/resilience/src/pg-guard.ts:56`) | LegacyHost API env-vars + env-groups، 22:08Z — [`raw-pool-env-names.tsv`](raw-pool-env-names.tsv) |
+| حدودُ المجمعاتِ في الشفرة | لا تغييرَ في `services/` `packages/` `bots/` `apps/` منذ `6ad1a384` (ADR-070)؛ التجاوزاتُ الصريحةُ غيرُ الاختبارية: `services/billing/src/http/server.ts:81` (`max: 2`، مجمعُ المصدرِ في billing) و`packages/search-e2e` (`max: 8`، e2e لا يعملُ على LegacyHost) | `git log 6ad1a384..580458a5` و`git grep` |
 | `max_connections` (إنتاج) | **60** · `superuser_reserved_connections` **3** | `current_setting`، 21:58:31Z — [`raw-prod-pg-snapshot.json`](raw-prod-pg-snapshot.json) |
 | `pg_stat_activity` (client backend) | **9**: Supavisor-labelled `postgres` 3 · pgbouncer 2 · authenticator (PostgREST) 1 · supabase_admin 2 (منها postgres_exporter 1) · mgmt-api 1 | نفسُه — لقطةٌ واحدة؛ الثلاثُ المعنونةُ «Supavisor» يُرجَّحُ أنّها جلساتُ تطبيقٍ عبرَ المجمِّع، **والإسنادُ غيرُ مُثبت** |
 | `supavisor_logs` (إنتاج) | 498 سطرًا بين 2026-10-13T22:50:10Z و2026-10-14T21:57:41Z؛ **0** `EMAXCONN` | `query_logs` 21:58Z — [`raw-supavisor-logs.json`](raw-supavisor-logs.json) |
@@ -44,9 +44,9 @@
 
 لا تغييرَ في الشفرة منذ الجرد؛ يبقى مرجعُها [`read-paths.md`](../2026-10-14T064600Z-clm-0554-risk-0067-stage0-full-pool-inventory/read-paths.md) و§9 من الخطة. لم يُضرب أيُّ مسارٍ في هذه المرحلةِ غيرَ ما في §C (GET `/` لـPrometheus وAlertmanager، وGET `/health` لـidentity وcustomers ضمنَ CLM-0564).
 
-## C. مسارُ الإنذار — تعافى بعدَ حلِّ حادثةِ Render
+## C. مسارُ الإنذار — تعافى بعدَ حلِّ حادثةِ LegacyHost
 
-[`raw-alert-path-recovery.txt`](raw-alert-path-recovery.txt): Alertmanager وPrometheus (oregon) أجابا 502 `x-render-routing: no-deploy` حتى 22:03Z؛ صفحةُ Render أعلنت **حلَّ الحادثة 22:18Z**؛ وفي 22:23:23Z أجابا 401 (مصادقةُ Alertmanager = العمليةُ تعمل) و302 بعدَ إيقاظٍ باردٍ ~12 s، وبدأ Prometheus في 22:23:41Z بلا أيِّ `Error sending alert` حتى 22:24:56Z. التزامنُ يقوّي فرضيّةَ أنّ الحادثةَ سببُ عطبِ التوجيه، **ويبقى فرضيّةً**. لم يُعَدْ أيُّ نشر؛ متابعةُ نشرِ Alertmanager `update_failed` (CLM-0563) ما زالت مفتوحة. issue #689 يبقى مفتوحًا حتى يمرَّ فحصُ الصحّةِ المجدولُ التالي.
+[`raw-alert-path-recovery.txt`](raw-alert-path-recovery.txt): Alertmanager وPrometheus (oregon) أجابا 502 `x-legacy-routing: no-deploy` حتى 22:03Z؛ صفحةُ LegacyHost أعلنت **حلَّ الحادثة 22:18Z**؛ وفي 22:23:23Z أجابا 401 (مصادقةُ Alertmanager = العمليةُ تعمل) و302 بعدَ إيقاظٍ باردٍ ~12 s، وبدأ Prometheus في 22:23:41Z بلا أيِّ `Error sending alert` حتى 22:24:56Z. التزامنُ يقوّي فرضيّةَ أنّ الحادثةَ سببُ عطبِ التوجيه، **ويبقى فرضيّةً**. لم يُعَدْ أيُّ نشر؛ متابعةُ نشرِ Alertmanager `update_failed` (CLM-0563) ما زالت مفتوحة. issue #689 يبقى مفتوحًا حتى يمرَّ فحصُ الصحّةِ المجدولُ التالي.
 
 ## D. ما ينقصُ لبدءِ معايرةِ DR (بلا تغييرٍ عن §10.2، مُعادُ القياس)
 

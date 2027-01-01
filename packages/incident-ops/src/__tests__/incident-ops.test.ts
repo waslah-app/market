@@ -11,6 +11,7 @@ import {
   TABLETOP_SCENARIOS,
   checkAllServicesHealth,
   checkServiceHealth,
+  observatoryUrl,
   stagingConfig,
   type Severity,
 } from "../harness.js";
@@ -72,7 +73,13 @@ describe("M4-04 Rollback Runbooks", () => {
 
   it("should have rollback steps for each runbook", () => {
     for (const rb of ROLLBACK_RUNBOOKS) {
-      expect(rb.rollbackSteps.length).toBeGreaterThanOrEqual(3);
+      // R12-175: each target has its own executable steps; no shared provider UI.
+      for (const target of ["compose", "kubernetes"] as const) {
+        const steps = rb.rollbackSteps[target];
+        expect(steps.length).toBeGreaterThanOrEqual(3);
+        expect(steps.join("\n")).not.toMatch(/service history|Click 'Rollback/);
+        expect(steps.join("\n")).toContain(rb.service);
+      }
       expect(rb.verificationSteps.length).toBeGreaterThanOrEqual(2);
       expect(rb.estimatedTimeMin).toBeGreaterThan(0);
     }
@@ -116,7 +123,7 @@ describeStaging("M4-04 Health Checks — Staging", () => {
 
   it("observability collector should be healthy", async () => {
     const start = Date.now();
-    const resp = await fetch("https://wasla-observability.onrender.com/healthz", {
+    const resp = await fetch(observatoryUrl("/healthz"), {
       signal: AbortSignal.timeout(10000),
     });
     const duration = Date.now() - start;

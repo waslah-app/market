@@ -11,7 +11,7 @@
 
 ## 1. Summary
 
-INC-0002 (bot env vars wiped on Render) has been restored. All three bot services now have their full env var sets, and Telegram webhooks have been registered.
+INC-0002 (bot env vars wiped on LegacyHost) has been restored. All three bot services now have their full env var sets, and Telegram webhooks have been registered.
 
 **No deploy or restart was triggered.** The restoration only updates the env vars for future deployments/restarts. The currently running instances (from `93a4e33`) still carry their old env vars in memory and remain healthy.
 
@@ -62,19 +62,19 @@ Telegram webhook info: `url=""` (empty) for all three bots.
 
 | Bot | Webhook URL | Status |
 |---|---|---|
-| customer | `https://wasla-customer-bot.onrender.com/channel/customer/webhook` | Registered (verified via `getWebhookInfo`) |
-| driver | `https://wasla-driver-bot.onrender.com/channel/driver/webhook` | Registered (verified via `getWebhookInfo`) |
-| partner | `https://wasla-partner-bot.onrender.com/channel/partner/webhook` | Registered (verified via `getWebhookInfo`) |
+| customer | `https://legacy-host.invalid/channel/customer/webhook` | Registered (verified via `getWebhookInfo`) |
+| driver | `https://legacy-host.invalid/channel/driver/webhook` | Registered (verified via `getWebhookInfo`) |
+| partner | `https://legacy-host.invalid/channel/partner/webhook` | Registered (verified via `getWebhookInfo`) |
 
 ---
 
 ## 4. What Was NOT Done
 
 - **No deploy or restart** was triggered. The running instances carry old env vars in memory.
-- **No Render build** was attempted (RISK-0063: pipeline_minutes_exhausted).
+- **No LegacyHost build** was attempted (RISK-0063: pipeline_minutes_exhausted).
 - **No code change** was made — this is a Production configuration restoration.
 - **Webhook secrets are new** (generated, not recovered from old values). The old webhook secrets are not in the repo and could not be recovered. The new secrets were registered with Telegram's `setWebhook` API.
-- **MINI_APP_URL values** were constructed from the Render service URL pattern (`https://wasla-<name>.onrender.com`). The actual static site URLs may differ — verification with the Terraform config confirms the pattern.
+- **MINI_APP_URL values** were constructed from the LegacyHost service URL pattern (`https://wasla-<name>legacy-host.invalid`). The actual static site URLs may differ — verification with the Terraform config confirms the pattern.
 
 ---
 
