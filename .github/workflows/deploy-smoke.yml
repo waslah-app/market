@@ -8,34 +8,15 @@
 #   deploy-k8s-smoke — kind (ثنائيٌّ وصورةُ عقدةٍ مُثبَّتانِ ببصمةٍ في tool-pins.env) بطبقةِ overlays/home:
 #     db ⇒ migrate (Job) ⇒ app، ثم الأدوار، وrestricted، والحافّة، والرحلةُ الذهبيّة، وخلوُّ السجلّات.
 # بلا سرٍّ (تُولَّدُ وتموتُ مع الوظيفة) ولا اتّصالٍ بأيِّ قاعدةٍ أو خدمةٍ خارجَ المُشغِّل.
-# ليستا فحصين مطلوبين للدمجِ بعدُ: جعلُهما مطلوبتين بعدَ 3 نجاحاتٍ متتاليةٍ تعديلُ ruleset للمالك (BLOCKED).
-# بلا مُرشِّحِ `branches`: تعملُ على كلِّ طلبِ دمجٍ يمسُّ هذه المسارات، ومنها الطلباتُ المكدَّسة.
+# ليستا فحصين مطلوبين للدمجِ بعدُ: جعلُهما مطلوبتين تعديلُ ruleset للمالك (BLOCKED).
+# CLM-0924 · R13-GOV-07: بلا مُرشِّحِ `paths` على pull_request، فيبدأُ سيرُ العملِ على كلِّ طلبٍ ويُبلَّغُ الفحصانِ دائمًا
+#   (شرطٌ لجعلِهما مطلوبَين: فحصٌ لا يبدأُ يُعلِّقُ الطلب). أوّلُ خطوةٍ في كلِّ وظيفةٍ scripts/checks/deploy-smoke-scope.sh:
+#   يقارنُ الأبَ الأوّلَ لـcommit الدمجِ بالـcommit نفسِه، ويخرجُ run=false فقط لقائمةِ ملفّاتٍ مقروءةٍ لا يطابقُ منها شيء،
+#   وأيُّ خطأٍ ⇒ run=true (fail-closed). المساراتُ صارت في السكربتِ وحدَه. push وworkflow_dispatch ⇒ run=true دائمًا.
+# بلا مُرشِّحِ `branches`: تعملُ على كلِّ طلبِ دمج، ومنها الطلباتُ المكدَّسة.
 name: Deploy smoke (compose · kubernetes · synthetic data)
 on:
   pull_request:
-    paths:
-      - '.github/workflows/deploy-smoke.yml'
-      - 'infra/compose/**'
-      - 'infra/kubernetes/**'
-      - 'infra/edge/**'
-      - 'scripts/local/**'
-      - 'scripts/deploy/**'
-      - 'scripts/checks/validate-local-stack.*'
-      - 'scripts/checks/validate-kubernetes-manifests.*'
-      - 'scripts/container/**'
-      - 'infra/db/roles/**'
-      - 'packages/resilience/**'
-      - 'packages/service-auth/**'
-      - 'Dockerfile'
-      # R12-176-03: any runtime source the image runs (services, packages, bots) triggers the proof,
-      # e.g. a SIGTERM handler in services/*/src/http/server.ts.
-      - 'services/*/src/**'
-      - 'services/*/package.json'
-      - 'packages/*/src/**'
-      - 'packages/*/package.json'
-      - 'bots/*/src/**'
-      - 'bots/*/package.json'
-      - 'pnpm-lock.yaml'
   push:
     branches: [main]
     paths:
@@ -65,17 +46,33 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 1
+          fetch-depth: 2
           persist-credentials: false
+      - name: "نطاقُ البرهان (deploy-smoke-scope)"
+        id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          bash scripts/checks/deploy-smoke-scope.sh --selftest
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            bash scripts/checks/deploy-smoke-scope.sh HEAD^1 HEAD
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "deploy-smoke-scope: حدثُ $EVENT_NAME ⇒ البرهانُ كاملًا." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: "بيئةُ القياس"
+        if: steps.scope.outputs.run == 'true'
         run: |
           docker --version
           docker compose version
       - name: "حارسُ الإعدادِ (validate-local-stack)"
+        if: steps.scope.outputs.run == 'true'
         run: bash scripts/checks/validate-local-stack.sh
       - name: "بناءُ الصورة"
+        if: steps.scope.outputs.run == 'true'
         run: bash scripts/container/build-image.sh wasla:deploy-smoke
       - name: "إقلاعُ الحزمةِ وقياسُها (stack-smoke + الرحلةُ الذهبيّة)"
+        if: steps.scope.outputs.run == 'true'
         env:
           WASLA_MARKET_IMAGE: wasla:deploy-smoke
         run: bash scripts/local/stack-smoke.sh
@@ -87,28 +84,45 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 1
+          fetch-depth: 2
           persist-credentials: false
+      - name: "نطاقُ البرهان (deploy-smoke-scope)"
+        id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          bash scripts/checks/deploy-smoke-scope.sh --selftest
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            bash scripts/checks/deploy-smoke-scope.sh HEAD^1 HEAD
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "deploy-smoke-scope: حدثُ $EVENT_NAME ⇒ البرهانُ كاملًا." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: "حارسُ البيانات (validate-kubernetes-manifests)"
+        if: steps.scope.outputs.run == 'true'
         run: bash scripts/checks/validate-kubernetes-manifests.sh
       - name: "kind مُثبَّتٌ ببصمة"
+        if: steps.scope.outputs.run == 'true'
         run: |
           bash scripts/container/install-tool.sh kind "$RUNNER_TEMP/tools"
           echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
       - name: "عنقودٌ مؤقّت"
+        if: steps.scope.outputs.run == 'true'
         run: |
           source scripts/container/tool-pins.env
           kind create cluster --name wasla-smoke --image "$KIND_NODE_IMAGE" --wait 180s
           kubectl version
       - name: "بناءُ الصورةِ وتحميلُها إلى العنقود"
+        if: steps.scope.outputs.run == 'true'
         run: |
           bash scripts/container/build-image.sh wasla:deploy-smoke
           kind load docker-image wasla:deploy-smoke --name wasla-smoke
       - name: "تطبيقُ overlays/home وقياسُه (k8s-smoke + الرحلةُ الذهبيّة)"
+        if: steps.scope.outputs.run == 'true'
         env:
           WASLA_MARKET_IMAGE: wasla:deploy-smoke
           WASLA_ALLOW_UNPINNED_IMAGE: "1"
         run: bash scripts/deploy/k8s-smoke.sh
       - name: "تنظيف"
-        if: always()
+        if: always() && steps.scope.outputs.run == 'true'
         run: kind delete cluster --name wasla-smoke || true
