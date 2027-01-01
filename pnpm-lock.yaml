@@ -1159,6 +1159,9 @@ importers:
       '@wasla/resilience':
         specifier: workspace:*
         version: link:../resilience
+      pg:
+        specifier: ^8.23.1
+        version: 8.23.1
     devDependencies:
       '@types/node':
         specifier: ^26.6.12
@@ -1169,9 +1172,6 @@ importers:
       fastify:
         specifier: ^5.12.10
         version: 5.12.10
-      pg:
-        specifier: ^8.23.1
-        version: 8.23.1
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@31.3.0)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.25.12)(tsx@4.23.16))

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # restore-drill.sh — استعادةٌ معزولةٌ لنسخةٍ مشفَّرةٍ من backup.sh وإثباتُ تطابقِ المحتوى (CLM-0791).
 #
-#   WASLA_BACKUP_SECRET_KEY=<مسارُ المفتاحِ الخاصِّ OpenPGP> bash infra/local/restore-drill.sh <ملف.dump.gpg>
+#   WASLA_BACKUP_SECRET_KEY=<مسارُ المفتاحِ الخاصِّ OpenPGP> bash infra/compose/restore-drill.sh <ملف.dump.gpg>
 #   [WASLA_BACKUP_PASSPHRASE_FILE=<مسارُ ملفِّ عبارةِ المرور>]   [EXPECT_FP=<بصمةُ المصدر>]
 #
 # - المفتاحُ الخاصُّ **ليسَ على مضيفِ الإنتاج**: يُحضَرُ للتمرينِ وحدَه، ويُمرَّرُ مساراً (لا قيمةً)

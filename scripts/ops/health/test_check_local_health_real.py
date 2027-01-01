@@ -1,10 +1,10 @@
 """Real-service run of check-local-health.py (#108 criterion 3 · CLM-0838).
 
-No stubs: the three default-profile Market services of infra/local/compose.yaml
+No stubs: the three default-profile Market services of infra/compose/compose.yaml
 (marketplace, search, delivery) are started from source (`node --import tsx
 src/http/server.ts`, the same entry as their `start` script) against a real
 PostgreSQL, after their own migrations (`src/db/migrate-cli.ts`). The probe reads
-the committed infra/local/health-targets.txt; `--base` swaps only the compose host
+the committed infra/compose/health-targets.txt; `--base` swaps only the compose host
 name for a local port, the declared paths are probed as committed.
 
 Three cases, each with its measured exit code:
@@ -36,7 +36,7 @@ import urllib.parse
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
-TARGETS = ROOT / "infra/local/health-targets.txt"
+TARGETS = ROOT / "infra/compose/health-targets.txt"
 PROBE = pathlib.Path(__file__).with_name("check-local-health.py")
 ADMIN_URL = os.environ.get("MARKET_HEALTH_REAL_DATABASE_URL", "")
 REQUIRE = os.environ.get("MARKET_HEALTH_REAL_REQUIRE") == "1"

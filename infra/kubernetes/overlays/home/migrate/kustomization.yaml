@@ -1,0 +1,14 @@
+# overlays/home/migrate — وظيفةُ الهجرةِ تصلُ PostgreSQL داخلَ العنقود. تُطبَّقُ ثانيًا وتُنتظَر.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: wasla-market
+resources:
+  - ../../../base/migrate
+patches:
+  - target: { kind: NetworkPolicy, name: migrate }
+    patch: |-
+      - op: add
+        path: /spec/egress/-
+        value:
+          to: [{ podSelector: { matchLabels: { wasla.dev/tier: db } } }]
+          ports: [{ protocol: TCP, port: 5432 }]

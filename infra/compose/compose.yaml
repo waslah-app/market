@@ -1,4 +1,4 @@
-# infra/local/compose.yaml — حزمةُ الاستضافةِ المحلّيّةِ لـWASLA Market (CLM-0791 · M6-18B).
+# infra/compose/compose.yaml — حزمةُ الاستضافةِ المحلّيّةِ لـWASLA Market (CLM-0791 · M6-18B).
 #
 # النطاقُ: الخدماتُ **النشطةُ** فقط في `packages/ownership/component-ownership.json`
 # (marketplace · partners · search = active؛ delivery · customers = partially-frozen).
@@ -78,6 +78,8 @@ services:
           echo "migrate: $$p"
           WASLA_START_SCRIPT=db:migrate:runtime /app/scripts/container/entrypoint.sh "$$p"
         done
+        # CLM-0911: جدولُ آثارِ رموزِ الخدمةِ بدورِ المهاجِر (لا هجرةَ تُنشئُه، وwasla_runtime لا يملكُ CREATE).
+        cd /app/services/marketplace && node --conditions=wasla-runtime --input-type=module - < /app/scripts/deploy/provision-replay-table.mjs
     depends_on:
       postgres:
         condition: service_healthy

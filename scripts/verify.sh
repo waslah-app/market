@@ -69,8 +69,12 @@ run_step "لا منصّةَ استضافةٍ قديمة (CLM-0910 · ADR-082)" \
   bash scripts/checks/validate-no-legacy-hosting.sh
 
 # ── 1-د0) حزمةُ الاستضافةِ المحلّيّة (CLM-0791 · ADR-079) ─────────────────
-run_step "حزمةُ الاستضافةِ المحلّيّة infra/local (CLM-0791 · ADR-079)" \
+run_step "حزمةُ الاستضافةِ المحلّيّة infra/compose (CLM-0791 · ADR-079)" \
   bash scripts/checks/validate-local-stack.sh
+
+# ── 1-د0ب) بياناتُ Kubernetes المحايدة (P1-DEPLOY-A · CLM-0911 · ADR-083) ──
+run_step "بياناتُ Kubernetes infra/kubernetes (CLM-0911 · ADR-083)" \
+  bash scripts/checks/validate-kubernetes-manifests.sh
 
 # ── 1-د1) أهدافُ المراقبةِ لكلِّ بيئة (M6-18B · CLM-0499 · ADR-068) ─────────
 run_step "أهدافُ المراقبةِ لكلِّ بيئة (CLM-0499 · ADR-068)" \

@@ -1,0 +1,6 @@
+# overlays/home/db — PostgreSQL داخلَ العنقود (خادمٌ منزليّ · k3s · برهانُ kind). يُطبَّقُ أوّلًا.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: wasla-market
+resources:
+  - postgres.yaml

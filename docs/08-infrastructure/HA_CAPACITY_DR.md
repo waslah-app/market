@@ -104,7 +104,7 @@ Recovery Point Objective (RPO) = how much data loss is acceptable.
 - **There is no backup and no restore point today.** That is accepted temporarily as RISK-0076, because no production data exists.
 - **In the production phase**, backup/DR is designed once for the whole system (Market, Core, Move Pro, Trust, Tools), each product with its own database, and a provider-independent destination (D-OWN-DEPLOY).
 - The sections below (§4 to §6) describe the **retired** mechanism and are kept as history only. They are not the plan of record.
-- The self-hosted stack in `infra/local/` keeps its own local backup profile; it is not affected by this decision.
+- The self-hosted stack in `infra/compose/` keeps its own local backup profile; it is not affected by this decision.
 
 ## 4. Backup Strategy
 

@@ -1,0 +1,64 @@
+# منعٌ افتراضيٌّ للدخولِ والخروج، ثمّ سماحٌ صريح. (التنفيذُ يتطلّبُ CNI يدعمُ NetworkPolicy؛
+# kindnet في deploy-k8s-smoke لا ينفّذُها — ذلك مُعلَنٌ في ADR-083 ولا يُدَّعى قياسُه.)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# DNS لكلِّ الحاويات.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector: {}
+          podSelector: { matchLabels: { k8s-app: kube-dns } }
+      ports: [{ protocol: UDP, port: 53 }, { protocol: TCP, port: 53 }]
+---
+# الحافّةُ تقبلُ من أيِّ مكانٍ (متحكّمُ الـIngress) وتخرجُ إلى الخدماتِ وحدَها.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: edge
+spec:
+  podSelector: { matchLabels: { app.kubernetes.io/name: edge } }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports: [{ protocol: TCP, port: 8080 }]
+  egress:
+    - to: [{ podSelector: { matchLabels: { wasla.dev/tier: app } } }]
+      ports: [{ protocol: TCP, port: 8080 }]
+---
+# الخدماتُ تقبلُ من الحافّةِ ومن بعضِها (delivery → marketplace · search → marketplace).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: app-ingress
+spec:
+  podSelector: { matchLabels: { wasla.dev/tier: app } }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: { matchLabels: { app.kubernetes.io/name: edge } }
+        - podSelector: { matchLabels: { wasla.dev/tier: app } }
+      ports: [{ protocol: TCP, port: 8080 }]
+---
+# الخدماتُ تخرجُ إلى بعضِها، وإلى HTTPS خارجيٍّ (Core · ADR-077). القاعدةُ تضيفُها الطبقة.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: app-egress
+spec:
+  podSelector: { matchLabels: { wasla.dev/tier: app } }
+  policyTypes: [Egress]
+  egress:
+    - to: [{ podSelector: { matchLabels: { wasla.dev/tier: app } } }]
+      ports: [{ protocol: TCP, port: 8080 }]
+    - ports: [{ protocol: TCP, port: 443 }]
