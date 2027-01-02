@@ -11,7 +11,7 @@
   - خفضُ السقفِ من 20 إلى 18.
 - **Evidence:** `docs/12-testing/2027-01-02-clm-0934-service-ingress-rate-limit-audit-billing.md`.
 - **Tests:** audit 31/31 · billing 123/123 · gov-cases-edge-wiring 35/35.
-- **Risk(s):** قيمُ الحدودِ مقترحةٌ بانتظارِ المالك (R13-01).
+- **Risk(s):** none — لا خطرَ جديدًا في السجلّ؛ قيمُ الحدودِ مقترحةٌ بانتظارِ قرارِ المالك R13-01.
 - **Deployment:** none.
 - **Next:** CLM-0935 (identity وsupport)، مكدَّسٌ على هذا الفرع.
 ---
