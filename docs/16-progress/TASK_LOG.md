@@ -1,3 +1,17 @@
+# 2027-01-02 — CLM-0937 — R14-04: فحصُ حجوزاتِ العملِ يقيسُ تغييراتِ الفرعِ من merge-base
+- **Work Item(s):** M0-19 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** fix/r14-04-work-claims-merge-base
+- **النطاق:** الوحدة `scripts/checks` · `scripts/checks/validate-work-claims.sh` · `scripts/checks/test-governance.sh` · `docs/12-testing/2027-01-02-clm-0937-work-claims-stale-branch.md` · `docs/16-progress/` · `ROADMAP.md` · `docs/12-testing/BASELINE.json` · `docs/12-testing/BASELINE.txt`
+- **السبب (FACT):** الفحصُ في `scripts/checks/validate-work-claims.sh:255` كان يقارن `git diff --name-only "$OLD_REF" "$NEW_REF"` بنقطتين، فيحسبُ ما دخل `main` بعد شوكةِ الفرعِ كأنّه من الطلب. الشاهدُ `market#148` على `19bf7c23…`: 41 ملفًا في الفحص مقابل 8 ملفاتٍ للطلب، والتشغيل `53141415368` رفضه لذلك.
+- **التغيير:** `BASE_REF="$(git merge-base "$OLD_REF" "$NEW_REF")"` والرجوعُ إلى `$OLD_REF` عند تعذّره، ثم القياسُ `BASE_REF..NEW_REF` في `CHANGED` و`CLOSED_IN_RANGE`. وحالتان جديدتان في `scripts/checks/test-governance.sh` القسم [ج]: فرعٌ متأخّرٌ داخلَ حجزه يمرّ، وفرعٌ متأخّرٌ عدّل خارجَ حجزه يفشل. لم تتغيّر قواعدُ الحجز ولا أسماءُ الفحوص ولا المرشّحُ `MEANINGFUL`. وجردُ الفحوصِ الأخرى التي تقارن بمرجعين في وثيقةِ الدليل.
+- **Evidence:** `docs/12-testing/2027-01-02-clm-0937-work-claims-stale-branch.md`.
+- **Tests:** `bash scripts/checks/test-governance.sh`؛ الحالتان الجديدتان تمرّان، ولا فشلَ جديدًا يُنسب إلى التغيير (الفشلُ القائمُ بيئيٌّ ويظهر على `main` أيضًا).
+- **Risk(s):** none — لا يُوسَّع نطاقُ حجزٍ؛ يُقاس على ما غيّره الفرعُ فقط.
+- **Deployment:** none.
+- **Next:** لا شيء؛ R14-01 ينتظر دمج core#230 ونقل 1.3.2.
+---
 # 2027-01-02 — CLM-0932 — بايتاتُ الفاحصِ doc-gate-integrity 1.3.1 من Core (الخطوة 2 من 2)
 - **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.

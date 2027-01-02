@@ -332,7 +332,26 @@ mkdir -p services/alpha/src && echo "export const a = 1" > services/alpha/src/in
 git add -A >/dev/null; git commit -qm "in scope" >/dev/null
 t "يسمح بتعديل داخل النطاق المحجوز" pass bash scripts/checks/validate-work-claims.sh origin/main HEAD
 
-# ملف خارج النطاق المحجوز
+# ── R14-04: فرعٌ متأخّرٌ عن main لا يُحاسَبُ على ما دخلَ main بعدَ تفرّعِه ──
+# العطبُ الذي وقعَ في market#148: الفحصُ يقارنُ بـ`git diff OLD NEW` (نقطتان)، فيحسبُ
+# ما تغيّرَ في main بعدَ الشوكةِ كأنّه من الطلبِ، ويرفضُ فرعاً كلُّ ملفّاتِه داخلَ حجزه.
+# الحالاتُ الثلاثُ متكاملة: المتأخّرُ داخلَ الحجزِ يمرّ، والمتأخّرُ خارجَه يفشلُ (حدٌّ لا
+# إلغاء)، والمحدَّثُ (الحالتانِ التاليتانِ بعدَ إعادةِ origin/main) سلوكُه كما كان.
+MAIN_BEFORE_STALE="$(git rev-parse origin/main)"
+git checkout -q --detach origin/main
+mkdir -p services/omega-main/src && echo "export const m = 1" > services/omega-main/src/main-only.ts
+git add -A >/dev/null; git commit -qm "main advances after fork (R14-04 fixture)" >/dev/null
+git update-ref refs/remotes/origin/main HEAD
+git checkout -q test/alpha
+t "فرع متأخّر عن main لم يعدّل إلا ما في حجزه: يمرّ (R14-04)" pass bash scripts/checks/validate-work-claims.sh origin/main HEAD
+
+mkdir -p services/beta/src && echo "export const b2 = 1" > services/beta/src/stale-out.ts
+git add -A >/dev/null; git commit -qm "out of scope on a stale branch (R14-04 fixture)" >/dev/null
+t "فرع متأخّر عن main عدّل ملفاً خارج حجزه: يفشل (R14-04)" fail bash scripts/checks/validate-work-claims.sh origin/main HEAD
+git reset -q --hard HEAD~1
+git update-ref refs/remotes/origin/main "$MAIN_BEFORE_STALE"
+
+# ملف خارج النطاق المحجوز — فرعٌ محدَّث (origin/main عند قاعدة الشوكة): السلوكُ كما كان
 mkdir -p services/beta/src && echo "export const b = 1" > services/beta/src/index.ts
 git add -A >/dev/null; git commit -qm "out of scope" >/dev/null
 t "يرفض تعديل ملف خارج النطاق المحجوز" fail bash scripts/checks/validate-work-claims.sh origin/main HEAD
