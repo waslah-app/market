@@ -1,3 +1,17 @@
+# 2027-01-02 — CLM-0930 — محرّكُ doc-gate 1.1.1، الخطوة 2 من 2 (CodeQL #49)
+- **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ci/doc-gate-engine-1.1.0-step2
+- **النطاق:** tools/doc-gate/doc-gate.mjs · tools/doc-gate/doc-gate.test.mjs · tools/doc-gate/ENGINE.sha256 · tools/doc-gate/policy.json · tools/doc-gate/README.md · docs/governance/CODEQL_TRIAGE_2027-01-02.md · docs/16-progress/ · ROADMAP.md · docs/12-testing/BASELINE.json · docs/12-testing/BASELINE.txt
+- **السبب (FACT):** بايتاتُ 1.1.0 على هذا الفرعِ (CLM-0927) أثارت #93 و#94 و#95، وحكمُ «المضيفُ ثابت» لا يصحُّ على 1.1.0 (انظر CLM-0929).
+- **التغيير:** `doc-gate.mjs` و`doc-gate.test.mjs` و`ENGINE.sha256` من رأسِ core#223 بايتًا ببايت؛ `policy.json` تغيّرَ فيه `engineVersion` وحدَه؛ وسجلُّ فرزٍ جديد.
+- **Evidence:** sha256 `doc-gate.mjs` = `8f01f2c0…`، و`doc-gate.test.mjs` = `532b5600…`، و`ENGINE.sha256` = `a1d028d8…` (كلُّها = core#223)، و`policy.json` = `fac3458e…` (= `verifier`). أسماءُ الاختباراتِ الـ28 في ملفِّ Market القديم كلُّها موجودةٌ في ملفِّ Core؛ الفرقُ السطريُّ تنسيقٌ (مسافاتٌ بدلَ جدولة) وعشرُ حالاتٍ جديدة.
+- **Tests:** `node --test tools/doc-gate/`.
+- **Risk(s):** none — البصماتُ معتمدةٌ سلفًا في CLM-0929، ولا تغييرَ في قواعدِ الحماية ولا في أسماءِ الفحوص.
+- **Deployment:** none.
+- **Next:** قراءةُ حالةِ #49 و#93–#95 بعدَ تحليلِ الرأسِ النهائيّ، وتسجيلُها في سجلِّ الفرز.
+---
 # 2027-01-02 — CLM-0929 — محرّكُ doc-gate 1.1.1: اعتمادُ البصماتِ سلفاً (الخطوة 1 من 2)
 - **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
@@ -49,6 +63,23 @@
 - **Risk(s):** جعلُ الفحصِ مطلوبًا قرارُ المالكِ في ruleset (BLOCKED على المالك)، ولا يُقترحُ قبلَ تشغيلِه على طلبٍ خارجَ المسارات.
 - **Deployment:** none.
 - **Next:** قياسُ الوظيفةِ على هذا الطلب (run=true لأنّه يمسُّ سيرَ العمل) وعلى طلبِ وثائقَ تالٍ (run=false).
+---
+# 2027-01-01 — CLM-0927 — محرّكُ doc-gate 1.1.0، الخطوة 2 من 2 (CodeQL #49)
+- **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ci/doc-gate-engine-1.1.0-step2
+- **النطاق:** tools/doc-gate/doc-gate.mjs · tools/doc-gate/doc-gate.test.mjs · tools/doc-gate/ENGINE.sha256 · tools/doc-gate/policy.json · tools/doc-gate/README.md · docs/16-progress/ · ROADMAP.md
+- **السبب (FACT):** CodeQL #49 (`js/regex-injection`، `tools/doc-gate/doc-gate.mjs:234`): `--pr` يدخلُ `new RegExp` بلا تحقّق. أُصلحَ في محرّك 1.1.0 (core#216)، واعتُمدت بصمتاه في market#183 (CLM-0925).
+- **التغيير:**
+  - `doc-gate.mjs` و`doc-gate.test.mjs` و`ENGINE.sha256` من Core main بايتًا ببايت.
+  - `policy.json` تغيّرَ فيه `engineVersion` وحدَه.
+  - README.
+- **Evidence:** sha256 `doc-gate.mjs` = `bf4aa77b…`، و`policy.json` = `8038c29f…`، وكلاهما مطابقٌ لـ`verifier` في `WORKFLOW_PINS.json`. `node --test tools/doc-gate/` 83/83.
+- **Tests:** `node --test tools/doc-gate/`.
+- **Risk(s):** none — البصماتُ معتمدةٌ سلفًا، ولا تغييرَ في قواعدِ الحماية ولا في أسماءِ الفحوص.
+- **Deployment:** none.
+- **Next:** قراءةُ حالةِ #49 بعدَ تحليلِ main، ثمَّ طلبٌ مستقلٌّ يزيلُ البصماتِ القديمة.
 ---
 # 2027-01-01 — CLM-0925 — محرّكُ doc-gate 1.1.0: اعتمادُ البصماتِ سلفاً (الخطوة 1 من 2)
 - **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.

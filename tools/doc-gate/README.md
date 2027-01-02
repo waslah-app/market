@@ -2,11 +2,14 @@
 
 > **القاعدة الحاكمة:** لا عمل يُدفع ولا يُدمج دون تحديث وثائقه في الدفعة نفسها.
 > **المرجع الملزم:** [`uxxxug/wasla-core · docs/governance/DOCUMENTATION_RULE.md`](https://github.com/uxxxug/wasla-core/blob/main/docs/governance/DOCUMENTATION_RULE.md)
-> **الإصدار:** المحرك `1.0.0` — بصمته في `ENGINE.sha256` ومطابقة حرفياً في Core وMarket وMove Pro.
+> **الإصدار:** المحرك `1.1.0` — بصمته في `ENGINE.sha256` ومطابقة حرفياً في Core وMarket وMove Pro.
 >
 > **ترقيةُ 1.1.0، الخطوة 1 من 2 (2027-01-01، CLM-0925):** `verifier` يعتمدُ سلفاً بايتاتِ `doc-gate.mjs` 1.1.0 من Core (core#215/#216، `bf4aa77b…`) وبصمةَ `policy.json` بعدَ تغييرِ `engineVersion` وحدَه إلى `1.1.0` (`8038c29f…`)، بجانبِ القديمتين. الخطوةُ 2 تغيّرُ الملفّاتِ إليها، وتُغلِقُ CodeQL #49 (`js/regex-injection` في `doc-gate.mjs:234`).
+> **الخطوة 2 من 2 (2027-01-01، CLM-0927):** `doc-gate.mjs` و`doc-gate.test.mjs` و`ENGINE.sha256` منسوخةٌ بايتًا ببايت من Core main (`bf4aa77b…`)، و`policy.json` تغيّرَ فيه `engineVersion` وحدَه إلى `1.1.0` (`8038c29f…`)، وهما البصمتانِ المعتمدتانِ في الخطوة 1. `node --test tools/doc-gate/` 83/83. يُغلِقُ CodeQL #49 إن أكّدَه تحليلُ main. إزالةُ البصماتِ القديمةِ من `WORKFLOW_PINS.json` طلبٌ لاحقٌ مستقلّ.
 >
 > **ترقيةُ 1.1.1، الخطوة 1 من 2 (2027-01-02، CLM-0929):** `verifier` يعتمدُ سلفاً بايتاتِ `doc-gate.mjs` 1.1.1 من Core (core#222/#223، `8f01f2c0…`) وبصمةَ `policy.json` بـ`engineVersion: 1.1.1` وحدَه (`fac3458e…`). 1.1.1 يرفضُ إرسالَ الرمزِ إلى أيِّ أصلٍ غيرِ `https://api.github.com`، ولا يبني `RegExp` من `--pr`.
+>
+> **ترقيةُ 1.1.1، الخطوة 2 من 2 (2027-01-02، CLM-0930):** الملفّاتُ منسوخةٌ من core#223 بايتًا ببايت (`8f01f2c0…`)، و`policy.json` تغيّرَ فيه `engineVersion` وحدَه (`fac3458e…`).
 
 هذا المجلد هو آلية الإنفاذ المحلية للقاعدة في هذا المستودع. لا يعتمد على حسن نية المنفذ: الدمج إلى
 الفرع الافتراضي ممنوع ما لم تنجح الحالة `doc-gate` على آخر commit في الطلب.
