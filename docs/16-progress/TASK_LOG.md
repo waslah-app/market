@@ -12,6 +12,20 @@
 - **Deployment:** none.
 - **Next:** يُعادُ بناءُ #169 على هذا الأساسِ بلا سجلِّ 2026-12-30، ويُقسَّم.
 ---
+# 2027-01-02 — CLM-0931 — اعتمادُ بصماتِ الفاحصِ doc-gate-integrity 1.3.1 سلفاً (الخطوة 1 من 2)
+- **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ci/integrity-1.3.1-step1
+- **النطاق:** tools/doc-gate/WORKFLOW_PINS.json · tools/doc-gate/README.md · docs/16-progress/ · ROADMAP.md · docs/12-testing/BASELINE.json · docs/12-testing/BASELINE.txt
+- **السبب (FACT):** 1.3.0 (`f788cbdd…`) يتبعُ في `paged` أيَّ رابطٍ في `Link: rel="next"` ويرسلُ إليه `Authorization: Bearer`، ويتوقّفُ صامتًا بعدَ 20 صفحة (FACT، مسبارٌ في core#226).
+- **التغيير:** يُضافُ إلى `verifier` بصماتُ `integrity.mjs` 1.3.1 (`773d4d13…`) و`integrity.test.mjs` (`afa76a0f…`) و`INTEGRITY.sha256` (`f5dc9e9b…`) من core#226/#227، بجانبِ القديمات. لا ملفَّ بوّابةٍ يتغيّر.
+- **Evidence:** المسبارُ ومخرجاتُه في core#226 ووثيقةُ الفرزِ CODEQL_TRIAGE_2027-01-02.md في مستودعِ core (core#227)؛ الاختباران الجديدانِ يفشلانِ على 1.3.0 وينجحانِ على 1.3.1.
+- **Tests:** `node --test tools/doc-gate/`.
+- **Risk(s):** none — البصماتُ القديمةُ باقية.
+- **Deployment:** none.
+- **Next:** الخطوة 2 (CLM-0932) مكدَّسةٌ على هذا الفرع.
+---
 # 2027-01-01 — CLM-0926 — CodeQL #47/#48: محدِّدُ معدّلٍ مشتركٌ في service-auth
 - **Work Item(s):** M1-03 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
