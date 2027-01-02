@@ -1,3 +1,17 @@
+# 2027-01-02 — CLM-0929 — محرّكُ doc-gate 1.1.1: اعتمادُ البصماتِ سلفاً (الخطوة 1 من 2)
+- **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ci/doc-gate-engine-1.1.1-step1
+- **النطاق:** tools/doc-gate/WORKFLOW_PINS.json · tools/doc-gate/README.md · docs/16-progress/ · ROADMAP.md · docs/12-testing/BASELINE.json · docs/12-testing/BASELINE.txt
+- **السبب (FACT):** على 1.1.0 (`bf4aa77b…`) يتبعُ `fetchAllPages` رابطَ `Link: rel="next"` أيًّا كان مضيفُه ويرسلُ إليه `Authorization: Bearer`. مسبارٌ محلّيّ: صفحةٌ أولى تشيرُ إلى `https://evil.example` فيُرسَلُ الرمزُ إليه. فحكمُ «المضيفُ ثابت» لإنذاراتِ `js/file-access-to-http` على #185 لا يصحّ، واختارَ المالكُ الإصلاحَ البرمجيَّ في Core (core#222/#223).
+- **التغيير:** يُضافُ إلى `verifier` بصمةُ `doc-gate.mjs` 1.1.1 (`8f01f2c0…`، sha256 الملفِّ على رأسِ core#223) وبصمةُ `policy.json` بـ`engineVersion: 1.1.1` وحدَه (`fac3458e…`)، بجانبِ القديمات. لا ملفَّ بوّابةٍ يتغيّر.
+- **Evidence:** البصمتانِ مقيستانِ محلّيًّا؛ فرقُ `policy.json` عن #185 سطرٌ واحد.
+- **Tests:** `node --test tools/doc-gate/`.
+- **Risk(s):** لا شيء؛ البصماتُ القديمةُ باقية.
+- **Deployment:** none.
+- **Next:** الخطوة 2 هي #185 مكدَّسةً على هذا الفرعِ ببايتاتِ 1.1.1.
+---
 # 2027-01-01 — CLM-0926 — CodeQL #47/#48: محدِّدُ معدّلٍ مشتركٌ في service-auth
 - **Work Item(s):** M1-03 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
