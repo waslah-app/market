@@ -1,10 +1,10 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2027-01-01T15:02:38Z",
+  "generated_at": "2027-01-02T04:46:29Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "7a53f238fda7eb7e2099a16331d3c5c6178a6f28",
-    "branch": "m184",
+    "commit": "f4963612124a58365274de279452f0e175319d0a",
+    "branch": "ci/doc-gate-engine-1.1.1-step1",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",
