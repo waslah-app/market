@@ -1,7 +1,7 @@
 أساسُ البيئةِ والاختبارات — WASLA
 الصيغةُ: wasla.baseline/v1
-التاريخ (UTC): 2027-01-02T05:35:26Z
-الالتزام: 815c08c064be03bf3e6811bccdfbb9fad4bd8a5c  الفرع: ci/integrity-1.3.1-step1  شجرةٌ نظيفةٌ
+التاريخ (UTC): 2027-01-02T05:35:43Z
+الالتزام: 7525d1f3f973ca24691bd2d92dfab641fc7ba9a2  الفرع: ci/integrity-1.3.1-step2  شجرةٌ نظيفةٌ
 البيئة: node v20.20.2 · pnpm 9.15.9 · Linux/x86_64 · python 3.14.8
 القفل: pnpm-lock.yaml · 4560 سطراً · sha256 eae9f0059c41e6e8…
 
