@@ -732,3 +732,90 @@ test("PROBE: main() refuses a merge_group run on a branch that is not a merge-qu
 	assert.equal(r.code, 2);
 	assert.equal(r.posts.length, 0);
 });
+
+// 1.3.1 — the network layer (core#224). A fake fetch records every request; nothing leaves the test.
+import * as INTEGRITY from "./integrity.mjs";
+function fakeGitHub(linkFor) {
+	const calls = [];
+	const fetchImpl = async (url, init) => {
+		calls.push({ url: String(url), auth: init?.headers?.Authorization });
+		const page = Number(new URL(url).searchParams.get("page") || 1);
+		const link = linkFor(page) || "";
+		return {
+			ok: true,
+			status: 200,
+			json: async () => [page],
+			text: async () => "",
+			headers: { get: (h) => (h.toLowerCase() === "link" ? link : null) },
+		};
+	};
+	return { calls, fetchImpl };
+}
+async function withFetch(fetchImpl, fn) {
+	const saved = globalThis.fetch;
+	globalThis.fetch = fetchImpl;
+	try {
+		return await fn();
+	} finally {
+		globalThis.fetch = saved;
+	}
+}
+
+test("PROBE 1.3.1: Link rel=next to a foreign host → refused before the request, token never sent", async () => {
+	assert.equal(
+		typeof INTEGRITY.paged,
+		"function",
+		"paged must be exported (1.3.1)",
+	);
+	const { calls, fetchImpl } = fakeGitHub((p) =>
+		p === 1 ? '<https://evil.example/x?page=2>; rel="next"' : "",
+	);
+	await withFetch(fetchImpl, () =>
+		assert.rejects(
+			INTEGRITY.paged("SECRET", "/repos/o/r/pulls?page=1"),
+			/outside https:\/\/api\.github\.com refused/,
+		),
+	);
+	assert.deepEqual(
+		calls.map((c) => new URL(c.url).origin),
+		["https://api.github.com"],
+		"exactly one request, to api.github.com",
+	);
+	for (const u of [
+		"https://api.github.com.evil.example/x",
+		"https://u:p@api.github.com/x",
+		"http://api.github.com/x",
+		"not a url",
+	])
+		assert.equal(INTEGRITY.isGitHubApiUrl(u), false, u);
+	assert.equal(
+		INTEGRITY.isGitHubApiUrl("https://api.github.com/repos/o/r/pulls?page=2"),
+		true,
+	);
+});
+
+test("PROBE 1.3.1: a list longer than MAX_PAGES → explicit error, not a silent partial read", async () => {
+	assert.equal(
+		typeof INTEGRITY.paged,
+		"function",
+		"paged must be exported (1.3.1)",
+	);
+	const { calls, fetchImpl } = fakeGitHub((p) =>
+		p < 25 ? `<https://api.github.com/x?page=${p + 1}>; rel="next"` : "",
+	);
+	await withFetch(fetchImpl, () =>
+		assert.rejects(
+			INTEGRITY.paged("T", "/x?page=1"),
+			/more than 20 pages; a partial read is refused/,
+		),
+	);
+	assert.equal(calls.length, 20);
+	// Exactly the limit is still a complete read.
+	const ok = fakeGitHub((p) =>
+		p < 20 ? `<https://api.github.com/x?page=${p + 1}>; rel="next"` : "",
+	);
+	const items = await withFetch(ok.fetchImpl, () =>
+		INTEGRITY.paged("T", "/x?page=1"),
+	);
+	assert.equal(items.length, 20);
+});

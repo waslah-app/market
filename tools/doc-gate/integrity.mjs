@@ -35,6 +35,10 @@
  *      come from a `merge_group` run of the same pinned path — each verdict accepts exactly one event;
  *      no check run with a protected name comes from any other workflow or app, and no commit status
  *      uses a protected name.
+ *   (1.3.1) Every GitHub API call goes to https://api.github.com only: a `Link: rel="next"` URL on
+ *      another origin (or with credentials in it) is refused before the request, so the token never
+ *      leaves that origin. A list longer than MAX_PAGES pages is an error, not a partial read:
+ *      a verdict is never computed from part of the check runs, statuses or PRs.
  *
  * Zero dependencies. Node >= 18.
  *
@@ -49,7 +53,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync, existsSync, appendFileSync } from "node:fs";
 
-export const INTEGRITY_VERSION = "1.3.0";
+export const INTEGRITY_VERSION = "1.3.1";
 export const PINS_PATH = "tools/doc-gate/WORKFLOW_PINS.json";
 const GITHUB_ACTIONS_APP = "github-actions";
 
@@ -556,9 +560,30 @@ function gitShow(repoDir, rev, path) {
 	}
 }
 
-async function api(token, url, init = {}) {
-	const res = await fetch(
-		url.startsWith("http") ? url : `https://api.github.com${url}`,
+/** 1.3.1: the only origin the verifier sends its token to. */
+export const GITHUB_API_ORIGIN = "https://api.github.com";
+export function isGitHubApiUrl(url) {
+	let u;
+	try {
+		u = new URL(String(url));
+	} catch {
+		return false;
+	}
+	return (
+		u.origin === GITHUB_API_ORIGIN && u.username === "" && u.password === ""
+	);
+}
+/** 1.3.1: pages read per list (100 items each). More is an error, never a partial read. */
+export const MAX_PAGES = 20;
+
+async function api(token, url, init = {}, fetchImpl = globalThis.fetch) {
+	const target = url.startsWith("http") ? url : `${GITHUB_API_ORIGIN}${url}`;
+	if (!isGitHubApiUrl(target))
+		throw new Error(
+			`GitHub API URL outside ${GITHUB_API_ORIGIN} refused; the token is not sent: ${target}`,
+		);
+	const res = await fetchImpl(
+		target,
 		{
 			...init,
 			headers: {
@@ -575,14 +600,23 @@ async function api(token, url, init = {}) {
 		);
 	return { body: await res.json(), link: res.headers.get("link") || "" };
 }
-async function paged(token, url, key) {
+export async function paged(
+	token,
+	url,
+	key,
+	{ fetchImpl = globalThis.fetch, maxPages = MAX_PAGES } = {},
+) {
 	const out = [];
 	let next = url;
-	for (let i = 0; next && i < 20; i++) {
-		const { body, link } = await api(token, next);
+	for (let i = 0; next && i < maxPages; i++) {
+		const { body, link } = await api(token, next, {}, fetchImpl);
 		out.push(...(key ? body[key] : body));
 		next = (link.match(/<([^>]+)>;\s*rel="next"/) || [])[1];
 	}
+	if (next)
+		throw new Error(
+			`GitHub API list ${url} has more than ${maxPages} pages; a partial read is refused (no verdict from part of the data)`,
+		);
 	return out;
 }
 

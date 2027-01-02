@@ -1,3 +1,17 @@
+# 2027-01-02 — CLM-0932 — بايتاتُ الفاحصِ doc-gate-integrity 1.3.1 من Core (الخطوة 2 من 2)
+- **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ci/integrity-1.3.1-step2
+- **النطاق:** tools/doc-gate/integrity.mjs · tools/doc-gate/integrity.test.mjs · tools/doc-gate/INTEGRITY.sha256 · tools/doc-gate/README.md · docs/16-progress/ · ROADMAP.md · docs/12-testing/BASELINE.json · docs/12-testing/BASELINE.txt
+- **السبب (FACT):** 1.3.0 (`f788cbdd…`) يتبعُ في `paged` أيَّ رابطٍ في `Link: rel="next"` ويرسلُ إليه `Authorization: Bearer`، ويتوقّفُ صامتًا بعدَ 20 صفحة (FACT، مسبارٌ في core#226).
+- **التغيير:** `integrity.mjs` و`integrity.test.mjs` و`INTEGRITY.sha256` منسوخةٌ من رأسِ core#227 بايتًا ببايت (`773d4d13…` · `afa76a0f…` · `f5dc9e9b…`)، وهي المعتمدةُ في الخطوة 1.
+- **Evidence:** المسبارُ ومخرجاتُه في core#226 و`docs/governance/CODEQL_TRIAGE_2027-01-02.md` في core#227؛ الاختباران الجديدانِ يفشلانِ على 1.3.0 وينجحانِ على 1.3.1.
+- **Tests:** `node --test tools/doc-gate/`.
+- **Risk(s):** none — البصماتُ معتمدةٌ سلفًا في CLM-0931.
+- **Deployment:** none.
+- **Next:** إزالةُ البصماتِ القديمةِ في طلبٍ لاحق.
+---
 # 2027-01-02 — CLM-0931 — اعتمادُ بصماتِ الفاحصِ doc-gate-integrity 1.3.1 سلفاً (الخطوة 1 من 2)
 - **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
