@@ -252,8 +252,13 @@ OLD_REF="$1"; NEW_REF="$2"
 command -v git >/dev/null 2>&1 || fail "git غير متاح، ولا يمكن فحص الملفات المُعدّلة."
 git rev-parse --git-dir >/dev/null 2>&1 || fail "لا مستودع git هنا، ولا يمكن فحص الملفات المُعدّلة."
 
-CHANGED="$(git diff --name-only "$OLD_REF" "$NEW_REF" -- 2>/dev/null || true)"
-[[ -n "$CHANGED" ]] || { ok "لا ملفات مُعدّلة بين $OLD_REF و$NEW_REF."; exit 0; }
+# R14-04: يُقاس ما غيّرَه الفرعُ عن قاعدةِ الشوكةِ لا ما تغيّرَ في main بعدَها.
+# المقارنةُ المباشرةُ OLD..NEW (نقطتان) كانت تحسبُ ما دخلَ main بعدَ تفرّعِ الفرعِ
+# كأنّه من الطلبِ، فتفشلُ الفروعُ المتأخّرةُ ظلماً وهو ما وقعَ في market#148.
+BASE_REF="$(git merge-base "$OLD_REF" "$NEW_REF" 2>/dev/null || true)"
+[[ -n "$BASE_REF" ]] || BASE_REF="$OLD_REF"
+CHANGED="$(git diff --name-only "$BASE_REF" "$NEW_REF" -- 2>/dev/null || true)"
+[[ -n "$CHANGED" ]] || { ok "لا ملفات مُعدّلة بين $BASE_REF و$NEW_REF."; exit 0; }
 
 # لا أنبوبَ إلى grep هنا (مصيدةُ SIGPIPE — M0-11/M0-12): يُرشَّح بحلقةٍ داخل bash،
 # والسجلاتُ المشتركةُ تُستثنى بـ`is_shared()` لا بقائمةٍ ثانية (M0-14).
@@ -294,7 +299,7 @@ done < "$ACTIVE_TSV"
 # ولا يُرخِّصُ هذا نطاقاً قديماً: يُحتسَبُ الصفُّ المُقفَلُ **إن كانَ سطرُهُ مُضافاً أو
 # مُعدَّلاً في هذا النطاقِ بعينِه** (OLD..NEW) ولفرعِ الدفعِ نفسِه. فصفٌّ `Released` قديمٌ
 # لفرعٍ أُعيدَ اسمُهُ لا يُغطّي شيئاً، ونطاقُ الصفِّ هوَ نفسُهُ ما يُقاسُ عليهِ الاحتواءُ أدناه.
-CLOSED_IN_RANGE="$(git -c color.ui=false diff --unified=0 "$OLD_REF" "$NEW_REF" -- "$CLAIMS" 2>/dev/null \
+CLOSED_IN_RANGE="$(git -c color.ui=false diff --unified=0 "$BASE_REF" "$NEW_REF" -- "$CLAIMS" 2>/dev/null \
   | python3 -c '
 import re, sys
 branch = sys.argv[1]
