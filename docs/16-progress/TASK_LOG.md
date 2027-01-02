@@ -1,3 +1,17 @@
+# 2027-01-02 — CLM-0933 — إعادةُ قياسِ الأساسِ على رأسِ main الحاليّ (#101 · #169)
+- **Work Item(s):** M0-08 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** docs/baseline-remeasure-main-a4516c6f
+- **النطاق:** docs/12-testing/baseline-sources/2027-01-02-baseline-measure-run-53255347921-main-a4516c6f.txt · docs/12-testing/BASELINE.json · docs/12-testing/BASELINE.txt · docs/16-progress/ · ROADMAP.md
+- **السبب (FACT):** مصدرُ العدّاداتِ الحركيّةِ كانَ التشغيلَ 52879061237 على `8f5c8c439ce3d1c9a16996251ad40addbdc3c455` (2026-12-31)، وهوَ 186 commitاً خلفَ `a4516c6f5ed260103a914643647935c0526e33cb`، وبينهما 27 ملفَّ اختبارٍ متغيّراً (#101). وسجلُّ 2026-12-30 في #169 يسمّي منصّةَ الاستضافةِ السابقة (السطر 24) فيُسقِطُ `validate-no-legacy-hosting`.
+- **التغيير:** السجلُّ الخامُ من أثرِ التشغيلِ 53255347921 على `a4516c6f5ed260103a914643647935c0526e33cb` كما هو، والأساسُ مُعادٌ توليدُه منه بـ`bash scripts/baseline.sh --log <السجل>`: 6609 اختباراً (كان 6534) · 470 ملفّاً (كان 459) · 925 حالةَ حوكمة (كان 899) · 0 إخفاق. و`dynamic` المولَّدُ يطابقُ `baseline.json` في أثرِ التشغيلِ نفسِه حرفاً.
+- **Evidence:** التشغيل https://github.com/waslah-app/market/actions/runs/53255347921 · `bash scripts/checks/validate-no-legacy-hosting.sh` ⇒ 33/33 · `bash scripts/checks/validate-baseline.sh`.
+- **Tests:** لا تغييرَ في الاختبارات.
+- **Risk(s):** none — لا شيفرة.
+- **Deployment:** none.
+- **Next:** يُعادُ بناءُ #169 على هذا الأساسِ بلا سجلِّ 2026-12-30، ويُقسَّم.
+---
 # 2027-01-02 — CLM-0931 — اعتمادُ بصماتِ الفاحصِ doc-gate-integrity 1.3.1 سلفاً (الخطوة 1 من 2)
 - **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
