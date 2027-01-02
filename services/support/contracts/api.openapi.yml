@@ -24,6 +24,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HealthStatus'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /support/tickets:
     get:
       tags: [tickets]
@@ -62,6 +64,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TicketListResponse'
+        '429':
+          $ref: '#/components/responses/RateLimited'
     post:
       tags: [tickets]
       summary: Create a support ticket
@@ -87,6 +91,8 @@ paths:
                 $ref: '#/components/schemas/Ticket'
         '400':
           $ref: '#/components/responses/ErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /support/tickets/{ticketId}:
     get:
       tags: [tickets]
@@ -114,6 +120,8 @@ paths:
                 $ref: '#/components/schemas/Ticket'
         '404':
           $ref: '#/components/responses/ErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /support/tickets/{ticketId}/evidence:
     post:
       tags: [evidence]
@@ -147,6 +155,8 @@ paths:
                 $ref: '#/components/schemas/Evidence'
         '404':
           $ref: '#/components/responses/ErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /support/tickets/{ticketId}/escalate:
     post:
       tags: [tickets]
@@ -180,6 +190,8 @@ paths:
                 $ref: '#/components/schemas/Ticket'
         '404':
           $ref: '#/components/responses/ErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /support/tickets/{ticketId}/resolve:
     post:
       tags: [tickets]
@@ -213,6 +225,8 @@ paths:
                 $ref: '#/components/schemas/Ticket'
         '404':
           $ref: '#/components/responses/ErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /support/tickets/{ticketId}/close:
     post:
       tags: [tickets]
@@ -240,6 +254,8 @@ paths:
                 $ref: '#/components/schemas/Ticket'
         '404':
           $ref: '#/components/responses/ErrorResponse'
+        '429':
+          $ref: '#/components/responses/RateLimited'
 components:
   securitySchemes:
     ServiceAuth:
@@ -402,6 +418,29 @@ components:
           type: string
           format: uuid
   responses:
+    RateLimited:
+      description: تجاوز حدّ معدل المدخل (لكلِّ نظيرٍ قبلَ التحقّق، ولكلِّ serviceName بعدَه، وللصحّة دلوٌ منفصل) — أعد المحاولة بعد Retry-After (CLM-0904)
+      headers:
+        Retry-After:
+          description: ثوانٍ صحيحةٌ موجبة قبل إعادة المحاولة
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error:
+                type: object
+                required: [code, message]
+                properties:
+                  code:
+                    type: string
+                    enum: [RATE_LIMITED]
+                  message:
+                    type: string
     AuthUnauthorized:
       description: ترويسة هويّة الخدمة غائبة أو غير صالحة (401)
       content:

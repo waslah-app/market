@@ -17,6 +17,7 @@
 | `not_found` | 404 | الكيان غير موجود |
 | `conflict` | 409 | تعارض حالة (مثلاً رابط مرتبط بمستخدم آخر) |
 | `unprocessable` | 422 | المدخلات صالحة شكلياً لكن غير مقبولة منطقياً |
+| `rate_limited` | 429 | تجاوز حدّ معدل المدخل — قابل لإعادة المحاولة بعد `Retry-After` (CLM-0904) |
 | `service_unavailable` | 503 | الخدمة في وضع متدهور (degraded mode) |
 
 ---
@@ -39,6 +40,7 @@
 | `IDENTITY_ASSERTION_FORBIDDEN` | `forbidden` | المنادي لا يُصدَر له هذا الفاعل أو هذا الجمهور | customer-bot يطلب `driver`، أو جمهور خارج القائمة المغلقة للفاعل (ADR-060 · CLM-0440) |
 | `IDENTITY_ASSERTION_UNAVAILABLE` | `service_unavailable` | لا مفتاح توقيع Ed25519 مُهيّأ | `WASLA_USER_ASSERTION_SIGNING_KEY` غير مضبوط — حال الإنتاج حتى قرار P3 (ADR-060 · CLM-0440) |
 | `IDENTITY_INTERNAL_ERROR` | `service_unavailable` | خطأ داخلي غير متوقع | خطأ غير مُصنّف (degraded) |
+| `RATE_LIMITED` | `rate_limited` | تجاوز حدّ معدل المدخل (مقترحٌ — قرار مالك) | أي مسار: دلو النظير قبل التحقق، أو دلو `serviceName` بعده، أو دلو الصحّة؛ مع `Retry-After` (CLM-0904) |
 
 ---
 

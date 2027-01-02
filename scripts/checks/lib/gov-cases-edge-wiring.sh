@@ -424,9 +424,14 @@ PY
 _ew_door "الطفرةُ M31: وكيلٌ موثوقٌ في حدِّ مدخلِ الخدمةِ يُسقِطُ [EW-PROT-OPTIONAL]" "[EW-PROT-OPTIONAL]"
 _ew_restore_svc
 
-# M32: جذرُ التدقيقِ يعودُ gap والسقفُ مُنزَّلٌ إلى 18 ⇒ [EW-PROT-GAP-GROWTH]
+# M32: جذرُ التدقيقِ يعودُ gap والسقفُ مُنزَّلٌ إلى 16 ⇒ [EW-PROT-GAP-GROWTH]
 _ew_ledger 'e=next(e for e in d["roots"] if e["root"]=="services/audit/src/http/server.ts"); e["status"]="gap"; e.pop("surfaces", None)'
-_ew_door "الطفرةُ M32: عودةُ جذرِ التدقيقِ فجوةً تتخطّى السقفَ 18 وتُسقِطُ [EW-PROT-GAP-GROWTH]" "[EW-PROT-GAP-GROWTH]"
+_ew_door "الطفرةُ M32: عودةُ جذرِ التدقيقِ فجوةً تتخطّى السقفَ 16 وتُسقِطُ [EW-PROT-GAP-GROWTH]" "[EW-PROT-GAP-GROWTH]"
+_ew_restore_svc
+
+# M33 (CLM-0935): جذرُ الهويّةِ يعودُ gap والسقفُ 16 ⇒ [EW-PROT-GAP-GROWTH]
+_ew_ledger 'e=next(e for e in d["roots"] if e["root"]=="services/identity/src/http/server.ts"); e["status"]="gap"; e.pop("surfaces", None)'
+_ew_door "الطفرةُ M33: عودةُ جذرِ الهويّةِ فجوةً تتخطّى السقفَ 16 وتُسقِطُ [EW-PROT-GAP-GROWTH]" "[EW-PROT-GAP-GROWTH]"
 _ew_restore_svc
 
 # ضابطٌ موجبٌ: الشجرةُ النظيفةُ تُمرِّرُ الحارسَ.

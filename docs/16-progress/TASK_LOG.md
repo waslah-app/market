@@ -1,3 +1,17 @@
+# 2027-01-02 — CLM-0935 — حدودُ مدخلِ الخدمات، الدفعةُ 1ب: identity وsupport (مقسومةً من #169)
+- **Work Item(s):** M1-08 — وحالتُه لا تتغيّر.
+- **Status:** Released، ويصيرُ نافذاً بالدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** sec/service-ingress-rate-limit-identity-support
+- **النطاق:** services/identity/ · services/support/ · packages/contracts/identity/ · packages/contracts/support/ · scripts/checks/lib/edge_wiring_guard.py · scripts/checks/lib/gov-cases-edge-wiring.sh · docs/07-security/EDGE_PROTECTION_LEDGER.json · docs/02-architecture/ENTRY_POINT_PROTECTION_POLICY.md · docs/04-api/SERVICE_INGRESS_RATE_LIMIT.md · docs/12-testing/2027-01-02-clm-0935-service-ingress-rate-limit-identity-support.md · docs/16-progress/ · ROADMAP.md · docs/12-testing/BASELINE.json · docs/12-testing/BASELINE.txt
+- **السبب (FACT):** هذا الجزءُ الأخيرُ من تقسيمِ #169، حسبَ توجيهِ الدورة 15 §5أ.
+- **التغيير:** تركيبُ حدودِ المدخلِ في identity وsupport، مع عقودِ 429 وerrors.md. والسقفُ من 18 إلى 16، وأُضيفت الطفرةُ M33.
+- **Evidence:** `docs/12-testing/2027-01-02-clm-0935-service-ingress-rate-limit-identity-support.md`.
+- **Tests:** identity 93/93 · support 134/134 · gov-cases-edge-wiring 36/36.
+- **Risk(s):** none — لا خطرَ جديدًا في السجلّ؛ قيمُ الحدودِ مقترحةٌ بانتظارِ قرارِ المالك R13-01.
+- **Deployment:** none — لا نشر.
+- **Next:** قرارُ المالك R13-01، ثم دمجُ #190، ثم #191، ثم هذا الطلب.
+---
 # 2027-01-02 — CLM-0934 — حدودُ مدخلِ الخدمات، الدفعةُ 1أ: audit وbilling (مقسومةً من #169)
 - **Work Item(s):** M1-08 — وحالتُه لا تتغيّر.
 - **Status:** Released، ويصيرُ نافذاً بالدمج.

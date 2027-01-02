@@ -55,18 +55,29 @@ import {
   sessionInvalidity,
 } from "../domain/session.js";
 
-import { sendIdentityError } from "./errors.js";
+import { sendIdentityError, type IdentityErrorBody } from "./errors.js";
 import {
   registerServiceIdentity,
   IDENTITY_SCOPES,
   type IdentityRouteConfig,
   type IdentityServiceIdentityOptions,
 } from "./service-identity.js";
+import {
+  createServiceIngressRateLimiters,
+  registerServiceIngressPostVerifyLimit,
+  registerServiceIngressPreVerifyLimit,
+  type ServiceIngressRateLimiters,
+} from "@wasla/service-auth/ingress-rate-limit";
 
 export interface CreateIdentityAppOptions {
   deps: UseCaseDeps;
   /** Enable Fastify's request logger (pino). Off by default for tests. */
   logger?: boolean;
+  /**
+   * CLM-0904: حدودُ المدخل. الافتراضيُّ `createServiceIngressRateLimiters()` بسعاتِ
+   * `SERVICE_INGRESS_RATE_LIMIT_POLICY`؛ لا يُمرَّرُ هذا من `server.ts`.
+   */
+  ingressRateLimiters?: ServiceIngressRateLimiters;
   /**
    * فرضُ هويّةِ الخدمةِ على هذا الحدِّ (`M1-04`). **إلزاميٌّ ولا قيمةَ افتراضيّةَ
    * له بقصدٍ**: حدُّ الهويّةِ يربطُ هويّاتٍ خارجيّةً ويبدأُ استعادةَ حسابٍ، فبناءُ
@@ -138,6 +149,11 @@ function asserted(...scopes: readonly string[]): IdentityRouteConfig {
   };
 }
 
+/** CLM-0904: جسمُ 429 بشكلِ خطأِ هذا الحدِّ نفسِه (`IdentityErrorBody`). الرمزُ مقترحٌ — قرارُ مالك. */
+function rateLimitedBody(_retryAfterSeconds: number, traceId: string): IdentityErrorBody {
+  return { code: "RATE_LIMITED", message: "تجاوز حدود المعدّل — أعد المحاولة لاحقاً", trace_id: traceId };
+}
+
 /** Build the Identity Fastify app without starting to listen. */
 export function createIdentityApp(
   options: CreateIdentityAppOptions,
@@ -149,6 +165,13 @@ export function createIdentityApp(
     sendIdentityError(reply, error, request.id);
   });
 
+  // CLM-0904: حدُّ النظيرِ **قبلَ** هويّةِ الخدمة — الفيضانُ يُرفَضُ قبلَ فحصِ التوقيع.
+  const ingressLimiters = registerServiceIngressPreVerifyLimit(app, {
+    limiters: options.ingressRateLimiters ?? createServiceIngressRateLimiters(),
+    healthRoutes: ["/health"],
+    rateLimitedBody,
+  });
+
   // فرضُ هويّةِ الخدمةِ **قبلَ تسجيلِ المساراتِ**: حاجزُ التصنيفِ عندَ `onRoute`
   // لا يرى إلّا ما يُسجَّلُ بعدَه، فمسارٌ يُضافُ لاحقاً بلا تصنيفٍ يُسقِطُ الإقلاعَ.
   registerServiceIdentity(app, {
@@ -157,6 +180,9 @@ export function createIdentityApp(
       ? {}
       : { userAssertion: options.userAssertionVerify }),
   });
+
+  // CLM-0904: حدُّ `serviceName` المُتحقَّقِ منه **بعدَ** هويّةِ الخدمة.
+  registerServiceIngressPostVerifyLimit(app, ingressLimiters, rateLimitedBody);
 
   // GET /health — liveness probe (not part of the contract API surface).
   app.get("/health", { config: OPEN }, async (_request, reply) => {
