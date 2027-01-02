@@ -1,3 +1,17 @@
+# 2027-01-02 — CLM-0936 — جردُ الجولة 10 لـMarket: القدراتُ والبيانات (#170)
+- **Work Item(s):** M0-45 (حواجزُ الحوكمة) — والحالةُ لا تتغيّر.
+- **Status:** Released، ويصيرُ نافذاً بالدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** docs/inventory-r10-market-m01-m06
+- **النطاق:** docs/02-architecture/INVENTORY_R10_2027-01-02.md · docs/16-progress/ · ROADMAP.md · docs/12-testing/BASELINE.json · docs/12-testing/BASELINE.txt
+- **السبب (FACT):** توجيهُ الدورة 15 §5ج: الجردُ المطلوبُ في #170 مقيساً على `a4516c6f5ed260103a914643647935c0526e33cb`.
+- **التغيير:** وثيقةُ جردٍ للقراءةِ فقط، تُسجِّلُ كلَّ تعارضٍ **NOT DECIDED** ولا تحسمُه.
+- **Evidence:** `docs/02-architecture/INVENTORY_R10_2027-01-02.md`، ومراجعُها أسطرُ `COMPONENT_OWNERSHIP_REGISTER.md` وملفّاتُ `.sql` و`services/billing/src/http/app.ts`.
+- **Tests:** لا تغييرَ في الاختبارات.
+- **Risk(s):** none — وثيقةُ جردٍ بلا شيفرة ولا تغييرِ سلوك.
+- **Deployment:** none.
+- **Next:** قراراتُ المالك الستّةُ المسجَّلةُ في الوثيقة.
+---
 # 2027-01-02 — CLM-0933 — إعادةُ قياسِ الأساسِ على رأسِ main الحاليّ (#101 · #169)
 - **Work Item(s):** M0-08 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
