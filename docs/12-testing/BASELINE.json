@@ -1,10 +1,10 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2027-01-01T15:02:38Z",
+  "generated_at": "2027-01-02T07:55:47Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "7a53f238fda7eb7e2099a16331d3c5c6178a6f28",
-    "branch": "m184",
+    "commit": "7e7c341f1f858ef1e46dc2bf44f68e179fa58e8a",
+    "branch": "ci/integrity-1.3.1-step1",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",

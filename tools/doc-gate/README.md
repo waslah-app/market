@@ -4,6 +4,8 @@
 > **المرجع الملزم:** [`uxxxug/wasla-core · docs/governance/DOCUMENTATION_RULE.md`](https://github.com/uxxxug/wasla-core/blob/main/docs/governance/DOCUMENTATION_RULE.md)
 > **الإصدار:** المحرك `1.0.0` — بصمته في `ENGINE.sha256` ومطابقة حرفياً في Core وMarket وMove Pro.
 >
+> **الفاحصُ 1.3.1، الخطوة 1 من 2 (2027-01-02، CLM-0931):** يُضافُ إلى `verifier` بصماتُ `integrity.mjs` 1.3.1 (`773d4d13…`) و`integrity.test.mjs` (`afa76a0f…`) و`INTEGRITY.sha256` (`f5dc9e9b…`) من core#226/#227، بجانبِ القديمات. لا ملفَّ بوّابةٍ يتغيّر. 1.3.1 يفحصُ الأصلَ `https://api.github.com` قبلَ كلِّ طلب، ويرفضُ صراحةً قائمةً أطولَ من 20 صفحة.
+>
 > **ترقيةُ 1.1.0، الخطوة 1 من 2 (2027-01-01، CLM-0925):** `verifier` يعتمدُ سلفاً بايتاتِ `doc-gate.mjs` 1.1.0 من Core (core#215/#216، `bf4aa77b…`) وبصمةَ `policy.json` بعدَ تغييرِ `engineVersion` وحدَه إلى `1.1.0` (`8038c29f…`)، بجانبِ القديمتين. الخطوةُ 2 تغيّرُ الملفّاتِ إليها، وتُغلِقُ CodeQL #49 (`js/regex-injection` في `doc-gate.mjs:234`).
 
 هذا المجلد هو آلية الإنفاذ المحلية للقاعدة في هذا المستودع. لا يعتمد على حسن نية المنفذ: الدمج إلى
