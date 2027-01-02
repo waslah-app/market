@@ -6,7 +6,7 @@
 - **النطاق:** tools/doc-gate/WORKFLOW_PINS.json · tools/doc-gate/README.md · docs/16-progress/ · ROADMAP.md · docs/12-testing/BASELINE.json · docs/12-testing/BASELINE.txt
 - **السبب (FACT):** 1.3.0 (`f788cbdd…`) يتبعُ في `paged` أيَّ رابطٍ في `Link: rel="next"` ويرسلُ إليه `Authorization: Bearer`، ويتوقّفُ صامتًا بعدَ 20 صفحة (FACT، مسبارٌ في core#226).
 - **التغيير:** يُضافُ إلى `verifier` بصماتُ `integrity.mjs` 1.3.1 (`773d4d13…`) و`integrity.test.mjs` (`afa76a0f…`) و`INTEGRITY.sha256` (`f5dc9e9b…`) من core#226/#227، بجانبِ القديمات. لا ملفَّ بوّابةٍ يتغيّر.
-- **Evidence:** المسبارُ ومخرجاتُه في core#226 و`docs/governance/CODEQL_TRIAGE_2027-01-02.md` في core#227؛ الاختباران الجديدانِ يفشلانِ على 1.3.0 وينجحانِ على 1.3.1.
+- **Evidence:** المسبارُ ومخرجاتُه في core#226 ووثيقةُ الفرزِ CODEQL_TRIAGE_2027-01-02.md في مستودعِ core (core#227)؛ الاختباران الجديدانِ يفشلانِ على 1.3.0 وينجحانِ على 1.3.1.
 - **Tests:** `node --test tools/doc-gate/`.
 - **Risk(s):** none — البصماتُ القديمةُ باقية.
 - **Deployment:** none.
