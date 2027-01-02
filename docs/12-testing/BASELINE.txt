@@ -1,7 +1,7 @@
 أساسُ البيئةِ والاختبارات — WASLA
 الصيغةُ: wasla.baseline/v1
-التاريخ (UTC): 2027-01-02T05:52:39Z
-الالتزام: a4516c6f5ed260103a914643647935c0526e33cb  الفرع: docs/baseline-remeasure-main-a4516c6f  شجرةٌ نظيفةٌ
+التاريخ (UTC): 2027-01-02T06:04:39Z
+الالتزام: f087e31251c4cf1b032a48f53dedb85383a4436d  الفرع: docs/inventory-r10-market-m01-m06  شجرةٌ نظيفةٌ
 البيئة: node v20.20.2 · pnpm 9.15.9 · Linux/x86_64 · python 3.14.8
 القفل: pnpm-lock.yaml · 4560 سطراً · sha256 eae9f0059c41e6e8…
 
