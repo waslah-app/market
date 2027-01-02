@@ -1,5 +1,5 @@
 # 2027-01-02 — CLM-0934 — حدودُ مدخلِ الخدمات، الدفعةُ 1أ: audit وbilling (مقسومةً من #169)
-- **Work Item(s):** M1-08، وحالتُه لا تتغيّر.
+- **Work Item(s):** M1-08 — وحالتُه لا تتغيّر.
 - **Status:** Released، ويصيرُ نافذاً بالدمج.
 - **Owner:** @vvxuu (agent:perplexity)
 - **Branch:** sec/service-ingress-rate-limit-audit-billing
