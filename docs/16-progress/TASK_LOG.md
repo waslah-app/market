@@ -1,3 +1,55 @@
+# 2027-01-02 — CLM-0929 — محرّكُ doc-gate 1.1.1: اعتمادُ البصماتِ سلفاً (الخطوة 1 من 2)
+- **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ci/doc-gate-engine-1.1.1-step1
+- **النطاق:** tools/doc-gate/WORKFLOW_PINS.json · tools/doc-gate/README.md · docs/16-progress/ · ROADMAP.md · docs/12-testing/BASELINE.json · docs/12-testing/BASELINE.txt
+- **السبب (FACT):** على 1.1.0 (`bf4aa77b…`) يتبعُ `fetchAllPages` رابطَ `Link: rel="next"` أيًّا كان مضيفُه ويرسلُ إليه `Authorization: Bearer`. مسبارٌ محلّيّ: صفحةٌ أولى تشيرُ إلى `https://evil.example` فيُرسَلُ الرمزُ إليه. فحكمُ «المضيفُ ثابت» لإنذاراتِ `js/file-access-to-http` على #185 لا يصحّ، واختارَ المالكُ الإصلاحَ البرمجيَّ في Core (core#222/#223).
+- **التغيير:** يُضافُ إلى `verifier` بصمةُ `doc-gate.mjs` 1.1.1 (`8f01f2c0…`، sha256 الملفِّ على رأسِ core#223) وبصمةُ `policy.json` بـ`engineVersion: 1.1.1` وحدَه (`fac3458e…`)، بجانبِ القديمات. لا ملفَّ بوّابةٍ يتغيّر.
+- **Evidence:** البصمتانِ مقيستانِ محلّيًّا؛ فرقُ `policy.json` عن #185 سطرٌ واحد.
+- **Tests:** `node --test tools/doc-gate/`.
+- **Risk(s):** لا شيء؛ البصماتُ القديمةُ باقية.
+- **Deployment:** none.
+- **Next:** الخطوة 2 هي #185 مكدَّسةً على هذا الفرعِ ببايتاتِ 1.1.1.
+---
+# 2027-01-01 — CLM-0926 — CodeQL #47/#48: محدِّدُ معدّلٍ مشتركٌ في service-auth
+- **Work Item(s):** M1-03 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** sec/codeql-47-48-shared-rate-limiter (مستقلٌّ عن market#169، وهو محجوزٌ ولم يُمَسّ)
+- **النطاق:** packages/service-auth (`keyed-rate-limit` · `ingress-rate-limit` · `route-rate-limit` · `fastify.ts`) · packages/channel-edge/src/rate-limit.ts · packages/contracts/negotiation · services/negotiations/src/http · services/negotiations/contracts · docs/04-api/NEGOTIATION_HTTP.md · docs/07-security/SERVICE_AUTH_ENFORCEMENT.md · docs/07-security/SUPPLY_CHAIN_HARDENING.md · docs/16-progress/ · ROADMAP.md
+- **السبب (FACT):** إنذارا `js/missing-rate-limiting` (HIGH): #47 خطّافُ الهويّةِ في `packages/service-auth/src/fastify.ts` يُجري تحقُّقَ HMAC بلا حدّ، و#48 مسارُ `POST /negotiations/:threadId/messages` يكتبُ بلا حدّ. الجذرُ المشترك: لا محدِّدَ في `@wasla/service-auth`، والمحدِّدُ الوحيدُ كانَ في `channel-edge` لحدِّ القناةِ فقط.
+- **التغيير:**
+  - `KeyedRateLimiter` انتقلَ إلى `@wasla/service-auth/keyed-rate-limit` (مطابقٌ لنسخةِ #169)، و`channel-edge` يعيدُ تصديرَه.
+  - `ingressRateLimit` اختياريٌّ في `registerServiceIdentityOnFastify`: دلوُ النظيرِ قبلَ التحقّق ودلوُ `serviceName` بعدَه. المفتاحُ موجودٌ بلا قيمة ⇒ الإقلاعُ يسقط. غيابُه لا يغيّرُ شيئًا.
+  - `registerServiceRouteRateLimit`: حدٌّ لكلِّ مسارٍ يعلنُ `config.rateLimit`، بعدَ الهويّةِ وقبلَ المعالج. فئةٌ بلا دلو ⇒ الإقلاعُ يسقط.
+  - negotiations تركّبُ الاثنين؛ والعقدُ يعلنُ `429` و`NEGOTIATION_RATE_LIMITED` و`Retry-After`.
+- **Evidence:** `docs/12-testing/2027-01-01-clm-0926-codeql-47-48-shared-rate-limiter.md`.
+- **Tests:** service-auth 241/241 · negotiations 277/277 · contracts/negotiation 71/71 · channel-edge 42/42 · `tsc --noEmit` نظيفٌ في الأربع.
+- **Risk(s):** none — لا خطرَ جديد. ملاحظة (INFERENCE): نموذجُ CodeQL قد لا يعرفُ خطّافَ #47، فإن بقيَ مفتوحًا بعدَ الدمجِ يُرفعُ للمالك بلا Dismiss (D-R13-02).
+- **Deployment:** none.
+- **Next:** مراجعةُ Code Owner، ثمّ قراءةُ حالةِ #47/#48 بعدَ تحليلِ main.
+---
+# 2027-01-01 — CLM-0924 — R13-GOV-07: فحصا برهانِ النشرِ يُبلَّغانِ على كلِّ طلبِ دمج
+- **Work Item(s):** M6-18B — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ops/r13-gov-07-deploy-smoke-always-reports
+- **النطاق:** .github/workflows/deploy-smoke.yml · scripts/checks/deploy-smoke-scope.sh · scripts/verify.sh · docs/15-decisions/ADR-083-portable-deployment.md · docs/08-infrastructure/LOCAL_HOSTING.md · docs/16-progress/ · ROADMAP.md
+- **السبب (FACT):** R13-GOV-07 (HIGH، المراجع): `on.pull_request.paths` يمنعُ بدءَ سيرِ العمل، فلم يُبلَّغ `deploy-compose-smoke` على #181. جعلُه مطلوبًا كما هو يُعلِّقُ كلَّ طلبٍ لا يمسُّ المسارات.
+- **التغيير:**
+  - حُذفَ `paths` من `pull_request` وحدَه (يبقى على `push` إلى main).
+  - أوّلُ خطوةٍ في الوظيفتين: `deploy-smoke-scope.sh --selftest` ثم `deploy-smoke-scope.sh HEAD^1 HEAD` (الأبُ الأوّلُ لـcommit الدمجِ هو القاعدة؛ `fetch-depth: 2`).
+  - `run=false` فقط لقائمةِ ملفّاتٍ مقروءةٍ غيرِ فارغةٍ لا يطابقُ منها شيء؛ ما عداه ⇒ `run=true` (fail-closed). الخطواتُ الثقيلةُ مشروطةٌ بـ`run == 'true'`، فتُختَمُ الوظيفةُ ناجحةً بسببٍ مكتوبٍ في الملخّص.
+  - المساراتُ انتقلت إلى السكربتِ وحدَه، ومنها السكربتُ نفسُه.
+  - الاختبارُ الذاتيُّ خطوةٌ في `scripts/verify.sh`، والحارسُ مُعلَنٌ في ADR-083 §10.
+  - R13-182-M1: الأسماءُ بلا اقتباسٍ ومفصولةٌ بـNUL. R13-182-M2: التخطّي على `false` صريحٍ وحدَه، وغيابُ المُخرَجِ فشل.
+- **Evidence:** `docs/12-testing/2027-01-01-clm-0924-deploy-smoke-always-reports.md`. الفحصُ الذاتيُّ 22/22 محلّيًّا.
+- **Tests:** `bash scripts/checks/deploy-smoke-scope.sh --selftest`.
+- **Risk(s):** جعلُ الفحصِ مطلوبًا قرارُ المالكِ في ruleset (BLOCKED على المالك)، ولا يُقترحُ قبلَ تشغيلِه على طلبٍ خارجَ المسارات.
+- **Deployment:** none.
+- **Next:** قياسُ الوظيفةِ على هذا الطلب (run=true لأنّه يمسُّ سيرَ العمل) وعلى طلبِ وثائقَ تالٍ (run=false).
+---
 # 2027-01-01 — CLM-0927 — محرّكُ doc-gate 1.1.0، الخطوة 2 من 2 (CodeQL #49)
 - **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.

@@ -1,14 +1,14 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2027-01-01T13:46:07Z",
+  "generated_at": "2027-01-02T04:46:29Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "9f2e0fc028c9fcf61852fc8739c70a53118dc8fe",
-    "branch": "ci/doc-gate-engine-1.1.0-step2",
+    "commit": "f4963612124a58365274de279452f0e175319d0a",
+    "branch": "ci/doc-gate-engine-1.1.1-step1",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",
-    "tracked_files": 3992
+    "tracked_files": 4001
   },
   "env": {
     "node": "v20.20.2",
@@ -26,7 +26,7 @@
     "packages": 76,
     "packages_with_typecheck": 72,
     "packages_with_test": 76,
-    "test_files_tracked": 623,
+    "test_files_tracked": 626,
     "ci_jobs": 14,
     "ci_allow_failure": 0,
     "governance_checks": 29,
@@ -41,6 +41,6 @@
     "governance_suite_failed": 0,
     "verify_overall": "passed"
   },
-  "fingerprint": "sha256:b64ced0d43eb892aa69d6fac0027386c07097b18f31514572fe22e4444f3eecd",
+  "fingerprint": "sha256:13fee284c890eb37d7ac3fde55c9403b38ce01e284e05604653d89af60533231",
   "reference": "docs/12-testing/BASELINE_FORMAT.md"
 }

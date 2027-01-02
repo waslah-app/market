@@ -76,6 +76,7 @@ paths:
         '400': {$ref: '#/components/responses/ValidationError'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/RateLimited'}
         '503': {$ref: '#/components/responses/ServiceUnavailable'}
     get:
       tags: [threads]
@@ -112,6 +113,7 @@ paths:
         '403':
           $ref: '#/components/responses/AuthForbidden'
         '400': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
         '503': {$ref: '#/components/responses/ServiceUnavailable'}
 
   /negotiations/{threadId}:
@@ -136,6 +138,7 @@ paths:
         '403':
           $ref: '#/components/responses/AuthForbidden'
         '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/RateLimited'}
         '503': {$ref: '#/components/responses/ServiceUnavailable'}
 
   /negotiations/{threadId}/cancel:
@@ -172,6 +175,7 @@ paths:
         '400': {$ref: '#/components/responses/ValidationError'}
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
+        '429': {$ref: '#/components/responses/RateLimited'}
         '503': {$ref: '#/components/responses/ServiceUnavailable'}
 
   /negotiations/{threadId}/rounds:
@@ -196,6 +200,7 @@ paths:
         '403':
           $ref: '#/components/responses/AuthForbidden'
         '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/RateLimited'}
         '503': {$ref: '#/components/responses/ServiceUnavailable'}
     post:
       tags: [rounds]
@@ -236,6 +241,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/RateLimited'}
         '503': {$ref: '#/components/responses/ServiceUnavailable'}
 
   /negotiations/{threadId}/rounds/{roundNo}/accept:
@@ -280,6 +286,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/RateLimited'}
         '503': {$ref: '#/components/responses/ServiceUnavailable'}
 
   /negotiations/{threadId}/rounds/{roundNo}/reject:
@@ -318,6 +325,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/RateLimited'}
         '503': {$ref: '#/components/responses/ServiceUnavailable'}
 
   /negotiations/{threadId}/messages:
@@ -345,6 +353,7 @@ paths:
         '403':
           $ref: '#/components/responses/AuthForbidden'
         '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/RateLimited'}
         '503': {$ref: '#/components/responses/ServiceUnavailable'}
     post:
       tags: [messages]
@@ -384,6 +393,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/RateLimited'}
         '503': {$ref: '#/components/responses/ServiceUnavailable'}
 
   /negotiations/{threadId}/agreement:
@@ -408,6 +418,7 @@ paths:
         '403':
           $ref: '#/components/responses/AuthForbidden'
         '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/RateLimited'}
         '503': {$ref: '#/components/responses/ServiceUnavailable'}
 
   /negotiations/tick:
@@ -436,6 +447,7 @@ paths:
         '403':
           $ref: '#/components/responses/AuthForbidden'
         '400': {$ref: '#/components/responses/ValidationError'}
+        '429': {$ref: '#/components/responses/RateLimited'}
         '503': {$ref: '#/components/responses/ServiceUnavailable'}
 
   /health:
@@ -454,6 +466,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/HealthStatus'}
+        '429': {$ref: '#/components/responses/RateLimited'}
 
 components:
   securitySchemes:
@@ -864,6 +877,18 @@ components:
           schema: {$ref: '#/components/schemas/ErrorResponse'}
     ServiceUnavailable:
       description: الخدمة أو الاستمرارية في وضع متدهور
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    RateLimited:
+      description: >-
+        `NEGOTIATION_RATE_LIMITED` — تجاوزُ حدِّ المعدّلِ المشترك (CLM-0926): لكلِّ نظيرٍ قبلَ التحقّقِ
+        من هويّةِ الخدمة، أو لكلِّ `serviceName` بعدَه، أو لكلِّ مستخدمٍ على كتابةِ الرسائل.
+        لا كتابةَ قبلَ هذا الرد، وإعادةُ المحاولةِ بمفتاحِ التفرّدِ نفسِه بعدَ `Retry-After` آمنة.
+      headers:
+        Retry-After:
+          description: ثوانٍ قبلَ المحاولةِ التالية
+          schema: {type: integer, minimum: 1}
       content:
         application/json:
           schema: {$ref: '#/components/schemas/ErrorResponse'}
