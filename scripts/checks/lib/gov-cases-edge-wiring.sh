@@ -376,6 +376,59 @@ PY
 _ew_door "الطفرةُ M28: createBotIngressRateLimiters خارجَ وسائطِ buildApp يُسقِطُ [EW-PROT-WIRING]" "[EW-PROT-WIRING]"
 _ew_restore_br
 
+# ── CLM-0904: حدودُ مدخلِ الخدمات (قبلَ الهويّة · بعدَها · صحّة) ───────────────
+EW_AUDIT_APP="services/audit/src/http/app.ts"
+EW_BILL_APP="services/billing/src/http/app.ts"
+EW_SVC_IRL="packages/service-auth/src/ingress-rate-limit.ts"
+cp "$EW_AUDIT_APP" "$EW_BK/audit_app.ts"; cp "$EW_BILL_APP" "$EW_BK/bill_app.ts"; cp "$EW_SVC_IRL" "$EW_BK/svc_irl.ts"
+_ew_restore_svc() {
+  cp "$EW_BK/audit_app.ts" "$EW_AUDIT_APP"; cp "$EW_BK/bill_app.ts" "$EW_BILL_APP"; cp "$EW_BK/svc_irl.ts" "$EW_SVC_IRL"
+  _ew_restore_prot
+}
+
+# M29: حدُّ serviceName يُنقَلُ قبلَ هويّةِ الخدمةِ في التدقيق ⇒ [EW-PROT-ORDER]
+python3 - "$EW_AUDIT_APP" <<'PY'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1]); s = p.read_text(encoding="utf-8")
+post = "  registerServiceIngressPostVerifyLimit(app, ingressLimiters, rateLimitedBody);\n"
+assert post in s, "M29: لا موضعَ للطفرة"
+s = s.replace(post, "", 1).replace("  if (options.serviceIdentity) {\n", post + "  if (options.serviceIdentity) {\n", 1)
+p.write_text(s, encoding="utf-8")
+PY
+_ew_door "الطفرةُ M29: حدُّ الخدمةِ قبلَ الهويّةِ في التدقيقِ يُسقِطُ [EW-PROT-ORDER]" "[EW-PROT-ORDER]"
+_ew_restore_svc
+
+# M30: حدُّ النظيرِ يُنزَعُ من تركيبِ الفوترةِ (المحدِّدُ يُنشأُ ولا يُوصَل) ⇒ [EW-PROT-WIRING]
+python3 - "$EW_BILL_APP" <<'PY'
+import re, sys
+from pathlib import Path
+p = Path(sys.argv[1]); s = p.read_text(encoding="utf-8")
+s2 = re.sub(r"  const ingressLimiters = registerServiceIngressPreVerifyLimit\(app, \{.*?\n  \}\);\n",
+            "  const ingressLimiters = createServiceIngressRateLimiters();\n  void registerServiceIngressPreVerifyLimit;\n", s, count=1, flags=re.S)
+assert s2 != s, "M30: لا موضعَ للطفرة"
+p.write_text(s2, encoding="utf-8")
+PY
+_ew_door "الطفرةُ M30: حدُّ النظيرِ غيرُ موصولٍ في الفوترةِ يُسقِطُ [EW-PROT-WIRING]" "[EW-PROT-WIRING]"
+_ew_restore_svc
+
+# M31: حدُّ مدخلِ الخدمةِ يثقُ بوكيلٍ (المهاجمُ يختارُ مفتاحَهُ عبرَ XFF) ⇒ [EW-PROT-OPTIONAL]
+python3 - "$EW_SVC_IRL" <<'PY'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1]); s = p.read_text(encoding="utf-8")
+old = "const NO_TRUSTED_PROXIES: ReadonlySet<string> = new Set();"
+assert old in s, "M31: لا موضعَ للطفرة"
+p.write_text(s.replace(old, 'const NO_TRUSTED_PROXIES: ReadonlySet<string> = new Set(["0.0.0.0/0"]);', 1), encoding="utf-8")
+PY
+_ew_door "الطفرةُ M31: وكيلٌ موثوقٌ في حدِّ مدخلِ الخدمةِ يُسقِطُ [EW-PROT-OPTIONAL]" "[EW-PROT-OPTIONAL]"
+_ew_restore_svc
+
+# M32: جذرُ التدقيقِ يعودُ gap والسقفُ مُنزَّلٌ إلى 18 ⇒ [EW-PROT-GAP-GROWTH]
+_ew_ledger 'e=next(e for e in d["roots"] if e["root"]=="services/audit/src/http/server.ts"); e["status"]="gap"; e.pop("surfaces", None)'
+_ew_door "الطفرةُ M32: عودةُ جذرِ التدقيقِ فجوةً تتخطّى السقفَ 18 وتُسقِطُ [EW-PROT-GAP-GROWTH]" "[EW-PROT-GAP-GROWTH]"
+_ew_restore_svc
+
 # ضابطٌ موجبٌ: الشجرةُ النظيفةُ تُمرِّرُ الحارسَ.
 _ew_pass "الشجرةُ النظيفةُ تُمرِّرُ الحارسَ (لا جدارًا أعمى)"
 

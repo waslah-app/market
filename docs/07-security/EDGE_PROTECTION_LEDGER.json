@@ -19,14 +19,138 @@
     {
       "root": "services/audit/src/http/server.ts",
       "class": "service-to-service",
-      "status": "gap",
-      "ref": "wasla-evidence: sensitive/reports/round-05-executor (جرد الجولة 05)"
+      "status": "protected",
+      "ref": "CLM-0904 — حدُّ النظيرِ قبلَ هويّةِ الخدمةِ وحدُّ serviceName بعدَها موصولانِ في التركيبِ ومُثبَتانِ بـ429 عبرَ دالّةِ الإطلاق؛ الجردُ الأصليّ: wasla-evidence sensitive/reports/round-05-executor",
+      "surfaces": [
+        {
+          "surface": "service-pre-verify",
+          "status": "protected",
+          "composition": "services/audit/src/http/app.ts",
+          "launch": "createAuditApp",
+          "wiring": {
+            "call": "registerServiceIngressPreVerifyLimit",
+            "keys": [
+              "createServiceIngressRateLimiters"
+            ]
+          },
+          "evidence": {
+            "file": "services/audit/src/__tests__/ingress-composition.test.ts",
+            "must_contain": [
+              "toBe(429)",
+              "/audit/events",
+              "x-forwarded-for"
+            ]
+          }
+        },
+        {
+          "surface": "service-post-verify",
+          "status": "protected",
+          "composition": "services/audit/src/http/app.ts",
+          "launch": "createAuditApp",
+          "wiring": {
+            "call": "registerServiceIngressPostVerifyLimit",
+            "keys": [
+              "ingressLimiters"
+            ]
+          },
+          "evidence": {
+            "file": "services/audit/src/__tests__/ingress-composition.test.ts",
+            "must_contain": [
+              "toBe(429)",
+              "/audit/events",
+              "servicePerCaller"
+            ]
+          }
+        },
+        {
+          "surface": "health",
+          "status": "protected",
+          "composition": "services/audit/src/http/app.ts",
+          "launch": "createAuditApp",
+          "wiring": {
+            "call": "registerServiceIngressPreVerifyLimit",
+            "keys": [
+              "createServiceIngressRateLimiters"
+            ]
+          },
+          "evidence": {
+            "file": "services/audit/src/__tests__/ingress-composition.test.ts",
+            "must_contain": [
+              "toBe(429)",
+              "/health",
+              "healthPerPeer"
+            ]
+          }
+        }
+      ]
     },
     {
       "root": "services/billing/src/http/server.ts",
       "class": "service-to-service",
-      "status": "gap",
-      "ref": "wasla-evidence: sensitive/reports/round-05-executor (جرد الجولة 05)"
+      "status": "protected",
+      "ref": "CLM-0904 — حدُّ النظيرِ قبلَ هويّةِ الخدمةِ وحدُّ serviceName بعدَها موصولانِ في التركيبِ ومُثبَتانِ بـ429 عبرَ دالّةِ الإطلاق؛ الجردُ الأصليّ: wasla-evidence sensitive/reports/round-05-executor",
+      "surfaces": [
+        {
+          "surface": "service-pre-verify",
+          "status": "protected",
+          "composition": "services/billing/src/http/app.ts",
+          "launch": "createBillingApp",
+          "wiring": {
+            "call": "registerServiceIngressPreVerifyLimit",
+            "keys": [
+              "createServiceIngressRateLimiters"
+            ]
+          },
+          "evidence": {
+            "file": "services/billing/src/__tests__/ingress-composition.test.ts",
+            "must_contain": [
+              "toBe(429)",
+              "/billing/invoices",
+              "x-forwarded-for"
+            ]
+          }
+        },
+        {
+          "surface": "service-post-verify",
+          "status": "protected",
+          "composition": "services/billing/src/http/app.ts",
+          "launch": "createBillingApp",
+          "wiring": {
+            "call": "registerServiceIngressPostVerifyLimit",
+            "keys": [
+              "ingressLimiters"
+            ]
+          },
+          "evidence": {
+            "file": "services/billing/src/__tests__/ingress-composition.test.ts",
+            "must_contain": [
+              "toBe(429)",
+              "/billing/invoices",
+              "servicePerCaller"
+            ]
+          }
+        },
+        {
+          "surface": "health",
+          "status": "protected",
+          "composition": "services/billing/src/http/app.ts",
+          "launch": "createBillingApp",
+          "wiring": {
+            "call": "registerServiceIngressPreVerifyLimit",
+            "keys": [
+              "createServiceIngressRateLimiters"
+            ]
+          },
+          "evidence": {
+            "file": "services/billing/src/__tests__/ingress-composition.test.ts",
+            "must_contain": [
+              "toBe(429)",
+              "/billing/health",
+              "healthPerPeer"
+            ]
+          }
+        }
+      ]
     },
     {
       "root": "services/customers/src/http/server.ts",

@@ -48,7 +48,8 @@ BOT_RUNTIME_HTTP = ROOT / "packages" / "bot-runtime" / "src" / "http"
 # يمرُّ بمراجعةِ مالكِ الشيفرة، لا تعديلُ سجلٍّ. (CLM-0894: 20→23 ليس نموًّا بل تصحيحٌ —
 # الاكتشافُ العامُّ وجدَ مداخلَ البوتاتِ الثلاثةِ كجذورٍ، والجذرُ صارَ protected فقط إن
 # كانت كلُّ أسطحِهِ protected؛ لم يُضَف سطحٌ مكشوفٌ جديد.)
-GAP_CEILING = 20
+# (CLM-0904) 20→18: خدمتا audit وbilling صارتا protected (الدفعةُ 1أ؛ identity وsupport في 1ب).
+GAP_CEILING = 18
 # (CLM-0895) سجلّانِ مغلقانِ على نمطِ Move Pro: الاستثناءُ يُعرَّفُ هنا في الحارسِ لا في
 # السجلِّ، فلا يكفي نصٌّ حرٌّ في JSON لإخفاءِ جذرٍ أو إعفائِه. توسيعُ أيٍّ منهما تغييرُ
 # حارسٍ يمرُّ بمراجعةِ مالكِ الشيفرة. والقيمةُ مرجعٌ يتحقّقُ الحارسُ من وجودِهِ.
@@ -72,11 +73,17 @@ ALLOWLIST_GLOB = "packages/channel-edge/allowlist/*.json"
 STATUSES = {"protected", "exempt", "gap"}
 # تعطيلٌ صريحٌ داخلَ جذرٍ محميٍّ — يُرفضُ ولو بقيَ الاسمُ حاضرًا.
 OPT_OUT = re.compile(
-    r"\b(rateLimiter|preVerifyRateLimiter|ingressRateLimiters|webhookPerPeer|internalPerPeer|servicePerCaller|healthPerPeer)"
+    r"\b(rateLimiter|preVerifyRateLimiter|ingressRateLimiters|webhookPerPeer|internalPerPeer|callerPerPeer|servicePerCaller|healthPerPeer)"
     r"\s*:\s*(undefined|null|false)\b|\brateLimit\s*:\s*false\b"
 )
 # دلوٌ عامٌّ بلا مفتاحٍ لا يحقّقُ السياسة (حدٌّ لكلِّ مفتاح).
 GLOBAL_BUCKET = re.compile(r"\bnew\s+EdgeRateLimiter\s*\(")
+# (CLM-0904) خدماتٌ خدمةً-لخدمة: المدخلُ ينادي دالّةَ التركيبِ مباشرةً، والترتيبُ مفروض.
+SERVICE_CLASS = "service-to-service"
+PRE_VERIFY_CALL = re.compile(r"\bregisterServiceIngressPreVerifyLimit\s*\(")
+IDENTITY_CALL = re.compile(r"\bregisterServiceIdentity(OnFastify)?\s*\(")
+POST_VERIFY_CALL = re.compile(r"\bregisterServiceIngressPostVerifyLimit\s*\(")
+SERVICE_INGRESS = ROOT / "packages" / "service-auth" / "src" / "ingress-rate-limit.ts"
 
 FAILURES: list[str] = []
 
@@ -266,7 +273,7 @@ def _imports_from(src: str, name: str, importer: Path, target: Path) -> bool:
     return False
 
 
-def check_surface(root: str, s: dict, roots: set[str]) -> str:
+def check_surface(root: str, s: dict, roots: set[str], klass: str = "") -> str:
     name = f"{root}#{s.get('surface', '?')}"
     status = s.get("status")
     if status not in {"protected", "gap"}:
@@ -290,7 +297,12 @@ def check_surface(root: str, s: dict, roots: set[str]) -> str:
         fail("EW-PROT-ENTRY", f"{name}: {comp_rel} لا يُصدِّرُ {launch}")
     elif not _imports_from(entry_src, launch, entry, comp):
         fail("EW-PROT-ENTRY", f"{name}: المدخلُ لا يستوردُ {launch} من {comp_rel}")
-    elif not any(re.search(rf"\b{re.escape(launch)}\b", a) for a in call_arguments(entry_src, "runBotApp")):
+    elif klass == SERVICE_CLASS and not call_arguments(entry_src, launch):
+        # (CLM-0904) مدخلُ خدمةٍ لا يمرُّ بـrunBotApp: يُطلقُ دالّةَ التركيبِ بنداءٍ مباشر.
+        fail("EW-PROT-ENTRY", f"{name}: المدخلُ لا ينادي {launch}( — التركيبُ غيرُ موصولٍ بالعمليةِ الحيّة")
+    elif klass != SERVICE_CLASS and not any(
+        re.search(rf"\b{re.escape(launch)}\b", a) for a in call_arguments(entry_src, "runBotApp")
+    ):
         fail("EW-PROT-ENTRY", f"{name}: runBotApp في المدخلِ لا يُطلقُ {launch} — التركيبُ غيرُ موصولٍ بالعمليةِ الحيّة")
     else:
         ok(f"{name}: المدخلُ يُطلقُ {launch} من {comp_rel}")
@@ -307,6 +319,8 @@ def check_surface(root: str, s: dict, roots: set[str]) -> str:
             fail("EW-PROT-WIRING", f"{name}: نداءُ {callee} لا يحملُ {', '.join(keys)} في وسائطِهِ")
         else:
             ok(f"{name}: {callee} يحملُ {', '.join(keys)}")
+    if klass == SERVICE_CLASS:
+        check_service_order(name, comp_rel, comp_src)
     if OPT_OUT.search(comp_src):
         fail("EW-PROT-OPTOUT", f"{name}: تعطيلٌ صريحٌ لمحدِّدٍ في تركيبٍ protected")
     if GLOBAL_BUCKET.search(comp_src):
@@ -328,6 +342,20 @@ def check_surface(root: str, s: dict, roots: set[str]) -> str:
         ok(f"{name}: دليلُ 429 مربوطٌ بالتركيبِ في {ev['file']}")
     return "protected"
 
+
+def check_service_order(name: str, comp_rel: str, comp_src: str) -> None:
+    """(CLM-0904) حدُّ النظيرِ قبلَ هويّةِ الخدمة، وحدُّ serviceName بعدَها — الترتيبُ هو
+    الضمان: حدٌّ بعدَ الهويّةِ لا يحمي فحصَ التوقيع، وحدُّ خدمةٍ قبلَها لا يرى serviceCaller.
+    """
+    pre = PRE_VERIFY_CALL.search(comp_src)
+    ident = IDENTITY_CALL.search(comp_src)
+    post = POST_VERIFY_CALL.search(comp_src)
+    if not pre or not ident or not post:
+        fail("EW-PROT-ORDER", f"{name}: {comp_rel} بلا حدِّ ما قبلَ الهويّة أو الهويّةِ أو حدِّ ما بعدَها")
+    elif not (pre.start() < ident.start() < post.start()):
+        fail("EW-PROT-ORDER", f"{name}: {comp_rel} لا يُرتِّبُ حدَّ النظيرِ ← الهويّة ← حدَّ الخدمة")
+    else:
+        ok(f"{name}: حدُّ النظيرِ قبلَ الهويّةِ وحدُّ الخدمةِ بعدَها")
 
 def check_proxy_routes() -> None:
     """مسارٌ مفتوحٌ غيرُ مُدرَجٍ بحدٍّ هو مسارٌ بلا حدّ (نمطُ Move Pro · ADR-0139)."""
@@ -438,7 +466,7 @@ def check_protection_ledger() -> None:
                     continue
                 if s.get("composition"):
                     compositions.add(str(s["composition"]))
-                results.append(check_surface(root, s, set(seen)))
+                results.append(check_surface(root, s, set(seen), str(e.get("class", ""))))
         # الجذرُ protected فقط إن كانت كلُّ أسطحِهِ protected (لا سطحَ مُعلنٌ = لا برهان).
         if status == "protected" and (not results or any(r != "protected" for r in results)):
             fail("EW-PROT-ROOT-STATUS", f"{root}: protected وفيهِ سطحٌ غيرُ محميٍّ أو بلا أسطحٍ مُثبَتة")
@@ -468,6 +496,16 @@ def check_protection_ledger() -> None:
         fail("EW-PROT-OPTIONAL", "createBotApp عادَ يقبلُ غيابَ حدودِ المدخل أو لا يُسجِّلُ خطّافَيها (CLM-0903)")
     else:
         ok("createBotApp يفرضُ حدودَ المدخلِ ويُسجِّلُ خطّافَيها")
+    # CLM-0904: حدودُ مدخلِ الخدمةِ ترفضُ الغيابَ عند التركيب، ومفتاحُ النظيرِ بلا وكيلٍ موثوق.
+    sir = strip_comments(must_read(SERVICE_INGRESS, "service-auth ingress-rate-limit.ts"))
+    if (
+        "SERVICE_INGRESS_RATE_LIMITER_REQUIRED" not in sir
+        or not re.search(r"NO_TRUSTED_PROXIES\s*:\s*ReadonlySet<string>\s*=\s*new\s+Set\(\s*\)", sir)
+        or "svc:${caller.serviceName}" not in sir
+    ):
+        fail("EW-PROT-OPTIONAL", "حدودُ مدخلِ الخدمةِ عادت تقبلُ الغيابَ أو تثقُ بوكيلٍ أو لا تُفتِّحُ بـserviceName (CLM-0904)")
+    else:
+        ok("حدودُ مدخلِ الخدمةِ إلزاميّةٌ، ومفتاحُ النظيرِ بلا وكيلٍ، ومفتاحُ الخدمةِ serviceName")
 
 
 def main() -> int:
