@@ -10,6 +10,12 @@ import { randomUUID } from "node:crypto";
 
 import { BILLING_SERVICE_PORT, type BillingSettlementState } from "@wasla/contracts-billing";
 import { registerServiceIdentityOnFastify } from "@wasla/service-auth/fastify";
+import {
+  createServiceIngressRateLimiters,
+  registerServiceIngressPostVerifyLimit,
+  registerServiceIngressPreVerifyLimit,
+  type ServiceIngressRateLimiters,
+} from "@wasla/service-auth/ingress-rate-limit";
 import { BillingError } from "../domain/errors.js";
 import {
   createInvoice,
@@ -40,6 +46,11 @@ export interface BillingHttpDeps {
   readonly paymentGateway?: PaymentGatewayPort;
   readonly publisher?: BillingEventPublisher;
   readonly serviceIdentity?: BillingServiceIdentityOptions;
+  /**
+   * CLM-0904: حدودُ المدخل. الافتراضيُّ `createServiceIngressRateLimiters()` بسعاتِ
+   * `SERVICE_INGRESS_RATE_LIMIT_POLICY`؛ لا يُمرَّرُ هذا من `server.ts`.
+   */
+  readonly ingressRateLimiters?: ServiceIngressRateLimiters;
 }
 
 function serializeInvoice(inv: Invoice) {
@@ -57,10 +68,22 @@ function serializeInvoice(inv: Invoice) {
   };
 }
 
+/** CLM-0904: جسمُ 429 بشكلِ `denialBody` لهذا الحدّ. الرمزُ مقترحٌ — قرارُ مالك. */
+function rateLimitedBody(_retryAfterSeconds: number, _traceId: string): { error: { code: string; message: string } } {
+  return { error: { code: "RATE_LIMITED", message: "تجاوز حدود المعدّل — أعد المحاولة لاحقاً" } };
+}
+
 export function createBillingApp(deps: BillingHttpDeps): FastifyInstance {
   const app = Fastify({
     logger: false,
     genReqId: () => randomUUID(),
+  });
+
+  // CLM-0904: حدُّ النظيرِ **قبلَ** هويّةِ الخدمة — الفيضانُ يُرفَضُ قبلَ فحصِ التوقيع.
+  const ingressLimiters = registerServiceIngressPreVerifyLimit(app, {
+    limiters: deps.ingressRateLimiters ?? createServiceIngressRateLimiters(),
+    healthRoutes: ["/billing/health"],
+    rateLimitedBody,
   });
 
   if (deps.serviceIdentity) {
@@ -72,6 +95,9 @@ export function createBillingApp(deps: BillingHttpDeps): FastifyInstance {
       denialBody,
     });
   }
+
+  // CLM-0904: حدُّ `serviceName` المُتحقَّقِ منه **بعدَ** هويّةِ الخدمة.
+  registerServiceIngressPostVerifyLimit(app, ingressLimiters, rateLimitedBody);
 
   registerErrorHandler(app);
 

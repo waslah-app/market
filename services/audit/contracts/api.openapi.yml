@@ -20,6 +20,8 @@ paths:
       responses:
         '200':
           description: Service is healthy
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /audit/events:
     post:
       tags: [audit]
@@ -47,6 +49,8 @@ paths:
                 $ref: '#/components/schemas/AuditEvent'
         '400':
           $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
     get:
       tags: [audit]
       summary: List audit events with filtering
@@ -95,6 +99,8 @@ paths:
                 $ref: '#/components/schemas/AuditEventList'
         '400':
           $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
     put:
       tags: [audit]
       summary: Rejected — the audit log is append-only (UAT-08)
@@ -107,6 +113,8 @@ paths:
           $ref: '#/components/responses/Error'
         '405':
           $ref: '#/components/responses/MethodNotAllowedCollection'
+        '429':
+          $ref: '#/components/responses/RateLimited'
     patch:
       tags: [audit]
       summary: Rejected — the audit log is append-only (UAT-08)
@@ -117,6 +125,8 @@ paths:
           $ref: '#/components/responses/Error'
         '405':
           $ref: '#/components/responses/MethodNotAllowedCollection'
+        '429':
+          $ref: '#/components/responses/RateLimited'
     delete:
       tags: [audit]
       summary: Rejected — the audit log is append-only (UAT-08)
@@ -127,6 +137,8 @@ paths:
           $ref: '#/components/responses/Error'
         '405':
           $ref: '#/components/responses/MethodNotAllowedCollection'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /audit/events/{id}:
     description: >
       لا طريقةَ مدعومةً على حدثٍ مفردٍ. GET يبقى 404 (لا قراءةَ بالمعرّف)؛ طرقُ التعديلِ
@@ -146,6 +158,8 @@ paths:
           $ref: '#/components/responses/Error'
         '405':
           $ref: '#/components/responses/MethodNotAllowedItem'
+        '429':
+          $ref: '#/components/responses/RateLimited'
     patch:
       tags: [audit]
       summary: Rejected — audit events cannot be modified (UAT-08)
@@ -156,6 +170,8 @@ paths:
           $ref: '#/components/responses/Error'
         '405':
           $ref: '#/components/responses/MethodNotAllowedItem'
+        '429':
+          $ref: '#/components/responses/RateLimited'
     delete:
       tags: [audit]
       summary: Rejected — audit events cannot be modified (UAT-08)
@@ -166,6 +182,8 @@ paths:
           $ref: '#/components/responses/Error'
         '405':
           $ref: '#/components/responses/MethodNotAllowedItem'
+        '429':
+          $ref: '#/components/responses/RateLimited'
     post:
       tags: [audit]
       summary: Rejected — audit events cannot be modified (UAT-08)
@@ -176,6 +194,8 @@ paths:
           $ref: '#/components/responses/Error'
         '405':
           $ref: '#/components/responses/MethodNotAllowedItem'
+        '429':
+          $ref: '#/components/responses/RateLimited'
 components:
   securitySchemes:
     ServiceAuth:
@@ -234,6 +254,27 @@ components:
         offset:
           type: integer
   responses:
+    RateLimited:
+      description: تجاوز حدّ معدل المدخل (لكلِّ نظيرٍ قبلَ التحقّق، ولكلِّ serviceName بعدَه، وللصحّة دلوٌ منفصل) — أعد المحاولة بعد Retry-After (CLM-0904)
+      headers:
+        Retry-After:
+          description: ثوانٍ صحيحةٌ موجبة قبل إعادة المحاولة
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [code, message, trace_id]
+            properties:
+              code:
+                type: string
+                enum: [RATE_LIMITED]
+              message:
+                type: string
+              trace_id:
+                type: string
     AuthUnauthorized:
       description: ترويسة هويّة الخدمة غائبة أو غير صالحة (401)
       content:

@@ -1,3 +1,20 @@
+# 2027-01-02 — CLM-0934 — حدودُ مدخلِ الخدمات، الدفعةُ 1أ: audit وbilling (مقسومةً من #169)
+- **Work Item(s):** M1-08 — وحالتُه لا تتغيّر.
+- **Status:** Released، ويصيرُ نافذاً بالدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** sec/service-ingress-rate-limit-audit-billing
+- **النطاق:** services/audit/ · services/billing/ · packages/contracts/billing/ · scripts/checks/lib/edge_wiring_guard.py · scripts/checks/lib/gov-cases-edge-wiring.sh · docs/07-security/EDGE_PROTECTION_LEDGER.json · docs/02-architecture/ENTRY_POINT_PROTECTION_POLICY.md · docs/04-api/SERVICE_INGRESS_RATE_LIMIT.md · docs/governance/OWNER_DECISION_R13-01_SERVICE_RATE_LIMITED.md · docs/12-testing/2027-01-02-clm-0934-service-ingress-rate-limit-audit-billing.md · docs/16-progress/ · ROADMAP.md · docs/12-testing/BASELINE.json · docs/12-testing/BASELINE.txt
+- **السبب (FACT):** #169 كبيرٌ ولم يُراجَع كاملاً، وجزؤُه المشتركُ على `main` حرفاً منذ CLM-0926.
+- **التغيير:**
+  - تركيبُ حدودِ المدخلِ في audit وbilling، مع عقودِ 429.
+  - في الحارس: فئةُ `service-to-service` وفحصُ ترتيبِها، وطفراتُ M29–M32.
+  - خفضُ السقفِ من 20 إلى 18.
+- **Evidence:** `docs/12-testing/2027-01-02-clm-0934-service-ingress-rate-limit-audit-billing.md`.
+- **Tests:** audit 31/31 · billing 123/123 · gov-cases-edge-wiring 35/35.
+- **Risk(s):** none — لا خطرَ جديدًا في السجلّ؛ قيمُ الحدودِ مقترحةٌ بانتظارِ قرارِ المالك R13-01.
+- **Deployment:** none.
+- **Next:** CLM-0935 (identity وsupport)، مكدَّسٌ على هذا الفرع.
+---
 # 2027-01-02 — CLM-0933 — إعادةُ قياسِ الأساسِ على رأسِ main الحاليّ (#101 · #169)
 - **Work Item(s):** M0-08 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.

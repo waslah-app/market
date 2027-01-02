@@ -1,14 +1,14 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2027-01-02T05:52:39Z",
+  "generated_at": "2027-01-02T06:08:32Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "a4516c6f5ed260103a914643647935c0526e33cb",
-    "branch": "docs/baseline-remeasure-main-a4516c6f",
+    "commit": "0ff4c7bdd2d0edbfce9c0d5d0f0f09b6931a90c7",
+    "branch": "sec/service-ingress-rate-limit-audit-billing",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",
-    "tracked_files": 4001
+    "tracked_files": 4007
   },
   "env": {
     "node": "v20.20.2",
@@ -26,7 +26,7 @@
     "packages": 76,
     "packages_with_typecheck": 72,
     "packages_with_test": 76,
-    "test_files_tracked": 626,
+    "test_files_tracked": 628,
     "ci_jobs": 14,
     "ci_allow_failure": 0,
     "governance_checks": 29,
@@ -41,6 +41,6 @@
     "governance_suite_failed": 0,
     "verify_overall": "passed"
   },
-  "fingerprint": "sha256:13fee284c890eb37d7ac3fde55c9403b38ce01e284e05604653d89af60533231",
+  "fingerprint": "sha256:79e0bd44fc86c97134d700e0273e2de4f289ab71ba9030842bff9dc5326b0463",
   "reference": "docs/12-testing/BASELINE_FORMAT.md"
 }
