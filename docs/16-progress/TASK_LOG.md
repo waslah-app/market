@@ -1,3 +1,97 @@
+# 2027-01-02 — CLM-0932 — بايتاتُ الفاحصِ doc-gate-integrity 1.3.1 من Core (الخطوة 2 من 2)
+- **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ci/integrity-1.3.1-step2
+- **النطاق:** tools/doc-gate/integrity.mjs · tools/doc-gate/integrity.test.mjs · tools/doc-gate/INTEGRITY.sha256 · tools/doc-gate/README.md · docs/16-progress/ · ROADMAP.md · docs/12-testing/BASELINE.json · docs/12-testing/BASELINE.txt
+- **السبب (FACT):** 1.3.0 (`f788cbdd…`) يتبعُ في `paged` أيَّ رابطٍ في `Link: rel="next"` ويرسلُ إليه `Authorization: Bearer`، ويتوقّفُ صامتًا بعدَ 20 صفحة (FACT، مسبارٌ في core#226).
+- **التغيير:** `integrity.mjs` و`integrity.test.mjs` و`INTEGRITY.sha256` منسوخةٌ من رأسِ core#227 بايتًا ببايت (`773d4d13…` · `afa76a0f…` · `f5dc9e9b…`)، وهي المعتمدةُ في الخطوة 1.
+- **Evidence:** المسبارُ ومخرجاتُه في core#226 ووثيقةُ الفرزِ CODEQL_TRIAGE_2027-01-02.md في مستودعِ core (core#227)؛ الاختباران الجديدانِ يفشلانِ على 1.3.0 وينجحانِ على 1.3.1.
+- **Tests:** `node --test tools/doc-gate/`.
+- **Risk(s):** none — البصماتُ معتمدةٌ سلفًا في CLM-0931.
+- **Deployment:** none.
+- **Next:** إزالةُ البصماتِ القديمةِ في طلبٍ لاحق.
+---
+# 2027-01-02 — CLM-0933 — إعادةُ قياسِ الأساسِ على رأسِ main الحاليّ (#101 · #169)
+- **Work Item(s):** M0-08 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** docs/baseline-remeasure-main-a4516c6f
+- **النطاق:** docs/12-testing/baseline-sources/2027-01-02-baseline-measure-run-53255347921-main-a4516c6f.txt · docs/12-testing/BASELINE.json · docs/12-testing/BASELINE.txt · docs/16-progress/ · ROADMAP.md
+- **السبب (FACT):** مصدرُ العدّاداتِ الحركيّةِ كانَ التشغيلَ 52879061237 على `8f5c8c439ce3d1c9a16996251ad40addbdc3c455` (2026-12-31)، وهوَ 186 commitاً خلفَ `a4516c6f5ed260103a914643647935c0526e33cb`، وبينهما 27 ملفَّ اختبارٍ متغيّراً (#101). وسجلُّ 2026-12-30 في #169 يسمّي منصّةَ الاستضافةِ السابقة (السطر 24) فيُسقِطُ `validate-no-legacy-hosting`.
+- **التغيير:** السجلُّ الخامُ من أثرِ التشغيلِ 53255347921 على `a4516c6f5ed260103a914643647935c0526e33cb` كما هو، والأساسُ مُعادٌ توليدُه منه بـ`bash scripts/baseline.sh --log <السجل>`: 6609 اختباراً (كان 6534) · 470 ملفّاً (كان 459) · 925 حالةَ حوكمة (كان 899) · 0 إخفاق. و`dynamic` المولَّدُ يطابقُ `baseline.json` في أثرِ التشغيلِ نفسِه حرفاً.
+- **Evidence:** التشغيل https://github.com/waslah-app/market/actions/runs/53255347921 · `bash scripts/checks/validate-no-legacy-hosting.sh` ⇒ 33/33 · `bash scripts/checks/validate-baseline.sh`.
+- **Tests:** لا تغييرَ في الاختبارات.
+- **Risk(s):** none — لا شيفرة.
+- **Deployment:** none.
+- **Next:** يُعادُ بناءُ #169 على هذا الأساسِ بلا سجلِّ 2026-12-30، ويُقسَّم.
+---
+# 2027-01-02 — CLM-0931 — اعتمادُ بصماتِ الفاحصِ doc-gate-integrity 1.3.1 سلفاً (الخطوة 1 من 2)
+- **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ci/integrity-1.3.1-step1
+- **النطاق:** tools/doc-gate/WORKFLOW_PINS.json · tools/doc-gate/README.md · docs/16-progress/ · ROADMAP.md · docs/12-testing/BASELINE.json · docs/12-testing/BASELINE.txt
+- **السبب (FACT):** 1.3.0 (`f788cbdd…`) يتبعُ في `paged` أيَّ رابطٍ في `Link: rel="next"` ويرسلُ إليه `Authorization: Bearer`، ويتوقّفُ صامتًا بعدَ 20 صفحة (FACT، مسبارٌ في core#226).
+- **التغيير:** يُضافُ إلى `verifier` بصماتُ `integrity.mjs` 1.3.1 (`773d4d13…`) و`integrity.test.mjs` (`afa76a0f…`) و`INTEGRITY.sha256` (`f5dc9e9b…`) من core#226/#227، بجانبِ القديمات. لا ملفَّ بوّابةٍ يتغيّر.
+- **Evidence:** المسبارُ ومخرجاتُه في core#226 ووثيقةُ الفرزِ CODEQL_TRIAGE_2027-01-02.md في مستودعِ core (core#227)؛ الاختباران الجديدانِ يفشلانِ على 1.3.0 وينجحانِ على 1.3.1.
+- **Tests:** `node --test tools/doc-gate/`.
+- **Risk(s):** none — البصماتُ القديمةُ باقية.
+- **Deployment:** none.
+- **Next:** الخطوة 2 (CLM-0932) مكدَّسةٌ على هذا الفرع.
+---
+# 2027-01-01 — CLM-0926 — CodeQL #47/#48: محدِّدُ معدّلٍ مشتركٌ في service-auth
+- **Work Item(s):** M1-03 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** sec/codeql-47-48-shared-rate-limiter (مستقلٌّ عن market#169، وهو محجوزٌ ولم يُمَسّ)
+- **النطاق:** packages/service-auth (`keyed-rate-limit` · `ingress-rate-limit` · `route-rate-limit` · `fastify.ts`) · packages/channel-edge/src/rate-limit.ts · packages/contracts/negotiation · services/negotiations/src/http · services/negotiations/contracts · docs/04-api/NEGOTIATION_HTTP.md · docs/07-security/SERVICE_AUTH_ENFORCEMENT.md · docs/07-security/SUPPLY_CHAIN_HARDENING.md · docs/16-progress/ · ROADMAP.md
+- **السبب (FACT):** إنذارا `js/missing-rate-limiting` (HIGH): #47 خطّافُ الهويّةِ في `packages/service-auth/src/fastify.ts` يُجري تحقُّقَ HMAC بلا حدّ، و#48 مسارُ `POST /negotiations/:threadId/messages` يكتبُ بلا حدّ. الجذرُ المشترك: لا محدِّدَ في `@wasla/service-auth`، والمحدِّدُ الوحيدُ كانَ في `channel-edge` لحدِّ القناةِ فقط.
+- **التغيير:**
+  - `KeyedRateLimiter` انتقلَ إلى `@wasla/service-auth/keyed-rate-limit` (مطابقٌ لنسخةِ #169)، و`channel-edge` يعيدُ تصديرَه.
+  - `ingressRateLimit` اختياريٌّ في `registerServiceIdentityOnFastify`: دلوُ النظيرِ قبلَ التحقّق ودلوُ `serviceName` بعدَه. المفتاحُ موجودٌ بلا قيمة ⇒ الإقلاعُ يسقط. غيابُه لا يغيّرُ شيئًا.
+  - `registerServiceRouteRateLimit`: حدٌّ لكلِّ مسارٍ يعلنُ `config.rateLimit`، بعدَ الهويّةِ وقبلَ المعالج. فئةٌ بلا دلو ⇒ الإقلاعُ يسقط.
+  - negotiations تركّبُ الاثنين؛ والعقدُ يعلنُ `429` و`NEGOTIATION_RATE_LIMITED` و`Retry-After`.
+- **Evidence:** `docs/12-testing/2027-01-01-clm-0926-codeql-47-48-shared-rate-limiter.md`.
+- **Tests:** service-auth 241/241 · negotiations 277/277 · contracts/negotiation 71/71 · channel-edge 42/42 · `tsc --noEmit` نظيفٌ في الأربع.
+- **Risk(s):** none — لا خطرَ جديد. ملاحظة (INFERENCE): نموذجُ CodeQL قد لا يعرفُ خطّافَ #47، فإن بقيَ مفتوحًا بعدَ الدمجِ يُرفعُ للمالك بلا Dismiss (D-R13-02).
+- **Deployment:** none.
+- **Next:** مراجعةُ Code Owner، ثمّ قراءةُ حالةِ #47/#48 بعدَ تحليلِ main.
+---
+# 2027-01-01 — CLM-0924 — R13-GOV-07: فحصا برهانِ النشرِ يُبلَّغانِ على كلِّ طلبِ دمج
+- **Work Item(s):** M6-18B — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ops/r13-gov-07-deploy-smoke-always-reports
+- **النطاق:** .github/workflows/deploy-smoke.yml · scripts/checks/deploy-smoke-scope.sh · scripts/verify.sh · docs/15-decisions/ADR-083-portable-deployment.md · docs/08-infrastructure/LOCAL_HOSTING.md · docs/16-progress/ · ROADMAP.md
+- **السبب (FACT):** R13-GOV-07 (HIGH، المراجع): `on.pull_request.paths` يمنعُ بدءَ سيرِ العمل، فلم يُبلَّغ `deploy-compose-smoke` على #181. جعلُه مطلوبًا كما هو يُعلِّقُ كلَّ طلبٍ لا يمسُّ المسارات.
+- **التغيير:**
+  - حُذفَ `paths` من `pull_request` وحدَه (يبقى على `push` إلى main).
+  - أوّلُ خطوةٍ في الوظيفتين: `deploy-smoke-scope.sh --selftest` ثم `deploy-smoke-scope.sh HEAD^1 HEAD` (الأبُ الأوّلُ لـcommit الدمجِ هو القاعدة؛ `fetch-depth: 2`).
+  - `run=false` فقط لقائمةِ ملفّاتٍ مقروءةٍ غيرِ فارغةٍ لا يطابقُ منها شيء؛ ما عداه ⇒ `run=true` (fail-closed). الخطواتُ الثقيلةُ مشروطةٌ بـ`run == 'true'`، فتُختَمُ الوظيفةُ ناجحةً بسببٍ مكتوبٍ في الملخّص.
+  - المساراتُ انتقلت إلى السكربتِ وحدَه، ومنها السكربتُ نفسُه.
+  - الاختبارُ الذاتيُّ خطوةٌ في `scripts/verify.sh`، والحارسُ مُعلَنٌ في ADR-083 §10.
+  - R13-182-M1: الأسماءُ بلا اقتباسٍ ومفصولةٌ بـNUL. R13-182-M2: التخطّي على `false` صريحٍ وحدَه، وغيابُ المُخرَجِ فشل.
+- **Evidence:** `docs/12-testing/2027-01-01-clm-0924-deploy-smoke-always-reports.md`. الفحصُ الذاتيُّ 22/22 محلّيًّا.
+- **Tests:** `bash scripts/checks/deploy-smoke-scope.sh --selftest`.
+- **Risk(s):** جعلُ الفحصِ مطلوبًا قرارُ المالكِ في ruleset (BLOCKED على المالك)، ولا يُقترحُ قبلَ تشغيلِه على طلبٍ خارجَ المسارات.
+- **Deployment:** none.
+- **Next:** قياسُ الوظيفةِ على هذا الطلب (run=true لأنّه يمسُّ سيرَ العمل) وعلى طلبِ وثائقَ تالٍ (run=false).
+---
+# 2027-01-01 — CLM-0925 — محرّكُ doc-gate 1.1.0: اعتمادُ البصماتِ سلفاً (الخطوة 1 من 2)
+- **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
+- **Status:** Released — يُقرأُ الإفراجُ مع الدمج.
+- **Owner:** @vvxuu (agent:perplexity)
+- **Branch:** ci/doc-gate-engine-1.1.0-step1
+- **النطاق:** tools/doc-gate/WORKFLOW_PINS.json · tools/doc-gate/README.md · docs/16-progress/ · ROADMAP.md
+- **السبب (FACT):** CodeQL #49 (`js/regex-injection`، `tools/doc-gate/doc-gate.mjs:234`) صحيحٌ في سجلِّ الفرز، وإصلاحُه في محرّكِ 1.1.0 (core#216). البصماتُ تُقرأُ من الأساس، فالترقيةُ خطوتان.
+- **التغيير:** يُضافُ إلى `verifier` بصمةُ `doc-gate.mjs` 1.1.0 (`bf4aa77b…`، sha256 الملفِّ على core main) وبصمةُ `policy.json` بـ`engineVersion: 1.1.0` وحدَه (`8038c29f…`)، بجانبِ القديمتين. لا ملفَّ بوّابةٍ يتغيّر.
+- **Evidence:** البصمتانِ مقيستانِ محلّيًّا؛ فرقُ `policy.json` سطرٌ واحد.
+- **Tests:** `node --test tools/doc-gate/` (76/76).
+- **Risk(s):** لا شيء؛ البصمتانِ القديمتانِ باقيتان.
+- **Deployment:** none.
+- **Next:** الخطوة 2 تنسخُ `doc-gate.mjs` و`ENGINE.sha256` وتغيّرُ `engineVersion`، ثم يُزالُ القديمُ في طلبٍ لاحق.
+---
 # 2027-01-01 — CLM-0923 — سجلُّ فرزِ CodeQL وإصلاحُ #80 (check-roadmap بلا صدفة)
 - **Work Item(s):** M0-06 — والحالةُ لا تتغيّر.
 - **Status:** Released — يُقرأُ الإفراجُ مع الدمج.

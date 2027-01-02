@@ -41,6 +41,7 @@ import type {
   UserAssertionMode,
   UserAssertionPublicKeys,
 } from "@wasla/service-auth";
+import type { ServiceIngressLimitOptions } from "@wasla/service-auth/ingress-rate-limit";
 import {
   registerServiceIdentityOnFastify,
   type ServiceIdentityDenial,
@@ -112,8 +113,14 @@ function denialBody(decision: ServiceIdentityDenial, traceId: string): Negotiati
 export function registerServiceIdentity(
   app: FastifyInstance,
   options: NegotiationsServiceIdentityOptions,
+  /**
+   * CLM-0926 · CodeQL #47: حدُّ المدخلِ المشترك — **إلزاميٌّ** بلا قيمةٍ افتراضيّةٍ هنا، فلا
+   * يُركَّبُ حدُّ المفاوضاتِ بلا حدِّ معدّلٍ قبلَ فحصِ التوقيع.
+   */
+  ingressRateLimit: ServiceIngressLimitOptions,
 ): void {
   registerServiceIdentityOnFastify(app, {
+    ingressRateLimit,
     audience: options.audience ?? NEGOTIATIONS_SERVICE_AUDIENCE,
     keys: options.keys,
     replayGuard: options.replayGuard,

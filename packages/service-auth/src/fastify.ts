@@ -48,6 +48,11 @@ import {
   type ServiceIdentityDecision,
 } from "./enforce.js";
 import type { ServiceAuthKeyRegistry } from "./keys.js";
+import {
+  registerServiceIngressPostVerifyLimit,
+  registerServiceIngressPreVerifyLimit,
+  type ServiceIngressLimitOptions,
+} from "./ingress-rate-limit.js";
 import type { ServiceTokenReplayGuard } from "./replay.js";
 import {
   userAssertionDenialOf,
@@ -131,6 +136,14 @@ export interface FastifyServiceIdentityOptions {
       traceId: string,
     ) => unknown;
   };
+  /**
+   * CLM-0926 · CodeQL #47: حدُّ المدخلِ المشتركُ (`ingress-rate-limit.ts`) حولَ خطّافِ الهويّة.
+   * وجودُ المفتاحِ يعني التفعيل: حدُّ النظيرِ يُركَّبُ **قبلَ** خطّافِ `onRequest` أدناه فيُرفَضُ
+   * الفيضانُ قبلَ فحصِ التوقيعِ وحارسِ الإعادة، وحدُّ `serviceName` المتحقَّقِ منه **بعدَه**.
+   * ومفتاحٌ موجودٌ بقيمةٍ ناقصة (`undefined` أو دلوٌ مفقودٌ أو بلا جسمِ 429) يُسقِطُ الإقلاع
+   * (`SERVICE_INGRESS_RATE_LIMITER_REQUIRED`) ولا يُقلِعُ بلا حدّ.
+   */
+  readonly ingressRateLimit?: ServiceIngressLimitOptions;
 }
 
 declare module "fastify" {
@@ -240,6 +253,11 @@ export function registerServiceIdentityOnFastify(
     }
   });
 
+  // CLM-0926: حدُّ النظيرِ قبلَ خطّافِ الهويّة — ترتيبُ `onRequest` هو ترتيبُ التسجيل.
+  const ingressLimiters = Object.hasOwn(options, "ingressRateLimit")
+    ? registerServiceIngressPreVerifyLimit(app, options.ingressRateLimit as ServiceIngressLimitOptions)
+    : undefined;
+
   app.addHook("onRequest", async (request, reply) => {
     const identity = readConfig(request);
     if (identity === "open") return;
@@ -303,6 +321,12 @@ export function registerServiceIdentityOnFastify(
 
     await reply.status(decision.status).send(denialBody(decision, request.id));
   });
+
+  // CLM-0926: حدُّ `serviceName` المتحقَّقِ منه بعدَ خطّافِ الهويّة؛ الطلبُ المرفوضُ أعلاه لا يبلغُه.
+  if (ingressLimiters !== undefined) {
+    const ingress = options.ingressRateLimit as ServiceIngressLimitOptions;
+    registerServiceIngressPostVerifyLimit(app, ingressLimiters, ingress.rateLimitedBody);
+  }
 }
 
 const USER_ASSERTION_PUBLIC_MESSAGE: Readonly<Record<401 | 403, string>> = {

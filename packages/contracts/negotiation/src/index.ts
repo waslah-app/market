@@ -71,6 +71,7 @@ export const NEGOTIATION_ERROR_CODES = [
   "NEGOTIATION_POLICY_NOT_FROZEN",
   "NEGOTIATION_ORDER_NOT_NEGOTIABLE",
   "NEGOTIATION_OFFER_NOT_ACTIVE",
+  "NEGOTIATION_RATE_LIMITED",
   "NEGOTIATION_UNAVAILABLE",
 ] as const;
 export type NegotiationErrorCode = (typeof NEGOTIATION_ERROR_CODES)[number];
@@ -88,6 +89,7 @@ export const NEGOTIATION_ERROR_CLASS_STATUS = {
   not_found: 404,
   conflict: 409,
   unprocessable: 422,
+  rate_limited: 429,
   service_unavailable: 503,
 } as const;
 export type NegotiationErrorClass = keyof typeof NEGOTIATION_ERROR_CLASS_STATUS;
@@ -121,6 +123,7 @@ export const NEGOTIATION_ERROR_CODE_CLASS: Record<NegotiationErrorCode, Negotiat
   NEGOTIATION_POLICY_NOT_FROZEN: "unprocessable",
   NEGOTIATION_ORDER_NOT_NEGOTIABLE: "unprocessable",
   NEGOTIATION_OFFER_NOT_ACTIVE: "unprocessable",
+  NEGOTIATION_RATE_LIMITED: "rate_limited",
   NEGOTIATION_UNAVAILABLE: "service_unavailable",
 };
 
@@ -193,7 +196,7 @@ export const NEGOTIATION_API_PATHS = [
 ] as const;
 
 /** لا `502`: انظر §القاعدة البند 3 في `services/negotiations/contracts/errors.md`. */
-export const NEGOTIATION_HTTP_STATUS_CODES = [200, 201, 400, 401, 403, 404, 409, 422, 503] as const;
+export const NEGOTIATION_HTTP_STATUS_CODES = [200, 201, 400, 401, 403, 404, 409, 422, 429, 503] as const;
 
 /**
  * نسخة سياسة الإطلاق المجمَّدة (`saudi-launch-v1`) كما تُزرع في `schema.sql`.
