@@ -1,10 +1,10 @@
 {
   "schema": "wasla.baseline/v1",
-  "generated_at": "2027-01-01T15:02:38Z",
+  "generated_at": "2027-01-02T05:52:39Z",
   "generator": "scripts/baseline.sh",
   "repo": {
-    "commit": "7a53f238fda7eb7e2099a16331d3c5c6178a6f28",
-    "branch": "m184",
+    "commit": "a4516c6f5ed260103a914643647935c0526e33cb",
+    "branch": "docs/baseline-remeasure-main-a4516c6f",
     "dirty": false,
     "dirty_files": 0,
     "dirty_reason": "",
@@ -34,10 +34,10 @@
   },
   "dynamic": {
     "measured": true,
-    "source": "docs/12-testing/baseline-sources/2026-12-31-baseline-measure-run-52879061237-main-8f5c8c43.txt",
-    "tests_passed": 6534,
-    "test_files_executed": 459,
-    "governance_suite_cases": 899,
+    "source": "docs/12-testing/baseline-sources/2027-01-02-baseline-measure-run-53255347921-main-a4516c6f.txt",
+    "tests_passed": 6609,
+    "test_files_executed": 470,
+    "governance_suite_cases": 925,
     "governance_suite_failed": 0,
     "verify_overall": "passed"
   },
