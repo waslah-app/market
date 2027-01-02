@@ -362,6 +362,17 @@ export interface components {
         };
     };
     responses: {
+        /** @description تجاوز حدّ معدل المدخل (لكلِّ نظيرٍ قبلَ التحقّق، ولكلِّ serviceName بعدَه، وللصحّة دلوٌ منفصل) — أعد المحاولة بعد Retry-After (CLM-0904) */
+        RateLimited: {
+            headers: {
+                /** @description ثوانٍ صحيحةٌ موجبة قبل إعادة المحاولة */
+                "Retry-After"?: number;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
         /** @description طلب غير صالح */
         BadRequest: {
             headers: {
@@ -472,6 +483,7 @@ export interface operations {
             403: components["responses"]["AuthForbidden"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
+            429: components["responses"]["RateLimited"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };
@@ -499,6 +511,7 @@ export interface operations {
             401: components["responses"]["AuthUnauthorized"];
             403: components["responses"]["AuthForbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
         };
     };
     addIdentityLink: {
@@ -530,6 +543,7 @@ export interface operations {
             403: components["responses"]["AuthForbidden"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
+            429: components["responses"]["RateLimited"];
         };
     };
     startRecovery: {
@@ -561,6 +575,7 @@ export interface operations {
             403: components["responses"]["AuthForbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["Unprocessable"];
+            429: components["responses"]["RateLimited"];
         };
     };
     getIdentityHistory: {
@@ -588,6 +603,7 @@ export interface operations {
             };
             401: components["responses"]["AuthUnauthorized"];
             403: components["responses"]["AuthForbidden"];
+            429: components["responses"]["RateLimited"];
         };
     };
     issueUserSession: {
@@ -617,6 +633,7 @@ export interface operations {
             403: components["responses"]["AuthForbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            429: components["responses"]["RateLimited"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };
@@ -646,6 +663,7 @@ export interface operations {
             401: components["responses"]["AuthUnauthorized"];
             403: components["responses"]["AuthForbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };
@@ -674,6 +692,7 @@ export interface operations {
             401: components["responses"]["AuthUnauthorized"];
             403: components["responses"]["AuthForbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };
@@ -704,6 +723,7 @@ export interface operations {
             403: components["responses"]["AuthForbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            429: components["responses"]["RateLimited"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };

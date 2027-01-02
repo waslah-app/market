@@ -11,6 +11,12 @@ import Fastify, { type FastifyInstance } from "fastify";
 
 import { SUPPORT_SERVICE_PORT } from "@wasla/contracts-support";
 import { registerServiceIdentityOnFastify, endUserOwnershipDenied } from "@wasla/service-auth/fastify";
+import {
+  createServiceIngressRateLimiters,
+  registerServiceIngressPostVerifyLimit,
+  registerServiceIngressPreVerifyLimit,
+  type ServiceIngressRateLimiters,
+} from "@wasla/service-auth/ingress-rate-limit";
 import { supportErrors } from "../domain/errors.js";
 import type { SupportTicket } from "../domain/model.js";
 import type { SupportTicketStore, SupportEventPublisher, ReputationBridgePort } from "../ports.js";
@@ -30,10 +36,27 @@ export interface SupportHttpDeps {
   readonly publisher?: SupportEventPublisher;
   readonly reputationBridge: ReputationBridgePort;
   readonly serviceIdentity?: SupportServiceIdentityOptions;
+  /**
+   * CLM-0904: حدودُ المدخل. الافتراضيُّ `createServiceIngressRateLimiters()` بسعاتِ
+   * `SERVICE_INGRESS_RATE_LIMIT_POLICY`؛ لا يُمرَّرُ هذا من `server.ts`.
+   */
+  readonly ingressRateLimiters?: ServiceIngressRateLimiters;
+}
+
+/** CLM-0904: جسمُ 429 بشكلِ `denialBody` لهذا الحدّ. الرمزُ مقترحٌ — قرارُ مالك. */
+function rateLimitedBody(_retryAfterSeconds: number, _traceId: string): { error: { code: string; message: string } } {
+  return { error: { code: "RATE_LIMITED", message: "تجاوز حدود المعدّل — أعد المحاولة لاحقاً" } };
 }
 
 export function createSupportApp(deps: SupportHttpDeps): FastifyInstance {
   const app = Fastify({ logger: false });
+
+  // CLM-0904: حدُّ النظيرِ **قبلَ** هويّةِ الخدمة — الفيضانُ يُرفَضُ قبلَ فحصِ التوقيع.
+  const ingressLimiters = registerServiceIngressPreVerifyLimit(app, {
+    limiters: deps.ingressRateLimiters ?? createServiceIngressRateLimiters(),
+    healthRoutes: ["/health"],
+    rateLimitedBody,
+  });
 
   if (deps.serviceIdentity) {
     registerServiceIdentityOnFastify(app, {
@@ -47,6 +70,9 @@ export function createSupportApp(deps: SupportHttpDeps): FastifyInstance {
       boundaryLabel: "حد الدعم",
     });
   }
+
+  // CLM-0904: حدُّ `serviceName` المُتحقَّقِ منه **بعدَ** هويّةِ الخدمة.
+  registerServiceIngressPostVerifyLimit(app, ingressLimiters, rateLimitedBody);
 
   registerErrorHandler(app);
 

@@ -29,3 +29,4 @@
 | `SUPPORT_INVALID_STATE_TRANSITION` | 409 | conflict | انتقال حالة غير صالح (لا قفز) |
 | `SUPPORT_TICKET_ALREADY_CLOSED` | 409 | conflict | التذكرة مغلقة بالفعل |
 | `SUPPORT_EVIDENCE_NOT_FOUND` | 404 | not_found | الدليل غير موجود |
+| `RATE_LIMITED` | 429 | rate_limited | تجاوز حدّ معدل المدخل (دلو النظير قبل التحقق، أو دلو `serviceName` بعده، أو دلو الصحّة) مع `Retry-After` — الرمز مقترحٌ، قرار مالك (CLM-0904) |

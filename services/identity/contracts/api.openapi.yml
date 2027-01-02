@@ -75,6 +75,8 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Unprocessable'}
         '503': {$ref: '#/components/responses/ServiceUnavailable'}
+        '429':
+          $ref: '#/components/responses/RateLimited'
 
   /identity/users/{waslaPublicId}:
     get:
@@ -97,6 +99,8 @@ paths:
         '403':
           $ref: '#/components/responses/AuthForbidden'
         '404': {$ref: '#/components/responses/NotFound'}
+        '429':
+          $ref: '#/components/responses/RateLimited'
 
   /identity/users/{waslaPublicId}/links:
     post:
@@ -125,6 +129,8 @@ paths:
           $ref: '#/components/responses/AuthForbidden'
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Unprocessable'}
+        '429':
+          $ref: '#/components/responses/RateLimited'
 
   /identity/users/{waslaPublicId}/recovery:
     post:
@@ -156,6 +162,8 @@ paths:
           $ref: '#/components/responses/AuthForbidden'
         '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/Unprocessable'}
+        '429':
+          $ref: '#/components/responses/RateLimited'
 
   /identity/users/{waslaPublicId}/history:
     get:
@@ -182,6 +190,8 @@ paths:
           $ref: '#/components/responses/AuthUnauthorized'
         '403':
           $ref: '#/components/responses/AuthForbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
 
   /identity/sessions:
     post:
@@ -219,6 +229,8 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '503': {$ref: '#/components/responses/ServiceUnavailable'}
+        '429':
+          $ref: '#/components/responses/RateLimited'
 
   /identity/sessions/exchange:
     post:
@@ -256,6 +268,8 @@ paths:
           $ref: '#/components/responses/AuthForbidden'
         '404': {$ref: '#/components/responses/NotFound'}
         '503': {$ref: '#/components/responses/ServiceUnavailable'}
+        '429':
+          $ref: '#/components/responses/RateLimited'
 
   /identity/sessions/revoke:
     post:
@@ -289,6 +303,8 @@ paths:
           $ref: '#/components/responses/AuthForbidden'
         '404': {$ref: '#/components/responses/NotFound'}
         '503': {$ref: '#/components/responses/ServiceUnavailable'}
+        '429':
+          $ref: '#/components/responses/RateLimited'
 
   /identity/assertions:
     post:
@@ -326,6 +342,8 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '503': {$ref: '#/components/responses/ServiceUnavailable'}
+        '429':
+          $ref: '#/components/responses/RateLimited'
 
 components:
   securitySchemes:
@@ -345,6 +363,18 @@ components:
         pattern: '^WS-[0-9]{10}$'
 
   responses:
+    RateLimited:
+      description: تجاوز حدّ معدل المدخل (لكلِّ نظيرٍ قبلَ التحقّق، ولكلِّ serviceName بعدَه، وللصحّة دلوٌ منفصل) — أعد المحاولة بعد Retry-After (CLM-0904)
+      headers:
+        Retry-After:
+          description: ثوانٍ صحيحةٌ موجبة قبل إعادة المحاولة
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
     BadRequest:
       description: طلب غير صالح
       content:

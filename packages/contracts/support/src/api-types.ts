@@ -204,6 +204,23 @@ export interface components {
         };
     };
     responses: {
+        /** @description تجاوز حدّ معدل المدخل (لكلِّ نظيرٍ قبلَ التحقّق، ولكلِّ serviceName بعدَه، وللصحّة دلوٌ منفصل) — أعد المحاولة بعد Retry-After (CLM-0904) */
+        RateLimited: {
+            headers: {
+                /** @description ثوانٍ صحيحةٌ موجبة قبل إعادة المحاولة */
+                "Retry-After"?: number;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    error: {
+                        /** @enum {string} */
+                        code: "RATE_LIMITED";
+                        message: string;
+                    };
+                };
+            };
+        };
         /** @description ترويسة هويّة الخدمة غائبة أو غير صالحة (401) */
         AuthUnauthorized: {
             headers: {
@@ -274,6 +291,7 @@ export interface operations {
                     "application/json": components["schemas"]["HealthStatus"];
                 };
             };
+            429: components["responses"]["RateLimited"];
         };
     };
     listTickets: {
@@ -300,6 +318,7 @@ export interface operations {
             };
             401: components["responses"]["AuthUnauthorized"];
             403: components["responses"]["AuthForbidden"];
+            429: components["responses"]["RateLimited"];
         };
     };
     createTicket: {
@@ -327,6 +346,7 @@ export interface operations {
             400: components["responses"]["ErrorResponse"];
             401: components["responses"]["AuthUnauthorized"];
             403: components["responses"]["AuthForbidden"];
+            429: components["responses"]["RateLimited"];
         };
     };
     getTicket: {
@@ -352,6 +372,7 @@ export interface operations {
             401: components["responses"]["AuthUnauthorized"];
             403: components["responses"]["AuthForbidden"];
             404: components["responses"]["ErrorResponse"];
+            429: components["responses"]["RateLimited"];
         };
     };
     attachEvidence: {
@@ -381,6 +402,7 @@ export interface operations {
             401: components["responses"]["AuthUnauthorized"];
             403: components["responses"]["AuthForbidden"];
             404: components["responses"]["ErrorResponse"];
+            429: components["responses"]["RateLimited"];
         };
     };
     escalateTicket: {
@@ -410,6 +432,7 @@ export interface operations {
             401: components["responses"]["AuthUnauthorized"];
             403: components["responses"]["AuthForbidden"];
             404: components["responses"]["ErrorResponse"];
+            429: components["responses"]["RateLimited"];
         };
     };
     resolveTicket: {
@@ -439,6 +462,7 @@ export interface operations {
             401: components["responses"]["AuthUnauthorized"];
             403: components["responses"]["AuthForbidden"];
             404: components["responses"]["ErrorResponse"];
+            429: components["responses"]["RateLimited"];
         };
     };
     closeTicket: {
@@ -464,6 +488,7 @@ export interface operations {
             401: components["responses"]["AuthUnauthorized"];
             403: components["responses"]["AuthForbidden"];
             404: components["responses"]["ErrorResponse"];
+            429: components["responses"]["RateLimited"];
         };
     };
 }
